@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using LocalGuard.Core.Models;
 using LocalGuard.Platform.Adapters;
 using LocalGuard.Platform.Pipeline;
+using LocalGuard.Platform.Universal;
 
 namespace LocalGuard.App.ViewModels;
 
@@ -30,6 +31,7 @@ public sealed partial class SelectableEcosystemItem : ObservableObject
 public sealed partial class PipelineViewModel : ObservableObject, IDisposable
 {
     private readonly ChronologicalPipelineEngine _pipeline;
+    private readonly SafeCacheCleaner? _cacheCleaner;
     private readonly Func<int> _getRetention;
     private readonly Func<IReadOnlyList<string>> _getExclusions;
     private readonly Func<string, string, SafetyClassification, string, Task<bool>> _confirmAction;
@@ -44,6 +46,7 @@ public sealed partial class PipelineViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private MaintenanceProfile _selectedProfile;
     [ObservableProperty] private bool _createRestorePointBeforeRun = true;
+    [ObservableProperty] private bool _cleanSafeCachesAfterRun;
     [ObservableProperty] private bool _isPipelineRunning;
     [ObservableProperty] private string _pipelineStatusBanner = "Ready. Click Dry-Run for a read-only preview or Run Pipeline to apply updates in one Admin session.";
     [ObservableProperty] private string _selectedEcosystemSummaryText = "All supported ecosystems";
@@ -74,9 +77,11 @@ public sealed partial class PipelineViewModel : ObservableObject, IDisposable
         Action<DeviceScanSnapshot, SnapshotDiff?> onScanProduced,
         Action<string> setShellStatus,
         Action onHistoryChanged,
-        Action<MaintenanceProfile> onProfileChanged)
+        Action<MaintenanceProfile> onProfileChanged,
+        SafeCacheCleaner? cacheCleaner = null)
     {
         _pipeline = pipeline;
+        _cacheCleaner = cacheCleaner;
         _selectedProfile = initialProfile;
         _ = getIncludeOnline;
         _getRetention = getRetention;
@@ -265,6 +270,23 @@ public sealed partial class PipelineViewModel : ObservableObject, IDisposable
             HasReadyPlannedItems = runResult.Plan.ApprovedCount > 0;
             PlanPreviewSummaryText = $"{runResult.Plan.ApprovedCount} ready to update · {runResult.Plan.DeferredCount} paused · {runResult.Plan.SkippedCount} skipped";
             ViewModelHelpers.ReplaceCollection(VerificationItems, runResult.VerificationItems);
+            string? cleanupNote = null;
+            if (!dryRun && CleanSafeCachesAfterRun && !runResult.Cancelled && _cacheCleaner is not null)
+            {
+                var safeIds = finalSnapshot.Diagnostics.CacheFootprints
+                    .Where(c => c.IsSafeCache && c.IsSelectedForCleanup && !string.IsNullOrWhiteSpace(c.CategoryId))
+                    .Select(c => c.CategoryId)
+                    .ToList();
+                var (_, _, cleanMsg) = await _cacheCleaner.CleanSelectedCachesAsync(safeIds, _cts.Token);
+                cleanupNote = cleanMsg;
+                PipelineLogs.Add(new PipelineLogEntry
+                {
+                    TimestampUtc = DateTimeOffset.UtcNow,
+                    Stage = PipelineStageId.Verify,
+                    Level = "Info",
+                    Message = $"[Cleanup] {cleanMsg}"
+                });
+            }
             _onHistoryChanged();
 
             ActiveSubTab = dryRun ? "Plan" : "Verification";
@@ -273,7 +295,9 @@ public sealed partial class PipelineViewModel : ObservableObject, IDisposable
                 ? "Pipeline cancelled by user."
                 : runResult.DryRun
                     ? $"Dry-Run complete: {runResult.Plan.ApprovedCount} approved, {runResult.Plan.DeferredCount} deferred, {runResult.Plan.SkippedCount} skipped."
-                    : $"Pipeline complete: Status={runResult.OverallStatus}, {runResult.VerificationItems.Count} verified.";
+                    : cleanupNote is not null
+                        ? $"Pipeline complete: Status={runResult.OverallStatus}, {runResult.VerificationItems.Count} verified · {cleanupNote}"
+                        : $"Pipeline complete: Status={runResult.OverallStatus}, {runResult.VerificationItems.Count} verified.";
             _setShellStatus(PipelineStatusBanner);
         }
         catch (Exception ex)

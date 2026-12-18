@@ -8,10 +8,11 @@ using LocalGuard.Core.Advisories;
 using LocalGuard.Core.Licensing;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
+using LocalGuard.Core.Updates;
 
 namespace LocalGuard.App.ViewModels;
 
-public sealed partial class SettingsViewModel : ObservableObject
+public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 {
     private readonly LocalGuardDb _db;
     private readonly OfflineLicenseService _licenseService;
@@ -21,6 +22,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly Action<MaintenanceProfile> _onProfileChanged;
     private readonly Action<string, string?>? _onNavigate;
     private readonly Action<bool>? _onTechnicalModeChanged;
+    private readonly AppUpdateService _appUpdateService;
+    private readonly bool _ownsAppUpdateService;
+    private readonly Func<ActionConfirmationSpec, Task<bool>>? _onConfirmSpec;
+    private readonly Action<string, ToastSeverity>? _onNotify;
+    private readonly Action<AppUpdateCheckResult>? _onAppUpdateAvailable;
+    private AppUpdateCheckResult? _availableAppUpdate;
 
     [ObservableProperty] private string _licenseKeyInput = string.Empty;
     [ObservableProperty] private LicenseEntitlement _currentEntitlement;
@@ -35,6 +42,14 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string? _selectedAppToExclude;
     [ObservableProperty] private string _dataDirectoryPath = LocalGuardDb.GetDefaultDataDirectory();
     [ObservableProperty] private string _advisoryCachePath;
+    [ObservableProperty] private string _currentAppVersionText = $"LocalGuard v{AppVersionInfo.CurrentVersion}";
+    [ObservableProperty] private string _appUpdateStatusText = "Not checked yet — stays offline until you check.";
+    [ObservableProperty] private bool _checkAppUpdatesOnOnlineScan;
+    [ObservableProperty] private bool _isCheckingAppUpdate;
+    [ObservableProperty] private bool _isDownloadingAppUpdate;
+    [ObservableProperty] private bool _hasAppUpdateAvailable;
+    [ObservableProperty] private string _availableAppUpdateVersion = string.Empty;
+    [ObservableProperty] private string _availableAppUpdateSummary = string.Empty;
 
     public string[] ThemeOptions { get; } = ["macOS Dark"];
     public int[] BackgroundCheckOptions { get; } = [0, 6, 12, 24];
@@ -51,7 +66,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         Action onExclusionsChanged,
         Action<MaintenanceProfile> onProfileChanged,
         Action<string, string?>? onNavigate = null,
-        Action<bool>? onTechnicalModeChanged = null)
+        Action<bool>? onTechnicalModeChanged = null,
+        AppUpdateService? appUpdateService = null,
+        Func<ActionConfirmationSpec, Task<bool>>? onConfirmSpec = null,
+        Action<string, ToastSeverity>? onNotify = null,
+        Action<AppUpdateCheckResult>? onAppUpdateAvailable = null)
     {
         _db = db;
         _licenseService = licenseService;
@@ -62,6 +81,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         _onProfileChanged = onProfileChanged;
         _onNavigate = onNavigate;
         _onTechnicalModeChanged = onTechnicalModeChanged;
+        _ownsAppUpdateService = appUpdateService is null;
+        _appUpdateService = appUpdateService ?? new AppUpdateService();
+        _onConfirmSpec = onConfirmSpec;
+        _onNotify = onNotify;
+        _onAppUpdateAvailable = onAppUpdateAvailable;
 
         _selectedTheme = "macOS Dark";
         _selectedProfile = _db.GetMaintenanceProfile();
@@ -71,6 +95,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _minimizeToTray = string.Equals(_db.GetSetting("ui.minimize_to_tray"), "true", StringComparison.OrdinalIgnoreCase);
         _anonymizeAiExports = !string.Equals(_db.GetSetting("ui.anonymize_ai_exports"), "false", StringComparison.OrdinalIgnoreCase);
         _expandTechnicalByDefault = string.Equals(_db.GetSetting("ui.technical_mode"), "true", StringComparison.OrdinalIgnoreCase);
+        _checkAppUpdatesOnOnlineScan = string.Equals(_db.GetSetting("ui.check_app_updates_on_online_scan"), "true", StringComparison.OrdinalIgnoreCase);
         _backgroundCheckIntervalHours = int.TryParse(_db.GetSetting("ui.bg_check_hours"), out var hrs) ? hrs : 0;
         _currentEntitlement = _licenseService.GetCurrentEntitlement();
         ViewModelHelpers.ReplaceCollection(ExcludedPackageIds, _db.GetExcludedPackageIds());
@@ -113,6 +138,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         _db.SetSetting("ui.technical_mode", value ? "true" : "false");
         _onTechnicalModeChanged?.Invoke(value);
     }
+    partial void OnCheckAppUpdatesOnOnlineScanChanged(bool value) =>
+        _db.SetSetting("ui.check_app_updates_on_online_scan", value ? "true" : "false");
     partial void OnBackgroundCheckIntervalHoursChanged(int value) => _db.SetSetting("ui.bg_check_hours", value.ToString(CultureInfo.InvariantCulture));
 
     partial void OnSelectedAppToExcludeChanged(string? value)
@@ -218,6 +245,160 @@ public sealed partial class SettingsViewModel : ObservableObject
         catch (Exception ex)
         {
             _setShellStatus($"Could not open data folder: {ex.Message}");
+        }
+    }
+
+    [RelayCommand]
+    private void CheckForAppUpdates() => _ = CheckForAppUpdatesAsync(silentIfUpToDate: false);
+
+    public async Task CheckForAppUpdatesAsync(bool silentIfUpToDate = false)
+    {
+        if (IsCheckingAppUpdate || IsDownloadingAppUpdate) return;
+        IsCheckingAppUpdate = true;
+        if (!silentIfUpToDate)
+        {
+            AppUpdateStatusText = "Checking GitHub Releases…";
+        }
+
+        try
+        {
+            var result = await _appUpdateService.CheckForUpdateAsync();
+            AppUpdateStatusText = result.StatusMessage;
+
+            if (result.IsUpdateAvailable)
+            {
+                _availableAppUpdate = result;
+                HasAppUpdateAvailable = true;
+                AvailableAppUpdateVersion = result.LatestVersion ?? string.Empty;
+                AvailableAppUpdateSummary = result.ReleaseNotesSummary ?? string.Empty;
+                _onAppUpdateAvailable?.Invoke(result);
+                if (!silentIfUpToDate)
+                {
+                    _setShellStatus(result.StatusMessage);
+                    _onNotify?.Invoke(result.StatusMessage, ToastSeverity.Info);
+                }
+            }
+            else
+            {
+                _availableAppUpdate = null;
+                HasAppUpdateAvailable = false;
+                AvailableAppUpdateVersion = string.Empty;
+                AvailableAppUpdateSummary = string.Empty;
+                if (!silentIfUpToDate)
+                {
+                    _setShellStatus(result.StatusMessage);
+                    var sev = result.ErrorMessage is null ? ToastSeverity.Success : ToastSeverity.Warning;
+                    _onNotify?.Invoke(result.StatusMessage, sev);
+                }
+            }
+
+            _db.AppendAudit(new AuditRecord
+            {
+                Source = "AppUpdates",
+                Action = "CheckForAppUpdates",
+                Target = result.LatestVersion ?? AppVersionInfo.CurrentVersion,
+                Reason = silentIfUpToDate ? "Opt-in check during online scan" : "User checked for LocalGuard updates",
+                Result = result.ErrorMessage is not null ? "Failed" : result.IsUpdateAvailable ? "UpdateAvailable" : "UpToDate",
+                Details = result.StatusMessage
+            });
+            _onHistoryChanged();
+        }
+        finally
+        {
+            IsCheckingAppUpdate = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task DownloadAndInstallAppUpdateAsync()
+    {
+        var release = _availableAppUpdate;
+        if (release is null || !release.IsUpdateAvailable || IsDownloadingAppUpdate) return;
+
+        if (string.IsNullOrWhiteSpace(release.InstallerDownloadUrl) || string.IsNullOrWhiteSpace(release.ChecksumsDownloadUrl))
+        {
+            OpenAppReleaseNotes();
+            return;
+        }
+
+        IsDownloadingAppUpdate = true;
+        AppUpdateStatusText = $"Downloading & verifying LocalGuard v{release.LatestVersion}…";
+        try
+        {
+            var updatesDir = Path.Combine(DataDirectoryPath, "Updates");
+            var download = await _appUpdateService.DownloadAndVerifyInstallerAsync(release, updatesDir);
+            if (!download.Succeeded || string.IsNullOrWhiteSpace(download.VerifiedFilePath))
+            {
+                AppUpdateStatusText = download.ErrorMessage ?? "Update download failed.";
+                _setShellStatus(AppUpdateStatusText);
+                _onNotify?.Invoke(AppUpdateStatusText, ToastSeverity.Error);
+                return;
+            }
+
+            AppUpdateStatusText = $"SHA-256 verified for v{release.LatestVersion}. Ready to install.";
+
+            var spec = new ActionConfirmationSpec
+            {
+                Title = $"Install LocalGuard v{release.LatestVersion}",
+                Target = release.InstallerFileName ?? $"LocalGuard v{release.LatestVersion}",
+                Safety = SafetyClassification.Elevated,
+                WhatChanges = "Replaces the LocalGuard program files inside Program Files with the SHA-256 verified release installer.",
+                WhatStaysUntouched = "Your scan history, exclusions, baselines, audit trail, and settings in %LOCALAPPDATA%\\LocalGuard\\ remain untouched.",
+                ElevationNote = "Administrator (UAC) prompt · ~30 seconds",
+                UndoNote = "Previous installers remain available on GitHub Releases.",
+                ConfirmVerb = "Run Verified Installer"
+            };
+
+            var confirmed = _onConfirmSpec is not null && await _onConfirmSpec(spec);
+            if (!confirmed)
+            {
+                AppUpdateStatusText = $"Verified installer saved; installation cancelled (v{release.LatestVersion}).";
+                _setShellStatus(AppUpdateStatusText);
+                return;
+            }
+
+            if (!ShellLauncher.LaunchVerifiedInstaller(download.VerifiedFilePath, updatesDir, out var launchErr))
+            {
+                AppUpdateStatusText = $"Could not launch installer: {launchErr}";
+                _setShellStatus(AppUpdateStatusText);
+                _onNotify?.Invoke(AppUpdateStatusText, ToastSeverity.Error);
+                return;
+            }
+
+            AppUpdateStatusText = $"Launched verified installer for LocalGuard v{release.LatestVersion}.";
+            _setShellStatus(AppUpdateStatusText);
+            _db.AppendAudit(new AuditRecord
+            {
+                Source = "AppUpdates",
+                Action = "LaunchVerifiedInstaller",
+                Target = release.InstallerFileName ?? string.Empty,
+                Reason = $"User approved verified upgrade to v{release.LatestVersion}",
+                Result = "Succeeded",
+                Details = $"SHA-256 verified: {download.ActualSha256}"
+            });
+            _onHistoryChanged();
+        }
+        finally
+        {
+            IsDownloadingAppUpdate = false;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenAppReleaseNotes()
+    {
+        var url = _availableAppUpdate?.ReleasePageUrl ?? AppUpdateService.ReleasesPageUrl;
+        if (!ShellLauncher.OpenHttpsUrl(url, out var error))
+        {
+            _setShellStatus($"Could not open release notes: {error}");
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_ownsAppUpdateService)
+        {
+            _appUpdateService.Dispose();
         }
     }
 

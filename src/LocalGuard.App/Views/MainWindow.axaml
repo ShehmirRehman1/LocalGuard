@@ -214,7 +214,7 @@
       </Border>
 
       <!-- Main Workspace Column -->
-      <Grid Grid.Column="1" RowDefinitions="34,Auto,*">
+      <Grid Grid.Column="1" RowDefinitions="34,Auto,Auto,*">
         <!-- Minimal Top Window Chrome Strip + Indeterminate Progress Hairline -->
         <Grid Grid.Row="0">
           <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsScanning}"
@@ -238,8 +238,28 @@
           </Grid>
         </Border>
 
+        <!-- Opt-In App Update Banner (Visible only when user checks & newer release exists) -->
+        <Border Grid.Row="2" Classes="lg-status-banner" IsVisible="{Binding IsAppUpdateBannerVisible}">
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+            <LucideIcon Grid.Column="0" Kind="Download" Size="14" Foreground="{DynamicResource LgAccent}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding AppUpdateBannerText}"
+                       Classes="lg-muted" Foreground="{DynamicResource LgTextPrimary}"
+                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            <Button Grid.Column="2" Classes="lg-btn-primary lg-btn-compact"
+                    AutomationProperties.Name="View available LocalGuard update"
+                    Content="View Update"
+                    Command="{Binding OpenAppUpdatesInSettingsCommand}"
+                    VerticalAlignment="Center" />
+            <Button Grid.Column="3" Classes="lg-btn-ghost"
+                    AutomationProperties.Name="Dismiss update banner"
+                    Content="Dismiss"
+                    Command="{Binding DismissAppUpdateBannerCommand}"
+                    VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+
         <!-- Scrollable Content Canvas (Locked Uniform MaxWidth=960 — zero header jumping!) -->
-        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Disabled">
           <Border Padding="{StaticResource LgPagePadding}">
             <StackPanel Spacing="18" MaxWidth="{Binding CurrentSectionMaxWidth}" HorizontalAlignment="Stretch">
               <!-- Pure Contextual Page Title (Zero Repeated Global Chrome Buttons) -->

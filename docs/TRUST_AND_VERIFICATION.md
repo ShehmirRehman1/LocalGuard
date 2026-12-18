@@ -6,7 +6,7 @@ For a desktop utility that inspects your PC and requests administrator permissio
 
 ## 1. How to Audit LocalGuard in 5 Minutes
 
-Whether you are a developer or asking an AI agent to review this repository before running it, start with these four files — they contain **100%** of LocalGuard's elevation and direct outbound HTTP logic:
+Whether you are a developer or asking an AI agent to review this repository before running it, start with these five files — they contain **100%** of LocalGuard's elevation and direct outbound HTTP logic:
 
 | File | Responsibility |
 | :--- | :--- |
@@ -14,6 +14,7 @@ Whether you are a developer or asking an AI agent to review this repository befo
 | [`src/LocalGuard.Broker/BrokerExecutor.cs`](../src/LocalGuard.Broker/BrokerExecutor.cs) | Executes strictly typed `BrokerActionId` enum actions with argument validation (never arbitrary shell strings) |
 | [`src/LocalGuard.Platform/Adapters/PackageRegistryHttpClient.cs`](../src/LocalGuard.Platform/Adapters/PackageRegistryHttpClient.cs) | Direct public package metadata HTTP client (bounded 8s timeout, 8 MB response cap, user-triggered only) |
 | [`src/LocalGuard.Core/Advisories/LocalAdvisoryService.cs`](../src/LocalGuard.Core/Advisories/LocalAdvisoryService.cs) | Optional CISA KEV catalog download & opt-in OSV.dev advisory lookup (zero device identifiers) |
+| [`src/LocalGuard.Core/Updates/AppUpdateService.cs`](../src/LocalGuard.Core/Updates/AppUpdateService.cs) | Opt-in GitHub Releases app update checker & SHA-256-verified installer downloader (fail-closed against `checksums.txt`, strict host allowlist, zero telemetry) |
 
 Copy-paste commands to verify claims yourself:
 
@@ -77,7 +78,7 @@ Every tagged release ([`.github/workflows/release.yml`](../.github/workflows/rel
 6. **SHA-256 Checksums (`checksums.txt`):** Generated for every downloadable release asset (`.exe`, `.zip`, `bom.json`).
 7. **GitHub Build Provenance Attestation:** Signed via `actions/attest-build-provenance@v2` so users can cryptographically verify downloads originated from this repository's workflow:
    ```powershell
-   gh attestation verify .\LocalGuard-Setup-0.6.0-win-x64.exe --repo ShehmirRehman1/LocalGuard
+   gh attestation verify .\LocalGuard-Setup-0.7.0-win-x64.exe --repo ShehmirRehman1/LocalGuard
    ```
 
 ---
@@ -92,13 +93,15 @@ LocalGuard operates **offline by default**. It makes **zero** background telemet
 | :--- | :--- | :--- |
 | `www.cisa.gov` | `LocalAdvisoryService.cs` | User-triggered CISA KEV catalog refresh — anonymous HTTPS GET (no device info) |
 | `api.osv.dev` | `LocalAdvisoryService.cs` | Opt-in OSV.dev advisory lookup — package name + version only (zero machine/user IDs) |
-| `pypi.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public package metadata GET (`User-Agent: LocalGuard/0.6.0`, 8s timeout, 8 MB cap) |
+| `pypi.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public package metadata GET (`User-Agent: LocalGuard/0.7.0`, 8s timeout, 8 MB cap) |
 | `crates.io` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public crate metadata GET |
 | `api.nuget.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public NuGet version index GET |
 | `registry.npmjs.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public npm package metadata GET |
 | `www.powershellgallery.com` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public PSGallery OData v2 GET |
 | `marketplace.visualstudio.com` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public VS Code extension metadata POST |
 | `proxy.golang.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public Go module `@latest` GET |
+| `api.github.com` | `AppUpdateService.cs` | Opt-in *Check for Updates* (or opt-in Online Scan toggle) — public GitHub Releases metadata GET (zero device/user identifiers, 8s timeout, 2 MB cap) |
+| `github.com` / `objects.githubusercontent.com` / `release-assets.githubusercontent.com` | `AppUpdateService.cs` | Explicit user click on *Download & Install* only — downloads `checksums.txt` + `LocalGuard-Setup-X.Y.Z-win-x64.exe`, strictly verified with SHA-256 before launch |
 
 In addition:
 - **Local Package Managers / OS Updates:** Running *Check for Updates* or *Update Selected* invokes locally installed tools (`winget`, `choco`, `npm`, `pip`, Windows Update, etc.), which contact their own official repositories.
@@ -122,7 +125,7 @@ Reviewers inspecting [`src/LocalGuard.Core/Licensing/OfflineLicenseService.cs`](
 
 Transparency includes stating what is **not** yet complete:
 
-- **Public Beta (`v0.6.0`):** LocalGuard is marked as a **Pre-release / Public Beta** while gathering real-world feedback across diverse PC configurations.
-- **Code Signing:** Early community releases (`v0.6.x`) are not yet Authenticode code-signed, so Windows SmartScreen may display an *"Unknown publisher"* warning. Always verify downloads with `checksums.txt` or `gh attestation verify` first.
+- **Public Beta (`v0.7.0`):** LocalGuard is marked as a **Pre-release / Public Beta** while gathering real-world feedback across diverse PC configurations.
+- **Code Signing:** Early community releases (`v0.7.x`) are not yet Authenticode code-signed, so Windows SmartScreen may display an *"Unknown publisher"* warning. Always verify downloads with `checksums.txt` or `gh attestation verify` first.
 - **Interactive UAC End-to-End Automation:** Automated tests verify broker allowlists, named-pipe auth, and fail-closed confirmation paths, while live Windows UAC click-through prompts require manual human approval.
 - **Cross-Platform GUI Verification:** Windows 11 received full live screenshot and UIAutomation verification. macOS and Linux are continuously compiled and tested in GitHub Actions CI (`macos-latest`, `ubuntu-latest`) for core/provider/hermetic correctness, though native macOS/Linux desktop installers and pixel audits are not yet packaged.

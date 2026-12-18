@@ -216,6 +216,63 @@
       </Border>
     </StackPanel>
 
+    <!-- ABOUT & APP UPDATES -->
+    <StackPanel Spacing="0">
+      <TextBlock Text="ABOUT &amp; APP UPDATES" Classes="lg-group-label" />
+      <Border Classes="lg-inset-group">
+        <StackPanel Spacing="0">
+          <Border Classes="lg-inset-row">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+              <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgAccentTintBg}">
+                <LucideIcon Kind="Download" Size="14" Foreground="{DynamicResource LgAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="{Binding CurrentAppVersionText}" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="{Binding AppUpdateStatusText}" Classes="lg-caption" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding AvailableAppUpdateSummary}"
+                           Classes="lg-caption"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding AvailableAppUpdateSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Button Classes="lg-link"
+                        Content="View release notes on GitHub →"
+                        HorizontalAlignment="Left"
+                        Margin="0,2,0,0"
+                        Command="{Binding OpenAppReleaseNotesCommand}" />
+              </StackPanel>
+              <WrapPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Classes="lg-btn-primary lg-btn-uniform"
+                        Content="Download &amp; Install"
+                        Command="{Binding DownloadAndInstallAppUpdateCommand}"
+                        IsVisible="{Binding HasAppUpdateAvailable}"
+                        IsEnabled="{Binding !IsDownloadingAppUpdate}"
+                        Margin="0,0,8,0" />
+                <Button Classes="lg-btn-subtle lg-btn-uniform"
+                        Content="Check for Updates"
+                        Command="{Binding CheckForAppUpdatesCommand}"
+                        IsEnabled="{Binding !IsCheckingAppUpdate}" />
+              </WrapPanel>
+            </Grid>
+          </Border>
+
+          <Border Classes="lg-inset-row-last">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+              <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgSuccessTintBg}">
+                <LucideIcon Kind="RefreshCw" Size="14" Foreground="{DynamicResource LgSuccess}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="Check for LocalGuard Updates During Online Scans" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="Opt-in check against public GitHub Releases only when you run an Online Scan; zero telemetry." Classes="lg-caption" TextWrapping="Wrap" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="2"
+                            IsChecked="{Binding CheckAppUpdatesOnOnlineScan}"
+                            OnContent="On" OffContent="Off"
+                            HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+
     <!-- LICENSE & EDITION -->
     <StackPanel Spacing="0">
       <TextBlock Text="LICENSE &amp; EDITION" Classes="lg-group-label" />

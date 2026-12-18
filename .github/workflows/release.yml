@@ -40,7 +40,7 @@ jobs:
       - name: Publish Self-Contained Binaries, Installer & Portable ZIP
         shell: pwsh
         run: |
-          $version = if ($env:GITHUB_REF_NAME -match '^v?(\d+\.\d+\.\d+)') { $Matches[1] } else { "0.6.0" }
+          $version = if ($env:GITHUB_REF_NAME -match '^v?(\d+\.\d+\.\d+)') { $Matches[1] } else { "0.7.0" }
           "RELEASE_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           New-Item -ItemType Directory -Force -Path "artifacts/release-assets" | Out-Null
           pwsh -NoProfile -File scripts/build-release.ps1 -OutputDir "artifacts/LocalGuard-win-x64" -InstallerOutputDir "artifacts/release-assets" -AppVersion $version -SelfContained -BuildInstaller
@@ -64,7 +64,18 @@ jobs:
           $lines | Set-Content -Path "artifacts/release-assets/checksums.txt" -Encoding UTF8
           Get-Content "artifacts/release-assets/checksums.txt"
 
+      - name: Generate WinGet Package Manifests
+        shell: pwsh
+        run: |
+          $v = $env:RELEASE_VERSION
+          $installerName = "LocalGuard-Setup-$v-win-x64.exe"
+          $installerPath = Join-Path "artifacts/release-assets" $installerName
+          $sha256 = (Get-FileHash -Path $installerPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $url = "https://github.com/ShehmirRehman1/LocalGuard/releases/download/v$v/$installerName"
+          pwsh -NoProfile -File scripts/generate-winget-manifest.ps1 -Version $v -InstallerUrl $url -InstallerSha256 $sha256 -OutputDir "artifacts/winget-manifests"
+
       - name: Attest Build Provenance
+        continue-on-error: ${{ github.event.repository.private }}
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: 'artifacts/release-assets/*'
@@ -74,6 +85,12 @@ jobs:
         with:
           name: localguard-windows-release
           path: artifacts/release-assets/*
+
+      - name: Upload WinGet Manifest Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: localguard-winget-manifests
+          path: artifacts/winget-manifests/**/*
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -88,7 +105,7 @@ jobs:
           $notes = @"
           ## LocalGuard $tag
 
-          **Personal PC health, updates, security posture & cleanup — 100% local, zero accounts, zero telemetry.**
+          **Privacy-first Windows maintenance & safe patching. Restore points, package-overlap detection, and redacted AI-ready briefs. Zero telemetry.**
 
           ### Downloads (Windows 10 / 11 · 64-bit)
           No ``.NET`` installation required — both downloads are **self-contained**.

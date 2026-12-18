@@ -12,6 +12,7 @@ using LocalGuard.Core.Licensing;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
+using LocalGuard.Core.Updates;
 using LocalGuard.Platform;
 using LocalGuard.Platform.Adapters;
 using LocalGuard.Platform.Pipeline;
@@ -35,6 +36,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly LocalGuardDb _db;
     private readonly IBrokerClient _broker;
     private readonly ILocalGuardLogger _logger;
+    private readonly AppUpdateService _appUpdateService;
+    private readonly bool _ownsAppUpdateService;
     private readonly string _maintenanceLockName;
     private ProcessLockHandle? _activeMaintenanceLock;
     private CancellationTokenSource? _activeScanCts;
@@ -65,6 +68,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _isCommandPaletteOpen;
     [ObservableProperty] private string _commandPaletteQuery = string.Empty;
     [ObservableProperty] private CommandPaletteItem? _selectedPaletteItem;
+    [ObservableProperty] private bool _isAppUpdateBannerVisible;
+    [ObservableProperty] private string _appUpdateBannerText = string.Empty;
 
     public ObservableCollection<CommandPaletteItem> FilteredPaletteItems { get; } = [];
 
@@ -97,12 +102,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ChronologicalPipelineEngine pipeline,
         IBrokerClient broker,
         ILocalGuardLogger logger,
-        string? maintenanceLockName = null)
+        string? maintenanceLockName = null,
+        AppUpdateService? appUpdateService = null)
     {
         _orchestrator = orchestrator;
         _db = db;
         _broker = broker;
         _logger = logger;
+        _ownsAppUpdateService = appUpdateService is null;
+        _appUpdateService = appUpdateService ?? new AppUpdateService(logger);
         _maintenanceLockName = string.IsNullOrWhiteSpace(maintenanceLockName)
             ? LocalGuardProcessLocks.MaintenanceExecutionLockName
             : maintenanceLockName;
@@ -142,7 +150,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             () => Updates.RebuildPlan(),
             SyncProfile,
             onNavigate: Navigate,
-            onTechnicalModeChanged: value => IsTechnicalMode = value);
+            onTechnicalModeChanged: value => IsTechnicalMode = value,
+            appUpdateService: _appUpdateService,
+            onConfirmSpec: ConfirmActionSpecOrDefaultAsync,
+            onNotify: (msg, sev) => NotifyToast(msg, sev),
+            onAppUpdateAvailable: res =>
+            {
+                AppUpdateBannerText = res.StatusMessage;
+                IsAppUpdateBannerVisible = true;
+            });
 
         Updates.ReloadRules();
 
@@ -182,7 +198,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             ApplySnapshot,
             msg => SetStatusWithAutoToast(msg),
             () => Activity.ReloadHistoryAndAudit(),
-            SyncProfile);
+            SyncProfile,
+            cacheCleaner: cacheCleaner);
 
         Security = new SecurityViewModel(
             advisories,
@@ -227,7 +244,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             ReleaseBusy,
             () => RunScanCoreAsync(IncludeOnlineChecks),
             msg => SetStatusWithAutoToast(msg),
-            () => Activity.ReloadHistoryAndAudit());
+            () => Activity.ReloadHistoryAndAudit(),
+            registry: registry);
 
         InitializeCommandPaletteItems();
         LoadPersistedState();
@@ -629,15 +647,22 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IncludeOnlineChecks = true;
         if (!TryAcquireBusy()) return;
         _activeScanCts = new CancellationTokenSource();
+        var completed = false;
         try
         {
             await RunScanCoreAsync(includeOnline: true, _activeScanCts.Token);
+            completed = !_activeScanCts.IsCancellationRequested;
         }
         finally
         {
             _activeScanCts.Dispose();
             _activeScanCts = null;
             ReleaseBusy();
+        }
+
+        if (completed && Settings.CheckAppUpdatesOnOnlineScan)
+        {
+            await Settings.CheckForAppUpdatesAsync(silentIfUpToDate: true);
         }
     }
 
@@ -645,9 +670,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         if (!TryAcquireBusy()) return;
         _activeScanCts = new CancellationTokenSource();
+        var completed = false;
         try
         {
             await RunScanCoreAsync(includeOnline: true, _activeScanCts.Token);
+            completed = !_activeScanCts.IsCancellationRequested;
         }
         finally
         {
@@ -655,7 +682,22 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _activeScanCts = null;
             ReleaseBusy();
         }
+
+        if (completed && Settings.CheckAppUpdatesOnOnlineScan)
+        {
+            await Settings.CheckForAppUpdatesAsync(silentIfUpToDate: true);
+        }
     }
+
+    [RelayCommand]
+    private void OpenAppUpdatesInSettings()
+    {
+        IsAppUpdateBannerVisible = false;
+        Navigate("Settings");
+    }
+
+    [RelayCommand]
+    private void DismissAppUpdateBanner() => IsAppUpdateBannerVisible = false;
 
     private Task<bool> ExecuteBrokerAndRescanAsync(BrokerActionId action, string? targetId, string reason) =>
         ExecuteBrokerWithVersionAndRescanAsync(action, targetId, targetVersion: null, reason);
@@ -1070,5 +1112,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _activeMaintenanceLock?.Dispose();
         _activeMaintenanceLock = null;
         Updates.Dispose();
+        Settings.Dispose();
+        if (_ownsAppUpdateService)
+        {
+            _appUpdateService.Dispose();
+        }
     }
 }

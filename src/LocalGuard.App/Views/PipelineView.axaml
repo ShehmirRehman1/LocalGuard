@@ -75,6 +75,22 @@
             </Grid>
           </Border>
 
+          <Border Classes="lg-inset-row">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+              <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgInfoTintBg}">
+                <LucideIcon Kind="Trash" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="Clean Safe Package Caches After Updates" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="Automatically clears selected safe download caches once updates finish" Classes="lg-caption" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="2"
+                            IsChecked="{Binding CleanSafeCachesAfterRun}"
+                            OnContent="On" OffContent="Off"
+                            HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+
           <Border Classes="lg-inset-row-last">
             <Expander Classes="lg-disclosure" HorizontalAlignment="Stretch" Header="Limit to specific package managers">
               <StackPanel Spacing="10" Margin="0,6,0,0">

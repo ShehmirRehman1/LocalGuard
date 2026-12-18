@@ -144,6 +144,82 @@
               </Grid>
             </Border>
 
+            <Border Classes="lg-inset-row">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgInfoTintBg}">
+                  <LucideIcon Kind="Globe" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Check Online Updates (Scheduled Scan)" Classes="lg-body" FontWeight="Medium" />
+                  <TextBlock Text="Turns online update checks on or off for background scans" Classes="lg-caption" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="2"
+                              IsChecked="{Binding ScheduleScanOnline}"
+                              OnContent="On" OffContent="Off"
+                              HorizontalAlignment="Right" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <Border Classes="lg-inset-row">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgAccentTintBg}">
+                  <LucideIcon Kind="Bell" Size="14" Foreground="{DynamicResource LgAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Send Windows Alert on Findings or Updates" Classes="lg-body" FontWeight="Medium" />
+                  <TextBlock Text="Shows a local desktop notification when scheduled tasks detect issues" Classes="lg-caption" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="2"
+                              IsChecked="{Binding ScheduleNotifyOnFindings}"
+                              OnContent="On" OffContent="Off"
+                              HorizontalAlignment="Right" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <Border Classes="lg-inset-row">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgWarningTintBg}">
+                  <LucideIcon Kind="Trash" Size="14" Foreground="{DynamicResource LgWarning}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Clean Safe Package Caches (Auto-Update)" Classes="lg-body" FontWeight="Medium" />
+                  <TextBlock Text="Automatically clears selected safe package caches after scheduled updates" Classes="lg-caption" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="2"
+                              IsChecked="{Binding ScheduleAutoUpdateCleanup}"
+                              OnContent="On" OffContent="Off"
+                              HorizontalAlignment="Right" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <Border Classes="lg-inset-row"
+                    IsVisible="{Binding ScheduleEcosystemFilters.Count, Converter={x:Static conv:IntGreaterThanZeroToBoolConverter.Instance}}">
+              <Expander Classes="lg-disclosure" HorizontalAlignment="Stretch" Header="Limit scheduled auto-update to specific managers">
+                <StackPanel Spacing="10" Margin="0,6,0,0">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock Grid.Column="0" Text="{Binding ScheduleOnlySummaryText}" Classes="lg-caption" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="lg-btn-subtle lg-btn-compact"
+                            Content="Clear Filter (Run All)"
+                            Command="{Binding ClearScheduleEcosystemFilterCommand}" />
+                  </Grid>
+                  <ItemsControl ItemsSource="{Binding ScheduleEcosystemFilters}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <UniformGrid Columns="3" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:SelectableEcosystemItem">
+                        <CheckBox Content="{Binding DisplayName}"
+                                  IsChecked="{Binding IsSelected}"
+                                  Margin="0,4,12,4" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Expander>
+            </Border>
+
             <Border Classes="lg-inset-row-last">
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                 <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">

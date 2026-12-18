@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using LocalGuard.Core.Manifests;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
+using LocalGuard.Platform.Adapters;
 using LocalGuard.Platform.Pipeline;
 using LocalGuard.Platform.Universal;
 
@@ -34,7 +35,13 @@ public sealed partial class RecoveryViewModel : ObservableObject
     [ObservableProperty] private string _selectedScheduleFrequency = "WEEKLY";
     [ObservableProperty] private string _selectedScheduleDay = "SUN";
     [ObservableProperty] private string _scheduleTimeText = "10:00";
+    [ObservableProperty] private bool _scheduleScanOnline = true;
+    [ObservableProperty] private bool _scheduleNotifyOnFindings = true;
+    [ObservableProperty] private bool _scheduleAutoUpdateCleanup;
+    [ObservableProperty] private string _scheduleOnlySummaryText = "All supported managers";
     [ObservableProperty] private string _activeSubView = "Restore";
+
+    public ObservableCollection<SelectableEcosystemItem> ScheduleEcosystemFilters { get; } = [];
 
     [RelayCommand]
     private void SelectSubView(string view) => ActiveSubView = view;
@@ -120,7 +127,8 @@ public sealed partial class RecoveryViewModel : ObservableObject
         Action releaseBusy,
         Func<Task> refreshScan,
         Action<string> setShellStatus,
-        Action onHistoryChanged)
+        Action onHistoryChanged,
+        PackageAdapterRegistry? registry = null)
     {
         _db = db;
         _pipeline = pipeline;
@@ -136,8 +144,32 @@ public sealed partial class RecoveryViewModel : ObservableObject
         _setShellStatus = setShellStatus;
         _onHistoryChanged = onHistoryChanged;
 
+        if (registry is not null)
+        {
+            foreach (var adapter in registry.GetSupportedAdapters().OrderBy(a => a.DisplayName, StringComparer.OrdinalIgnoreCase))
+            {
+                ScheduleEcosystemFilters.Add(new SelectableEcosystemItem(adapter.Id, adapter.DisplayName, UpdateScheduleOnlySummary));
+            }
+        }
+        UpdateScheduleOnlySummary();
+
         ReloadBaselines();
         ReloadRollbackHistory();
+    }
+
+    private void UpdateScheduleOnlySummary()
+    {
+        var count = ScheduleEcosystemFilters.Count(e => e.IsSelected);
+        ScheduleOnlySummaryText = count == 0
+            ? "All supported managers"
+            : $"{count} manager(s) selected for auto-update";
+    }
+
+    [RelayCommand]
+    private void ClearScheduleEcosystemFilter()
+    {
+        foreach (var item in ScheduleEcosystemFilters) item.IsSelected = false;
+        UpdateScheduleOnlySummary();
     }
 
     public void UpdateFromSnapshot(DeviceScanSnapshot snapshot)
@@ -476,7 +508,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
     [RelayCommand]
     private Task EnableScheduledScanAsync()
     {
-        var spec = BuildScheduleSpec();
+        var spec = BuildScheduleSpec(unattendedUpdate: false);
         if (spec is null)
         {
             _setShellStatus("Enter a valid 24-hour schedule time (HH:mm) and valid day before scheduling.");
@@ -488,7 +520,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
     [RelayCommand]
     private Task ScheduleAutoUpdateAsync()
     {
-        var spec = BuildScheduleSpec();
+        var spec = BuildScheduleSpec(unattendedUpdate: true);
         if (spec is null)
         {
             _setShellStatus("Enter a valid 24-hour schedule time (HH:mm) and valid day before scheduling.");
@@ -511,6 +543,35 @@ public sealed partial class RecoveryViewModel : ObservableObject
         var day = (SelectedScheduleDay ?? string.Empty).Trim().ToUpperInvariant();
         if (!ScheduleDayOptions.Contains(day, StringComparer.Ordinal)) return null;
         return $"WEEKLY:{day}@{rawTime}";
+    }
+
+    internal string? BuildScheduleSpec(bool unattendedUpdate)
+    {
+        var baseSpec = BuildScheduleSpec();
+        if (baseSpec is null) return null;
+
+        var options = new List<string>();
+        if (unattendedUpdate)
+        {
+            options.Add(ScheduleNotifyOnFindings ? "NOTIFY" : "SILENT");
+            options.Add(ScheduleAutoUpdateCleanup ? "CLEANUP" : "NOCLEANUP");
+            var selectedSources = ScheduleEcosystemFilters
+                .Where(e => e.IsSelected)
+                .Select(e => e.Id)
+                .Take(12)
+                .ToList();
+            if (selectedSources.Count > 0)
+            {
+                options.Add($"ONLY:{string.Join("+", selectedSources)}");
+            }
+        }
+        else
+        {
+            options.Add(ScheduleScanOnline ? "ONLINE" : "OFFLINE");
+            options.Add(ScheduleNotifyOnFindings ? "NOTIFY" : "SILENT");
+        }
+
+        return $"{baseSpec}|{string.Join(",", options)}";
     }
 
     [RelayCommand] private Task DisableScheduledScanAsync() => _runBroker(BrokerActionId.RemoveScheduledScanTask, null, "Remove LocalGuard scheduled scan");

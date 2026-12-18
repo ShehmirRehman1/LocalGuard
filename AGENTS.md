@@ -21,11 +21,12 @@ Guidance for AI coding agents and contributors working in this repository. Keep 
   - `LocalGuard.Platform` -> `Core` only (never references `App`)
   - `LocalGuard.Core` -> zero Platform/UI dependencies
   - `LocalGuard.Broker` -> `Core` only (standalone elevated worker)
-- **4 security-critical files** — inspect carefully before modifying:
+- **5 security-critical files** — inspect carefully before modifying:
   1. `src/LocalGuard.Broker/BrokerExecutor.cs`
   2. `src/LocalGuard.Broker/BrokerProgramHelpers.cs`
   3. `src/LocalGuard.Platform/BrokerClient.cs`
   4. `src/LocalGuard.Core/Advisories/LocalAdvisoryService.cs`
+  5. `src/LocalGuard.Core/Updates/AppUpdateService.cs`
 - Never execute arbitrary shell strings, never bypass the typed `BrokerActionId` allowlist, and never add undocumented outbound network endpoints.
 - **Zero silent `catch { }` blocks:** log through `ILocalGuardLogger` (redacted via `SecretRedactor`) or return a typed `HealthStatus.Unknown` / error record.
 - **One adapter = one file + tests:** register new package managers once in `PackageAdapterRegistry` under `src/LocalGuard.Platform/Adapters/`.

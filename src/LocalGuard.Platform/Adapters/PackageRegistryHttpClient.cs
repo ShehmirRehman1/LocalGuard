@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Xml.Linq;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Planning;
+using LocalGuard.Core.Updates;
 
 namespace LocalGuard.Platform.Adapters;
 
@@ -23,7 +24,7 @@ public static class PackageRegistryHttpClient
         {
             Timeout = TimeSpan.FromSeconds(8)
         };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("LocalGuard/0.6.0");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd($"LocalGuard/{AppVersionInfo.CurrentVersion}");
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         return client;
     }

@@ -23,7 +23,7 @@ A calm, macOS-inspired dark desktop app built for both everyday users and develo
   <a href="#for-developers"><strong>Build from Source</strong></a>
 </p>
 
-> **Public Beta (`v0.6.0`):** LocalGuard is actively in open beta. All screenshots below use **100% synthetic demo data**. Every download is verifiable via SHA-256 checksums, CycloneDX SBOM, and GitHub Build Provenance.
+> **Public Beta (`v0.7.0`):** LocalGuard is actively in open beta. All screenshots below use **100% synthetic demo data**. Every download is verifiable via SHA-256 checksums, CycloneDX SBOM, and GitHub Build Provenance.
 
 <br />
 
@@ -39,14 +39,14 @@ No `.NET` runtime or command-line setup required — both downloads on the **[Re
 
 | Download | Best For | What You Get |
 | :--- | :--- | :--- |
-| **`LocalGuard-Setup-0.6.0-win-x64.exe`** *(Recommended)* | Everyday Windows 10/11 users | Clean installer to `Program Files`, Start Menu shortcut, and standard Windows uninstaller |
-| **`LocalGuard-0.6.0-win-x64-portable.zip`** | USB / no-install preference | Unzip anywhere and double-click `LocalGuard.App.exe` |
+| **`LocalGuard-Setup-0.7.0-win-x64.exe`** *(Recommended)* | Everyday Windows 10/11 users | Clean installer to `Program Files`, Start Menu shortcut, standard Windows uninstaller, and WinGet manifest ready |
+| **`LocalGuard-0.7.0-win-x64-portable.zip`** | USB / no-install preference | Unzip anywhere and double-click `LocalGuard.App.exe` |
 | **`checksums.txt` & `bom.json`** | Verification & security audits | SHA-256 checksums and full CycloneDX software bill of materials |
 
-> **Windows SmartScreen Note:** Early community releases (`v0.6.x`) are not yet Authenticode code-signed, so Windows may show an *"Unknown publisher"* warning. You can verify your download against `checksums.txt` (or GitHub Build Provenance) before launching:
+> **Windows SmartScreen Note:** Early community releases (`v0.7.x`) are not yet Authenticode code-signed, so Windows may show an *"Unknown publisher"* warning. You can verify your download against `checksums.txt` (or GitHub Build Provenance) before launching:
 > ```powershell
-> Get-FileHash .\LocalGuard-Setup-0.6.0-win-x64.exe -Algorithm SHA256
-> gh attestation verify .\LocalGuard-Setup-0.6.0-win-x64.exe --repo ShehmirRehman1/LocalGuard
+> Get-FileHash .\LocalGuard-Setup-0.7.0-win-x64.exe -Algorithm SHA256
+> gh attestation verify .\LocalGuard-Setup-0.7.0-win-x64.exe --repo ShehmirRehman1/LocalGuard
 > ```
 > Then click **More info → Run anyway**.
 
@@ -112,7 +112,7 @@ No `.NET` runtime or command-line setup required — both downloads on the **[Re
 | **Cleanup & Repair** | Reactive **Cache Cleanup** with live MB totals and optional single-UAC Windows Temp/DISM cleanup, safe **User PATH** cleanup with automatic backup & restore, and **System Repair** (SFC, DISM, TRIM) with live status/output. |
 | **Recovery** | Windows System Restore points, scheduled background tasks (clearly separated from in-app tray refresh), configuration baselines & drift checks, and rollback history. |
 | **Activity** | Changes since last scan, local audit trail, clickable scan history snapshots with comparison, and canonical **Copy AI Brief** / HTML / JSON exports (privacy-scrubbed by default). |
-| **Settings** | Default update policy, scan retention, tray behavior, privacy scrubbing toggle, technical-details default, update exclusions picker, and local data folder access. |
+| **Settings** | Default update policy, scan retention, tray behavior, privacy scrubbing toggle, technical-details default, update exclusions picker, opt-in **About & App Updates** (with SHA-256 verification), and local data folder access. |
 
 ---
 
@@ -134,7 +134,7 @@ Every commit and release is backed by automated, publicly inspectable gates — 
 
 | Gate | Enforced By |
 | :--- | :--- |
-| **5-Minute Self-Audit Map** | Only **4** files own all elevation and direct HTTP logic — exact paths and `git grep` commands in [TRUST_AND_VERIFICATION.md](docs/TRUST_AND_VERIFICATION.md#1-how-to-audit-localguard-in-5-minutes) |
+| **5-Minute Self-Audit Map** | Only **5** files own all elevation and direct HTTP logic — exact paths and `git grep` commands in [TRUST_AND_VERIFICATION.md](docs/TRUST_AND_VERIFICATION.md#1-how-to-audit-localguard-in-5-minutes) |
 | **Zero-Warning SAST & Linters** | `.NET 10 Analyzers`, `Meziantou.Analyzer`, `SonarAnalyzer.CSharp`, `BannedApiAnalyzers` (`BannedSymbols.txt`), and 21 security error rules in `.editorconfig` |
 | **Cross-Platform CI & CodeQL** | GitHub Actions build + hermetic tests on `windows-latest`, `ubuntu-latest`, and `macos-latest`, plus automated **CodeQL** C# analysis (`v4`) |
 | **Supply-Chain Integrity** | Strict runtime package allowlist, zero analyzer leakage check, NuGet CVE scan, weekly **Dependabot**, CycloneDX SBOM (`bom.json`), SHA-256 `checksums.txt`, and GitHub Build Provenance attestation |
@@ -180,7 +180,7 @@ dotnet run --project src/LocalGuard.App/LocalGuard.App.csproj
 pwsh -NoProfile -File scripts/build-release.ps1 `
   -OutputDir "artifacts/LocalGuard-win-x64" `
   -InstallerOutputDir "artifacts/release-assets" `
-  -AppVersion "0.6.0" `
+  -AppVersion "0.7.0" `
   -SelfContained `
   -BuildInstaller
 ```

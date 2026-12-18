@@ -5,6 +5,7 @@ using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Reports;
 using LocalGuard.Core.Storage;
+using LocalGuard.Core.Updates;
 using LocalGuard.Platform;
 using LocalGuard.Platform.Pipeline;
 using LocalGuard.Platform.Universal;
@@ -63,8 +64,8 @@ internal static class Program
 
     private static void PrintUsage()
     {
-        Console.WriteLine("""
-            LocalGuard v0.6.0 — 100% Local Device Freshness, Maintenance & Security
+        Console.WriteLine($"""
+            LocalGuard v{AppVersionInfo.CurrentVersion} — 100% Local Device Freshness, Maintenance & Security
 
             Usage:
               LocalGuard.App.exe                          Launch desktop GUI

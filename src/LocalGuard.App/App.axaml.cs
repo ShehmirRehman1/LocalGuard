@@ -9,6 +9,7 @@ using LocalGuard.Core.Advisories;
 using LocalGuard.Core.Licensing;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Storage;
+using LocalGuard.Core.Updates;
 using LocalGuard.Platform;
 using LocalGuard.Platform.Pipeline;
 using LocalGuard.Platform.Universal;
@@ -39,6 +40,8 @@ public partial class App : Application
             return db;
         });
         collection.AddSingleton<OfflineLicenseService>();
+        collection.AddSingleton(sp =>
+            new AppUpdateService(sp.GetRequiredService<ILocalGuardLogger>()));
         collection.AddSingleton(sp =>
             new LocalAdvisoryService(logger: sp.GetRequiredService<ILocalGuardLogger>()));
         collection.AddSingleton(sp => PlatformServiceFactory.CreateProviderBundle(

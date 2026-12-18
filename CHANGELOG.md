@@ -4,6 +4,20 @@ All notable changes to LocalGuard are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] — 2026-12-18
+
+### Added
+- **Opt-In In-App App Updater (Settings → About & App Updates):** Checks public GitHub Releases only when requested (or via an opt-in Online Scan toggle, off by default), displays a dismissible update banner when a newer release exists, downloads `checksums.txt` + installer, and verifies the SHA-256 hash using constant-time comparison before allowing installer launch.
+- **Single-Sourced Version (`AppVersionInfo`):** `Program.cs`, `PackageRegistryHttpClient`, and Settings now read the version directly from assembly metadata generated from `Directory.Build.props`.
+- **Full CLI-to-GUI Parity Toggles:**
+  - Pipeline toggle to **Clean Safe Package Caches After Updates** (`--cleanup`).
+  - Windows Scheduled Task toggles for **Check Online Updates** (`--online`), **Send Windows Alert** (`--notify`), **Clean Safe Package Caches** (`--cleanup`), and per-manager **Auto-Update Scope** (`--only`).
+- **Automated WinGet Manifest Generation:** Added `scripts/generate-winget-manifest.ps1` and wired it into `.github/workflows/release.yml` so official WinGet `1.9.0` manifests are generated on every release, ready for `microsoft/winget-pkgs` submission once public.
+
+### Security & Verification
+- Fail-closed schedule spec validation in `BrokerExecutor.TryParseScheduleSpec` (strict regex + allowlisted option tokens, rejecting conflicting/unknown/injection inputs).
+- Strict HTTPS host/path allowlist, redirect validation, 250 MB cap, symlink rejection, and mandatory SHA-256 verification in `AppUpdateService` and `ShellLauncher.LaunchVerifiedInstaller`.
+
 ## [0.6.0] — 2026-12-18
 
 Initial public release of **LocalGuard** — a 100% local, zero-telemetry desktop utility for PC health, updates, security posture, duplicate software resolution, cache cleanup, PATH repair, hardware inspection, and system recovery.

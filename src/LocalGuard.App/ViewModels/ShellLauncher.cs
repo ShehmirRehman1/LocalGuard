@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using LocalGuard.Core.Updates;
 
 namespace LocalGuard.App.ViewModels;
 
@@ -157,6 +158,107 @@ internal static class ShellLauncher
         out string? error)
     {
         if (!TryValidateLocalPath(path, allowedRootDir, mustBeDirectory, out var fullPath, out error))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var proc = Process.Start(new ProcessStartInfo
+            {
+                FileName = fullPath!,
+                UseShellExecute = true
+            });
+            error = null;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            return false;
+        }
+    }
+
+    internal static bool TryValidateVerifiedInstallerPath(
+        string? installerPath,
+        string? allowedUpdatesDir,
+        out string? fullPath,
+        out string? error)
+    {
+        fullPath = null;
+        error = null;
+
+        if (string.IsNullOrWhiteSpace(installerPath) || string.IsNullOrWhiteSpace(allowedUpdatesDir))
+        {
+            error = "Installer path or updates directory is missing.";
+            return false;
+        }
+        if (ContainsControlChars(installerPath) || ContainsControlChars(allowedUpdatesDir))
+        {
+            error = "Path contains invalid control characters.";
+            return false;
+        }
+
+        string candidate;
+        string root;
+        try
+        {
+            candidate = Path.GetFullPath(installerPath.Trim());
+            root = Path.GetFullPath(allowedUpdatesDir.Trim());
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            error = $"Invalid installer path: {ex.Message}";
+            return false;
+        }
+
+        var rootWithSep = root.EndsWith(Path.DirectorySeparatorChar)
+            ? root
+            : root + Path.DirectorySeparatorChar;
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        if (!candidate.StartsWith(rootWithSep, comparison))
+        {
+            error = "Refusing to launch installer outside LocalGuard's verified updates directory.";
+            return false;
+        }
+
+        var fileName = Path.GetFileName(candidate);
+        if (!AppUpdateService.IsSafeInstallerFileName(fileName))
+        {
+            error = $"Refusing to launch unexpected installer filename '{fileName}'.";
+            return false;
+        }
+
+        if (!Directory.Exists(root) || !File.Exists(candidate))
+        {
+            error = "Verified installer file does not exist on disk.";
+            return false;
+        }
+
+        var dirInfo = new DirectoryInfo(root);
+        if (dirInfo.Attributes.HasFlag(FileAttributes.ReparsePoint) || dirInfo.LinkTarget is not null)
+        {
+            error = "Updates directory cannot be a symbolic link or junction.";
+            return false;
+        }
+
+        var fileInfo = new FileInfo(candidate);
+        if (fileInfo.Attributes.HasFlag(FileAttributes.ReparsePoint) || fileInfo.LinkTarget is not null)
+        {
+            error = "Verified installer file cannot be a symbolic link.";
+            return false;
+        }
+
+        fullPath = candidate;
+        return true;
+    }
+
+    internal static bool LaunchVerifiedInstaller(
+        string? installerPath,
+        string? allowedUpdatesDir,
+        out string? error)
+    {
+        if (!TryValidateVerifiedInstallerPath(installerPath, allowedUpdatesDir, out var fullPath, out error))
         {
             return false;
         }

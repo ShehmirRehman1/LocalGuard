@@ -3,7 +3,7 @@
 ; cannot tamper with DLLs loaded by the elevated LocalGuard.Broker helper.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.6.0"
+  #define MyAppVersion "0.7.0"
 #endif
 
 #ifndef SourceDir
