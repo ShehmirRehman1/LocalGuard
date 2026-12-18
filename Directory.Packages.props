@@ -11,7 +11,7 @@
     <PackageVersion Include="Irihi.Ursa" Version="1.15.1" />
     <PackageVersion Include="Irihi.Ursa.Themes.Semi" Version="1.15.1" />
     <PackageVersion Include="Lucide.Avalonia" Version="0.2.35" />
-    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.357" />
+    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.358" />
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
