@@ -884,6 +884,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Settings.UpdateAvailableAppChoices(snapshot.SoftwareInventory.Applications);
     }
 
+#if DEBUG
     /// <summary>
     /// Populates the UI with a 100% fictional, in-memory snapshot for privacy-safe showcase screenshots.
     /// Never reads host hardware or writes to the local SQLite database.
@@ -1059,6 +1060,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         ApplySnapshot(demo, null);
     }
+#endif
 
     public void Dispose()
     {

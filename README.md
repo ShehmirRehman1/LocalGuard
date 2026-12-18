@@ -204,6 +204,7 @@ pwsh -NoProfile -File scripts/build-release.ps1 `
 - [Architecture](docs/ARCHITECTURE.md)
 - [Design System](docs/DESIGN_SYSTEM.md)
 - [Engineering Rules](docs/ENGINEERING_RULES.md)
+- [AI Agent Guidelines](AGENTS.md)
 - [Third-Party Notices](THIRD-PARTY-NOTICES.md)
 
 ---

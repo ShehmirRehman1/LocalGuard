@@ -79,10 +79,12 @@ public partial class App : Application
             var mainVm = _serviceProvider.GetRequiredService<MainViewModel>();
             var logger = _serviceProvider.GetRequiredService<ILocalGuardLogger>();
             win.DataContext = mainVm;
+#if DEBUG
             if (string.Equals(Environment.GetEnvironmentVariable("LOCALGUARD_DEMO_SNAPSHOT"), "1", StringComparison.Ordinal))
             {
                 mainVm.LoadSyntheticDemoSnapshot();
             }
+#endif
             win.Icon = CreateEmbeddedShieldIcon();
             desktop.MainWindow = win;
             desktop.Exit += (_, _) => DisposeRuntimeResources();
