@@ -1,0 +1,74 @@
+name: Bug Report
+description: Report a visual glitch, confusing message, or unexpected behavior in LocalGuard.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please remove any personal file paths, usernames, or private details from screenshots or logs before posting.
+  - type: input
+    id: version
+    attributes:
+      label: LocalGuard Version
+      placeholder: "e.g., 0.6.0 (Installer or Portable)"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: dropdown
+    id: section
+    attributes:
+      label: Affected Section
+      options:
+        - Home
+        - Updates
+        - Security
+        - Applications
+        - Hardware
+        - Cleanup & Repair
+        - Recovery
+        - Activity
+        - Settings
+        - Installer / Launch
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of what went wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See error ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: false
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots / Additional Context
+      description: Drag and drop screenshots (with personal paths redacted) if helpful.
+    validations:
+      required: false

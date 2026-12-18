@@ -1,0 +1,48 @@
+# LocalGuard Engineering Rules
+
+These rules exist so both human maintainers and AI coding agents can safely extend, debug, and upgrade LocalGuard for years without accumulating brittle spaghetti code.
+
+---
+
+## 1. Strict Layer Boundaries
+
+```text
+LocalGuard.App       (UI & ViewModels — depends on Core + Platform; NEVER runs elevated)
+        |
+        v
+LocalGuard.Platform  (OS Providers, Adapters, Pipeline — depends on Core; NEVER references App)
+        |
+        v
+LocalGuard.Core      (Pure domain models, rules, logging, SQLite, reports — ZERO Platform/UI dependencies)
+
+LocalGuard.Broker    (Standalone elevated worker — depends ONLY on Core; validates allowlists fail-closed)
+```
+
+- **Never** add UI or OS-specific WMI/Registry dependencies into `LocalGuard.Core`.
+- **Never** allow `LocalGuard.Broker` to execute arbitrary shell strings or unvalidated target IDs/versions.
+
+## 2. One Adapter = One File + Unit Tests
+
+- Every package ecosystem (`WinGet`, `Chocolatey`, `Scoop`, `npm`, `pnpm`, `Bun`, `Deno`, `pipx`, `uv`, `Cargo`, `Rustup`, `dotnet-tool`, `PowerShellModule`, `WSL`, `WindowsUpdate`, `Homebrew`, `apt`, `Flatpak`, `VSCode`, `gh`) MUST live in a single self-contained `IPackageManagerAdapter` class under `src/LocalGuard.Platform/Adapters/`.
+- Do **not** scatter per-manager `switch` statements across orchestrators, updaters, or ViewModels. Register new adapters once in `PackageAdapterRegistry`.
+
+## 3. Zero Silent Catches in Adapters & Probes
+
+- Bare `catch { }` blocks hide real failures when users file bug reports.
+- Every caught exception in an adapter or OS provider MUST either return a typed `HealthStatus.Unknown` / `AdapterHealthRecord` error or log through `ILocalGuardLogger.Warn` / `Error` (with secrets redacted via `SecretRedactor`).
+
+## 4. File Size & ViewModel Discipline
+
+- Keep files focused and small (aim under ~350 lines). Split large models by domain (`Models/OsAndHardwareModels.cs`, `SecurityModels.cs`, etc.).
+- Keep `MainViewModel` strictly as a thin Shell coordinator; each screen owns its own focused `*ViewModel`.
+
+## 5. Central Package & Build Management
+
+- All NuGet package versions live exclusively in `Directory.Packages.props`.
+- All shared compiler, analyzer, and deterministic build settings live in `Directory.Build.props`.
+- Third-party runtime NuGet dependencies must use permissive licenses (MIT / Apache-2.0) tracked in `THIRD-PARTY-NOTICES.md`.
+
+## 6. Versioned SQLite Schema Migrations
+
+- Every schema change in `LocalGuard.Core` MUST go through `SchemaMigrator` as a sequential, forward-only, idempotent migration (`schema_migrations` + `PRAGMA user_version`).
+- Existing user snapshots, audit trails, and settings MUST be preserved across upgrades; destructive `DROP TABLE` migrations on user history are forbidden.

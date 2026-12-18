@@ -1,0 +1,147 @@
+using System.Text.Json;
+using LocalGuard.Core.Abstractions;
+using LocalGuard.Core.Logging;
+using LocalGuard.Core.Models;
+using LocalGuard.Platform.Universal;
+
+namespace LocalGuard.Platform.Adapters;
+
+/// <summary>
+/// Dedicated Microsoft Store AppX discovery & WinGet msstore source update adapter on Windows 10/11.
+/// </summary>
+public sealed class MicrosoftStoreAdapter : BasePackageAdapter
+{
+    public MicrosoftStoreAdapter(ILocalGuardLogger logger) : base(logger) { }
+
+    public override string Id => "MicrosoftStore";
+    public override string DisplayName => "Microsoft Store Apps";
+    public override AdapterCapabilities Capabilities =>
+        AdapterCapabilities.Discover | AdapterCapabilities.CheckOutdated |
+        AdapterCapabilities.Upgrade | AdapterCapabilities.Uninstall |
+        AdapterCapabilities.SmokeVerify | AdapterCapabilities.RequiresElevation;
+
+    public override bool IsSupportedOnCurrentOs() => OperatingSystem.IsWindows();
+    public override Task<bool> IsAvailableAsync(CancellationToken ct) =>
+        Task.FromResult(OperatingSystem.IsWindows() && ProcessRunner.CommandExists("winget"));
+
+    public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
+    {
+        var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
+        const string script =
+            "Get-AppxPackage | Where-Object { -not $_.IsFramework -and $_.SignatureKind -eq 'Store' } | " +
+            "Select-Object -First 80 Name, PackageFamilyName, Version | ConvertTo-Json -Compress";
+
+        var exe = ProcessRunner.CommandExists("pwsh") ? "pwsh" : "powershell";
+        var res = await ProcessRunner.RunAsync(exe, ["-NoProfile", "-Command", script], 20000, ct).ConfigureAwait(false);
+        if (!res.Started || res.ExitCode != 0 || string.IsNullOrWhiteSpace(res.StdOut)) return result;
+
+        result.Applications = ParseAppxStoreJson(res.StdOut);
+        return result;
+    }
+
+    public static List<InstalledApplication> ParseAppxStoreJson(string json)
+    {
+        var list = new List<InstalledApplication>();
+        var trimmed = json.Trim();
+        if (string.IsNullOrWhiteSpace(trimmed)) return list;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(trimmed);
+            if (doc.RootElement.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var el in doc.RootElement.EnumerateArray()) AddAppxElement(el, list);
+            }
+            else if (doc.RootElement.ValueKind == JsonValueKind.Object)
+            {
+                AddAppxElement(doc.RootElement, list);
+            }
+        }
+        catch (JsonException)
+        {
+            // Non-fatal: ignore malformed Appx JSON output
+        }
+        return list;
+    }
+
+    private static void AddAppxElement(JsonElement el, List<InstalledApplication> list)
+    {
+        var name = TryGetJsonString(el, "Name");
+        if (string.IsNullOrWhiteSpace(name)) return;
+        var family = TryGetJsonString(el, "PackageFamilyName") ?? name;
+        var ver = TryGetJsonString(el, "Version") ?? "";
+
+        list.Add(new InstalledApplication
+        {
+            Name = name,
+            PackageId = family,
+            Version = ver,
+            Source = "MicrosoftStore"
+        });
+    }
+
+    public override async Task<AdapterUpdateCheckResult> CheckOutdatedAsync(
+        IReadOnlyList<RunningLockProcess> runningLocks,
+        CancellationToken ct)
+    {
+        var result = new AdapterUpdateCheckResult { AdapterId = Id };
+        var res = await ProcessRunner.RunAsync("winget", ["upgrade", "--source", "msstore", "--accept-source-agreements"], 25000, ct).ConfigureAwait(false);
+        if (!res.Started || string.IsNullOrWhiteSpace(res.StdOut)) return result;
+
+        foreach (var item in WinGetAdapter.ParseUpgradeTable(res.StdOut, includeTruncatedIds: false, skipMsStore: false))
+        {
+            item.Source = Id;
+            result.PendingUpdates.Add(item);
+        }
+
+        return result;
+    }
+
+    public override Task<AdapterExecutionResult> UpgradeAsync(
+        PendingUpdateItem item,
+        IBrokerClient broker,
+        Action<string>? onOutputLine,
+        CancellationToken ct) =>
+        !IsSafePackageId(item.Id)
+            ? Task.FromResult(InvalidTargetResult("Microsoft Store package ID", item.Id))
+            : RunSingleBrokerStepAsync(
+                broker,
+                BrokerActionId.WingetUpgradePackage,
+                item.Id.Trim(),
+                null,
+                $"Store Update {item.Name}",
+                $"Microsoft Store update via WinGet for {item.Id.Trim()}",
+                onOutputLine,
+                ct);
+
+    public override Task<AdapterExecutionResult> UninstallAsync(
+        string packageId,
+        IBrokerClient broker,
+        Action<string>? onOutputLine,
+        CancellationToken ct)
+    {
+        if (!IsSafePackageId(packageId))
+        {
+            return Task.FromResult(InvalidTargetResult("Microsoft Store package ID", packageId));
+        }
+        // Appx PackageName is safely before '_' in PackageFamilyName or already plain name
+        var trimmed = packageId.Trim();
+        var appxName = trimmed.Contains('_') ? trimmed[..trimmed.IndexOf('_')] : trimmed;
+        return RunSingleBrokerStepAsync(
+            broker,
+            BrokerActionId.MicrosoftStoreUninstallPackage,
+            appxName,
+            null,
+            $"Uninstall Store app {appxName}",
+            $"Uninstall Microsoft Store AppX {appxName}",
+            onOutputLine,
+            ct);
+    }
+
+    public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
+    {
+        if (!IsSafePackageId(packageId)) return false;
+        var res = await ProcessRunner.RunAsync("winget", ["list", "--id", packageId.Trim(), "--exact", "--accept-source-agreements"], 10000, ct).ConfigureAwait(false);
+        return res.Started && res.ExitCode == 0;
+    }
+}

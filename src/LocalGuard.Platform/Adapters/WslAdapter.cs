@@ -1,0 +1,138 @@
+using LocalGuard.Core.Abstractions;
+using LocalGuard.Core.Logging;
+using LocalGuard.Core.Models;
+using LocalGuard.Platform.Universal;
+
+namespace LocalGuard.Platform.Adapters;
+
+public sealed class WslAdapter : BasePackageAdapter
+{
+    public WslAdapter(ILocalGuardLogger logger) : base(logger) { }
+
+    public override string Id => "WSL";
+    public override string DisplayName => "Windows Subsystem for Linux (WSL)";
+    public override AdapterCapabilities Capabilities =>
+        AdapterCapabilities.Discover | AdapterCapabilities.CheckOutdated |
+        AdapterCapabilities.Upgrade | AdapterCapabilities.SmokeVerify |
+        AdapterCapabilities.RequiresElevation;
+
+    protected override string CliCommandName => "wsl.exe";
+    public override bool IsSupportedOnCurrentOs() => OperatingSystem.IsWindows();
+
+    public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
+    {
+        var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
+        var res = await ProcessRunner.RunAsync("wsl.exe", ["--list", "--verbose"], 10000, ct).ConfigureAwait(false);
+        if (!res.Started || res.ExitCode != 0 || string.IsNullOrWhiteSpace(res.StdOut)) return result;
+
+        foreach (var distro in ParseWslVerboseOutput(res.StdOut))
+        {
+            result.Applications.Add(new InstalledApplication
+            {
+                Name = $"WSL: {distro.Name}",
+                PackageId = distro.Name,
+                Version = $"WSL{distro.Version} ({distro.State})",
+                Source = Id
+            });
+        }
+
+        return result;
+    }
+
+    public override async Task<AdapterUpdateCheckResult> CheckOutdatedAsync(
+        IReadOnlyList<RunningLockProcess> runningLocks,
+        CancellationToken ct)
+    {
+        var result = new AdapterUpdateCheckResult { AdapterId = Id };
+
+        var listRes = await ProcessRunner.RunAsync("wsl.exe", ["--list", "--verbose"], 10000, ct).ConfigureAwait(false);
+        if (!listRes.Started || listRes.ExitCode != 0 || string.IsNullOrWhiteSpace(listRes.StdOut))
+            return result;
+
+        var distros = ParseWslVerboseOutput(listRes.StdOut);
+        foreach (var distro in distros.Where(d => d.State.Equals("Running", StringComparison.OrdinalIgnoreCase)).Take(3))
+        {
+            if (!IsSafePackageId(distro.Name)) continue;
+            var probe = await ProcessRunner.RunAsync(
+                "wsl.exe",
+                ["-d", distro.Name, "--", "sh", "-c",
+                 "if command -v apt-get >/dev/null 2>&1; then apt list --upgradable 2>/dev/null | grep -c '\\[upgradable'; " +
+                 "elif command -v dnf >/dev/null 2>&1; then dnf check-update -q 2>/dev/null | wc -l; " +
+                 "elif command -v pacman >/dev/null 2>&1; then pacman -Qu 2>/dev/null | wc -l; else echo 0; fi"],
+                12000,
+                ct).ConfigureAwait(false);
+
+            if (probe.Started && probe.ExitCode == 0 &&
+                int.TryParse(probe.StdOut.Replace("\0", "").Trim(), out var count) && count > 0)
+            {
+                result.PendingUpdates.Add(new PendingUpdateItem
+                {
+                    Name = $"WSL Linux Packages ({distro.Name})",
+                    Id = distro.Name,
+                    CurrentVersion = $"WSL{distro.Version} ({distro.State})",
+                    AvailableVersion = $"{count} package update(s)",
+                    Source = Id,
+                    RequiresElevation = true,
+                    SuggestedBrokerAction = BrokerActionId.WslDistroUpdate
+                });
+            }
+        }
+
+        return result;
+    }
+
+    public static List<WslDistroInfo> ParseWslVerboseOutput(string rawOutput)
+    {
+        var distros = new List<WslDistroInfo>();
+        var clean = rawOutput.Replace("\uFEFF", string.Empty).Replace("\0", string.Empty);
+        var lines = clean.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        foreach (var raw in lines.Skip(1))
+        {
+            var line = raw.Trim();
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            var isDefault = line.StartsWith('*');
+            line = line.TrimStart('*', ' ');
+            var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length >= 3)
+            {
+                distros.Add(new WslDistroInfo
+                {
+                    Name = parts[0],
+                    State = parts[1],
+                    Version = parts[2],
+                    IsDefault = isDefault
+                });
+            }
+        }
+        return distros;
+    }
+
+    public override Task<AdapterExecutionResult> UpgradeAsync(
+        PendingUpdateItem item,
+        IBrokerClient broker,
+        Action<string>? onOutputLine,
+        CancellationToken ct)
+    {
+        var isGlobal = string.IsNullOrWhiteSpace(item.Id) || item.Id.Equals("WSL", StringComparison.OrdinalIgnoreCase);
+        if (!isGlobal && !IsSafePackageId(item.Id))
+        {
+            return Task.FromResult(InvalidTargetResult("WSL distro name", item.Id));
+        }
+
+        return RunSingleBrokerStepAsync(
+            broker,
+            isGlobal ? BrokerActionId.WslUpdate : BrokerActionId.WslDistroUpdate,
+            isGlobal ? null : item.Id.Trim(),
+            null,
+            $"Update {item.Name}",
+            $"Update WSL ({item.Id})",
+            onOutputLine,
+            ct);
+    }
+
+    public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
+    {
+        var res = await ProcessRunner.RunAsync("wsl.exe", ["--status"], 8000, ct).ConfigureAwait(false);
+        return res.Started && res.ExitCode == 0;
+    }
+}

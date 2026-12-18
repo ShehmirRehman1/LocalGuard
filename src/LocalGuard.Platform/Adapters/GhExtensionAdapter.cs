@@ -1,0 +1,119 @@
+using System.Text.RegularExpressions;
+using LocalGuard.Core.Abstractions;
+using LocalGuard.Core.Logging;
+using LocalGuard.Core.Models;
+using LocalGuard.Platform.Universal;
+
+namespace LocalGuard.Platform.Adapters;
+
+public sealed partial class GhExtensionAdapter : BasePackageAdapter
+{
+    [GeneratedRegex(@"\[(?<name>[^\]]+)\]:\s*would upgrade from\s+(?<curr>\S+)\s+to\s+(?<avail>\S+)", RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    private static partial Regex GhDryRunRegex();
+
+    public GhExtensionAdapter(ILocalGuardLogger logger) : base(logger) { }
+
+    public override string Id => "gh-ext";
+    public override string DisplayName => "GitHub CLI Extensions";
+    public override AdapterCapabilities Capabilities =>
+        AdapterCapabilities.Discover | AdapterCapabilities.CheckOutdated |
+        AdapterCapabilities.Upgrade | AdapterCapabilities.Uninstall |
+        AdapterCapabilities.SmokeVerify | AdapterCapabilities.UserScope;
+
+    protected override string CliCommandName => "gh";
+
+    public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
+    {
+        var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
+        var res = await ProcessRunner.RunAsync("gh", ["extension", "list"], 10000, ct).ConfigureAwait(false);
+        if (!res.Started || res.ExitCode != 0) return result;
+
+        result.Applications = ParseExtensionList(res.StdOut);
+        return result;
+    }
+
+    public static List<InstalledApplication> ParseExtensionList(string output)
+    {
+        var list = new List<InstalledApplication>();
+        foreach (var raw in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var cols = raw.Split('\t', StringSplitOptions.RemoveEmptyEntries);
+            if (cols.Length >= 2)
+            {
+                list.Add(new InstalledApplication
+                {
+                    Name = cols[0].Trim(),
+                    PackageId = cols[1].Trim(),
+                    Version = cols.Length >= 3 ? cols[2].Trim() : string.Empty,
+                    Source = "gh-ext"
+                });
+            }
+        }
+        return list;
+    }
+
+    public override async Task<AdapterUpdateCheckResult> CheckOutdatedAsync(
+        IReadOnlyList<RunningLockProcess> runningLocks,
+        CancellationToken ct)
+    {
+        var result = new AdapterUpdateCheckResult { AdapterId = Id };
+        var res = await ProcessRunner.RunAsync("gh", ["extension", "upgrade", "--all", "--dry-run"], 15000, ct).ConfigureAwait(false);
+        if (!res.Started) return result;
+
+        result.PendingUpdates.AddRange(ParseDryRunOutput($"{res.StdOut}\n{res.StdErr}"));
+        return result;
+    }
+
+    public static List<PendingUpdateItem> ParseDryRunOutput(string output)
+    {
+        var items = new List<PendingUpdateItem>();
+        foreach (var raw in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var match = GhDryRunRegex().Match(raw);
+            if (match.Success)
+            {
+                var name = match.Groups["name"].Value.Trim();
+                var curr = match.Groups["curr"].Value.Trim();
+                var avail = match.Groups["avail"].Value.Trim();
+                items.Add(new PendingUpdateItem
+                {
+                    Name = name,
+                    Id = name,
+                    CurrentVersion = curr,
+                    AvailableVersion = avail,
+                    Source = "gh-ext"
+                });
+            }
+        }
+        return items;
+    }
+
+    public override Task<AdapterExecutionResult> UpgradeAsync(
+        PendingUpdateItem item,
+        IBrokerClient broker,
+        Action<string>? onOutputLine,
+        CancellationToken ct) =>
+        !IsSafePackageId(item.Id)
+            ? Task.FromResult(InvalidTargetResult("GitHub extension ID", item.Id))
+            : RunProcessExecutionAsync("gh", ["extension", "upgrade", "--", item.Id.Trim()], $"gh extension upgrade {item.Id.Trim()}", onOutputLine, ct);
+
+    public override Task<AdapterExecutionResult> UninstallAsync(
+        string packageId,
+        IBrokerClient broker,
+        Action<string>? onOutputLine,
+        CancellationToken ct) =>
+        !IsSafePackageId(packageId)
+            ? Task.FromResult(InvalidTargetResult("GitHub extension ID", packageId))
+            : RunProcessExecutionAsync("gh", ["extension", "remove", "--", packageId.Trim()], $"gh extension remove {packageId.Trim()}", onOutputLine, ct);
+
+    public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
+    {
+        if (!IsSafePackageId(packageId)) return false;
+        var res = await ProcessRunner.RunAsync("gh", ["extension", "list"], 8000, ct).ConfigureAwait(false);
+        if (!res.Started || res.ExitCode != 0) return false;
+        var target = packageId.Trim();
+        return ParseExtensionList(res.StdOut).Any(a =>
+            a.Name.Equals(target, StringComparison.OrdinalIgnoreCase) ||
+            (a.PackageId?.Equals(target, StringComparison.OrdinalIgnoreCase) ?? false));
+    }
+}

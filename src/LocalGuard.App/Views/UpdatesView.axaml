@@ -1,0 +1,450 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LocalGuard.App.ViewModels"
+             xmlns:views="using:LocalGuard.App.Views"
+             xmlns:models="using:LocalGuard.Core.Models"
+             xmlns:conv="using:LocalGuard.App.Converters"
+             x:Class="LocalGuard.App.Views.UpdatesView"
+             x:DataType="vm:UpdatesViewModel">
+
+  <StackPanel Spacing="16" HorizontalAlignment="Stretch">
+    <!-- Responsive Two-Tier Toolbar (Zero Collision at 980x660!) -->
+    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Stretch">
+      <Border Classes="lg-segmented-host" Margin="0,0,12,8" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <Button Classes="lg-segment"
+                  Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Pending}"
+                  Content="{Binding PendingTabLabel}"
+                  Command="{Binding SelectSubViewCommand}" CommandParameter="Pending" />
+          <Button Classes="lg-segment"
+                  Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Pipeline}"
+                  Content="Pipeline"
+                  Command="{Binding SelectSubViewCommand}" CommandParameter="Pipeline" />
+          <Button Classes="lg-segment"
+                  Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Rules}"
+                  Content="{Binding RulesTabLabel}"
+                  Command="{Binding SelectSubViewCommand}" CommandParameter="Rules" />
+          <Button Classes="lg-segment"
+                  Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=History}"
+                  Content="History"
+                  Command="{Binding SelectSubViewCommand}" CommandParameter="History" />
+        </StackPanel>
+      </Border>
+
+      <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,8"
+                 IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Pending}">
+        <ComboBox ItemsSource="{Binding ProfileOptions}"
+                  SelectedItem="{Binding SelectedProfile}"
+                  AutomationProperties.Name="Update safety policy"
+                  MinWidth="138"
+                  Margin="0,0,8,0">
+          <ComboBox.SelectionBoxItemTemplate>
+            <DataTemplate x:DataType="models:MaintenanceProfile">
+              <TextBlock Text="{Binding Converter={x:Static conv:MaintenanceProfileToLabelConverter.Instance}}"
+                         VerticalAlignment="Center" />
+            </DataTemplate>
+          </ComboBox.SelectionBoxItemTemplate>
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="models:MaintenanceProfile">
+              <StackPanel Spacing="1">
+                <TextBlock Text="{Binding Converter={x:Static conv:MaintenanceProfileToLabelConverter.Instance}}"
+                           Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="{Binding Converter={x:Static conv:MaintenanceProfileToDescriptionConverter.Instance}}"
+                           Classes="lg-caption" />
+              </StackPanel>
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+
+        <Button Classes="lg-btn-primary"
+                Content="{Binding ApprovedActionLabel}"
+                IsEnabled="{Binding CanApplyUpdates}"
+                Command="{Binding ApplyUpdatePlanCommand}"
+                Margin="0,0,8,0" />
+
+        <Button Classes="lg-btn-danger"
+                Content="Cancel"
+                IsVisible="{Binding IsBatchExecuting}"
+                Command="{Binding CancelBatchCommand}"
+                Margin="0,0,8,0" />
+
+        <Button Classes="lg-btn-subtle"
+                AutomationProperties.Name="More update actions">
+          <LucideIcon Kind="Ellipsis" Size="15" />
+          <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedRight">
+              <MenuItem Header="Check Online for Updates" Command="{Binding RequestOnlineCheckCommand}" />
+              <MenuItem Header="Install Windows Updates" Command="{Binding RunWindowsUpdateInstallCommand}" />
+              <MenuItem Header="Update WSL Kernel" Command="{Binding RunWslUpdateCommand}" />
+            </MenuFlyout>
+          </Button.Flyout>
+        </Button>
+      </WrapPanel>
+    </WrapPanel>
+
+    <!-- Live Execution Progress & Event Timeline -->
+    <Border Classes="lg-card" IsVisible="{Binding ShowExecutionTimeline}">
+      <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <StackPanel Grid.Column="0" Spacing="6" VerticalAlignment="Center">
+            <TextBlock Text="{Binding LiveProgressHeadline}" Classes="lg-body" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <ProgressBar Classes="lg-mini-bar"
+                         Minimum="0" Maximum="100"
+                         Value="{Binding LiveProgressPercent}"
+                         Foreground="{DynamicResource LgAccent}"
+                         IsVisible="{Binding IsBatchExecuting}" />
+          </StackPanel>
+          <Button Grid.Column="1" Classes="lg-btn-subtle lg-btn-compact"
+                  Content="Dismiss"
+                  IsVisible="{Binding !IsBatchExecuting}"
+                  Command="{Binding DismissExecutionTimelineCommand}"
+                  VerticalAlignment="Center" />
+        </Grid>
+
+        <ScrollViewer MaxHeight="190" VerticalScrollBarVisibility="Auto">
+          <ItemsControl ItemsSource="{Binding LiveTimelineItems}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:LiveUpdateTimelineItem">
+                <Border Classes="lg-row">
+                  <Grid ColumnDefinitions="78,Auto,*,Auto" ColumnSpacing="10">
+                    <TextBlock Grid.Column="0" Text="{Binding TimestampText}" Classes="lg-mono" VerticalAlignment="Center" />
+                    <Border Grid.Column="1" Classes="lg-counter" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding State}" Classes="lg-badge-text" Foreground="{DynamicResource LgTextPrimary}" />
+                    </Border>
+                    <StackPanel Grid.Column="2" Spacing="1" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding PackageName}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Detail}" Classes="lg-caption" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="3" Text="{Binding Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-caption" VerticalAlignment="Center" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </StackPanel>
+    </Border>
+
+    <!-- Sub-View 1: Available Updates (Honest Offline State OR Selectable Queue + Inspector) -->
+    <StackPanel Spacing="12"
+                IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Pending}">
+
+      <!-- Honest Offline State (NEVER fake "All packages are up to date"!) -->
+      <Border Classes="lg-empty-card" IsVisible="{Binding ShowOfflineBanner}">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+          <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgAccentTintBg}">
+            <LucideIcon Kind="Globe" Size="14" Foreground="{DynamicResource LgAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+            <TextBlock Text="Updates haven't been checked online yet" Classes="lg-body" FontWeight="Medium" />
+            <TextBlock Text="LocalGuard stays offline by default. Run an online check to ask your installed managers for newer versions." Classes="lg-caption" TextWrapping="Wrap" />
+          </StackPanel>
+          <Button Grid.Column="2" Classes="lg-btn-primary"
+                  Content="Check for Updates"
+                  Command="{Binding RequestOnlineCheckCommand}"
+                  VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+
+      <!-- Honest Up-to-Date State (ONLY shown after an online check!) -->
+      <Border Classes="lg-empty-card" IsVisible="{Binding ShowUpToDateBanner}">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+          <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgSuccessTintBg}">
+            <LucideIcon Kind="CircleCheck" Size="14" Foreground="{DynamicResource LgSuccess}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+            <TextBlock Text="All checked apps and tools are up to date" Classes="lg-body" FontWeight="Medium" />
+            <TextBlock Text="No newer stable versions were reported during your last online check." Classes="lg-caption" TextWrapping="Wrap" />
+          </StackPanel>
+          <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact"
+                  Content="Check Again"
+                  Command="{Binding RequestOnlineCheckCommand}"
+                  VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+
+      <!-- Search + Select All/None Bar (Only when items exist or filter is active) -->
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12"
+            IsVisible="{Binding HasPlanItems}">
+        <Border Grid.Column="0" Classes="lg-search-box">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+            <LucideIcon Grid.Column="0" Kind="Search" Size="13" Foreground="{DynamicResource LgTextMuted}" VerticalAlignment="Center" />
+            <TextBox Grid.Column="1" Classes="lg-search-input"
+                     Watermark="Filter available updates…"
+                     Text="{Binding UpdateSearchQuery}" />
+            <Button Grid.Column="2" Classes="lg-btn-icon"
+                    AutomationProperties.Name="Clear update filter"
+                    IsVisible="{Binding HasUpdateSearchQuery}"
+                    Command="{Binding ClearUpdateSearchCommand}">
+              <LucideIcon Kind="X" Size="12" />
+            </Button>
+          </Grid>
+        </Border>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <TextBlock Text="{Binding PlanSummaryText}" Classes="lg-caption" VerticalAlignment="Center" Margin="0,0,6,0" />
+          <Button Classes="lg-link" Content="Select all" Command="{Binding SelectAllApprovedCommand}" />
+          <Button Classes="lg-link" Content="None" Command="{Binding SelectNoneApprovedCommand}" />
+        </StackPanel>
+      </Grid>
+
+      <!-- Populated Master-Detail Split with Checkboxes & Permanently Visible Versions -->
+      <Border Classes="lg-split-pane" IsVisible="{Binding HasPlanItems}">
+        <Grid ColumnDefinitions="*,1,300">
+          <ListBox Grid.Column="0" Classes="lg-list"
+                   Margin="10,10"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   ItemsSource="{Binding FilteredPlanRows}"
+                   SelectedItem="{Binding SelectedPlanRow}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:SelectablePlanItemViewModel">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
+                  <CheckBox Grid.Column="0"
+                            IsChecked="{Binding IsSelected}"
+                            IsEnabled="{Binding CanSelect}"
+                            AutomationProperties.Name="{Binding Update.Name}"
+                            VerticalAlignment="Center" />
+
+                  <Ellipse Grid.Column="1" Classes="lg-dot"
+                           Fill="{Binding Disposition, Converter={x:Static conv:DispositionToBrushConverter.Instance}}"
+                           VerticalAlignment="Center" />
+
+                  <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Update.Name}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Update.Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-caption" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Update.BlockingReason, StringFormat='Paused · {0}'}"
+                               Classes="lg-caption"
+                               Foreground="{DynamicResource LgWarning}"
+                               TextTrimming="CharacterEllipsis"
+                               IsVisible="{Binding Update.IsBlockedByRunningProcess}" />
+                  </StackPanel>
+
+                  <!-- Tabular versions NEVER erased on hover! -->
+                  <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Update.CurrentVersion, Converter={x:Static conv:VersionDisplayConverter.Instance}}"
+                               Classes="lg-mono" />
+                    <TextBlock Text="→" Classes="lg-caption" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Update.AvailableVersion, Converter={x:Static conv:VersionDisplayConverter.Instance}}"
+                               Classes="lg-mono" FontWeight="SemiBold" Foreground="{DynamicResource LgTextPrimary}" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <Border Grid.Column="1" Classes="lg-split-divider" />
+
+          <StackPanel Grid.Column="2"
+                      Margin="{StaticResource LgSplitInspectorPadding}"
+                      Spacing="14"
+                      DataContext="{Binding SelectedPlanItem}"
+                      x:DataType="models:MaintenancePlanItem"
+                      IsVisible="{Binding Converter={x:Static conv:NullToBoolConverter.Instance}}">
+            <StackPanel Spacing="6">
+              <Border Classes="lg-pill"
+                      Background="{Binding Disposition, Converter={x:Static conv:DispositionToTintBackgroundConverter.Instance}}"
+                      BorderBrush="{Binding Disposition, Converter={x:Static conv:DispositionToTintBorderConverter.Instance}}">
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <Ellipse Classes="lg-badge-dot"
+                           Fill="{Binding Disposition, Converter={x:Static conv:DispositionToBrushConverter.Instance}}" />
+                  <TextBlock Text="{Binding Disposition, Converter={x:Static conv:DispositionToLabelConverter.Instance}}"
+                             Classes="lg-badge-text"
+                             Foreground="{Binding Disposition, Converter={x:Static conv:DispositionToBrushConverter.Instance}}" />
+                </StackPanel>
+              </Border>
+              <TextBlock Text="{Binding Update.Name}" Classes="lg-subhead" TextWrapping="Wrap" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                <TextBlock Grid.Column="0" Text="{Binding Update.Id}" Classes="lg-mono" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="lg-btn-icon"
+                        AutomationProperties.Name="Copy package ID"
+                        ToolTip.Tip="Copy package ID"
+                        Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CopyTextCommand}"
+                        CommandParameter="{Binding Update.Id}">
+                  <LucideIcon Kind="Copy" Size="13" />
+                </Button>
+              </Grid>
+            </StackPanel>
+
+            <Border Classes="lg-divider" />
+
+            <Grid ColumnDefinitions="78,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="8">
+              <TextBlock Grid.Row="0" Grid.Column="0" Text="Manager" Classes="lg-caption" />
+              <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Update.Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-body" TextWrapping="Wrap" />
+
+              <TextBlock Grid.Row="1" Grid.Column="0" Text="Installed" Classes="lg-caption" />
+              <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Update.CurrentVersion, Converter={x:Static conv:VersionDisplayConverter.Instance}}" Classes="lg-mono" TextWrapping="Wrap" />
+
+              <TextBlock Grid.Row="2" Grid.Column="0" Text="Latest" Classes="lg-caption" />
+              <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Update.AvailableVersion, Converter={x:Static conv:VersionDisplayConverter.Instance}}" Classes="lg-body" FontWeight="SemiBold" Foreground="{DynamicResource LgAccent}" TextWrapping="Wrap" />
+
+              <TextBlock Grid.Row="3" Grid.Column="0" Text="Note" Classes="lg-caption" />
+              <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Reason}" Classes="lg-muted" TextWrapping="Wrap" />
+            </Grid>
+
+            <TextBlock Text="{Binding Update.BlockingReason}"
+                       Classes="lg-caption"
+                       Foreground="{DynamicResource LgWarning}"
+                       IsVisible="{Binding Update.IsBlockedByRunningProcess}"
+                       TextWrapping="Wrap" />
+
+            <Button Classes="lg-btn-subtle"
+                    Content="Update This Package"
+                    HorizontalAlignment="Stretch"
+                    IsEnabled="{Binding !Update.IsBlockedByRunningProcess}"
+                    Command="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext).UpgradePendingPackageCommand}"
+                    CommandParameter="{Binding Update}" />
+
+            <Border Classes="lg-divider" />
+
+            <WrapPanel Orientation="Horizontal">
+              <Button Classes="lg-btn-ghost"
+                      Content="Skip Version"
+                      Command="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext).SkipThisVersionCommand}"
+                      CommandParameter="{Binding Update}" />
+              <Button Classes="lg-btn-ghost"
+                      Content="Pin"
+                      Command="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext).PinFromPlanCommand}"
+                      CommandParameter="{Binding Update}" />
+              <Button Classes="lg-btn-ghost"
+                      Content="Exclude"
+                      Command="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext).ExcludeFromPlanCommand}"
+                      CommandParameter="{Binding Update.Id}" />
+              <Button Classes="lg-btn-ghost"
+                      AutomationProperties.Name="Open release notes"
+                      IsVisible="{Binding Update.ReleaseNotesUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                      Command="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext).OpenReleaseNotesCommand}"
+                      CommandParameter="{Binding Update}">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBlock Text="Release Notes" VerticalAlignment="Center" />
+                  <LucideIcon Kind="ArrowUpRight" Size="12" />
+                </StackPanel>
+              </Button>
+            </WrapPanel>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </StackPanel>
+
+    <!-- Sub-View 2: Advanced Staged Pipeline -->
+    <Border IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Pipeline}">
+      <views:PipelineView DataContext="{Binding $parent[Window].((vm:MainViewModel)DataContext).Pipeline}" />
+    </Border>
+
+    <!-- Sub-View 3: Unified Rules (Skipped + Pinned + Excluded consolidated in ONE place!) -->
+    <StackPanel Spacing="18"
+                IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Rules}">
+      <StackPanel Spacing="0">
+        <TextBlock Text="SKIPPED VERSIONS" Classes="lg-group-label" />
+        <Border Classes="lg-inset-group">
+          <StackPanel Spacing="0">
+            <Border Classes="lg-inset-row-last"
+                    IsVisible="{Binding SkippedVersions.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <TextBlock Text="No versions skipped. Updates will offer every stable release." Classes="lg-muted" />
+            </Border>
+            <ItemsControl ItemsSource="{Binding SkippedVersions}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:SkippedVersionRecord">
+                  <Border Classes="lg-inset-row">
+                    <Grid ColumnDefinitions="*,140,120,Auto" ColumnSpacing="12">
+                      <TextBlock Grid.Column="0" Text="{Binding PackageId}" Classes="lg-body" FontWeight="Medium" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-muted" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding SkippedVersion}" Classes="lg-mono" VerticalAlignment="Center" />
+                      <Button Grid.Column="3" Classes="lg-btn-subtle lg-btn-compact"
+                              Content="Remove Skip"
+                              Command="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext).UnskipVersionCommand}"
+                              CommandParameter="{Binding}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="0">
+        <TextBlock Text="PINNED PACKAGES" Classes="lg-group-label" />
+        <Border Classes="lg-inset-group">
+          <StackPanel Spacing="0">
+            <Border Classes="lg-inset-row-last"
+                    IsVisible="{Binding PinnedPackages.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <TextBlock Text="No packages pinned. Pin a package to hold it on its current version." Classes="lg-muted" />
+            </Border>
+            <ItemsControl ItemsSource="{Binding PinnedPackages}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:PinnedPackageRecord">
+                  <Border Classes="lg-inset-row">
+                    <Grid ColumnDefinitions="*,140,120,Auto" ColumnSpacing="12">
+                      <TextBlock Grid.Column="0" Text="{Binding PackageId}" Classes="lg-body" FontWeight="Medium" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-muted" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding PinnedVersion}" Classes="lg-mono" VerticalAlignment="Center" />
+                      <Button Grid.Column="3" Classes="lg-btn-subtle lg-btn-compact"
+                              Content="Unpin"
+                              Command="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext).UnpinPackageCommand}"
+                              CommandParameter="{Binding}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="0">
+        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+          <TextBlock Grid.Column="0" Text="EXCLUDED FROM ALL UPDATES" Classes="lg-group-label" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Classes="lg-link" Content="Add or remove in Settings →" Command="{Binding OpenExclusionsInSettingsCommand}" />
+        </Grid>
+        <Border Classes="lg-inset-group">
+          <StackPanel Spacing="0">
+            <Border Classes="lg-inset-row-last"
+                    IsVisible="{Binding ExcludedIds.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <TextBlock Text="No packages excluded globally." Classes="lg-muted" />
+            </Border>
+            <ItemsControl ItemsSource="{Binding ExcludedIds}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <Border Classes="lg-inset-row">
+                    <TextBlock Text="{Binding}" Classes="lg-mono" />
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+
+    <!-- Sub-View 4: Session Update History -->
+    <Border Classes="lg-inset-group"
+            IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=History}">
+      <StackPanel Spacing="0">
+        <Border Classes="lg-inset-row">
+          <StackPanel Spacing="2">
+            <TextBlock Text="Recent Update Results" Classes="lg-subhead" />
+            <TextBlock Text="{Binding LastBatchSummaryText}" Classes="lg-caption" />
+          </StackPanel>
+        </Border>
+        <Border Classes="lg-inset-row-last"
+                IsVisible="{Binding BatchExecutionItems.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+          <TextBlock Text="No updates have run in this session yet." Classes="lg-muted" />
+        </Border>
+        <ItemsControl ItemsSource="{Binding BatchExecutionItems}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="models:BatchExecutionItem">
+              <Border Classes="lg-inset-row">
+                <Grid ColumnDefinitions="180,120,90,*" ColumnSpacing="10">
+                  <TextBlock Grid.Column="0" Text="{Binding Name}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Text="{Binding Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-muted" />
+                  <TextBlock Grid.Column="2" Text="{Binding Outcome}" Classes="lg-body" FontWeight="SemiBold" />
+                  <TextBlock Grid.Column="3" Text="{Binding Details}" Classes="lg-muted" TextWrapping="Wrap" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+
+</UserControl>

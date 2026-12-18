@@ -1,0 +1,337 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LocalGuard.App.ViewModels"
+             xmlns:models="using:LocalGuard.Core.Models"
+             xmlns:conv="using:LocalGuard.App.Converters"
+             x:Class="LocalGuard.App.Views.RecoveryView"
+             x:DataType="vm:RecoveryViewModel">
+
+  <StackPanel Spacing="18" HorizontalAlignment="Stretch">
+    <!-- Left-Aligned Segmented View Bar -->
+    <Border Classes="lg-segmented-host" HorizontalAlignment="Left">
+      <StackPanel Orientation="Horizontal" Spacing="2">
+        <Button Classes="lg-segment"
+                Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Restore}"
+                Content="Restore &amp; Schedule"
+                Command="{Binding SelectSubViewCommand}" CommandParameter="Restore" />
+        <Button Classes="lg-segment"
+                Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Baselines}"
+                Content="Baselines &amp; Drift"
+                Command="{Binding SelectSubViewCommand}" CommandParameter="Baselines" />
+        <Button Classes="lg-segment"
+                Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Rollback}"
+                Content="Rollback History"
+                Command="{Binding SelectSubViewCommand}" CommandParameter="Rollback" />
+      </StackPanel>
+    </Border>
+
+    <!-- Sub-View 1: System Restore & Windows Scheduled Tasks -->
+    <StackPanel Spacing="18"
+                IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Restore}">
+      <StackPanel Spacing="0">
+        <TextBlock Text="SYSTEM RESTORE" Classes="lg-group-label" />
+        <Border Classes="lg-inset-group">
+          <StackPanel Spacing="0">
+            <Border Classes="lg-inset-row">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgAccentTintBg}">
+                  <LucideIcon Kind="ShieldCheck" Size="14" Foreground="{DynamicResource LgAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Windows System Restore" Classes="lg-body" FontWeight="Medium" />
+                  <TextBlock Text="{Binding SystemRestoreSummaryText}" Classes="lg-caption" TextWrapping="Wrap" />
+                </StackPanel>
+                <Button Grid.Column="2" Classes="lg-btn-primary lg-btn-uniform"
+                        Content="Create Restore Point"
+                        Command="{Binding RunCreateRestorePointCommand}"
+                        VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <Border Classes="lg-inset-row-last"
+                    IsVisible="{Binding RestorePoints.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgNeutralTintBg}">
+                  <LucideIcon Kind="RotateCcw" Size="14" Foreground="{DynamicResource LgTextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Detected Restore Points" Classes="lg-body" FontWeight="Medium" />
+                  <TextBlock Text="No Windows restore points visible without Admin access." Classes="lg-caption" />
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <ItemsControl ItemsSource="{Binding RestorePoints}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:RestorePointInfo">
+                  <Border Classes="lg-inset-row">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="14">
+                      <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgInfoTintBg}">
+                        <LucideIcon Kind="RotateCcw" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+                      <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Description}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Type}" Classes="lg-caption" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="2" Text="{Binding SequenceNumber, StringFormat='#{0}'}" Classes="lg-mono" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="3" Text="{Binding CreationTimeUtc, Converter={x:Static conv:UtcToLocalDisplayConverter.Instance}}" Classes="lg-mono" VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="0">
+        <TextBlock Text="WINDOWS SCHEDULED TASKS (RUNS EVEN WHEN CLOSED)" Classes="lg-group-label" />
+        <Border Classes="lg-inset-group">
+          <StackPanel Spacing="0">
+            <Border Classes="lg-inset-row">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgInfoTintBg}">
+                  <LucideIcon Kind="Calendar" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Frequency" Classes="lg-body" FontWeight="Medium" />
+                  <TextBlock Text="{Binding ScheduledScanSummaryText}" Classes="lg-caption" TextWrapping="Wrap" />
+                </StackPanel>
+                <ComboBox Grid.Column="2" Classes="lg-combo-uniform"
+                          ItemsSource="{Binding ScheduleFrequencyOptions}"
+                          SelectedItem="{Binding SelectedScheduleFrequency}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                      <TextBlock Text="{Binding Converter={x:Static conv:ScheduleFrequencyToLabelConverter.Instance}}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </Grid>
+            </Border>
+
+            <Border Classes="lg-inset-row">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgInfoTintBg}">
+                  <LucideIcon Kind="Calendar" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Preferred Day" Classes="lg-body" FontWeight="Medium" />
+                  <TextBlock Text="Day of week for weekly background maintenance" Classes="lg-caption" />
+                </StackPanel>
+                <ComboBox Grid.Column="2" Classes="lg-combo-uniform"
+                          ItemsSource="{Binding ScheduleDayOptions}"
+                          SelectedItem="{Binding SelectedScheduleDay}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                      <TextBlock Text="{Binding Converter={x:Static conv:ScheduleDayToLabelConverter.Instance}}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </Grid>
+            </Border>
+
+            <Border Classes="lg-inset-row">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgSuccessTintBg}">
+                  <LucideIcon Kind="Clock" Size="14" Foreground="{DynamicResource LgSuccess}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Run Time (24-hour, HH:mm)" Classes="lg-body" FontWeight="Medium" />
+                  <TextBlock Text="Local time when scheduled tasks run (e.g., 10:00)" Classes="lg-caption" />
+                </StackPanel>
+                <TextBox Grid.Column="2" Text="{Binding ScheduleTimeText}" Watermark="10:00"
+                         MinWidth="200" HorizontalAlignment="Right" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <Border Classes="lg-inset-row-last">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                  <Button Classes="lg-btn-primary lg-btn-uniform" Content="Schedule Scan" Command="{Binding EnableScheduledScanCommand}" Margin="0,0,8,0" />
+                  <Button Classes="lg-btn-subtle lg-btn-uniform" Content="Safe Auto-Update" Command="{Binding ScheduleAutoUpdateCommand}" Margin="0,0,8,0" />
+                  <Button Classes="lg-btn-subtle lg-btn-uniform" Content="Test Alert" Command="{Binding SendTestNotificationCommand}" />
+                </WrapPanel>
+
+                <Button Grid.Column="1" Classes="lg-btn-subtle"
+                        AutomationProperties.Name="Remove scheduled tasks"
+                        VerticalAlignment="Center">
+                  <LucideIcon Kind="Ellipsis" Size="15" />
+                  <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                      <MenuItem Header="Remove Scheduled Scan" Command="{Binding DisableScheduledScanCommand}" />
+                      <MenuItem Header="Remove Auto-Update Task" Command="{Binding DisableAutoUpdateTaskCommand}" />
+                    </MenuFlyout>
+                  </Button.Flyout>
+                </Button>
+              </Grid>
+            </Border>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+
+    <!-- Sub-View 2: Workstation Baselines & Drift (Exports consolidated in Activity!) -->
+    <StackPanel Spacing="18"
+                IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Baselines}">
+      <StackPanel Spacing="0">
+        <TextBlock Text="KNOWN-GOOD BASELINES" Classes="lg-group-label" />
+        <Border Classes="lg-inset-group">
+          <StackPanel Spacing="0">
+            <Border Classes="lg-inset-row">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Snapshot &amp; Drift Tracking" Classes="lg-body" FontWeight="Medium" />
+                  <TextBlock Text="{Binding DriftSummaryText}" Classes="lg-caption" TextWrapping="Wrap" />
+                </StackPanel>
+                <WrapPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                  <Button Classes="lg-btn-primary lg-btn-compact" Content="Save Baseline" Command="{Binding SaveCurrentAsBaselineCommand}" Margin="0,0,6,0" />
+                  <Button Classes="lg-btn-subtle lg-btn-compact" Content="Compare Latest" Command="{Binding CompareAgainstLatestBaselineCommand}" Margin="0,0,6,0" />
+                  <Button Classes="lg-btn-subtle lg-btn-compact" Content="Import…" Click="OnImportManifestClick" />
+                </WrapPanel>
+              </Grid>
+            </Border>
+
+            <Border Classes="lg-inset-row-last"
+                    IsVisible="{Binding SavedBaselines.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <TextBlock Text="No baselines saved yet. Save a baseline to track changes or restore missing apps on another PC." Classes="lg-muted" TextWrapping="Wrap" />
+            </Border>
+
+            <ItemsControl ItemsSource="{Binding SavedBaselines}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:ManifestBaselineRecord">
+                  <Border Classes="lg-inset-row">
+                    <Grid ColumnDefinitions="*,120,Auto,Auto" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Text="{Binding Name}" Classes="lg-body" FontWeight="Medium" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding Platform}" Classes="lg-caption" VerticalAlignment="Center" />
+                      <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact"
+                              Content="Compare"
+                              Command="{Binding $parent[UserControl].((vm:RecoveryViewModel)DataContext).CompareBaselineCommand}"
+                              CommandParameter="{Binding}" />
+                      <Button Grid.Column="3" Classes="lg-btn-danger"
+                              Content="Delete"
+                              Command="{Binding $parent[UserControl].((vm:RecoveryViewModel)DataContext).DeleteBaselineCommand}"
+                              CommandParameter="{Binding}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="0">
+        <TextBlock Text="DRIFT ANALYSIS" Classes="lg-group-label" />
+        <Border Classes="lg-inset-group">
+          <StackPanel Spacing="0">
+            <Border Classes="lg-inset-row"
+                    IsVisible="{Binding MissingBaselinePackages.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <TextBlock Text="No missing baseline packages." Classes="lg-muted" />
+            </Border>
+            <ItemsControl ItemsSource="{Binding MissingBaselinePackages}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:ManifestPackageEntry">
+                  <Border Classes="lg-inset-row">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                      <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Id}" Classes="lg-body" FontWeight="Medium" />
+                        <TextBlock Text="{Binding Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-caption" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding Version, StringFormat='Base {0}'}" Classes="lg-mono" VerticalAlignment="Center" />
+                      <Button Grid.Column="2" Classes="lg-btn-primary lg-btn-compact"
+                              Content="Install"
+                              IsVisible="{Binding CanAutoInstall}"
+                              Command="{Binding $parent[UserControl].((vm:RecoveryViewModel)DataContext).InstallMissingPackageCommand}"
+                              CommandParameter="{Binding}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Border Classes="lg-inset-row"
+                    IsVisible="{Binding VersionDriftPackages.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <TextBlock Text="No version drift detected." Classes="lg-muted" />
+            </Border>
+            <ItemsControl ItemsSource="{Binding VersionDriftPackages}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:ManifestVersionDrift">
+                  <Border Classes="lg-inset-row">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                      <StackPanel Grid.Column="0" Spacing="1">
+                        <TextBlock Text="{Binding Id}" Classes="lg-body" FontWeight="Medium" />
+                        <TextBlock Text="{Binding Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-caption" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding BaselineVersion, StringFormat='Base: {0}'}" Classes="lg-mono" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding CurrentVersion, StringFormat='Now: {0}'}" Classes="lg-mono" Foreground="{DynamicResource LgWarning}" VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Border Classes="lg-inset-row-last"
+                    IsVisible="{Binding ExtraBaselinePackages.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <TextBlock Text="No extra packages installed beyond baseline." Classes="lg-muted" />
+            </Border>
+            <ItemsControl ItemsSource="{Binding ExtraBaselinePackages}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:ManifestPackageEntry">
+                  <Border Classes="lg-inset-row">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                      <StackPanel Grid.Column="0" Spacing="1">
+                        <TextBlock Text="{Binding Name}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Id}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding Version}" Classes="lg-mono" VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+
+    <!-- Sub-View 3: Package Rollback History -->
+    <StackPanel Spacing="0"
+                IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Rollback}">
+      <TextBlock Text="PACKAGE ROLLBACK HISTORY" Classes="lg-group-label" />
+      <Border Classes="lg-inset-group">
+        <StackPanel Spacing="0">
+          <Border Classes="lg-inset-row-last"
+                  IsVisible="{Binding RollbackHistory.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+            <TextBlock Text="No package updates with rollback history have run yet." Classes="lg-muted" />
+          </Border>
+
+          <ItemsControl ItemsSource="{Binding RollbackHistory}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:PackageRollbackRecord">
+                <Border Classes="lg-inset-row">
+                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding PackageName}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-caption" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding PreviousVersion}" Classes="lg-mono" />
+                      <TextBlock Text="→" Classes="lg-caption" />
+                      <TextBlock Text="{Binding NewVersion}" Classes="lg-mono" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact"
+                            Content="Roll Back"
+                            IsVisible="{Binding CanRollbackNow}"
+                            Command="{Binding $parent[UserControl].((vm:RecoveryViewModel)DataContext).RollbackHistoryItemCommand}"
+                            CommandParameter="{Binding}" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+
+</UserControl>

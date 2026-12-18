@@ -1,0 +1,461 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LocalGuard.App.ViewModels"
+             xmlns:models="using:LocalGuard.Core.Models"
+             xmlns:conv="using:LocalGuard.App.Converters"
+             x:Class="LocalGuard.App.Views.HardwareView"
+             x:DataType="vm:HardwareViewModel">
+
+  <StackPanel Spacing="18" HorizontalAlignment="Stretch">
+    <!-- Responsive Two-Tier Toolbar (Zero Collision at 980x660!) -->
+    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+      <Border Classes="lg-segmented-host" Margin="0,0,12,8" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <Button Classes="lg-segment"
+                  Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Storage}"
+                  Content="Storage &amp; System"
+                  Command="{Binding SelectSubViewCommand}" CommandParameter="Storage" />
+          <Button Classes="lg-segment"
+                  Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Components}"
+                  Content="GPU &amp; Network"
+                  Command="{Binding SelectSubViewCommand}" CommandParameter="Components" />
+          <Button Classes="lg-segment"
+                  Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Drivers}"
+                  Content="Drivers"
+                  Command="{Binding SelectSubViewCommand}" CommandParameter="Drivers" />
+          <Button Classes="lg-segment"
+                  Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Reliability}"
+                  Content="Reliability"
+                  Command="{Binding SelectSubViewCommand}" CommandParameter="Reliability" />
+        </StackPanel>
+      </Border>
+
+      <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,8">
+        <Button Classes="lg-btn-subtle"
+                AutomationProperties.Name="Probe Firmware and SMART"
+                Command="{Binding RunPrivilegedProbeCommand}"
+                Margin="0,0,8,0">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <LucideIcon Kind="Cpu" Size="13" />
+            <TextBlock Text="Probe Firmware &amp; SMART" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="lg-btn-primary"
+                AutomationProperties.Name="Backup Drivers"
+                Command="{Binding BackupDriversCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <LucideIcon Kind="Archive" Size="13" />
+            <TextBlock Text="Backup Drivers" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </WrapPanel>
+    </WrapPanel>
+
+    <!-- Sub-View 1: Storage, System Summary & Thermals -->
+    <StackPanel Spacing="18"
+                IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Storage}">
+      <StackPanel Spacing="0">
+        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+          <TextBlock Grid.Column="0" Text="SYSTEM OVERVIEW" Classes="lg-group-label" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Text="{Binding ProbeStatusCaption}" Classes="lg-caption" VerticalAlignment="Center" />
+        </Grid>
+
+        <Border Classes="lg-inset-group">
+          <StackPanel Spacing="0">
+            <Border Classes="lg-inset-row">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgAccentTintBg}">
+                  <LucideIcon Kind="Cpu" Size="14" Foreground="{DynamicResource LgAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding CpuSpecTitle}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding CpuSpecSubtitle}" Classes="lg-caption" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <TextBlock Grid.Column="2" Text="{Binding CpuUtilizationBadge}" Classes="lg-mono" FontWeight="SemiBold" Foreground="{DynamicResource LgTextPrimary}" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <Border Classes="lg-inset-row">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgInfoTintBg}">
+                  <LucideIcon Kind="Layers" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding MemorySpecTitle}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding MemorySpecSubtitle}" Classes="lg-caption" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <TextBlock Grid.Column="2" Text="{Binding MemoryUtilizationBadge}" Classes="lg-mono" FontWeight="SemiBold" Foreground="{DynamicResource LgTextPrimary}" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <Border Classes="lg-inset-row">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgNeutralTintBg}">
+                  <LucideIcon Kind="Monitor" Size="14" Foreground="{DynamicResource LgTextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding BoardSpecTitle}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding BoardSpecSubtitle}" Classes="lg-caption" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <Border Classes="lg-inset-row-last">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgSuccessTintBg}">
+                  <LucideIcon Kind="Battery" Size="14" Foreground="{DynamicResource LgSuccess}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Power &amp; Battery" Classes="lg-body" FontWeight="Medium" />
+                  <TextBlock Text="{Binding BatterySummaryText}" Classes="lg-caption" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Grid>
+            </Border>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="0">
+        <TextBlock Text="STORAGE DRIVES" Classes="lg-group-label" />
+        <Border Classes="lg-inset-group">
+          <StackPanel Spacing="0">
+            <Border Classes="lg-inset-row-last"
+                    IsVisible="{Binding Disks.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <TextBlock Text="No drives scanned yet. Run a local scan from the sidebar to check storage health." Classes="lg-muted" />
+            </Border>
+
+            <ItemsControl ItemsSource="{Binding Disks}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:DiskHealthInfo">
+                  <Border Classes="lg-inset-row">
+                    <StackPanel Spacing="8">
+                      <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="14">
+                        <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgSuccessTintBg}">
+                          <LucideIcon Kind="HardDrive" Size="14" Foreground="{DynamicResource LgSuccess}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Name}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                          <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="{Binding MediaType}" Classes="lg-caption" />
+                            <TextBlock Text="{Binding BusType}" Classes="lg-caption" IsVisible="{Binding BusType, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                          </StackPanel>
+                        </StackPanel>
+                        <TextBlock Grid.Column="2"
+                                   Text="{Binding Converter={x:Static conv:DiskTelemetryCompactConverter.Instance}}"
+                                   Classes="lg-mono" VerticalAlignment="Center" />
+                        <Border Grid.Column="3" Classes="lg-pill"
+                                Background="{Binding Status, Converter={x:Static conv:HealthStatusToTintBackgroundConverter.Instance}}"
+                                BorderBrush="{Binding Status, Converter={x:Static conv:HealthStatusToTintBorderConverter.Instance}}">
+                          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Ellipse Classes="lg-badge-dot" Fill="{Binding Status, Converter={x:Static conv:HealthStatusToBrushConverter.Instance}}" />
+                            <TextBlock Text="{Binding HealthStatusText}" Classes="lg-badge-text"
+                                       Foreground="{Binding Status, Converter={x:Static conv:HealthStatusToBrushConverter.Instance}}" />
+                          </StackPanel>
+                        </Border>
+                      </Grid>
+                      <ProgressBar Classes="lg-capacity-bar"
+                                   Minimum="0" Maximum="100"
+                                   Value="{Binding Converter={x:Static conv:DiskUsedPercentConverter.Instance}}"
+                                   IsVisible="{Binding IsLogicalVolume}" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="0">
+        <TextBlock Text="THERMAL SENSORS" Classes="lg-group-label" />
+        <Border Classes="lg-inset-group">
+          <StackPanel Spacing="0">
+            <Border Classes="lg-inset-row-last"
+                    IsVisible="{Binding ThermalReadings.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgNeutralTintBg}">
+                  <LucideIcon Kind="Thermometer" Size="14" Foreground="{DynamicResource LgTextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="No thermal readings yet" Classes="lg-body" FontWeight="Medium" />
+                  <TextBlock Text="Click Probe Firmware &amp; SMART above to read temperature sensors if your hardware supports them." Classes="lg-caption" TextWrapping="Wrap" />
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <ItemsControl ItemsSource="{Binding ThermalReadings}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:ThermalReading">
+                  <Border Classes="lg-inset-row">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                      <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgInfoTintBg}">
+                        <LucideIcon Kind="Thermometer" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+                      <TextBlock Grid.Column="1" Text="{Binding Sensor}" Classes="lg-body" FontWeight="Medium" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding Celsius, StringFormat='{}{0:F1} °C'}" Classes="lg-mono" FontWeight="SemiBold" Foreground="{DynamicResource LgTextPrimary}" VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+
+    <!-- Sub-View 2: GPUs, Memory & Connected-First Network Adapters -->
+    <StackPanel Spacing="18"
+                IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Components}">
+      <StackPanel Spacing="0">
+        <TextBlock Text="GRAPHICS ADAPTERS" Classes="lg-group-label" />
+        <Border Classes="lg-inset-group">
+          <StackPanel Spacing="0">
+            <Border Classes="lg-inset-row-last"
+                    IsVisible="{Binding Gpus.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <TextBlock Text="No GPU details reported. Click Probe Firmware &amp; SMART for full hardware metadata." Classes="lg-muted" />
+            </Border>
+            <ItemsControl ItemsSource="{Binding Gpus}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:GpuInfo">
+                  <Border Classes="lg-inset-row">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="14">
+                      <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{Binding Name}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding DriverDate}" Classes="lg-caption" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding DriverVersion}" Classes="lg-mono" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding TelemetryDisplay}" Classes="lg-mono" FontWeight="SemiBold" Foreground="{DynamicResource LgTextPrimary}" VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="0">
+        <TextBlock Text="MEMORY MODULES" Classes="lg-group-label" />
+        <Border Classes="lg-inset-group">
+          <StackPanel Spacing="0">
+            <Border Classes="lg-inset-row-last"
+                    IsVisible="{Binding RamModules.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <TextBlock Text="No individual memory module records reported." Classes="lg-muted" />
+            </Border>
+            <ItemsControl ItemsSource="{Binding RamModules}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:RamModuleInfo">
+                  <Border Classes="lg-inset-row">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="14">
+                      <StackPanel Grid.Column="0" Spacing="1">
+                        <TextBlock Text="{Binding Slot}" Classes="lg-body" FontWeight="Medium" />
+                        <TextBlock Text="{Binding Manufacturer}" Classes="lg-caption" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding SpeedMhz, StringFormat='{}{0} MHz'}" Classes="lg-mono" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding CapacityGb, StringFormat='{}{0:F1} GB'}" Classes="lg-mono" FontWeight="SemiBold" Foreground="{DynamicResource LgTextPrimary}" VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="0">
+        <TextBlock Text="NETWORK ADAPTERS (CONNECTED FIRST)" Classes="lg-group-label" />
+        <Border Classes="lg-inset-group">
+          <StackPanel Spacing="0">
+            <Border Classes="lg-inset-row-last"
+                    IsVisible="{Binding NetworkAdapters.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <TextBlock Text="No network adapters scanned yet." Classes="lg-muted" />
+            </Border>
+            <ItemsControl ItemsSource="{Binding NetworkAdapters}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:NetworkAdapterInfo">
+                  <Border Classes="lg-inset-row">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                      <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{Binding Name}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding IpAddresses}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding SpeedMbps, StringFormat='{}{0} Mbps'}" Classes="lg-mono" VerticalAlignment="Center" />
+                      <Border Grid.Column="2" Classes="lg-pill"
+                              Background="{Binding Status, Converter={x:Static conv:NetworkStatusToTintBgConverter.Instance}}"
+                              BorderBrush="{Binding Status, Converter={x:Static conv:NetworkStatusToTintBorderConverter.Instance}}">
+                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                          <Ellipse Classes="lg-badge-dot" Fill="{Binding Status, Converter={x:Static conv:NetworkStatusToBrushConverter.Instance}}" />
+                          <TextBlock Text="{Binding Status, Converter={x:Static conv:NetworkStatusToLabelConverter.Instance}}"
+                                     Classes="lg-badge-text"
+                                     Foreground="{Binding Status, Converter={x:Static conv:NetworkStatusToBrushConverter.Instance}}" />
+                        </StackPanel>
+                      </Border>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+
+    <!-- Sub-View 3: Drivers & Backups (No empty DataGrid headers + Local timestamps) -->
+    <StackPanel Spacing="18"
+                IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Drivers}">
+      <StackPanel Spacing="0">
+        <TextBlock Text="SAVED DRIVER BACKUPS" Classes="lg-group-label" />
+        <Border Classes="lg-inset-group">
+          <StackPanel Spacing="0">
+            <Border Classes="lg-inset-row-last"
+                    IsVisible="{Binding DriverBackups.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <TextBlock Text="No driver backups saved yet. Click Backup Drivers above before major hardware or firmware updates." Classes="lg-muted" TextWrapping="Wrap" />
+            </Border>
+            <ItemsControl ItemsSource="{Binding DriverBackups}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:DriverBackupRecord">
+                  <Border Classes="lg-inset-row">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                      <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{Binding BackupPath}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding CreatedUtc, Converter={x:Static conv:UtcToLocalDisplayConverter.Instance}}" Classes="lg-caption" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding DriverCount, StringFormat='{}{0} packages'}" Classes="lg-body" FontWeight="SemiBold" VerticalAlignment="Center" />
+                      <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact"
+                              Content="Open Folder"
+                              Command="{Binding $parent[UserControl].((vm:HardwareViewModel)DataContext).OpenDriverBackupFolderCommand}"
+                              CommandParameter="{Binding}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="0">
+        <Grid ColumnDefinitions="*,240" Margin="0,0,0,6">
+          <TextBlock Grid.Column="0" Text="INSTALLED DEVICE DRIVERS" Classes="lg-group-label" VerticalAlignment="Center" />
+          <Border Grid.Column="1" Classes="lg-search-box" VerticalAlignment="Center">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+              <LucideIcon Grid.Column="0" Kind="Search" Size="13" Foreground="{DynamicResource LgTextMuted}" VerticalAlignment="Center" />
+              <TextBox Grid.Column="1" Classes="lg-search-input"
+                       Watermark="Filter drivers or providers…"
+                       Text="{Binding DriverSearchQuery}" />
+              <Button Grid.Column="2" Classes="lg-btn-icon"
+                      AutomationProperties.Name="Clear driver filter"
+                      IsVisible="{Binding HasDriverSearchQuery}"
+                      Command="{Binding ClearDriverSearchCommand}">
+                <LucideIcon Kind="X" Size="12" />
+              </Button>
+            </Grid>
+          </Border>
+        </Grid>
+
+        <Border Classes="lg-empty-card"
+                IsVisible="{Binding FilteredDrivers.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+          <TextBlock Text="{Binding DriversEmptyMessage}" Classes="lg-muted" TextWrapping="Wrap" />
+        </Border>
+
+        <Border Classes="lg-inset-group"
+                IsVisible="{Binding FilteredDrivers.Count, Converter={x:Static conv:IntGreaterThanZeroToBoolConverter.Instance}}">
+          <DataGrid ItemsSource="{Binding FilteredDrivers}"
+                    IsReadOnly="True"
+                    AutoGenerateColumns="False"
+                    CanUserResizeColumns="True"
+                    CanUserSortColumns="True"
+                    GridLinesVisibility="Horizontal"
+                    MaxHeight="440">
+            <DataGrid.Columns>
+              <DataGridTemplateColumn Header="Device" SortMemberPath="DeviceName" Width="2*">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="models:DriverInfo">
+                    <TextBlock Text="{Binding DeviceName}" Classes="lg-body" FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="8,4" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTemplateColumn Header="Provider" SortMemberPath="Provider" Width="*">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="models:DriverInfo">
+                    <TextBlock Text="{Binding Provider}" Classes="lg-muted" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="8,4" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTemplateColumn Header="Version" SortMemberPath="Version" Width="130">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="models:DriverInfo">
+                    <TextBlock Text="{Binding Version}" Classes="lg-mono" VerticalAlignment="Center" Margin="8,4" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTemplateColumn Header="Age" SortMemberPath="AgeYears" Width="65">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="models:DriverInfo">
+                    <TextBlock Text="{Binding AgeYears, StringFormat='{}{0:F1}y'}" Classes="lg-mono" VerticalAlignment="Center" Margin="8,4" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+            </DataGrid.Columns>
+          </DataGrid>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+
+    <!-- Sub-View 4: Reliability Events -->
+    <StackPanel Spacing="18"
+                IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Reliability}">
+      <StackPanel Spacing="0">
+        <TextBlock Text="UNEXPECTED SHUTDOWNS (LAST 30 DAYS)" Classes="lg-group-label" />
+        <Border Classes="lg-inset-group">
+          <StackPanel Spacing="0">
+            <Border Classes="lg-inset-row-last"
+                    IsVisible="{Binding UnexpectedShutdowns.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <LucideIcon Kind="CircleCheck" Size="16" Foreground="{DynamicResource LgSuccess}" />
+                <TextBlock Text="No unexpected power-loss shutdowns recorded." Classes="lg-muted" />
+              </StackPanel>
+            </Border>
+            <ItemsControl ItemsSource="{Binding UnexpectedShutdowns}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:ReliabilityEvent">
+                  <Border Classes="lg-inset-row">
+                    <TextBlock Text="{Binding Summary}" Classes="lg-body" Foreground="{DynamicResource LgWarning}" TextWrapping="Wrap" />
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="0">
+        <TextBlock Text="RECENT APP CRASHES (LAST 7 DAYS)" Classes="lg-group-label" />
+        <Border Classes="lg-inset-group">
+          <StackPanel Spacing="0">
+            <Border Classes="lg-inset-row-last"
+                    IsVisible="{Binding RecentCrashes.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <LucideIcon Kind="CircleCheck" Size="16" Foreground="{DynamicResource LgSuccess}" />
+                <TextBlock Text="No recent app crashes recorded." Classes="lg-muted" />
+              </StackPanel>
+            </Border>
+            <ItemsControl ItemsSource="{Binding RecentCrashes}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:ReliabilityEvent">
+                  <Border Classes="lg-inset-row">
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{Binding ProductName}" Classes="lg-body" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Summary}" Classes="lg-muted" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+
+</UserControl>

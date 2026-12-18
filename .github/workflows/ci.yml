@@ -1,0 +1,70 @@
+name: LocalGuard CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-and-test:
+    name: Build & Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ windows-latest, macos-latest, ubuntu-latest ]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore LocalGuard.sln
+
+      - name: Build Release (Zero Warnings Enforced)
+        run: dotnet build LocalGuard.sln -c Release --no-restore --no-incremental --verbosity minimal
+
+      - name: Run Hermetic Unit & Security Tests
+        run: dotnet test LocalGuard.sln -c Release --no-build --filter "Category!=Integration" --verbosity normal
+
+  security-and-sbom:
+    name: Dependency CVE & CycloneDX SBOM
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore LocalGuard.sln
+
+      - name: Fail on Vulnerable NuGet Packages
+        shell: bash
+        run: |
+          dotnet list LocalGuard.sln package --vulnerable --include-transitive | tee vuln-report.txt
+          if grep -qE '^\s*>' vuln-report.txt; then
+            echo "::error::Vulnerable NuGet package detected"
+            exit 1
+          fi
+
+      - name: Generate CycloneDX SBOM
+        run: |
+          dotnet tool restore
+          dotnet CycloneDX LocalGuard.sln -F Json -o artifacts/sbom -fn bom.json
+
+      - name: Upload CycloneDX SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: cyclonedx-sbom
+          path: artifacts/sbom/bom.json

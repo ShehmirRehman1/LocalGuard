@@ -1,0 +1,26 @@
+# Changelog
+
+All notable changes to LocalGuard are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.6.0] — 2026-12-18
+
+Initial public release of **LocalGuard** — a 100% local, zero-telemetry desktop utility for PC health, updates, security posture, duplicate software resolution, cache cleanup, PATH repair, hardware inspection, and system recovery.
+
+### Added
+- **macOS Sequoia Dark Design System:** Layered dark surface palette (`#121214` canvas, `#18181A` sidebar, `#1D1D20` cards), centralized `Tokens.axaml` resources, crisp vector shield app/tray icon, and zero-drift converter theming.
+- **Unified Shell & Command Palette:** Single sidebar **Device Check** anchor (`Scan PC` + live freshness timer + `Cancel Check`), live top operation progress bar with elapsed timer, keyboard shortcuts (`Ctrl+K` Command Palette, `F5`/`Ctrl+R` quick scan), and locked `960` content width across all 9 sections (0 px header jump).
+- **Honest First-Launch & Offline States:** Pre-scan Home shows clear `Not checked yet` status instead of fake scores; Updates stays offline by default with an explicit `Check for Updates` prompt.
+- **Structured Dark Confirmation Dialog:** `ActionConfirmationSpec`-driven confirmation modal detailing Target, What Will Happen, Stays Untouched, Permission & Estimated Time, and tailored Undo/Recovery guidance for every elevated or destructive action.
+- **Selective Updates & Unified Rules:** Per-item checkboxes (`Update Selected (N)`), cancellable batch updates, chronological Pipeline runner with Dry-Run, and consolidated `Updates → Rules` view synced across Applications and Settings.
+- **Security Posture & Startup Audit:** Plain-English posture controls with inline `Check with Admin` on unknown checks, vulnerability advisory matching, Exploit Protection / ASR rules, and searchable collapsible Startup, Services, Scheduled Tasks, and Network Listeners.
+- **Applications, Duplicates & AI Workspace:** Click-to-inspect installed app details, active-first package manager diagnostics, duplicate install detection with `Keep (newest)` recommendation, and `WSL & AI` tool/workspace health.
+- **Cleanup & Repair:** Reactive `Cache Cleanup` with live MB totals and optional single-UAC consolidated Windows Temp / DISM cleanup, editable `User PATH` cleanup with automatic backup/restore, and `System Repair` (SFC, DISM, TRIM) with live status and output disclosure.
+- **Hardware, Recovery & Activity:** Storage capacity bars, CPU load & memory symmetry, connected-first network adapters, driver backup history, System Restore & Windows Scheduled Tasks, click-to-inspect Scan History, Audit Trail, and canonical **Copy AI Brief** / HTML / JSON exports with privacy scrubbing.
+- **Zero-Prerequisite Windows Release Packaging:** Self-contained `win-x64` Inno Setup installer (`.exe`), portable archive (`.zip`), SHA-256 `checksums.txt`, CycloneDX SBOM (`bom.json`), and GitHub Build Provenance attestation.
+
+### Security & Verification
+- Least-privilege split between standard-user `LocalGuard.App` and typed-allowlist `LocalGuard.Broker` with authenticated named-pipe IPC.
+- Strict static analyzers (`Meziantou`, `SonarAnalyzer`, `BannedApiAnalyzers`) enforced with `TreatWarningsAsErrors=true`.
+- **215 automated tests** covering domain logic, broker security, design-system guardrails, UX regressions, and live-machine smoke checks.

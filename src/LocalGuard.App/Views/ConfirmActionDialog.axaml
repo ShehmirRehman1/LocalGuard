@@ -1,0 +1,81 @@
+<u:UrsaWindow xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:u="https://irihi.tech/ursa"
+              x:Class="LocalGuard.App.Views.ConfirmActionDialog"
+              Title="Confirm Action"
+              Width="500"
+              SizeToContent="Height"
+              CanResize="False"
+              CanMinimize="False"
+              CanMaximize="False"
+              IsTitleBarVisible="True"
+              IsFullScreenButtonVisible="False"
+              WindowStartupLocation="CenterOwner"
+              Background="{DynamicResource LgBgCanvas}">
+
+  <Border Padding="{StaticResource LgDialogPadding}">
+    <StackPanel Spacing="16">
+      <!-- Header: Risk Badge + Wrapping Plain-English Title -->
+      <StackPanel Spacing="10" Margin="0,12,0,0">
+        <Border x:Name="SafetyPill" Classes="lg-pill"
+                Background="{DynamicResource LgInfoTintBg}"
+                BorderBrush="{DynamicResource LgInfoTintBorder}">
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Ellipse x:Name="SafetyDot" Classes="lg-badge-dot" Fill="{DynamicResource LgInfo}" />
+            <TextBlock x:Name="SafetyTextBlock" Text="Admin"
+                       Classes="lg-badge-text"
+                       Foreground="{DynamicResource LgInfo}" />
+          </StackPanel>
+        </Border>
+        <TextBlock x:Name="ActionTitleBlock" Text="Confirm Action"
+                   Classes="lg-section-title"
+                   TextWrapping="Wrap" />
+        <TextBlock x:Name="TargetTextBlock" Classes="lg-mono" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <!-- Structured Trust Contract -->
+      <Border Classes="lg-inset-group">
+        <StackPanel Spacing="0">
+          <Border Classes="lg-inset-row">
+            <StackPanel Spacing="2">
+              <TextBlock Text="WHAT WILL HAPPEN" Classes="lg-caption" FontWeight="SemiBold" LetterSpacing="0.5" />
+              <TextBlock x:Name="ReasonTextBlock" Classes="lg-body" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+          <Border Classes="lg-inset-row">
+            <StackPanel Spacing="2">
+              <TextBlock Text="STAYS UNTOUCHED" Classes="lg-caption" FontWeight="SemiBold" LetterSpacing="0.5" />
+              <TextBlock x:Name="UntouchedTextBlock" Classes="lg-muted" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+          <Border Classes="lg-inset-row-last">
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+              <StackPanel Grid.Column="0" Spacing="2">
+                <TextBlock Text="PERMISSION &amp; TIME" Classes="lg-caption" FontWeight="SemiBold" LetterSpacing="0.5" />
+                <TextBlock x:Name="ElevationTextBlock" Classes="lg-muted" TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Spacing="2">
+                <TextBlock Text="UNDO / RECOVERY" Classes="lg-caption" FontWeight="SemiBold" LetterSpacing="0.5" />
+                <TextBlock x:Name="UndoTextBlock" Classes="lg-muted" TextWrapping="Wrap" />
+              </StackPanel>
+            </Grid>
+          </Border>
+        </StackPanel>
+      </Border>
+
+      <!-- Privacy Guarantee + Buttons -->
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <LucideIcon Kind="Lock" Size="13" Foreground="{DynamicResource LgSuccess}" VerticalAlignment="Center" />
+          <TextBlock Text="100% local · Zero telemetry" Classes="lg-caption" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Classes="lg-btn-subtle" Content="Cancel" IsCancel="True" Click="OnCancelClick" />
+          <Button x:Name="ConfirmButton" Classes="lg-btn-primary" Content="Continue" IsDefault="True" Click="OnConfirmClick" />
+        </StackPanel>
+      </Grid>
+    </StackPanel>
+  </Border>
+
+</u:UrsaWindow>

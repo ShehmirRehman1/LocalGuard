@@ -1,0 +1,8 @@
+T:System.Runtime.Serialization.Formatters.Binary.BinaryFormatter;Insecure binary serialization (CWE-502)
+T:System.Security.Cryptography.MD5;Weak cryptographic hash algorithm
+T:System.Security.Cryptography.SHA1;Weak cryptographic hash algorithm
+M:System.Security.Cryptography.MD5.Create;Weak cryptographic hash algorithm
+M:System.Security.Cryptography.SHA1.Create;Weak cryptographic hash algorithm
+M:System.Diagnostics.Process.Start(System.String,System.String);Use ProcessStartInfo with ArgumentList instead of raw argument string concatenation
+M:System.Text.RegularExpressions.Regex.#ctor(System.String);Specify explicit timeout or use [GeneratedRegex] with matchTimeoutMilliseconds to prevent ReDoS
+M:System.Text.RegularExpressions.Regex.#ctor(System.String,System.Text.RegularExpressions.RegexOptions);Specify explicit timeout or use [GeneratedRegex] with matchTimeoutMilliseconds to prevent ReDoS

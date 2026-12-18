@@ -1,0 +1,249 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LocalGuard.App.ViewModels"
+             xmlns:models="using:LocalGuard.Core.Models"
+             xmlns:conv="using:LocalGuard.App.Converters"
+             x:Class="LocalGuard.App.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+
+  <StackPanel Spacing="16" HorizontalAlignment="Stretch">
+    <!-- GENERAL -->
+    <StackPanel Spacing="0">
+      <TextBlock Text="GENERAL" Classes="lg-group-label" />
+      <Border Classes="lg-inset-group">
+        <StackPanel Spacing="0">
+          <Border Classes="lg-inset-row">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+              <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgInfoTintBg}">
+                <LucideIcon Kind="SlidersHorizontal" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="Default Update Policy" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="Controls how conservatively version upgrades are selected" Classes="lg-caption" />
+              </StackPanel>
+              <ComboBox Grid.Column="2" Classes="lg-combo-uniform"
+                        ItemsSource="{Binding ProfileOptions}"
+                        SelectedItem="{Binding SelectedProfile}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="models:MaintenanceProfile">
+                    <TextBlock Text="{Binding Converter={x:Static conv:MaintenanceProfileToLabelConverter.Instance}}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </Grid>
+          </Border>
+
+          <Border Classes="lg-inset-row">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+              <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgInfoTintBg}">
+                <LucideIcon Kind="Layers" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="Scan History Kept" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="Number of past device checks stored locally on this PC" Classes="lg-caption" />
+              </StackPanel>
+              <NumericUpDown Grid.Column="2"
+                             Value="{Binding RetentionCount}"
+                             Minimum="5" Maximum="200" Increment="5"
+                             MinWidth="128" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+
+          <Border Classes="lg-inset-row">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+              <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgNeutralTintBg}">
+                <LucideIcon Kind="Monitor" Size="14" Foreground="{DynamicResource LgTextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="Keep Running in System Tray" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="Hide to the notification area when closing the window" Classes="lg-caption" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="2"
+                            IsChecked="{Binding MinimizeToTray}"
+                            OnContent="On" OffContent="Off"
+                            HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+
+          <Border Classes="lg-inset-row">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+              <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgAccentTintBg}">
+                <LucideIcon Kind="Shield" Size="14" Foreground="{DynamicResource LgAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="Anonymize AI Briefs &amp; Reports" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="Hides your PC name, username paths, and local IP addresses when exporting" Classes="lg-caption" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="2"
+                            IsChecked="{Binding AnonymizeAiExports}"
+                            OnContent="On" OffContent="Off"
+                            HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+
+          <Border Classes="lg-inset-row">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+              <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgNeutralTintBg}">
+                <LucideIcon Kind="Terminal" Size="14" Foreground="{DynamicResource LgTextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="Expand Technical Details by Default" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="Shows raw evidence records automatically inside finding inspectors" Classes="lg-caption" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="2"
+                            IsChecked="{Binding ExpandTechnicalByDefault}"
+                            OnContent="On" OffContent="Off"
+                            HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+
+          <Border Classes="lg-inset-row-last">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+              <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgSuccessTintBg}">
+                <LucideIcon Kind="Clock" Size="14" Foreground="{DynamicResource LgSuccess}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="In-App Refresh While in Tray" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="Only runs while LocalGuard is open." Classes="lg-caption" />
+                <Button Classes="lg-link"
+                        Content="Manage Windows Scheduled Tasks →"
+                        HorizontalAlignment="Left"
+                        Margin="0,2,0,0"
+                        Command="{Binding OpenScheduledTasksCommand}" />
+              </StackPanel>
+              <ComboBox Grid.Column="2" Classes="lg-combo-uniform"
+                        ItemsSource="{Binding BackgroundCheckOptions}"
+                        SelectedItem="{Binding BackgroundCheckIntervalHours}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="x:Int32">
+                    <TextBlock Text="{Binding Converter={x:Static conv:BackgroundCheckHoursToLabelConverter.Instance}}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </Grid>
+          </Border>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+
+    <!-- UPDATE EXCLUSIONS (Now with discovered-app picker + link to Updates -> Rules!) -->
+    <StackPanel Spacing="0">
+      <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+        <TextBlock Grid.Column="0" Text="UPDATE EXCLUSIONS" Classes="lg-group-label" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Classes="lg-link" Content="View all skipped, pinned &amp; excluded →" Command="{Binding OpenUpdateRulesCommand}" />
+      </Grid>
+      <Border Classes="lg-inset-group">
+        <StackPanel Spacing="0">
+          <Border Classes="lg-inset-row"
+                  IsVisible="{Binding DiscoveredPackageIdChoices.Count, Converter={x:Static conv:IntGreaterThanZeroToBoolConverter.Instance}}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <ComboBox Grid.Column="0"
+                        ItemsSource="{Binding DiscoveredPackageIdChoices}"
+                        SelectedItem="{Binding SelectedAppToExclude}"
+                        PlaceholderText="Pick an installed package to exclude…"
+                        HorizontalAlignment="Stretch" />
+              <Button Grid.Column="1" Classes="lg-btn-subtle lg-btn-uniform"
+                      Content="Add Selected"
+                      Command="{Binding AddExclusionCommand}" />
+            </Grid>
+          </Border>
+
+          <Border Classes="lg-inset-row">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <TextBox Grid.Column="0"
+                       Watermark="Type a package ID to skip (e.g., Git.Git)…"
+                       Text="{Binding NewExcludePackageId}" />
+              <Button Grid.Column="1" Classes="lg-btn-primary lg-btn-uniform"
+                      Content="Add Exclusion"
+                      Command="{Binding AddExclusionCommand}" />
+            </Grid>
+          </Border>
+
+          <Border Classes="lg-inset-row-last"
+                  IsVisible="{Binding ExcludedPackageIds.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+            <TextBlock Text="No packages excluded." Classes="lg-muted" />
+          </Border>
+
+          <ItemsControl ItemsSource="{Binding ExcludedPackageIds}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <Border Classes="lg-inset-row">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock Grid.Column="0" Text="{Binding}" VerticalAlignment="Center" Classes="lg-mono" />
+                    <Button Grid.Column="1" Classes="lg-btn-danger"
+                            Content="Remove"
+                            Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RemoveExclusionCommand}"
+                            CommandParameter="{Binding}" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+
+    <!-- ON-DEVICE STORAGE -->
+    <StackPanel Spacing="0">
+      <TextBlock Text="ON-DEVICE STORAGE" Classes="lg-group-label" />
+      <Border Classes="lg-inset-group">
+        <StackPanel Spacing="0">
+          <Border Classes="lg-inset-row">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+              <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgInfoTintBg}">
+                <LucideIcon Kind="Folder" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="Local Data Folder" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="{Binding DataDirectoryPath}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="Open Folder" Command="{Binding OpenDataFolderCommand}" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+
+          <Border Classes="lg-inset-row-last">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+              <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgSuccessTintBg}">
+                <LucideIcon Kind="Shield" Size="14" Foreground="{DynamicResource LgSuccess}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="Offline Vulnerability Cache" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="{Binding AdvisoryCachePath}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+            </Grid>
+          </Border>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+
+    <!-- LICENSE & EDITION -->
+    <StackPanel Spacing="0">
+      <TextBlock Text="LICENSE &amp; EDITION" Classes="lg-group-label" />
+      <Border Classes="lg-inset-group">
+        <StackPanel Spacing="0">
+          <Border Classes="lg-inset-row">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+              <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgAccentTintBg}">
+                <LucideIcon Kind="Key" Size="14" Foreground="{DynamicResource LgAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="{Binding CurrentEntitlement.StatusMessage}" Classes="lg-body" FontWeight="Medium" TextWrapping="Wrap" />
+                <TextBlock Text="Verified 100% offline on this device — no accounts, no sign-in, no tracking."
+                           Classes="lg-caption" TextWrapping="Wrap" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border Classes="lg-inset-row-last">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+              <TextBox Grid.Column="0" Watermark="Paste offline license key…" Text="{Binding LicenseKeyInput}" />
+              <Button Grid.Column="1" Classes="lg-btn-primary lg-btn-uniform" Content="Activate" Command="{Binding ActivateLicenseCommand}" />
+              <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="Revert Personal" Command="{Binding ClearLicenseCommand}" />
+            </Grid>
+          </Border>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+
+</UserControl>

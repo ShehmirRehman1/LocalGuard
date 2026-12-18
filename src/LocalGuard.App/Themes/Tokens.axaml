@@ -1,0 +1,245 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+  <!-- ======================================================================
+       LocalGuard Canonical Design System Tokens — macOS Sequoia Dark Mode
+       Layered neutral charcoal surfaces (never pitch-black voids) + Official
+       Apple System semantic palette. Zero blue/slate tint.
+       ====================================================================== -->
+
+  <!-- macOS Sequoia Dark Surface Ladder -->
+  <Color x:Key="LgColorCanvas">#121214</Color>
+  <Color x:Key="LgColorSidebar">#18181A</Color>
+  <Color x:Key="LgColorSidebarBottom">#151517</Color>
+  <Color x:Key="LgColorCard">#1D1D20</Color>
+  <Color x:Key="LgColorHeroTop">#242428</Color>
+  <Color x:Key="LgColorHeroBottom">#1D1D20</Color>
+  <Color x:Key="LgColorElevated">#2A2A2E</Color>
+  <Color x:Key="LgColorHover">#35353A</Color>
+  <Color x:Key="LgColorInput">#161618</Color>
+  <Color x:Key="LgColorPopup">#232327</Color>
+  <Color x:Key="LgColorBackdrop">#B8000000</Color>
+  <Color x:Key="LgColorBorderSubtle">#2C2C30</Color>
+  <Color x:Key="LgColorBorderStrong">#3D3D42</Color>
+  <Color x:Key="LgColorBorderBottom">#14FFFFFF</Color>
+
+  <!-- Official Apple Dark Typography Hierarchy -->
+  <Color x:Key="LgColorTextPrimary">#FFFFFF</Color>
+  <Color x:Key="LgColorTextBody">#E5E5EA</Color>
+  <Color x:Key="LgColorTextSecondary">#A1A1A6</Color>
+  <Color x:Key="LgColorTextMuted">#8E8E93</Color>
+
+  <!-- Official Apple System Semantic Colors -->
+  <Color x:Key="LgColorAccent">#0A84FF</Color>
+  <Color x:Key="LgColorAccentBright">#1E8EFF</Color>
+  <Color x:Key="LgColorAccentDeep">#0071E3</Color>
+  <Color x:Key="LgColorAccentHover">#409CFF</Color>
+  <Color x:Key="LgColorAccentSoft">#220A84FF</Color>
+  <Color x:Key="LgColorAccentBorder">#480A84FF</Color>
+  <Color x:Key="LgColorAccentTopHighlight">#4DFFFFFF</Color>
+
+  <Color x:Key="LgColorSuccess">#30D158</Color>
+  <Color x:Key="LgColorSuccessSoft">#1C30D158</Color>
+  <Color x:Key="LgColorSuccessBorder">#4430D158</Color>
+  <Color x:Key="LgColorWarning">#FF9F0A</Color>
+  <Color x:Key="LgColorWarningSoft">#1CFF9F0A</Color>
+  <Color x:Key="LgColorWarningBorder">#44FF9F0A</Color>
+  <Color x:Key="LgColorDanger">#FF453A</Color>
+  <Color x:Key="LgColorDangerSoft">#1CFF453A</Color>
+  <Color x:Key="LgColorDangerBorder">#44FF453A</Color>
+  <Color x:Key="LgColorHighRisk">#FF6961</Color>
+  <Color x:Key="LgColorHighRiskSoft">#1CFF6961</Color>
+  <Color x:Key="LgColorHighRiskBorder">#44FF6961</Color>
+  <Color x:Key="LgColorInfo">#64D2FF</Color>
+  <Color x:Key="LgColorInfoSoft">#1C64D2FF</Color>
+  <Color x:Key="LgColorInfoBorder">#4464D2FF</Color>
+  <Color x:Key="LgColorNeutral">#8E8E93</Color>
+  <Color x:Key="LgColorNeutralSoft">#16FFFFFF</Color>
+  <Color x:Key="LgColorNeutralBorder">#28FFFFFF</Color>
+
+  <!-- Canonical Surface & Border Brushes -->
+  <SolidColorBrush x:Key="LgBgCanvas" Color="{StaticResource LgColorCanvas}" />
+  <SolidColorBrush x:Key="LgBgSidebar" Color="{StaticResource LgColorSidebar}" />
+  <SolidColorBrush x:Key="LgBgCard" Color="{StaticResource LgColorCard}" />
+  <SolidColorBrush x:Key="LgBgElevated" Color="{StaticResource LgColorElevated}" />
+  <SolidColorBrush x:Key="LgBgHover" Color="{StaticResource LgColorHover}" />
+  <SolidColorBrush x:Key="LgBgInput" Color="{StaticResource LgColorInput}" />
+  <SolidColorBrush x:Key="LgBgPopup" Color="{StaticResource LgColorPopup}" />
+  <SolidColorBrush x:Key="LgBgBackdrop" Color="{StaticResource LgColorBackdrop}" />
+  <SolidColorBrush x:Key="LgBorderSubtle" Color="{StaticResource LgColorBorderSubtle}" />
+  <SolidColorBrush x:Key="LgBorderStrong" Color="{StaticResource LgColorBorderStrong}" />
+
+  <!-- Canonical Text Brushes -->
+  <SolidColorBrush x:Key="LgTextPrimary" Color="{StaticResource LgColorTextPrimary}" />
+  <SolidColorBrush x:Key="LgTextBody" Color="{StaticResource LgColorTextBody}" />
+  <SolidColorBrush x:Key="LgTextSecondary" Color="{StaticResource LgColorTextSecondary}" />
+  <SolidColorBrush x:Key="LgTextMuted" Color="{StaticResource LgColorTextMuted}" />
+  <SolidColorBrush x:Key="LgTextOnAccent" Color="#FFFFFF" />
+
+  <!-- Canonical Semantic & Pill Tint Brushes (Single Source of Truth for Views & Converters) -->
+  <SolidColorBrush x:Key="LgAccent" Color="{StaticResource LgColorAccent}" />
+  <SolidColorBrush x:Key="LgAccentHover" Color="{StaticResource LgColorAccentHover}" />
+  <SolidColorBrush x:Key="LgAccentSoft" Color="{StaticResource LgColorAccentSoft}" />
+  <SolidColorBrush x:Key="LgAccentTintBg" Color="{StaticResource LgColorAccentSoft}" />
+  <SolidColorBrush x:Key="LgAccentTintBorder" Color="{StaticResource LgColorAccentBorder}" />
+
+  <SolidColorBrush x:Key="LgSuccess" Color="{StaticResource LgColorSuccess}" />
+  <SolidColorBrush x:Key="LgSuccessSoft" Color="{StaticResource LgColorSuccessSoft}" />
+  <SolidColorBrush x:Key="LgSuccessTintBg" Color="{StaticResource LgColorSuccessSoft}" />
+  <SolidColorBrush x:Key="LgSuccessTintBorder" Color="{StaticResource LgColorSuccessBorder}" />
+
+  <SolidColorBrush x:Key="LgWarning" Color="{StaticResource LgColorWarning}" />
+  <SolidColorBrush x:Key="LgWarningSoft" Color="{StaticResource LgColorWarningSoft}" />
+  <SolidColorBrush x:Key="LgWarningTintBg" Color="{StaticResource LgColorWarningSoft}" />
+  <SolidColorBrush x:Key="LgWarningTintBorder" Color="{StaticResource LgColorWarningBorder}" />
+
+  <SolidColorBrush x:Key="LgDanger" Color="{StaticResource LgColorDanger}" />
+  <SolidColorBrush x:Key="LgDangerSoft" Color="{StaticResource LgColorDangerSoft}" />
+  <SolidColorBrush x:Key="LgDangerTintBg" Color="{StaticResource LgColorDangerSoft}" />
+  <SolidColorBrush x:Key="LgDangerTintBorder" Color="{StaticResource LgColorDangerBorder}" />
+
+  <SolidColorBrush x:Key="LgHighRisk" Color="{StaticResource LgColorHighRisk}" />
+  <SolidColorBrush x:Key="LgHighRiskTintBg" Color="{StaticResource LgColorHighRiskSoft}" />
+  <SolidColorBrush x:Key="LgHighRiskTintBorder" Color="{StaticResource LgColorHighRiskBorder}" />
+
+  <SolidColorBrush x:Key="LgInfo" Color="{StaticResource LgColorInfo}" />
+  <SolidColorBrush x:Key="LgInfoSoft" Color="{StaticResource LgColorInfoSoft}" />
+  <SolidColorBrush x:Key="LgInfoTintBg" Color="{StaticResource LgColorInfoSoft}" />
+  <SolidColorBrush x:Key="LgInfoTintBorder" Color="{StaticResource LgColorInfoBorder}" />
+
+  <SolidColorBrush x:Key="LgNeutral" Color="{StaticResource LgColorNeutral}" />
+  <SolidColorBrush x:Key="LgNeutralSoft" Color="{StaticResource LgColorNeutralSoft}" />
+  <SolidColorBrush x:Key="LgNeutralTintBg" Color="{StaticResource LgColorNeutralSoft}" />
+  <SolidColorBrush x:Key="LgNeutralTintBorder" Color="{StaticResource LgColorNeutralBorder}" />
+
+  <!-- macOS Sequoia Specular Depth & Subtle Gradient Surfaces -->
+  <LinearGradientBrush x:Key="LgSidebarSurface" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#19191C" Offset="0" />
+    <GradientStop Color="#141416" Offset="1" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="LgCardHeroBg" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#252529" Offset="0" />
+    <GradientStop Color="#1D1D20" Offset="1" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="LgBorderSpecular" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#2EFFFFFF" Offset="0" />
+    <GradientStop Color="#14FFFFFF" Offset="1" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="LgAccentGradient" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#1E8EFF" Offset="0" />
+    <GradientStop Color="#0071E3" Offset="1" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="LgAccentHoverGradient" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#3AA0FF" Offset="0" />
+    <GradientStop Color="#0E7FF0" Offset="1" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="LgAccentTopBorder" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#4DFFFFFF" Offset="0" />
+    <GradientStop Color="#14FFFFFF" Offset="1" />
+  </LinearGradientBrush>
+
+  <RadialGradientBrush x:Key="LgHeroGlowHealthy" Center="10%,50%" GradientOrigin="10%,50%" RadiusX="55%" RadiusY="130%">
+    <GradientStop Color="#2430D158" Offset="0" />
+    <GradientStop Color="#0030D158" Offset="1" />
+  </RadialGradientBrush>
+
+  <RadialGradientBrush x:Key="LgHeroGlowWarning" Center="10%,50%" GradientOrigin="10%,50%" RadiusX="55%" RadiusY="130%">
+    <GradientStop Color="#24FF9F0A" Offset="0" />
+    <GradientStop Color="#00FF9F0A" Offset="1" />
+  </RadialGradientBrush>
+
+  <RadialGradientBrush x:Key="LgHeroGlowDanger" Center="10%,50%" GradientOrigin="10%,50%" RadiusX="55%" RadiusY="130%">
+    <GradientStop Color="#26FF453A" Offset="0" />
+    <GradientStop Color="#00FF453A" Offset="1" />
+  </RadialGradientBrush>
+
+  <RadialGradientBrush x:Key="LgHeroGlowNeutral" Center="10%,50%" GradientOrigin="10%,50%" RadiusX="55%" RadiusY="130%">
+    <GradientStop Color="#200A84FF" Offset="0" />
+    <GradientStop Color="#000A84FF" Offset="1" />
+  </RadialGradientBrush>
+
+  <!-- Spacing Scale (4px / 8px Spatial Rhythm) -->
+  <sys:Double x:Key="LgSpace1">4</sys:Double>
+  <sys:Double x:Key="LgSpace2">8</sys:Double>
+  <sys:Double x:Key="LgSpace3">12</sys:Double>
+  <sys:Double x:Key="LgSpace4">16</sys:Double>
+  <sys:Double x:Key="LgSpace5">20</sys:Double>
+  <sys:Double x:Key="LgSpace6">24</sys:Double>
+  <sys:Double x:Key="LgSpace8">32</sys:Double>
+
+  <Thickness x:Key="LgCardPadding">20</Thickness>
+  <Thickness x:Key="LgInspectorPadding">22</Thickness>
+  <Thickness x:Key="LgSplitInspectorPadding">20,18</Thickness>
+  <Thickness x:Key="LgRowPadding">12,10</Thickness>
+  <Thickness x:Key="LgPagePadding">32,12,32,28</Thickness>
+  <Thickness x:Key="LgDialogPadding">24,18,24,22</Thickness>
+  <Thickness x:Key="LgSidebarPadding">12,12</Thickness>
+  <Thickness x:Key="LgHeaderPadding">28,0</Thickness>
+  <Thickness x:Key="LgFooterPadding">20,10</Thickness>
+
+  <!-- Corner Radii -->
+  <CornerRadius x:Key="LgRadiusXS">6</CornerRadius>
+  <CornerRadius x:Key="LgRadiusSM">8</CornerRadius>
+  <CornerRadius x:Key="LgRadiusMD">12</CornerRadius>
+  <CornerRadius x:Key="LgRadiusLG">16</CornerRadius>
+  <CornerRadius x:Key="LgRadiusPill">999</CornerRadius>
+
+  <!-- Typography Scale -->
+  <FontFamily x:Key="LgFontSans">avares://Avalonia.Fonts.Inter/Assets#Inter, Segoe UI, SF Pro Text, sans-serif</FontFamily>
+  <FontFamily x:Key="LgFontMono">Cascadia Mono, SF Mono, Consolas, Menlo, monospace</FontFamily>
+
+  <sys:Double x:Key="LgFontCaption">11</sys:Double>
+  <sys:Double x:Key="LgFontSmall">12</sys:Double>
+  <sys:Double x:Key="LgFontBody">13</sys:Double>
+  <sys:Double x:Key="LgFontUnit">13</sys:Double>
+  <sys:Double x:Key="LgFontSubhead">15</sys:Double>
+  <sys:Double x:Key="LgFontSection">17</sys:Double>
+  <sys:Double x:Key="LgFontTitle">19</sys:Double>
+  <sys:Double x:Key="LgFontHeroScore">20</sys:Double>
+  <sys:Double x:Key="LgFontHero">20</sys:Double>
+  <sys:Double x:Key="LgFontMetric">24</sys:Double>
+  <sys:Double x:Key="LgFontLargeTitle">26</sys:Double>
+
+  <!-- Component Dimensions -->
+  <sys:Double x:Key="LgSidebarWidth">240</sys:Double>
+  <sys:Double x:Key="LgButtonHeightSM">28</sys:Double>
+  <sys:Double x:Key="LgButtonHeightMD">34</sys:Double>
+
+  <!-- Semi.Avalonia macOS Sequoia Dark Theme Overrides -->
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="SemiColorBackground0" Color="{StaticResource LgColorCanvas}" />
+      <SolidColorBrush x:Key="SemiColorBackground1" Color="{StaticResource LgColorPopup}" />
+      <SolidColorBrush x:Key="SemiColorBackground2" Color="{StaticResource LgColorElevated}" />
+      <SolidColorBrush x:Key="SemiColorBackground3" Color="{StaticResource LgColorHover}" />
+      <SolidColorBrush x:Key="SemiColorBackground4" Color="{StaticResource LgColorHover}" />
+      <SolidColorBrush x:Key="SemiColorFill0" Color="#18FFFFFF" />
+      <SolidColorBrush x:Key="SemiColorFill1" Color="#24FFFFFF" />
+      <SolidColorBrush x:Key="SemiColorFill2" Color="#32FFFFFF" />
+      <SolidColorBrush x:Key="SemiColorPrimary" Color="{StaticResource LgColorAccent}" />
+      <SolidColorBrush x:Key="SemiColorPrimaryPointerover" Color="{StaticResource LgColorAccentHover}" />
+      <SolidColorBrush x:Key="SemiColorText0" Color="{StaticResource LgColorTextPrimary}" />
+      <SolidColorBrush x:Key="SemiColorText1" Color="{StaticResource LgColorTextPrimary}" />
+      <SolidColorBrush x:Key="SemiColorText2" Color="{StaticResource LgColorTextSecondary}" />
+      <SolidColorBrush x:Key="SemiColorText3" Color="{StaticResource LgColorTextMuted}" />
+      <SolidColorBrush x:Key="SemiColorBorder" Color="{StaticResource LgColorBorderSubtle}" />
+      <SolidColorBrush x:Key="SemiColorSuccess" Color="{StaticResource LgColorSuccess}" />
+      <SolidColorBrush x:Key="SemiColorWarning" Color="{StaticResource LgColorWarning}" />
+      <SolidColorBrush x:Key="SemiColorDanger" Color="{StaticResource LgColorDanger}" />
+      <SolidColorBrush x:Key="ComboBoxPopupBackground" Color="{StaticResource LgColorPopup}" />
+      <SolidColorBrush x:Key="ComboBoxPopupBorderBrush" Color="{StaticResource LgColorBorderStrong}" />
+      <SolidColorBrush x:Key="ComboBoxBackground" Color="{StaticResource LgColorElevated}" />
+      <SolidColorBrush x:Key="ComboBoxPointeroverBackground" Color="{StaticResource LgColorHover}" />
+      <SolidColorBrush x:Key="ComboBoxFocusBorderBrush" Color="{StaticResource LgColorBorderStrong}" />
+      <SolidColorBrush x:Key="FlyoutBackground" Color="{StaticResource LgColorPopup}" />
+      <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="{StaticResource LgColorPopup}" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+</ResourceDictionary>

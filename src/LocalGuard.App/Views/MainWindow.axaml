@@ -1,0 +1,346 @@
+<u:UrsaWindow xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:u="https://irihi.tech/ursa"
+              xmlns:vm="using:LocalGuard.App.ViewModels"
+              xmlns:views="using:LocalGuard.App.Views"
+              xmlns:conv="using:LocalGuard.App.Converters"
+              x:Class="LocalGuard.App.Views.MainWindow"
+              x:DataType="vm:MainViewModel"
+              Title="LocalGuard"
+              Width="1360" Height="860"
+              MinWidth="960" MinHeight="640"
+              WindowStartupLocation="CenterScreen"
+              IsTitleBarVisible="True"
+              IsFullScreenButtonVisible="False"
+              Background="{DynamicResource LgBgCanvas}">
+
+  <Grid>
+    <Grid ColumnDefinitions="240,*">
+      <!-- macOS Sequoia Vertical Sidebar -->
+      <Border Grid.Column="0"
+              Background="{DynamicResource LgSidebarSurface}"
+              BorderBrush="{DynamicResource LgBorderSubtle}"
+              BorderThickness="0,0,1,0"
+              Padding="{StaticResource LgSidebarPadding}">
+        <Grid RowDefinitions="40,Auto,*,Auto,Auto">
+          <!-- Brand Mark -->
+          <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="9" Margin="8,0,8,4" VerticalAlignment="Center">
+            <LucideIcon Kind="ShieldCheck" Size="18" Foreground="{DynamicResource LgAccent}" />
+            <TextBlock Text="LocalGuard" Classes="lg-subhead" VerticalAlignment="Center" />
+          </StackPanel>
+
+          <!-- Spotlight Search Trigger -->
+          <Button Grid.Row="1" Classes="lg-cmd-trigger"
+                  AutomationProperties.Name="Search commands and pages (Ctrl+K)"
+                  Command="{Binding OpenCommandPaletteCommand}"
+                  Margin="2,6,2,12">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <LucideIcon Grid.Column="0" Kind="Search" Size="13" Margin="0,0,8,0" Foreground="{DynamicResource LgTextMuted}" />
+              <TextBlock Grid.Column="1" Text="Search…" Classes="lg-muted" VerticalAlignment="Center" />
+              <Border Grid.Column="2" Classes="lg-kbd">
+                <TextBlock Text="Ctrl K" Classes="lg-badge-text" Foreground="{DynamicResource LgTextSecondary}" />
+              </Border>
+            </Grid>
+          </Button>
+
+          <!-- Primary Destinations -->
+          <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="2">
+              <Button Classes="lg-nav-item"
+                      AutomationProperties.Name="Home"
+                      Classes.active="{Binding SelectedSection, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Overview}"
+                      Command="{Binding NavigateCommand}" CommandParameter="Overview">
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                  <LucideIcon Kind="House" Size="15" />
+                  <TextBlock Text="Home" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+
+              <Button Classes="lg-nav-item"
+                      AutomationProperties.Name="Updates"
+                      Classes.active="{Binding SelectedSection, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Updates}"
+                      Command="{Binding NavigateCommand}" CommandParameter="Updates">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <LucideIcon Grid.Column="0" Kind="Download" Size="15" Margin="0,0,10,0" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="Updates" VerticalAlignment="Center" />
+                  <Border Grid.Column="2" Classes="lg-counter"
+                          IsVisible="{Binding PendingUpdatesCount, Converter={x:Static conv:IntGreaterThanZeroToBoolConverter.Instance}}">
+                    <TextBlock Text="{Binding PendingUpdatesCount}"
+                               Classes="lg-badge-text"
+                               Foreground="{DynamicResource LgTextPrimary}" />
+                  </Border>
+                </Grid>
+              </Button>
+
+              <Button Classes="lg-nav-item"
+                      AutomationProperties.Name="Security"
+                      Classes.active="{Binding SelectedSection, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Security}"
+                      Command="{Binding NavigateCommand}" CommandParameter="Security">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <LucideIcon Grid.Column="0" Kind="Shield" Size="15" Margin="0,0,10,0" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="Security" VerticalAlignment="Center" />
+                  <Border Grid.Column="2" Classes="lg-counter-warning"
+                          IsVisible="{Binding SecurityAttentionCount, Converter={x:Static conv:IntGreaterThanZeroToBoolConverter.Instance}}">
+                    <TextBlock Text="{Binding SecurityAttentionCount}"
+                               Classes="lg-badge-text"
+                               Foreground="{DynamicResource LgWarning}" />
+                  </Border>
+                </Grid>
+              </Button>
+
+              <TextBlock Text="SYSTEM" Classes="lg-nav-group" />
+
+              <Button Classes="lg-nav-item"
+                      AutomationProperties.Name="Applications"
+                      Classes.active="{Binding SelectedSection, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Applications}"
+                      Command="{Binding NavigateCommand}" CommandParameter="Applications">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <LucideIcon Grid.Column="0" Kind="Boxes" Size="15" Margin="0,0,10,0" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="Applications" VerticalAlignment="Center" />
+                  <Border Grid.Column="2" Classes="lg-counter-warning"
+                          ToolTip.Tip="Duplicate installs found"
+                          IsVisible="{Binding OverlapsCount, Converter={x:Static conv:IntGreaterThanZeroToBoolConverter.Instance}}">
+                    <TextBlock Text="{Binding OverlapsCount}"
+                               Classes="lg-badge-text"
+                               Foreground="{DynamicResource LgWarning}" />
+                  </Border>
+                </Grid>
+              </Button>
+
+              <Button Classes="lg-nav-item"
+                      AutomationProperties.Name="Hardware"
+                      Classes.active="{Binding SelectedSection, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Hardware}"
+                      Command="{Binding NavigateCommand}" CommandParameter="Hardware">
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                  <LucideIcon Kind="Laptop" Size="15" />
+                  <TextBlock Text="Hardware" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+
+              <Button Classes="lg-nav-item"
+                      AutomationProperties.Name="Cleanup and Repair"
+                      Classes.active="{Binding SelectedSection, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Diagnostics}"
+                      Command="{Binding NavigateCommand}" CommandParameter="Diagnostics">
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                  <LucideIcon Kind="Wrench" Size="15" />
+                  <TextBlock Text="Cleanup &amp; Repair" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+
+              <Button Classes="lg-nav-item"
+                      AutomationProperties.Name="Recovery"
+                      Classes.active="{Binding SelectedSection, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Recovery}"
+                      Command="{Binding NavigateCommand}" CommandParameter="Recovery">
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                  <LucideIcon Kind="RotateCcw" Size="15" />
+                  <TextBlock Text="Recovery" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- SINGLE Canonical Device Check Anchor (Replaces 9x duplicated header toolbars!) -->
+          <Border Grid.Row="3" Classes="lg-sidebar-card" Margin="0,8,0,10">
+            <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="7"
+                    ToolTip.Tip="{Binding LastScanDisplay, StringFormat='Last check: {0}'}">
+                <Ellipse Grid.Column="0" Classes="lg-badge-dot" Fill="{DynamicResource LgSuccess}"
+                         IsVisible="{Binding !IsScanStale}" />
+                <Ellipse Grid.Column="0" Classes="lg-badge-dot" Fill="{DynamicResource LgWarning}"
+                         IsVisible="{Binding IsScanStale}" />
+                <TextBlock Grid.Column="1" Text="{Binding RelativeLastScanText}"
+                           Classes="lg-caption"
+                           Foreground="{DynamicResource LgTextBody}"
+                           TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" />
+              </Grid>
+
+              <SplitButton Classes="lg-split-subtle"
+                           AutomationProperties.Name="Scan PC"
+                           Command="{Binding RunQuickLocalScanCommand}"
+                           IsVisible="{Binding !IsScanning}"
+                           HorizontalAlignment="Stretch"
+                           HorizontalContentAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <LucideIcon Kind="RefreshCw" Size="12" />
+                  <TextBlock Text="Scan PC" VerticalAlignment="Center" />
+                </StackPanel>
+                <SplitButton.Flyout>
+                  <MenuFlyout Placement="TopEdgeAlignedLeft">
+                    <MenuItem Header="Quick Local Check (Offline)" Command="{Binding RunQuickLocalScanCommand}" />
+                    <MenuItem Header="Check Online Updates (All Managers)" Command="{Binding RunOnlineUpdateScanCommand}" />
+                  </MenuFlyout>
+                </SplitButton.Flyout>
+              </SplitButton>
+
+              <Button Classes="lg-btn-subtle lg-btn-compact"
+                      AutomationProperties.Name="Cancel active scan"
+                      Command="{Binding CancelCurrentOperationCommand}"
+                      IsVisible="{Binding IsScanning}"
+                      HorizontalAlignment="Stretch">
+                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                  <LucideIcon Kind="Square" Size="11" />
+                  <TextBlock Text="Cancel Check" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Border>
+
+          <!-- Footer Destinations -->
+          <StackPanel Grid.Row="4" Spacing="2">
+            <Border Classes="lg-divider" Margin="4,0,4,8" />
+
+            <Button Classes="lg-nav-item"
+                    AutomationProperties.Name="Activity"
+                    Classes.active="{Binding SelectedSection, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Activity}"
+                    Command="{Binding NavigateCommand}" CommandParameter="Activity">
+              <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <LucideIcon Kind="Clock" Size="15" />
+                <TextBlock Text="Activity" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+
+            <Button Classes="lg-nav-item"
+                    AutomationProperties.Name="Settings"
+                    Classes.active="{Binding SelectedSection, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Settings}"
+                    Command="{Binding NavigateCommand}" CommandParameter="Settings">
+              <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <LucideIcon Kind="Settings" Size="15" />
+                <TextBlock Text="Settings" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Main Workspace Column -->
+      <Grid Grid.Column="1" RowDefinitions="34,Auto,*">
+        <!-- Minimal Top Window Chrome Strip + Indeterminate Progress Hairline -->
+        <Grid Grid.Row="0">
+          <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsScanning}"
+                       VerticalAlignment="Bottom" Height="2" />
+        </Grid>
+
+        <!-- Live Operation Progress Banner (Shows exact stage, elapsed timer & Cancel) -->
+        <Border Grid.Row="1" Classes="lg-status-banner" IsVisible="{Binding IsScanning}">
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+            <Ellipse Grid.Column="0" Classes="lg-badge-dot" Fill="{DynamicResource LgAccent}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding ActiveOperationText}"
+                       Classes="lg-muted" Foreground="{DynamicResource LgTextPrimary}"
+                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Text="{Binding ActiveOperationElapsedText}"
+                       Classes="lg-mono" VerticalAlignment="Center" />
+            <Button Grid.Column="3" Classes="lg-btn-ghost"
+                    AutomationProperties.Name="Cancel current operation"
+                    Content="Cancel"
+                    Command="{Binding CancelCurrentOperationCommand}"
+                    VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+
+        <!-- Scrollable Content Canvas (Locked Uniform MaxWidth=960 — zero header jumping!) -->
+        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+          <Border Padding="{StaticResource LgPagePadding}">
+            <StackPanel Spacing="18" MaxWidth="{Binding CurrentSectionMaxWidth}" HorizontalAlignment="Stretch">
+              <!-- Pure Contextual Page Title (Zero Repeated Global Chrome Buttons) -->
+              <StackPanel Spacing="2">
+                <TextBlock Text="{Binding CurrentSectionTitle}" Classes="lg-large-title" />
+                <TextBlock Text="{Binding CurrentSectionSubtitle}" Classes="lg-muted"
+                           IsVisible="{Binding CurrentSectionSubtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+
+              <Grid>
+                <views:OverviewView DataContext="{Binding Overview}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).SelectedSection, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Overview}" />
+                <views:SecurityView DataContext="{Binding Security}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).SelectedSection, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Security}" />
+                <views:UpdatesView DataContext="{Binding Updates}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).SelectedSection, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Updates}" />
+                <views:HardwareView DataContext="{Binding Hardware}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).SelectedSection, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Hardware}" />
+                <views:ApplicationsView DataContext="{Binding Applications}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).SelectedSection, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Applications}" />
+                <views:DiagnosticsView DataContext="{Binding Diagnostics}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).SelectedSection, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Diagnostics}" />
+                <views:RecoveryView DataContext="{Binding Recovery}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).SelectedSection, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Recovery}" />
+                <views:ActivityView DataContext="{Binding Activity}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).SelectedSection, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Activity}" />
+                <views:SettingsView DataContext="{Binding Settings}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).SelectedSection, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Settings}" />
+              </Grid>
+            </StackPanel>
+          </Border>
+        </ScrollViewer>
+      </Grid>
+    </Grid>
+
+    <!-- Apple Spotlight / Raycast Command Palette Overlay -->
+    <Grid IsVisible="{Binding IsCommandPaletteOpen}"
+          Background="{DynamicResource LgBgBackdrop}"
+          PointerPressed="OnPaletteBackdropPressed">
+      <Border Classes="lg-cmd-modal"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Top"
+              Margin="0,84,0,0"
+              PointerPressed="OnPaletteModalPressed">
+        <StackPanel Spacing="0">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="16,10,14,10">
+            <LucideIcon Grid.Column="0" Kind="Search" Size="16" Foreground="{DynamicResource LgTextMuted}" VerticalAlignment="Center" />
+            <TextBox Grid.Column="1" x:Name="CommandPaletteInput"
+                     Classes="lg-spotlight-input"
+                     Watermark="Search commands or jump to a section…"
+                     Text="{Binding CommandPaletteQuery}"
+                     KeyDown="OnCommandPaletteInputKeyDown" />
+            <Button Grid.Column="2" Classes="lg-btn-ghost"
+                    AutomationProperties.Name="Close search palette"
+                    Command="{Binding CloseCommandPaletteCommand}"
+                    VerticalAlignment="Center">
+              <Border Classes="lg-kbd">
+                <TextBlock Text="Esc" Classes="lg-badge-text" Foreground="{DynamicResource LgTextSecondary}" />
+              </Border>
+            </Button>
+          </Grid>
+
+          <Border Classes="lg-divider" />
+
+          <!-- Visible Auto-Scrollbar so Settings & Actions are clearly discoverable -->
+          <ListBox Classes="lg-list lg-cmd-list"
+                   ItemsSource="{Binding FilteredPaletteItems}"
+                   SelectedItem="{Binding SelectedPaletteItem}"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   ScrollViewer.VerticalScrollBarVisibility="Auto"
+                   Margin="8,6"
+                   MaxHeight="320">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:CommandPaletteItem">
+                <Button Classes="lg-nav-item"
+                        AutomationProperties.Name="{Binding Title}"
+                        Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ExecutePaletteItemCommand}"
+                        CommandParameter="{Binding}">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <LucideIcon Grid.Column="0" Kind="{Binding Icon}" Size="15"
+                                Foreground="{DynamicResource LgTextSecondary}"
+                                VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Title}" Classes="lg-body" FontWeight="Medium" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding ShortcutHint}" Classes="lg-caption" VerticalAlignment="Center" />
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <Border Classes="lg-divider" />
+
+          <Border Background="{DynamicResource LgBgSidebar}" Padding="16,9">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                  <Border Classes="lg-kbd"><TextBlock Text="↑↓" Classes="lg-badge-text" Foreground="{DynamicResource LgTextSecondary}" /></Border>
+                  <TextBlock Text="Move" Classes="lg-caption" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                  <Border Classes="lg-kbd"><TextBlock Text="↵" Classes="lg-badge-text" Foreground="{DynamicResource LgTextSecondary}" /></Border>
+                  <TextBlock Text="Open" Classes="lg-caption" VerticalAlignment="Center" />
+                </StackPanel>
+              </StackPanel>
+              <TextBlock Grid.Column="1" Text="100% On-Device" Classes="lg-caption" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+
+</u:UrsaWindow>

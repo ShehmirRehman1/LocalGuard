@@ -1,0 +1,64 @@
+; LocalGuard Windows Installer (Inno Setup 6)
+; Installs exclusively to Program Files (Admin-writable ACL) so unprivileged users
+; cannot tamper with DLLs loaded by the elevated LocalGuard.Broker helper.
+
+#ifndef MyAppVersion
+  #define MyAppVersion "0.6.0"
+#endif
+
+#ifndef SourceDir
+  #define SourceDir "..\artifacts\LocalGuard-release"
+#endif
+
+#define MyAppName "LocalGuard"
+#define MyAppPublisher "LocalGuard"
+#define MyAppExeName "LocalGuard.App.exe"
+#define MyAppId "{{9B6B4F8E-6C8A-4D1F-A82E-1B7D8F41C902}"
+
+[Setup]
+AppId={#MyAppId}
+AppName={#MyAppName}
+AppVersion={#MyAppVersion}
+AppPublisher={#MyAppPublisher}
+AppPublisherURL=https://github.com/ShehmirRehman1/LocalGuard
+AppSupportURL=https://github.com/ShehmirRehman1/LocalGuard/issues
+AppUpdatesURL=https://github.com/ShehmirRehman1/LocalGuard/releases
+LicenseFile=..\LICENSE
+DefaultDirName={autopf}\{#MyAppName}
+DefaultGroupName={#MyAppName}
+DisableProgramGroupPage=yes
+PrivilegesRequired=admin
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+Compression=lzma2/ultra64
+SolidCompression=yes
+WizardStyle=modern
+OutputBaseFilename=LocalGuard-Setup-{#MyAppVersion}-win-x64
+AppMutex=Local\LocalGuard.Gui.SingleInstance,Local\LocalGuard.Maintenance.Execution
+UninstallDisplayIcon={app}\{#MyAppExeName}
+; Uncomment and pass /DSignTool="signtool ..." in CI once a code-signing certificate is configured:
+; #ifdef SignTool
+; SignTool=default
+; SignedUninstaller=yes
+; #endif
+
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[Files]
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: "checksums.txt"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
+Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""LocalGuard\ScheduledScan"" /F"; Flags: runhidden
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""LocalGuard\AutoUpdate"" /F"; Flags: runhidden

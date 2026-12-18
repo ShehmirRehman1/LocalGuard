@@ -1,0 +1,37 @@
+# .NET / Avalonia / SQLite
+bin/
+obj/
+out/
+publish/
+*.user
+*.suo
+*.cache
+.vs/
+.vscode/
+.idea/
+TestResults/
+*.trx
+*.coverage
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# Legacy reference logs and local scratch/build outputs
+maintenance-logs/
+artifacts/
+StrykerOutput/
+coverage/
+maintain.ps1
+*.nupkg
+*.snupkg
+.DS_Store
+Thumbs.db
+
+# Internal working audits, benchmarks, roadmap, and duplicate notices
+docs/audits/
+docs/benchmarks/
+docs/roadmap/
+docs/BENCHMARK_PARITY_MATRIX.md
+docs/PRODUCT_VISION_AND_SPEC.md
+docs/THIRD_PARTY_NOTICES.md

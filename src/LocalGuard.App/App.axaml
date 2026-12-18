@@ -1,0 +1,24 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:semi="https://irihi.tech/semi"
+             xmlns:u-semi="https://irihi.tech/ursa/themes/semi"
+             x:Class="LocalGuard.App.App"
+             RequestedThemeVariant="Dark">
+
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://LocalGuard.App/Themes/Tokens.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <semi:SemiTheme Locale="en-US" />
+    <semi:DataGridSemiTheme />
+    <u-semi:SemiTheme Locale="en-US" />
+    <StyleInclude Source="avares://LocalGuard.App/Themes/Motion.axaml" />
+    <StyleInclude Source="avares://LocalGuard.App/Themes/Controls.axaml" />
+  </Application.Styles>
+
+</Application>

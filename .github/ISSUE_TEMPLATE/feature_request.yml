@@ -1,0 +1,26 @@
+name: Feature Request
+description: Suggest an improvement, new package manager adapter, or UX refinement.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Explain what is frustrating, missing, or slow in your workflow today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe how you'd like this to look or behave for an everyday user.
+    validations:
+      required: true
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Local-first / privacy considerations
+      description: Remember — LocalGuard stays 100% local with zero accounts and zero telemetry.
+    validations:
+      required: false

@@ -1,0 +1,114 @@
+name: LocalGuard Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  publish-windows-release:
+    name: Publish Windows Release & Installer
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore & Verify Zero-Warning Release Build
+        run: |
+          dotnet restore LocalGuard.sln
+          dotnet build LocalGuard.sln -c Release --no-restore --no-incremental --verbosity minimal
+
+      - name: Run Hermetic Test Suite
+        run: dotnet test LocalGuard.sln -c Release --no-build --filter "Category!=Integration" --verbosity normal
+
+      - name: Install Inno Setup (for Windows Installer)
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      - name: Publish Self-Contained Binaries, Installer & Portable ZIP
+        shell: pwsh
+        run: |
+          $version = if ($env:GITHUB_REF_NAME -match '^v?(\d+\.\d+\.\d+)') { $Matches[1] } else { "0.6.0" }
+          "RELEASE_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          New-Item -ItemType Directory -Force -Path "artifacts/release-assets" | Out-Null
+          pwsh -NoProfile -File scripts/build-release.ps1 -OutputDir "artifacts/LocalGuard-win-x64" -InstallerOutputDir "artifacts/release-assets" -AppVersion $version -SelfContained -BuildInstaller
+          Compress-Archive -Path "artifacts/LocalGuard-win-x64/*" -DestinationPath "artifacts/release-assets/LocalGuard-$version-win-x64-portable.zip" -Force
+
+      - name: Generate CycloneDX SBOM
+        run: |
+          dotnet tool restore
+          dotnet CycloneDX LocalGuard.sln -F Json -o artifacts/release-assets -fn bom.json
+
+      - name: Generate Release Asset SHA-256 Checksums
+        shell: pwsh
+        run: |
+          $lines = Get-ChildItem -Path "artifacts/release-assets" -File |
+            Where-Object { $_.Name -ne "checksums.txt" } |
+            Sort-Object Name |
+            ForEach-Object {
+              $hash = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+              "$hash  $($_.Name)"
+            }
+          $lines | Set-Content -Path "artifacts/release-assets/checksums.txt" -Encoding UTF8
+          Get-Content "artifacts/release-assets/checksums.txt"
+
+      - name: Attest Build Provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: 'artifacts/release-assets/*'
+
+      - name: Upload Workflow Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: localguard-windows-release
+          path: artifacts/release-assets/*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $v = $env:RELEASE_VERSION
+          $tag = $env:GITHUB_REF_NAME
+          $installer = "LocalGuard-Setup-$v-win-x64.exe"
+          $portable = "LocalGuard-$v-win-x64-portable.zip"
+          $notes = @"
+          ## LocalGuard $tag
+
+          **Personal PC health, updates, security posture & cleanup — 100% local, zero accounts, zero telemetry.**
+
+          ### Downloads (Windows 10 / 11 · 64-bit)
+          No ``.NET`` installation required — both downloads are **self-contained**.
+
+          - **Installer (Recommended):** ``$installer`` — installs cleanly to ``Program Files`` with Start Menu shortcut and uninstaller.
+          - **Portable Archive:** ``$portable`` — extract anywhere and run ``LocalGuard.App.exe``.
+          - **Integrity & Supply Chain:** ``checksums.txt`` (SHA-256 hashes) and ``bom.json`` (CycloneDX SBOM).
+
+          ### Verify Your Download (Optional)
+          ``````powershell
+          Get-FileHash .\$installer -Algorithm SHA256
+          gh attestation verify .\$installer --repo ShehmirRehman1/LocalGuard
+          ``````
+
+          > **SmartScreen Notice:** Early community builds are not yet Authenticode code-signed, so Windows may show an *"Unknown publisher"* prompt. Click **More info → Run anyway** after verifying the SHA-256 hash against ``checksums.txt``.
+
+          See [CHANGELOG.md](https://github.com/ShehmirRehman1/LocalGuard/blob/main/CHANGELOG.md) for full details.
+          "@
+          $notesPath = "artifacts/release-notes.md"
+          $notes | Set-Content -Path $notesPath -Encoding UTF8
+          $extraFlags = @()
+          if ($v.StartsWith("0.")) { $extraFlags += "--prerelease" }
+          gh release create $tag artifacts/release-assets/* --title "LocalGuard $tag (Public Beta)" --notes-file $notesPath --verify-tag @extraFlags

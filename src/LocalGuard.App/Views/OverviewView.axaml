@@ -1,0 +1,296 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LocalGuard.App.ViewModels"
+             xmlns:models="using:LocalGuard.Core.Models"
+             xmlns:conv="using:LocalGuard.App.Converters"
+             x:Class="LocalGuard.App.Views.OverviewView"
+             x:DataType="vm:OverviewViewModel">
+
+  <StackPanel Spacing="18" HorizontalAlignment="Stretch">
+    <!-- Hero Health Surface (Honest Pre-Scan Shield / Post-Scan Score + Single Primary CTA) -->
+    <Border Classes="lg-card-hero">
+      <Grid>
+        <Border Background="{Binding OverallStatus, Converter={x:Static conv:HealthStatusToHeroGlowConverter.Instance}}"
+                IsHitTestVisible="False" />
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="20" Margin="24,20">
+          <Grid Grid.Column="0" Width="64" Height="64" VerticalAlignment="Center">
+            <Ellipse Width="64" Height="64"
+                     Stroke="{DynamicResource LgBorderStrong}"
+                     StrokeThickness="5" />
+            <Arc Width="64" Height="64"
+                 StartAngle="-90"
+                 SweepAngle="{Binding HealthScoreSweepAngle}"
+                 Stroke="{Binding OverallStatus, Converter={x:Static conv:HealthStatusToBrushConverter.Instance}}"
+                 StrokeThickness="5"
+                 StrokeLineCap="Round"
+                 IsVisible="{Binding HasScanned}" />
+            <LucideIcon Kind="ShieldCheck" Size="24"
+                        Foreground="{DynamicResource LgAccent}"
+                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                        IsVisible="{Binding !HasScanned}" />
+            <TextBlock Text="{Binding HealthRingText}"
+                       Classes="lg-hero-score"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       IsVisible="{Binding HasScanned}" />
+          </Grid>
+
+          <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+            <TextBlock Text="{Binding HeroHeadlineText}" Classes="lg-hero-title" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding HeroSubtitleText}" Classes="lg-muted" TextWrapping="Wrap" />
+          </StackPanel>
+
+          <Button Grid.Column="2"
+                  Classes="lg-btn-primary"
+                  Content="{Binding PrimaryActionLabel}"
+                  AutomationProperties.Name="{Binding PrimaryActionLabel}"
+                  Command="{Binding ExecutePrimaryHeroActionCommand}"
+                  VerticalAlignment="Center" />
+        </Grid>
+      </Grid>
+    </Border>
+
+    <!-- Pending Restart Banner (Previously computed and discarded!) -->
+    <Border Classes="lg-callout-warning" IsVisible="{Binding PendingRebootVisible}">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+        <LucideIcon Grid.Column="0" Kind="RotateCcw" Size="15" Foreground="{DynamicResource LgWarning}" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Spacing="1">
+          <TextBlock Text="Restart Recommended" Classes="lg-body" FontWeight="SemiBold" Foreground="{DynamicResource LgTextPrimary}" />
+          <TextBlock Text="{Binding PendingRebootSummaryText}" Classes="lg-caption" TextWrapping="Wrap" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Clean Grouped Summary Strip (4 Clickable KPIs, Honest Pre-Scan Values) -->
+    <Border Classes="lg-summary-strip">
+      <Grid ColumnDefinitions="*,1,*,1,*,1,*">
+        <Button Grid.Column="0" Classes="lg-summary-cell"
+                AutomationProperties.Name="Updates summary"
+                Command="{Binding NavigateToSectionCommand}" CommandParameter="Updates">
+          <StackPanel Spacing="5">
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+              <LucideIcon Kind="Download" Size="13" Foreground="{DynamicResource LgTextMuted}" />
+              <TextBlock Text="Updates" Classes="lg-muted" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <TextBlock Text="{Binding UpdatesCountText}" Classes="lg-metric-value" />
+              <TextBlock Text="{Binding UpdatesUnitText}" Classes="lg-metric-unit" />
+            </StackPanel>
+            <TextBlock Text="{Binding UpdatesBreakdownText}" Classes="lg-caption" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Button>
+
+        <Border Grid.Column="1" Classes="lg-split-divider" Margin="0,8" />
+
+        <Button Grid.Column="2" Classes="lg-summary-cell"
+                AutomationProperties.Name="Security summary"
+                Command="{Binding NavigateToSectionCommand}" CommandParameter="Security">
+          <StackPanel Spacing="5">
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+              <LucideIcon Kind="Shield" Size="13" Foreground="{DynamicResource LgTextMuted}" />
+              <TextBlock Text="Security" Classes="lg-muted" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <TextBlock Text="{Binding SecurityPassText}" Classes="lg-metric-value" />
+              <TextBlock Text="{Binding SecurityTotalUnitText}" Classes="lg-metric-unit" />
+            </StackPanel>
+            <ProgressBar Classes="lg-mini-bar"
+                         Minimum="0"
+                         Maximum="{Binding SecurityTotalCount}"
+                         Value="{Binding SecurityPassCount}"
+                         Margin="0,4,0,0" />
+          </StackPanel>
+        </Button>
+
+        <Border Grid.Column="3" Classes="lg-split-divider" Margin="0,8" />
+
+        <Button Grid.Column="4" Classes="lg-summary-cell"
+                AutomationProperties.Name="Safe Cache summary"
+                Command="{Binding NavigateToSectionCommand}" CommandParameter="Diagnostics">
+          <StackPanel Spacing="5">
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+              <LucideIcon Kind="Trash" Size="13" Foreground="{DynamicResource LgTextMuted}" />
+              <TextBlock Text="Safe Cache" Classes="lg-muted" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <TextBlock Text="{Binding CacheSizeNumberText}" Classes="lg-metric-value" />
+              <TextBlock Text="{Binding CacheSizeUnitText}" Classes="lg-metric-unit" />
+            </StackPanel>
+            <TextBlock Text="{Binding CacheCaptionText}" Classes="lg-caption" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Button>
+
+        <Border Grid.Column="5" Classes="lg-split-divider" Margin="0,8" />
+
+        <Button Grid.Column="6" Classes="lg-summary-cell"
+                AutomationProperties.Name="System status summary"
+                Command="{Binding NavigateToSectionCommand}" CommandParameter="Recovery">
+          <StackPanel Spacing="6">
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+              <LucideIcon Kind="Monitor" Size="13" Foreground="{DynamicResource LgTextMuted}" />
+              <TextBlock Text="System" Classes="lg-muted" />
+            </StackPanel>
+            <TextBlock Text="{Binding SystemStateTitle}" Classes="lg-subhead" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding SystemUptimeCaption}" Classes="lg-caption" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Button>
+      </Grid>
+    </Border>
+
+    <!-- Attention Queue (Full-Width Honest Empty State OR Actionable Master-Detail Split) -->
+    <StackPanel Spacing="0">
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
+        <TextBlock Text="ATTENTION" Classes="lg-group-label" Margin="4,0,0,0" VerticalAlignment="Center" />
+        <Border Classes="lg-counter" VerticalAlignment="Center"
+                IsVisible="{Binding HasScanned}">
+          <TextBlock Text="{Binding Findings.Count}" Classes="lg-badge-text" Foreground="{DynamicResource LgTextBody}" />
+        </Border>
+      </StackPanel>
+
+      <!-- Full-width Empty State (No ghost half-pane!) -->
+      <Border Classes="lg-empty-card"
+              IsVisible="{Binding VisibleAttentionItems.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+          <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgAccentTintBg}"
+                  IsVisible="{Binding !HasScanned}">
+            <LucideIcon Kind="Search" Size="14" Foreground="{DynamicResource LgAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgSuccessTintBg}"
+                  IsVisible="{Binding HasScanned}">
+            <LucideIcon Kind="CircleCheck" Size="14" Foreground="{DynamicResource LgSuccess}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+            <TextBlock Text="{Binding AttentionEmptyTitle}" Classes="lg-body" FontWeight="Medium" />
+            <TextBlock Text="{Binding AttentionEmptySubtitle}" Classes="lg-caption" TextWrapping="Wrap" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Actionable Master-Detail Split (Only rendered when items exist!) -->
+      <Border Classes="lg-split-pane"
+              IsVisible="{Binding VisibleAttentionItems.Count, Converter={x:Static conv:IntGreaterThanZeroToBoolConverter.Instance}}">
+        <Grid ColumnDefinitions="*,1,320">
+          <StackPanel Grid.Column="0" Spacing="10" Margin="14,12">
+            <ListBox Classes="lg-list"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     ItemsSource="{Binding VisibleAttentionItems}"
+                     SelectedItem="{Binding SelectedAttentionItem}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:AttentionListItem">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <Ellipse Grid.Column="0" Classes="lg-dot"
+                             Fill="{Binding Finding.Severity, Converter={x:Static conv:SeverityToBrushConverter.Instance}}"
+                             VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding DisplayTitle}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding DisplaySubtitle}" Classes="lg-caption" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <LucideIcon Grid.Column="2" Kind="ChevronRight" Size="14" Foreground="{DynamicResource LgTextMuted}" VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+
+            <Button Classes="lg-btn-subtle"
+                    Content="{Binding FindingsToggleLabel}"
+                    IsVisible="{Binding HasMoreFindings}"
+                    Command="{Binding ToggleShowAllFindingsCommand}"
+                    HorizontalAlignment="Stretch"
+                    Margin="0,2,0,0" />
+          </StackPanel>
+
+          <Border Grid.Column="1" Classes="lg-split-divider" />
+
+          <StackPanel Grid.Column="2"
+                      Margin="{StaticResource LgSplitInspectorPadding}"
+                      Spacing="14"
+                      DataContext="{Binding SelectedFinding}"
+                      x:DataType="models:DiagnosticFinding"
+                      IsVisible="{Binding Converter={x:Static conv:NullToBoolConverter.Instance}}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+              <Border Grid.Column="0" Classes="lg-pill"
+                      Background="{Binding Severity, Converter={x:Static conv:SeverityToTintBackgroundConverter.Instance}}"
+                      BorderBrush="{Binding Severity, Converter={x:Static conv:SeverityToTintBorderConverter.Instance}}">
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <Ellipse Classes="lg-badge-dot"
+                           Fill="{Binding Severity, Converter={x:Static conv:SeverityToBrushConverter.Instance}}" />
+                  <TextBlock Text="{Binding Severity}"
+                             Classes="lg-badge-text"
+                             Foreground="{Binding Severity, Converter={x:Static conv:SeverityToBrushConverter.Instance}}" />
+                </StackPanel>
+              </Border>
+              <TextBlock Grid.Column="1" Text="{Binding Category}" Classes="lg-caption" VerticalAlignment="Center" />
+            </Grid>
+
+            <TextBlock Text="{Binding Title}" Classes="lg-subhead" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding PlainSummary}" Classes="lg-muted" TextWrapping="Wrap" />
+
+            <Border Classes="lg-callout">
+              <StackPanel Spacing="4">
+                <TextBlock Text="RECOMMENDED" Classes="lg-caption" FontWeight="SemiBold" LetterSpacing="0.5" />
+                <TextBlock Text="{Binding Recommendation}" Classes="lg-muted" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+
+            <!-- Actionable Primary CTA wired via LocalGuardActionCatalog (Zero dead ends!) -->
+            <Button Classes="lg-btn-primary"
+                    Content="{Binding $parent[UserControl].((vm:OverviewViewModel)DataContext).SelectedFindingActionLabel}"
+                    HorizontalAlignment="Stretch"
+                    IsVisible="{Binding $parent[UserControl].((vm:OverviewViewModel)DataContext).SelectedFindingHasAction}"
+                    Command="{Binding $parent[UserControl].((vm:OverviewViewModel)DataContext).RunFindingActionCommand}"
+                    CommandParameter="{Binding}" />
+
+            <Border Classes="lg-divider"
+                    IsVisible="{Binding TechnicalDetails, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+            <Expander Classes="lg-disclosure"
+                      HorizontalAlignment="Stretch"
+                      Header="Technical details"
+                      IsExpanded="{Binding $parent[UserControl].((vm:OverviewViewModel)DataContext).IsTechnicalMode}"
+                      IsVisible="{Binding TechnicalDetails, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Grid.Column="0" Text="Recorded evidence" Classes="lg-caption" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Classes="lg-btn-icon"
+                          AutomationProperties.Name="Copy technical details"
+                          ToolTip.Tip="Copy technical details"
+                          Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CopyTextCommand}"
+                          CommandParameter="{Binding TechnicalDetails}">
+                    <LucideIcon Kind="Copy" Size="13" />
+                  </Button>
+                </Grid>
+                <TextBlock Text="{Binding TechnicalDetails}" Classes="lg-mono" TextWrapping="Wrap" />
+              </StackPanel>
+            </Expander>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </StackPanel>
+
+    <!-- Trends Section (Previously computed and discarded!) -->
+    <StackPanel Spacing="0" IsVisible="{Binding HasTrends}">
+      <TextBlock Text="RECENT TRENDS" Classes="lg-group-label" />
+      <Border Classes="lg-inset-group">
+        <ItemsControl ItemsSource="{Binding TrendIndicators}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="models:TrendIndicator">
+              <Border Classes="lg-inset-row">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                  <Ellipse Grid.Column="0" Classes="lg-dot"
+                           Fill="{Binding Status, Converter={x:Static conv:HealthStatusToBrushConverter.Instance}}"
+                           VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Metric}" Classes="lg-body" FontWeight="Medium" />
+                    <TextBlock Text="{Binding Detail}" Classes="lg-caption" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="2" Text="{Binding Direction}" Classes="lg-caption" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+
+</UserControl>

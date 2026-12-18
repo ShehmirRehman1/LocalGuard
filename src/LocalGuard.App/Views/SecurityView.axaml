@@ -1,0 +1,525 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LocalGuard.App.ViewModels"
+             xmlns:models="using:LocalGuard.Core.Models"
+             xmlns:conv="using:LocalGuard.App.Converters"
+             x:Class="LocalGuard.App.Views.SecurityView"
+             x:DataType="vm:SecurityViewModel">
+
+  <StackPanel Spacing="18" HorizontalAlignment="Stretch">
+    <!-- Security Posture Hero Card (Clearly distinguishes Defender Malware Scan from LocalGuard Scan) -->
+    <Border Classes="lg-card-hero">
+      <Grid>
+        <Border Background="{Binding OverallSecurityStatus, Converter={x:Static conv:HealthStatusToHeroGlowConverter.Instance}}"
+                IsHitTestVisible="False" />
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="18" Margin="22,18">
+          <Grid Grid.Column="0" Width="56" Height="56" VerticalAlignment="Center">
+            <Ellipse Width="56" Height="56" Stroke="{DynamicResource LgBorderStrong}" StrokeThickness="5" />
+            <Arc Width="56" Height="56"
+                 StartAngle="-90"
+                 SweepAngle="{Binding SecurityScoreSweepAngle}"
+                 Stroke="{Binding OverallSecurityStatus, Converter={x:Static conv:HealthStatusToBrushConverter.Instance}}"
+                 StrokeThickness="5"
+                 StrokeLineCap="Round"
+                 IsVisible="{Binding HasScanned}" />
+            <LucideIcon Kind="Shield" Size="20" Foreground="{DynamicResource LgAccent}"
+                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                        IsVisible="{Binding !HasScanned}" />
+            <TextBlock Text="{Binding SecurityScoreDisplay}" Classes="lg-subhead"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       IsVisible="{Binding HasScanned}" />
+          </Grid>
+
+          <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+            <TextBlock Text="Protection &amp; Threat Posture" Classes="lg-section-title" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding ExploitProtectionText}" Classes="lg-muted" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding AdvisoryCatalogText}" Classes="lg-caption" TextWrapping="Wrap" />
+          </StackPanel>
+
+          <WrapPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Classes="lg-btn-subtle"
+                    Content="Malware Scan"
+                    AutomationProperties.Name="Defender Malware Scan"
+                    Command="{Binding RunDefenderQuickScanCommand}"
+                    Margin="0,0,8,0" />
+            <Button Classes="lg-btn-primary"
+                    AutomationProperties.Name="Update Defender definitions"
+                    Command="{Binding RunDefenderUpdateSignaturesCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <LucideIcon Kind="ShieldCheck" Size="13" />
+                <TextBlock Text="Update Defender" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </WrapPanel>
+        </Grid>
+      </Grid>
+    </Border>
+
+    <!-- Responsive Two-Tier Toolbar (Zero Collision at 980x660!) -->
+    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+      <Border Classes="lg-segmented-host" Margin="0,0,12,8" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <Button Classes="lg-segment"
+                  Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Posture}"
+                  Content="Posture"
+                  Command="{Binding SelectSubViewCommand}" CommandParameter="Posture" />
+          <Button Classes="lg-segment"
+                  Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Advisories}"
+                  Content="Vulnerabilities"
+                  Command="{Binding SelectSubViewCommand}" CommandParameter="Advisories" />
+          <Button Classes="lg-segment"
+                  Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Asr}"
+                  Content="Exploit Protection"
+                  Command="{Binding SelectSubViewCommand}" CommandParameter="Asr" />
+          <Button Classes="lg-segment"
+                  Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Persistence}"
+                  Content="Startup &amp; Network"
+                  Command="{Binding SelectSubViewCommand}" CommandParameter="Persistence" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="lg-search-box" MinWidth="240" Margin="0,0,0,8" VerticalAlignment="Center">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+          <LucideIcon Grid.Column="0" Kind="Search" Size="13" Foreground="{DynamicResource LgTextMuted}" VerticalAlignment="Center" />
+          <TextBox Grid.Column="1" Classes="lg-search-input"
+                   Watermark="{Binding SearchPlaceholder}"
+                   Text="{Binding SecuritySearchQuery}" />
+          <Button Grid.Column="2" Classes="lg-btn-icon"
+                  AutomationProperties.Name="Clear security filter"
+                  IsVisible="{Binding HasSecuritySearchQuery}"
+                  Command="{Binding ClearSecuritySearchCommand}">
+            <LucideIcon Kind="X" Size="12" />
+          </Button>
+        </Grid>
+      </Border>
+    </WrapPanel>
+
+    <!-- Sub-View 1: Posture (Honest Empty Card OR Actionable Master-Detail Split) -->
+    <StackPanel Spacing="0"
+                IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Posture}">
+      <TextBlock Text="SECURITY CONTROLS" Classes="lg-group-label" />
+
+      <Border Classes="lg-empty-card"
+              IsVisible="{Binding FilteredSecurityChecks.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+        <StackPanel Spacing="2">
+          <TextBlock Text="{Binding PostureEmptyTitle}" Classes="lg-body" FontWeight="Medium" />
+          <TextBlock Text="{Binding PostureEmptySubtitle}" Classes="lg-caption" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="lg-split-pane"
+              IsVisible="{Binding FilteredSecurityChecks.Count, Converter={x:Static conv:IntGreaterThanZeroToBoolConverter.Instance}}">
+        <Grid ColumnDefinitions="*,1,316">
+          <ListBox Grid.Column="0" Classes="lg-list"
+                   Margin="12,10"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   ItemsSource="{Binding FilteredSecurityChecks}"
+                   SelectedItem="{Binding SelectedSecurityCheck}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="models:SecurityCheckResult">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                  <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding PlainSummary}" Classes="lg-caption" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                  <Border Grid.Column="1" Classes="lg-pill"
+                          Background="{Binding Status, Converter={x:Static conv:HealthStatusToTintBackgroundConverter.Instance}}"
+                          BorderBrush="{Binding Status, Converter={x:Static conv:HealthStatusToTintBorderConverter.Instance}}">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                      <Ellipse Classes="lg-badge-dot" Fill="{Binding Status, Converter={x:Static conv:HealthStatusToBrushConverter.Instance}}" />
+                      <TextBlock Text="{Binding Status, Converter={x:Static conv:HealthStatusToTextConverter.Instance}}"
+                                 Classes="lg-badge-text"
+                                 Foreground="{Binding Status, Converter={x:Static conv:HealthStatusToBrushConverter.Instance}}" />
+                    </StackPanel>
+                  </Border>
+                  <LucideIcon Grid.Column="2" Kind="ChevronRight" Size="14" Foreground="{DynamicResource LgTextMuted}" VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <Border Grid.Column="1" Classes="lg-split-divider" />
+
+          <StackPanel Grid.Column="2"
+                      Margin="{StaticResource LgSplitInspectorPadding}"
+                      Spacing="14"
+                      DataContext="{Binding SelectedSecurityCheck}"
+                      x:DataType="models:SecurityCheckResult"
+                      IsVisible="{Binding Converter={x:Static conv:NullToBoolConverter.Instance}}">
+            <Border Classes="lg-pill"
+                    Background="{Binding Status, Converter={x:Static conv:HealthStatusToTintBackgroundConverter.Instance}}"
+                    BorderBrush="{Binding Status, Converter={x:Static conv:HealthStatusToTintBorderConverter.Instance}}">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Ellipse Classes="lg-badge-dot" Fill="{Binding Status, Converter={x:Static conv:HealthStatusToBrushConverter.Instance}}" />
+                <TextBlock Text="{Binding Status, Converter={x:Static conv:HealthStatusToTextConverter.Instance}}"
+                           Classes="lg-badge-text"
+                           Foreground="{Binding Status, Converter={x:Static conv:HealthStatusToBrushConverter.Instance}}" />
+              </StackPanel>
+            </Border>
+
+            <TextBlock Text="{Binding Title}" Classes="lg-subhead" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding PlainSummary}" Classes="lg-muted" TextWrapping="Wrap" />
+
+            <!-- Inline Admin Probe button for Unknown checks (Eliminates dead-end!) -->
+            <Border Classes="lg-callout"
+                    IsVisible="{Binding $parent[UserControl].((vm:SecurityViewModel)DataContext).SelectedCheckIsUnknown}">
+              <StackPanel Spacing="8">
+                <TextBlock Text="Windows hides this setting from standard accounts. Run a quick Admin check to verify it."
+                           Classes="lg-caption" TextWrapping="Wrap" />
+                <Button Classes="lg-btn-subtle lg-btn-compact"
+                        Content="Check with Admin"
+                        HorizontalAlignment="Left"
+                        Command="{Binding $parent[UserControl].((vm:SecurityViewModel)DataContext).RunPrivilegedTpmProbeCommand}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="lg-callout"
+                    IsVisible="{Binding RecommendedActionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <StackPanel Spacing="4">
+                <TextBlock Text="RECOMMENDED" Classes="lg-caption" FontWeight="SemiBold" LetterSpacing="0.5" />
+                <TextBlock Text="{Binding RecommendedActionText}" Classes="lg-muted" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+
+            <Button Classes="lg-btn-primary"
+                    Content="Fix This Setting"
+                    HorizontalAlignment="Stretch"
+                    IsVisible="{Binding SuggestedBrokerAction, Converter={x:Static conv:NullToBoolConverter.Instance}}"
+                    Command="{Binding $parent[UserControl].((vm:SecurityViewModel)DataContext).RunSecurityActionCommand}"
+                    CommandParameter="{Binding}" />
+
+            <Border Classes="lg-divider"
+                    IsVisible="{Binding TechnicalDetails, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+            <Expander Classes="lg-disclosure"
+                      HorizontalAlignment="Stretch"
+                      Header="Technical details"
+                      IsExpanded="{Binding $parent[UserControl].((vm:SecurityViewModel)DataContext).IsTechnicalMode}"
+                      IsVisible="{Binding TechnicalDetails, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Grid.Column="0" Text="System telemetry" Classes="lg-caption" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Classes="lg-btn-icon"
+                          AutomationProperties.Name="Copy security telemetry"
+                          ToolTip.Tip="Copy security telemetry"
+                          Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CopyTextCommand}"
+                          CommandParameter="{Binding TechnicalDetails}">
+                    <LucideIcon Kind="Copy" Size="13" />
+                  </Button>
+                </Grid>
+                <TextBlock Text="{Binding TechnicalDetails}" Classes="lg-mono" TextWrapping="Wrap" />
+              </StackPanel>
+            </Expander>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </StackPanel>
+
+    <!-- Sub-View 2: Vulnerabilities (Single canonical home for CISA KEV & OSV refreshes) -->
+    <StackPanel Spacing="0"
+                IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Advisories}">
+      <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+        <TextBlock Grid.Column="0" Text="KNOWN VULNERABILITIES &amp; END-OF-LIFE" Classes="lg-group-label" VerticalAlignment="Center" />
+        <WrapPanel Grid.Column="1" Orientation="Horizontal">
+          <Button Classes="lg-btn-subtle lg-btn-compact" Content="Update Known Exploits" Command="{Binding RefreshAdvisoriesCommand}" Margin="0,0,6,0" />
+          <Button Classes="lg-btn-subtle lg-btn-compact" Content="Check Packages Online" Command="{Binding RefreshOsvAdvisoriesCommand}" />
+        </WrapPanel>
+      </Grid>
+
+      <Border Classes="lg-inset-group">
+        <StackPanel Spacing="0">
+          <Border Classes="lg-inset-row-last"
+                  IsVisible="{Binding FilteredAdvisoryMatches.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+              <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgSuccessTintBg}">
+                <LucideIcon Kind="CircleCheck" Size="14" Foreground="{DynamicResource LgSuccess}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="No known vulnerability matches found" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="Checks run locally against CISA's Known Exploited catalog. Online package checks send only package names and versions — never personal data." Classes="lg-caption" TextWrapping="Wrap" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <ItemsControl ItemsSource="{Binding FilteredAdvisoryMatches}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:VulnerabilityAdvisoryMatch">
+                <Border Classes="lg-inset-row">
+                  <StackPanel Spacing="4">
+                    <WrapPanel Orientation="Horizontal">
+                      <TextBlock Text="{Binding AdvisoryId}" Classes="lg-mono" FontWeight="SemiBold" Foreground="{DynamicResource LgHighRisk}" Margin="0,0,10,0" />
+                      <TextBlock Text="{Binding ProductName}" Classes="lg-body" FontWeight="SemiBold" Margin="0,0,8,0" />
+                      <TextBlock Text="{Binding InstalledVersion}" Classes="lg-mono" Margin="0,0,8,0" />
+                      <TextBlock Text="{Binding Confidence, StringFormat='Confidence: {0}'}" Classes="lg-caption" Foreground="{DynamicResource LgWarning}" Margin="0,0,8,0" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding Summary}" Classes="lg-body" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Remediation}" Classes="lg-muted" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+
+    <!-- Sub-View 3: Exploit Protection (Single canonical home for ASR Audit enable) -->
+    <StackPanel Spacing="0"
+                IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Asr}">
+      <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+        <TextBlock Grid.Column="0" Text="EXPLOIT &amp; RANSOMWARE PROTECTION" Classes="lg-group-label" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Classes="lg-btn-subtle lg-btn-compact"
+                Content="Enable Audit Rules"
+                Command="{Binding EnableCoreAsrAuditCommand}" />
+      </Grid>
+
+      <Border Classes="lg-inset-group">
+        <StackPanel Spacing="0">
+          <Border Classes="lg-inset-row">
+            <StackPanel Spacing="2">
+              <TextBlock Text="{Binding AsrRulesSummaryText}" Classes="lg-body" FontWeight="Medium" />
+              <TextBlock Text="{Binding ExploitProtectionText}" Classes="lg-caption" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="lg-inset-row-last"
+                  IsVisible="{Binding FilteredAsrRules.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+            <TextBlock Text="No custom Attack Surface Reduction rules are active. Click Enable Audit Rules to safely monitor risky scripts without blocking apps." Classes="lg-muted" TextWrapping="Wrap" />
+          </Border>
+
+          <ItemsControl ItemsSource="{Binding FilteredAsrRules}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:AsrRuleStatus">
+                <Border Classes="lg-inset-row">
+                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                    <TextBlock Grid.Column="0" Text="{Binding RuleName}" Classes="lg-body" FontWeight="Medium" TextWrapping="Wrap" />
+                    <TextBlock Grid.Column="1" Text="{Binding Mode}" Classes="lg-body" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding RuleId}" Classes="lg-mono" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+
+    <!-- Sub-View 4: Startup & Network (Collapsible Groups + Counts + Reveal/Copy + Unsigned/External Badges) -->
+    <StackPanel Spacing="12"
+                IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Persistence}">
+
+      <Border Classes="lg-inset-group">
+        <Expander Classes="lg-disclosure" IsExpanded="True" HorizontalAlignment="Stretch" Padding="18,10">
+          <Expander.Header>
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <TextBlock Text="Startup Programs" Classes="lg-subhead" />
+              <Border Classes="lg-counter">
+                <TextBlock Text="{Binding FilteredStartupEntries.Count}" Classes="lg-badge-text" Foreground="{DynamicResource LgTextBody}" />
+              </Border>
+            </StackPanel>
+          </Expander.Header>
+          <StackPanel Spacing="0" Margin="-18,4,-18,-10">
+            <Border Classes="lg-inset-row-last"
+                    IsVisible="{Binding FilteredStartupEntries.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <TextBlock Text="No startup programs match your filter." Classes="lg-muted" />
+            </Border>
+            <ItemsControl ItemsSource="{Binding FilteredStartupEntries}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:StartupEntry">
+                  <Border Classes="lg-inset-row">
+                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10">
+                      <StackPanel Grid.Column="0" Spacing="1">
+                        <TextBlock Text="{Binding Name}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Command}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding Publisher}" Classes="lg-caption" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      <Border Grid.Column="2" Classes="lg-pill"
+                              Background="{Binding IsAuthenticodeSigned, Converter={x:Static conv:BoolToSignedTintBgConverter.Instance}}"
+                              BorderBrush="{Binding IsAuthenticodeSigned, Converter={x:Static conv:BoolToSignedTintBorderConverter.Instance}}">
+                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                          <Ellipse Classes="lg-badge-dot" Fill="{Binding IsAuthenticodeSigned, Converter={x:Static conv:BoolToSignedBrushConverter.Instance}}" />
+                          <TextBlock Text="{Binding IsAuthenticodeSigned, Converter={x:Static conv:BoolToSignedTextConverter.Instance}}"
+                                     Classes="lg-badge-text"
+                                     Foreground="{Binding IsAuthenticodeSigned, Converter={x:Static conv:BoolToSignedBrushConverter.Instance}}" />
+                        </StackPanel>
+                      </Border>
+                      <Button Grid.Column="3" Classes="lg-btn-icon"
+                              AutomationProperties.Name="Open file folder"
+                              ToolTip.Tip="Open containing folder"
+                              Command="{Binding $parent[UserControl].((vm:SecurityViewModel)DataContext).RevealCommandLocationCommand}"
+                              CommandParameter="{Binding Command}">
+                        <LucideIcon Kind="Folder" Size="13" />
+                      </Button>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Expander>
+      </Border>
+
+      <Border Classes="lg-inset-group">
+        <Expander Classes="lg-disclosure" IsExpanded="False" HorizontalAlignment="Stretch" Padding="18,10">
+          <Expander.Header>
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <TextBlock Text="Background Auto-Start Services" Classes="lg-subhead" />
+              <Border Classes="lg-counter">
+                <TextBlock Text="{Binding FilteredThirdPartyServices.Count}" Classes="lg-badge-text" Foreground="{DynamicResource LgTextBody}" />
+              </Border>
+            </StackPanel>
+          </Expander.Header>
+          <StackPanel Spacing="0" Margin="-18,4,-18,-10">
+            <Border Classes="lg-inset-row-last"
+                    IsVisible="{Binding FilteredThirdPartyServices.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <TextBlock Text="No third-party auto-start services match your filter." Classes="lg-muted" />
+            </Border>
+            <ItemsControl ItemsSource="{Binding FilteredThirdPartyServices}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:ServiceSecurityEntry">
+                  <Border Classes="lg-inset-row">
+                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10">
+                      <StackPanel Grid.Column="0" Spacing="1">
+                        <TextBlock Text="{Binding DisplayName}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding ImagePath}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding Publisher}" Classes="lg-caption" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      <Border Grid.Column="2" Classes="lg-pill"
+                              Background="{Binding IsAuthenticodeSigned, Converter={x:Static conv:BoolToSignedTintBgConverter.Instance}}"
+                              BorderBrush="{Binding IsAuthenticodeSigned, Converter={x:Static conv:BoolToSignedTintBorderConverter.Instance}}">
+                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                          <Ellipse Classes="lg-badge-dot" Fill="{Binding IsAuthenticodeSigned, Converter={x:Static conv:BoolToSignedBrushConverter.Instance}}" />
+                          <TextBlock Text="{Binding IsAuthenticodeSigned, Converter={x:Static conv:BoolToSignedTextConverter.Instance}}"
+                                     Classes="lg-badge-text"
+                                     Foreground="{Binding IsAuthenticodeSigned, Converter={x:Static conv:BoolToSignedBrushConverter.Instance}}" />
+                        </StackPanel>
+                      </Border>
+                      <Button Grid.Column="3" Classes="lg-btn-icon"
+                              AutomationProperties.Name="Copy service path"
+                              ToolTip.Tip="Copy path"
+                              Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CopyTextCommand}"
+                              CommandParameter="{Binding ImagePath}">
+                        <LucideIcon Kind="Copy" Size="13" />
+                      </Button>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Expander>
+      </Border>
+
+      <Border Classes="lg-inset-group">
+        <Expander Classes="lg-disclosure" IsExpanded="False" HorizontalAlignment="Stretch" Padding="18,10">
+          <Expander.Header>
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <TextBlock Text="Active Network Ports" Classes="lg-subhead" />
+              <Border Classes="lg-counter">
+                <TextBlock Text="{Binding FilteredNetworkListeners.Count}" Classes="lg-badge-text" Foreground="{DynamicResource LgTextBody}" />
+              </Border>
+            </StackPanel>
+          </Expander.Header>
+          <StackPanel Spacing="0" Margin="-18,4,-18,-10">
+            <Border Classes="lg-inset-row-last"
+                    IsVisible="{Binding FilteredNetworkListeners.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <TextBlock Text="No active network listeners match your filter." Classes="lg-muted" />
+            </Border>
+            <ItemsControl ItemsSource="{Binding FilteredNetworkListeners}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:NetworkListenerEntry">
+                  <Border Classes="lg-inset-row">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                      <StackPanel Grid.Column="0" Spacing="1">
+                        <TextBlock Text="{Binding ProcessName}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding LocalAddress}" Classes="lg-mono" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding Port, StringFormat='Port {0}'}" Classes="lg-mono" FontWeight="SemiBold" Foreground="{DynamicResource LgTextPrimary}" VerticalAlignment="Center" />
+                      <Border Grid.Column="2" Classes="lg-pill"
+                              Background="{Binding IsExposedExternally, Converter={x:Static conv:ExposureToTintBgConverter.Instance}}"
+                              BorderBrush="{Binding IsExposedExternally, Converter={x:Static conv:ExposureToTintBorderConverter.Instance}}">
+                        <TextBlock Text="{Binding IsExposedExternally, Converter={x:Static conv:ExposureToLabelConverter.Instance}}"
+                                   Classes="lg-badge-text"
+                                   Foreground="{Binding IsExposedExternally, Converter={x:Static conv:ExposureToBrushConverter.Instance}}" />
+                      </Border>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Expander>
+      </Border>
+
+      <Border Classes="lg-inset-group">
+        <Expander Classes="lg-disclosure" IsExpanded="False" HorizontalAlignment="Stretch" Padding="18,10">
+          <Expander.Header>
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <TextBlock Text="Scheduled Tasks (Non-Microsoft)" Classes="lg-subhead" />
+              <Border Classes="lg-counter">
+                <TextBlock Text="{Binding FilteredScheduledTasks.Count}" Classes="lg-badge-text" Foreground="{DynamicResource LgTextBody}" />
+              </Border>
+            </StackPanel>
+          </Expander.Header>
+          <StackPanel Spacing="0" Margin="-18,4,-18,-10">
+            <Border Classes="lg-inset-row-last"
+                    IsVisible="{Binding FilteredScheduledTasks.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <TextBlock Text="No non-Microsoft scheduled tasks match your filter." Classes="lg-muted" />
+            </Border>
+            <ItemsControl ItemsSource="{Binding FilteredScheduledTasks}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:ScheduledTaskEntry">
+                  <Border Classes="lg-inset-row">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                      <StackPanel Grid.Column="0" Spacing="1">
+                        <TextBlock Text="{Binding TaskName}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Action}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding State}" Classes="lg-caption" VerticalAlignment="Center" />
+                      <Border Grid.Column="2" Classes="lg-pill"
+                              Background="{Binding IsAuthenticodeSigned, Converter={x:Static conv:BoolToSignedTintBgConverter.Instance}}"
+                              BorderBrush="{Binding IsAuthenticodeSigned, Converter={x:Static conv:BoolToSignedTintBorderConverter.Instance}}">
+                        <TextBlock Text="{Binding IsAuthenticodeSigned, Converter={x:Static conv:BoolToSignedTextConverter.Instance}}"
+                                   Classes="lg-badge-text"
+                                   Foreground="{Binding IsAuthenticodeSigned, Converter={x:Static conv:BoolToSignedBrushConverter.Instance}}" />
+                      </Border>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Expander>
+      </Border>
+
+      <Border Classes="lg-inset-group">
+        <Expander Classes="lg-disclosure" IsExpanded="False" HorizontalAlignment="Stretch" Padding="18,10">
+          <Expander.Header>
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <TextBlock Text="Custom Hosts Entries" Classes="lg-subhead" />
+              <Border Classes="lg-counter">
+                <TextBlock Text="{Binding FilteredCustomHostsSample.Count}" Classes="lg-badge-text" Foreground="{DynamicResource LgTextBody}" />
+              </Border>
+            </StackPanel>
+          </Expander.Header>
+          <StackPanel Spacing="0" Margin="-18,4,-18,-10">
+            <Border Classes="lg-inset-row-last"
+                    IsVisible="{Binding FilteredCustomHostsSample.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <TextBlock Text="No custom entries in your local hosts file." Classes="lg-muted" />
+            </Border>
+            <ItemsControl ItemsSource="{Binding FilteredCustomHostsSample}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <Border Classes="lg-inset-row">
+                    <TextBlock Text="{Binding}" Classes="lg-mono" />
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Expander>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+
+</UserControl>

@@ -1,0 +1,189 @@
+using System.Diagnostics;
+
+namespace LocalGuard.App.ViewModels;
+
+/// <summary>
+/// Validates and opens strictly scoped HTTPS URLs or local files/folders inside an allowed root directory.
+/// </summary>
+internal static class ShellLauncher
+{
+    private static readonly HashSet<string> BlockedExecutableExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".exe", ".bat", ".cmd", ".ps1", ".vbs", ".vbe", ".js", ".jse",
+        ".msi", ".msp", ".com", ".scr", ".pif", ".lnk", ".hta", ".reg",
+        ".wsf", ".sh"
+    };
+
+    internal static bool TryValidateHttpsUrl(string? url, out Uri? uri, out string? error)
+    {
+        uri = null;
+        error = null;
+
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            error = "No URL provided.";
+            return false;
+        }
+
+        var trimmed = url.Trim();
+        if (ContainsControlChars(trimmed))
+        {
+            error = "URL contains invalid control characters.";
+            return false;
+        }
+
+        if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var parsed) ||
+            !string.Equals(parsed.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) ||
+            parsed.IsFile ||
+            parsed.IsUnc ||
+            string.IsNullOrWhiteSpace(parsed.Host))
+        {
+            error = "Only valid HTTPS URLs are permitted.";
+            return false;
+        }
+
+        uri = parsed;
+        return true;
+    }
+
+    internal static bool OpenHttpsUrl(string? url, out string? error)
+    {
+        if (!TryValidateHttpsUrl(url, out var uri, out error))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var proc = Process.Start(new ProcessStartInfo
+            {
+                FileName = uri!.AbsoluteUri,
+                UseShellExecute = true
+            });
+            error = null;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            return false;
+        }
+    }
+
+    internal static bool TryValidateLocalPath(
+        string? path,
+        string allowedRootDir,
+        bool mustBeDirectory,
+        out string? fullPath,
+        out string? error)
+    {
+        fullPath = null;
+        error = null;
+
+        if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(allowedRootDir))
+        {
+            error = "Path is missing.";
+            return false;
+        }
+
+        var trimmedPath = path.Trim();
+        if (ContainsControlChars(trimmedPath) || ContainsControlChars(allowedRootDir))
+        {
+            error = "Path contains invalid control characters.";
+            return false;
+        }
+
+        string root;
+        string candidate;
+        try
+        {
+            root = Path.GetFullPath(allowedRootDir.Trim())
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            candidate = Path.GetFullPath(trimmedPath)
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        }
+        catch (Exception ex)
+        {
+            error = $"Invalid local path: {ex.Message}";
+            return false;
+        }
+
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var isSame = string.Equals(candidate, root, comparison);
+        var isChild = candidate.StartsWith(root + Path.DirectorySeparatorChar, comparison);
+        if (!isSame && !isChild)
+        {
+            error = "Path falls outside the allowed LocalGuard directory.";
+            return false;
+        }
+
+        if (mustBeDirectory)
+        {
+            if (!Directory.Exists(candidate))
+            {
+                error = "Target directory does not exist on disk.";
+                return false;
+            }
+        }
+        else
+        {
+            var isFile = File.Exists(candidate);
+            var isDir = Directory.Exists(candidate);
+            if (!isFile && !isDir)
+            {
+                error = "Target path does not exist on disk.";
+                return false;
+            }
+
+            if (isFile)
+            {
+                var ext = Path.GetExtension(candidate);
+                if (!string.IsNullOrEmpty(ext) && BlockedExecutableExtensions.Contains(ext))
+                {
+                    error = $"Refusing to shell-execute blocked file type '{ext}'.";
+                    return false;
+                }
+            }
+        }
+
+        fullPath = candidate;
+        return true;
+    }
+
+    internal static bool OpenLocalPath(
+        string? path,
+        string allowedRootDir,
+        bool mustBeDirectory,
+        out string? error)
+    {
+        if (!TryValidateLocalPath(path, allowedRootDir, mustBeDirectory, out var fullPath, out error))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var proc = Process.Start(new ProcessStartInfo
+            {
+                FileName = fullPath!,
+                UseShellExecute = true
+            });
+            error = null;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            return false;
+        }
+    }
+
+    private static bool ContainsControlChars(string value)
+    {
+        foreach (var ch in value)
+        {
+            if (ch < 0x20 || ch == 0x7f) return true;
+        }
+        return false;
+    }
+}

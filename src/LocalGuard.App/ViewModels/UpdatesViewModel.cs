@@ -1,0 +1,663 @@
+using System.Collections.ObjectModel;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using LocalGuard.Core.Models;
+using LocalGuard.Core.Planning;
+using LocalGuard.Core.Storage;
+using LocalGuard.Platform;
+
+namespace LocalGuard.App.ViewModels;
+
+public sealed class LiveUpdateTimelineItem
+{
+    public string TimestampText { get; init; } = string.Empty;
+    public string PackageName { get; init; } = string.Empty;
+    public string Source { get; init; } = string.Empty;
+    public string State { get; init; } = string.Empty;
+    public string Detail { get; init; } = string.Empty;
+    public bool IsFailure => State.Equals("Failed", StringComparison.OrdinalIgnoreCase);
+    public bool IsSuccess => State.Equals("Succeeded", StringComparison.OrdinalIgnoreCase);
+}
+
+public sealed partial class SelectablePlanItemViewModel : ObservableObject
+{
+    private readonly Action _onChanged;
+
+    public MaintenancePlanItem PlanItem { get; }
+    public PendingUpdateItem Update => PlanItem.Update;
+    public PlanItemDisposition Disposition => PlanItem.Disposition;
+    public string Reason => PlanItem.Reason;
+    public bool CanSelect => Disposition == PlanItemDisposition.WillUpdate && !Update.IsBlockedByRunningProcess;
+
+    [ObservableProperty] private bool _isSelected;
+
+    public SelectablePlanItemViewModel(MaintenancePlanItem planItem, Action onChanged)
+    {
+        PlanItem = planItem;
+        _onChanged = onChanged;
+        _isSelected = CanSelect;
+    }
+
+    partial void OnIsSelectedChanged(bool value) => _onChanged();
+}
+
+public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
+{
+    private readonly MaintenanceExecutionService _executor;
+    private readonly LocalGuardDb _db;
+    private readonly Func<BrokerActionId, string?, string, Task<bool>> _runBroker;
+    private readonly Func<string, string, SafetyClassification, string, Task<bool>> _confirmAction;
+    private readonly Func<IReadOnlyList<string>> _getExclusions;
+    private readonly Action<string> _addExclusion;
+    private readonly Func<bool> _tryAcquireBusy;
+    private readonly Action _releaseBusy;
+    private readonly Func<Task> _refreshScan;
+    private readonly Action<string> _setShellStatus;
+    private readonly Action<MaintenanceProfile> _onProfileChanged;
+    private readonly Action? _onOnlineCheckRequested;
+    private readonly Action? _onPinnedChanged;
+    private readonly Action<string, ToastSeverity>? _onNotify;
+    private readonly Func<ActionConfirmationSpec, Task<bool>>? _onConfirmSpec;
+    private readonly Action<string, string?>? _onNavigate;
+
+    private DeviceScanSnapshot? _snapshot;
+    private CancellationTokenSource? _batchCts;
+
+    [ObservableProperty] private MaintenanceProfile _selectedProfile;
+    [ObservableProperty] private bool _hasScanned;
+    [ObservableProperty] private bool _hasOnlineUpdateCheck;
+    [ObservableProperty] private string _planSummaryText = "Check online to see available app and Windows updates.";
+    [ObservableProperty] private string _lastBatchSummaryText = "No updates installed in this session yet.";
+    [ObservableProperty] private string _updateSearchQuery = string.Empty;
+    [ObservableProperty] private bool _hasUpdateSearchQuery;
+    [ObservableProperty] private bool _isTechnicalMode;
+    [ObservableProperty] private string _activeSubView = "Pending";
+    [ObservableProperty] private MaintenancePlanItem? _selectedPlanItem;
+    [ObservableProperty] private SelectablePlanItemViewModel? _selectedPlanRow;
+    [ObservableProperty] private string _pendingTabLabel = "Available";
+    [ObservableProperty] private string _rulesTabLabel = "Rules";
+    [ObservableProperty] private string _skippedTabLabel = "Rules";
+    [ObservableProperty] private string _approvedActionLabel = "Update Selected";
+    [ObservableProperty] private bool _canApplyUpdates;
+    [ObservableProperty] private int _selectedApprovedCount;
+    [ObservableProperty] private bool _isBatchExecuting;
+    [ObservableProperty] private bool _showExecutionTimeline;
+    [ObservableProperty] private string _liveProgressHeadline = string.Empty;
+    [ObservableProperty] private double _liveProgressPercent;
+    [ObservableProperty] private bool _showOfflineBanner;
+    [ObservableProperty] private bool _showUpToDateBanner;
+    [ObservableProperty] private bool _hasPlanItems;
+
+    public MaintenanceProfile[] ProfileOptions { get; } = Enum.GetValues<MaintenanceProfile>();
+    public ObservableCollection<PendingUpdateItem> PendingUpdates { get; } = [];
+    public ObservableCollection<MaintenancePlanItem> PlanItems { get; } = [];
+    public ObservableCollection<MaintenancePlanItem> FilteredPlanItems { get; } = [];
+    public ObservableCollection<SelectablePlanItemViewModel> FilteredPlanRows { get; } = [];
+    public ObservableCollection<BatchExecutionItem> BatchExecutionItems { get; } = [];
+    public ObservableCollection<LiveUpdateTimelineItem> LiveTimelineItems { get; } = [];
+    public ObservableCollection<SkippedVersionRecord> SkippedVersions { get; } = [];
+    public ObservableCollection<PinnedPackageRecord> PinnedPackages { get; } = [];
+    public ObservableCollection<string> ExcludedIds { get; } = [];
+
+    public UpdatesViewModel(
+        MaintenanceExecutionService executor,
+        LocalGuardDb db,
+        Func<BrokerActionId, string?, string, Task<bool>> runBroker,
+        Func<string, string, SafetyClassification, string, Task<bool>> confirmAction,
+        Func<IReadOnlyList<string>> getExclusions,
+        Action<string> addExclusion,
+        Func<bool> tryAcquireBusy,
+        Action releaseBusy,
+        Func<Task> refreshScan,
+        Action<string> setShellStatus,
+        Action<MaintenanceProfile> onProfileChanged,
+        Action? onOnlineCheckRequested = null,
+        Action? onPinnedChanged = null,
+        Action<string, ToastSeverity>? onNotify = null,
+        Func<ActionConfirmationSpec, Task<bool>>? onConfirmSpec = null,
+        Action<string, string?>? onNavigate = null)
+    {
+        _executor = executor;
+        _db = db;
+        _runBroker = runBroker;
+        _confirmAction = confirmAction;
+        _getExclusions = getExclusions;
+        _addExclusion = addExclusion;
+        _tryAcquireBusy = tryAcquireBusy;
+        _releaseBusy = releaseBusy;
+        _refreshScan = refreshScan;
+        _setShellStatus = setShellStatus;
+        _onProfileChanged = onProfileChanged;
+        _onOnlineCheckRequested = onOnlineCheckRequested;
+        _onPinnedChanged = onPinnedChanged;
+        _onNotify = onNotify;
+        _onConfirmSpec = onConfirmSpec;
+        _onNavigate = onNavigate;
+
+        _selectedProfile = _db.GetMaintenanceProfile();
+        ReloadRules();
+        RefreshBannerStates();
+    }
+
+    partial void OnSelectedProfileChanged(MaintenanceProfile value)
+    {
+        _db.SetMaintenanceProfile(value);
+        RebuildPlan();
+        _onProfileChanged(value);
+    }
+
+    partial void OnUpdateSearchQueryChanged(string value)
+    {
+        HasUpdateSearchQuery = !string.IsNullOrWhiteSpace(value);
+        RefreshFilteredPlan();
+    }
+
+    partial void OnSelectedPlanRowChanged(SelectablePlanItemViewModel? value)
+    {
+        SelectedPlanItem = value?.PlanItem;
+    }
+
+    [RelayCommand]
+    private void ClearUpdateSearch() => UpdateSearchQuery = string.Empty;
+
+    [RelayCommand]
+    private void RequestOnlineCheck()
+    {
+        if (_onOnlineCheckRequested is not null)
+        {
+            _onOnlineCheckRequested();
+        }
+        else
+        {
+            _ = _refreshScan();
+        }
+    }
+
+    [RelayCommand]
+    private void SelectAllApproved()
+    {
+        foreach (var row in FilteredPlanRows)
+        {
+            if (row.CanSelect) row.IsSelected = true;
+        }
+        RecalculateSelectedCounts();
+    }
+
+    [RelayCommand]
+    private void SelectNoneApproved()
+    {
+        foreach (var row in FilteredPlanRows)
+        {
+            if (row.CanSelect) row.IsSelected = false;
+        }
+        RecalculateSelectedCounts();
+    }
+
+    [RelayCommand]
+    private void OpenExclusionsInSettings() => _onNavigate?.Invoke("Settings", null);
+
+    private void RefreshFilteredPlan()
+    {
+        var q = (UpdateSearchQuery ?? string.Empty).Trim();
+        var filtered = PlanItems.Where(i =>
+            string.IsNullOrEmpty(q) ||
+            i.Update.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+            i.Update.Id.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+            i.Update.Source.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+            i.Reason.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        var selectedKey = SelectedPlanItem is null ? null : $"{SelectedPlanItem.Update.Source}:{SelectedPlanItem.Update.Id}";
+        var priorSelections = FilteredPlanRows.ToDictionary(
+            r => $"{r.Update.Source}:{r.Update.Id}",
+            r => r.IsSelected,
+            StringComparer.OrdinalIgnoreCase);
+
+        ViewModelHelpers.ReplaceCollection(FilteredPlanItems, filtered);
+        var rows = filtered.Select(item =>
+        {
+            var vm = new SelectablePlanItemViewModel(item, RecalculateSelectedCounts);
+            var key = $"{item.Update.Source}:{item.Update.Id}";
+            if (vm.CanSelect && priorSelections.TryGetValue(key, out var wasSelected))
+            {
+                vm.IsSelected = wasSelected;
+            }
+            return vm;
+        }).ToList();
+
+        ViewModelHelpers.ReplaceCollection(FilteredPlanRows, rows);
+        SelectedPlanRow = selectedKey is not null
+            ? FilteredPlanRows.FirstOrDefault(r => $"{r.Update.Source}:{r.Update.Id}".Equals(selectedKey, StringComparison.OrdinalIgnoreCase)) ?? FilteredPlanRows.FirstOrDefault()
+            : FilteredPlanRows.FirstOrDefault();
+        SelectedPlanItem = SelectedPlanRow?.PlanItem;
+        HasPlanItems = FilteredPlanRows.Count > 0;
+        RecalculateSelectedCounts();
+        RefreshBannerStates();
+    }
+
+    private void RecalculateSelectedCounts()
+    {
+        var count = FilteredPlanRows.Count(r => r.CanSelect && r.IsSelected);
+        SelectedApprovedCount = count;
+        CanApplyUpdates = count > 0 && !IsBatchExecuting;
+        ApprovedActionLabel = count > 0 ? $"Update Selected ({count})" : "Update Selected";
+    }
+
+    private void RefreshBannerStates()
+    {
+        ShowOfflineBanner = !HasOnlineUpdateCheck && PlanItems.Count == 0;
+        ShowUpToDateBanner = HasOnlineUpdateCheck && PlanItems.Count == 0;
+    }
+
+    public void UpdateFromSnapshot(DeviceScanSnapshot snapshot)
+    {
+        _snapshot = snapshot;
+        HasScanned = true;
+        HasOnlineUpdateCheck = snapshot.Updates.OnlineChecksPerformed;
+        ViewModelHelpers.ReplaceCollection(PendingUpdates, snapshot.Updates.PendingUpdates);
+        ReloadRules();
+        RebuildPlan();
+    }
+
+    public void ReloadSkippedVersions() => ReloadRules();
+
+    public void ReloadRules()
+    {
+        ViewModelHelpers.ReplaceCollection(SkippedVersions, _db.GetSkippedVersions());
+        ViewModelHelpers.ReplaceCollection(PinnedPackages, _db.GetPinnedPackages());
+        ViewModelHelpers.ReplaceCollection(ExcludedIds, _getExclusions());
+        var totalRules = SkippedVersions.Count + PinnedPackages.Count + ExcludedIds.Count;
+        RulesTabLabel = totalRules > 0 ? $"Rules ({totalRules})" : "Rules";
+        SkippedTabLabel = RulesTabLabel;
+    }
+
+    [RelayCommand]
+    private void SelectSubView(string? view)
+    {
+        if (!string.IsNullOrWhiteSpace(view))
+        {
+            // Support legacy "Skipped" navigation links seamlessly
+            ActiveSubView = view.Equals("Skipped", StringComparison.OrdinalIgnoreCase) ? "Rules" : view;
+        }
+    }
+
+    [RelayCommand]
+    public void RebuildPlan()
+    {
+        ReloadRules();
+        if (_snapshot is null)
+        {
+            PlanItems.Clear();
+            FilteredPlanItems.Clear();
+            FilteredPlanRows.Clear();
+            SelectedPlanItem = null;
+            SelectedPlanRow = null;
+            HasPlanItems = false;
+            PendingTabLabel = "Available";
+            CanApplyUpdates = false;
+            ApprovedActionLabel = "Update Selected";
+            RefreshBannerStates();
+            return;
+        }
+
+        var plan = UpdatePlanner.BuildPlan(_snapshot, SelectedProfile, _getExclusions().ToList(), _db.GetPinnedPackages(), _db.GetSkippedVersions());
+        ViewModelHelpers.ReplaceCollection(PlanItems, plan.Items);
+        RefreshFilteredPlan();
+        PendingTabLabel = plan.Items.Count > 0 ? $"Available ({plan.Items.Count})" : "Available";
+        PlanSummaryText = plan.Items.Count == 0
+            ? (HasOnlineUpdateCheck ? "All checked managers are up to date." : "Online check hasn't run yet.")
+            : $"{plan.ApprovedCount} ready · {plan.DeferredCount} paused · {plan.SkippedCount} skipped";
+    }
+
+    [RelayCommand]
+    private void SkipThisVersion(PendingUpdateItem? item)
+    {
+        if (item is null || string.IsNullOrWhiteSpace(item.Id) || string.IsNullOrWhiteSpace(item.AvailableVersion)) return;
+        _db.SkipPackageVersion(new SkippedVersionRecord
+        {
+            Source = item.Source,
+            PackageId = item.Id,
+            SkippedVersion = item.AvailableVersion,
+            SkippedUtc = DateTimeOffset.UtcNow
+        });
+        RebuildPlan();
+        Notify($"Skipped {item.Name} v{item.AvailableVersion} until a newer release.", ToastSeverity.Info);
+    }
+
+    [RelayCommand]
+    private void UnskipVersion(SkippedVersionRecord? record)
+    {
+        if (record is null || string.IsNullOrWhiteSpace(record.Source) || string.IsNullOrWhiteSpace(record.PackageId)) return;
+        _db.ClearSkippedVersion(record.Source, record.PackageId);
+        RebuildPlan();
+        Notify($"Removed skip rule for {record.PackageId}.", ToastSeverity.Info);
+    }
+
+    [RelayCommand]
+    private void UnpinPackage(PinnedPackageRecord? record)
+    {
+        if (record is null || string.IsNullOrWhiteSpace(record.Source) || string.IsNullOrWhiteSpace(record.PackageId)) return;
+        _db.UnpinPackage(record.Source, record.PackageId);
+        _onPinnedChanged?.Invoke();
+        RebuildPlan();
+        Notify($"Unpinned {record.PackageId}.", ToastSeverity.Info);
+    }
+
+    [RelayCommand]
+    private void OpenReleaseNotes(PendingUpdateItem? item)
+    {
+        if (!ShellLauncher.OpenHttpsUrl(item?.ReleaseNotesUrl, out var error))
+        {
+            Notify(error ?? "No release notes link is available for this package.", ToastSeverity.Info);
+        }
+    }
+
+    [RelayCommand]
+    private void PinFromPlan(PendingUpdateItem? item)
+    {
+        if (item is null || string.IsNullOrWhiteSpace(item.Id)) return;
+        _db.PinPackage(new PinnedPackageRecord
+        {
+            Source = item.Source,
+            PackageId = item.Id,
+            PinnedVersion = item.CurrentVersion,
+            PinnedUtc = DateTimeOffset.UtcNow,
+            Reason = "Pinned from Updates"
+        });
+        _onPinnedChanged?.Invoke();
+        RebuildPlan();
+        Notify($"Pinned {item.Name} at {item.CurrentVersion}.", ToastSeverity.Info);
+    }
+
+    [RelayCommand]
+    private void ExcludeFromPlan(string? packageId)
+    {
+        if (string.IsNullOrWhiteSpace(packageId)) return;
+        _addExclusion(packageId);
+        RebuildPlan();
+    }
+
+    [RelayCommand]
+    private void DismissExecutionTimeline() => ShowExecutionTimeline = false;
+
+    [RelayCommand]
+    private void CancelBatch()
+    {
+        try
+        {
+            _batchCts?.Cancel();
+            LiveProgressHeadline = "Canceling remaining updates…";
+        }
+        catch (ObjectDisposedException)
+        {
+            // Already finished
+        }
+    }
+
+    [RelayCommand]
+    private async Task ApplyUpdatePlanAsync()
+    {
+        if (_snapshot is null) return;
+        var fullPlan = UpdatePlanner.BuildPlan(_snapshot, SelectedProfile, _getExclusions().ToList(), _db.GetPinnedPackages(), _db.GetSkippedVersions());
+
+        // Respect selective checkboxes when the user has loaded rows
+        MaintenancePlan plan;
+        if (FilteredPlanRows.Count > 0)
+        {
+            var selectedKeys = new HashSet<string>(
+                FilteredPlanRows.Where(r => r.CanSelect && r.IsSelected).Select(r => $"{r.Update.Source}:{r.Update.Id}"),
+                StringComparer.OrdinalIgnoreCase);
+
+            var filteredItems = fullPlan.Items.Select(item =>
+            {
+                var key = $"{item.Update.Source}:{item.Update.Id}";
+                if (item.Disposition == PlanItemDisposition.WillUpdate && !selectedKeys.Contains(key))
+                {
+                    return new MaintenancePlanItem
+                    {
+                        Order = item.Order,
+                        Update = item.Update,
+                        Disposition = PlanItemDisposition.ExcludedByUser,
+                        Reason = "Unchecked for this batch"
+                    };
+                }
+                return item;
+            }).ToList();
+
+            plan = new MaintenancePlan
+            {
+                Profile = fullPlan.Profile,
+                Items = filteredItems
+            };
+        }
+        else
+        {
+            plan = fullPlan;
+        }
+
+        var approvedCount = plan.Items.Count(i => i.Disposition == PlanItemDisposition.WillUpdate);
+        if (approvedCount == 0)
+        {
+            Notify("Select at least one ready update to install.", ToastSeverity.Info);
+            return;
+        }
+
+        var spec = new ActionConfirmationSpec
+        {
+            Title = $"Update {approvedCount} Selected Package(s)",
+            Target = $"{approvedCount} update(s) · {SelectedProfile} policy",
+            Safety = SafetyClassification.PotentiallyDisruptive,
+            WhatChanges = "Updates all selected packages using their owning package managers and verifies each version afterward.",
+            WhatStaysUntouched = "Your personal files, documents, and paused/unchecked apps stay untouched.",
+            ElevationNote = "Uses at most 1 Windows Admin prompt for system-wide packages.",
+            UndoNote = "Rollback versions are recorded in Recovery → Rollback History.",
+            ConfirmVerb = $"Update {approvedCount} Now",
+            IsDestructive = false
+        };
+
+        var confirmed = _onConfirmSpec is not null
+            ? await _onConfirmSpec(spec)
+            : await _confirmAction(spec.Title, spec.Target, spec.Safety, spec.WhatChanges);
+
+        if (!confirmed)
+        {
+            Notify("Batch update canceled.", ToastSeverity.Info);
+            return;
+        }
+
+        if (!_tryAcquireBusy()) return;
+        _batchCts = new CancellationTokenSource();
+        LiveTimelineItems.Clear();
+        IsBatchExecuting = true;
+        CanApplyUpdates = false;
+        ShowExecutionTimeline = true;
+        LiveProgressPercent = 4;
+        LiveProgressHeadline = $"Preparing {approvedCount} update(s)…";
+
+        try
+        {
+            var report = await _executor.ExecutePlanAsync(plan, evt => Dispatcher.UIThread.Post(() =>
+            {
+                if (evt.TotalCount > 0 && evt.CurrentIndex > 0)
+                {
+                    var completedOffset = evt.State is "Succeeded" or "Failed" or "Skipped" ? evt.CurrentIndex : evt.CurrentIndex - 0.5;
+                    LiveProgressPercent = Math.Clamp((completedOffset / evt.TotalCount) * 100.0, 5, 98);
+                }
+
+                LiveProgressHeadline = evt.State switch
+                {
+                    "Starting" when evt.CurrentIndex > 0 && evt.TotalCount > 0 =>
+                        $"Updating {evt.CurrentIndex} of {evt.TotalCount} · {evt.PackageName}…",
+                    "Succeeded" when evt.TotalCount > 0 =>
+                        $"Verified {evt.CurrentIndex} of {evt.TotalCount} · {evt.PackageName}",
+                    "Failed" when evt.TotalCount > 0 =>
+                        $"Issue on {evt.CurrentIndex} of {evt.TotalCount} · {evt.PackageName}",
+                    _ => LiveProgressHeadline
+                };
+
+                LiveTimelineItems.Insert(0, new LiveUpdateTimelineItem
+                {
+                    TimestampText = DateTime.Now.ToString("h:mm:ss tt"),
+                    PackageName = evt.PackageName,
+                    Source = evt.Source,
+                    State = evt.State,
+                    Detail = evt.Detail
+                });
+            }), _batchCts.Token);
+
+            ViewModelHelpers.ReplaceCollection(BatchExecutionItems, report.Items);
+            LiveProgressPercent = 100;
+            LastBatchSummaryText = $"Completed {report.CompletedUtc.ToLocalTime():MMM d, h:mm tt}: {report.SucceededCount} succeeded, {report.FailedCount} failed, {report.DeferredCount} paused, {report.SkippedCount} skipped.";
+            LiveProgressHeadline = $"Done: {report.SucceededCount} updated · {report.FailedCount} failed · {report.DeferredCount} paused";
+            await _refreshScan();
+            var severity = report.FailedCount > 0 ? ToastSeverity.Warning : ToastSeverity.Success;
+            Notify(LastBatchSummaryText, severity);
+        }
+        catch (OperationCanceledException)
+        {
+            LiveProgressHeadline = "Batch update canceled.";
+            Notify("Batch update canceled.", ToastSeverity.Info);
+        }
+        catch (Exception ex)
+        {
+            LiveProgressHeadline = $"Update error: {ex.Message}";
+            Notify(LiveProgressHeadline, ToastSeverity.Error);
+        }
+        finally
+        {
+            _batchCts?.Dispose();
+            _batchCts = null;
+            IsBatchExecuting = false;
+            RecalculateSelectedCounts();
+            _releaseBusy();
+        }
+    }
+
+    [RelayCommand]
+    private async Task UpgradePendingPackageAsync(PendingUpdateItem? item)
+    {
+        if (item is null) return;
+        if (item.IsBlockedByRunningProcess)
+        {
+            Notify($"Paused '{item.Name}': {item.BlockingReason}", ToastSeverity.Warning);
+            return;
+        }
+
+        var spec = new ActionConfirmationSpec
+        {
+            Title = $"Update {item.Name}",
+            Target = $"{item.CurrentVersion} → {item.AvailableVersion} ({item.Source})",
+            Safety = item.RequiresElevation ? SafetyClassification.Elevated : SafetyClassification.Routine,
+            WhatChanges = $"Updates {item.Name} to version {item.AvailableVersion} and verifies the installed version afterward.",
+            ElevationNote = item.RequiresElevation ? "Requires Windows Admin permission (1 prompt)." : "Runs as standard user (no Admin prompt).",
+            UndoNote = "Rollback version is saved in Recovery → Rollback History when supported.",
+            ConfirmVerb = $"Update to {item.AvailableVersion}",
+            IsDestructive = false
+        };
+
+        var confirmed = _onConfirmSpec is not null
+            ? await _onConfirmSpec(spec)
+            : await _confirmAction(spec.Title, spec.Target, spec.Safety, spec.WhatChanges);
+
+        if (!confirmed)
+        {
+            Notify($"Canceled update for {item.Name}.", ToastSeverity.Info);
+            return;
+        }
+
+        if (!_tryAcquireBusy()) return;
+        LiveTimelineItems.Clear();
+        IsBatchExecuting = true;
+        CanApplyUpdates = false;
+        ShowExecutionTimeline = true;
+        LiveProgressPercent = 35;
+        LiveProgressHeadline = $"Updating {item.Name} ({item.CurrentVersion} → {item.AvailableVersion})…";
+        LiveTimelineItems.Add(new LiveUpdateTimelineItem
+        {
+            TimestampText = DateTime.Now.ToString("h:mm:ss tt"),
+            PackageName = item.Name,
+            Source = item.Source,
+            State = "Starting",
+            Detail = $"Updating {item.CurrentVersion} → {item.AvailableVersion}"
+        });
+
+        try
+        {
+            var execItem = await _executor.UpgradeSingleItemAsync(item);
+            BatchExecutionItems.Insert(0, execItem);
+            LiveProgressPercent = 100;
+            LiveTimelineItems.Insert(0, new LiveUpdateTimelineItem
+            {
+                TimestampText = DateTime.Now.ToString("h:mm:ss tt"),
+                PackageName = item.Name,
+                Source = item.Source,
+                State = execItem.Outcome,
+                Detail = execItem.Details
+            });
+
+            if (string.Equals(execItem.Outcome, "Succeeded", StringComparison.OrdinalIgnoreCase))
+            {
+                LiveProgressHeadline = $"Updated {item.Name} to {item.AvailableVersion}";
+                await _refreshScan();
+                Notify($"Updated {item.Name} ({(execItem.Verified ? "verified" : "verify incomplete")}).", ToastSeverity.Success);
+            }
+            else
+            {
+                LiveProgressHeadline = $"Could not update {item.Name}";
+                Notify($"Could not update {item.Name}: {execItem.Details}", ToastSeverity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            LiveProgressHeadline = $"Update error · {item.Name}";
+            Notify($"Update error for {item.Name}: {ex.Message}", ToastSeverity.Error);
+        }
+        finally
+        {
+            IsBatchExecuting = false;
+            RecalculateSelectedCounts();
+            _releaseBusy();
+        }
+    }
+
+    [RelayCommand]
+    private async Task RunWindowsUpdateInstallAsync()
+    {
+        try
+        {
+            await _runBroker(BrokerActionId.WindowsUpdateInstall, null, "Install pending Windows OS and security updates");
+        }
+        catch (Exception ex)
+        {
+            Notify($"Windows Update error: {ex.Message}", ToastSeverity.Error);
+        }
+    }
+
+    [RelayCommand]
+    private async Task RunWslUpdateAsync()
+    {
+        try
+        {
+            await _runBroker(BrokerActionId.WslUpdate, null, "WSL kernel update");
+        }
+        catch (Exception ex)
+        {
+            Notify($"WSL update error: {ex.Message}", ToastSeverity.Error);
+        }
+    }
+
+    private void Notify(string message, ToastSeverity severity)
+    {
+        if (_onNotify is not null)
+            _onNotify(message, severity);
+        else
+            _setShellStatus(message);
+    }
+
+    public void Dispose()
+    {
+        _batchCts?.Cancel();
+        _batchCts?.Dispose();
+        _batchCts = null;
+    }
+}
