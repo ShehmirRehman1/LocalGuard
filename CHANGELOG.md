@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- **Fewer admin prompts:** apps that WinGet installed only for your account are updated, and rolled back, without administrator permission. If it is not certain, LocalGuard still asks.
+- **No surprise permission windows:** before Windows asks, LocalGuard says which program the window will name, whether it will be yellow, and why. This now covers every admin action, also creating a restore point and the Defender scan, which used to start right away.
 - **What was checked:** every scan keeps a result for each check: fine, problem, could not be checked, does not apply, or skipped, always with the reason. Home and every report show it, and the health score says how many checks it is based on.
 - **Reports with everything:** the HTML and JSON reports hold everything a scan collected, with search. The PDF, text, Markdown and AI versions are short and say what they leave out.
 - **A log of every step:** scans, checks, commands, internet requests and changes, with time, result and reason. Lines are numbered so that a missing one shows. Kept 90 days instead of 14.
@@ -35,6 +37,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Database upgrade steps:** there is one schema. A file with another layout, or a damaged one, is deleted and a new one is started. No copy is kept.
 
 ### Fixed
+- **True permission labels:** rollbacks, Defender scans and updates, and scheduled scans were shown as needing no administrator permission. The audit trail now records whether permission was really used.
 - **Unknown is no longer shown as fine or as zero:** values that could not be read, such as memory, restore points, hosts entries or a waiting restart, are now shown as unknown. "Up to date" is only said when every source answered.
 - **Restart notice:** leftover temporary files no longer count as a waiting restart.
 - **Program crashes** are listed by name. Repairing Windows is only suggested when parts of Windows crashed.

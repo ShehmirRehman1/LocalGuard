@@ -40,6 +40,7 @@ public sealed class AdapterUpdateCheckResult
 public sealed class AdapterExecutionResult
 {
     public bool Succeeded { get; set; }
+    public bool UsedAdmin { get; set; }
     public int ExitCode { get; set; }
     public string Summary { get; set; } = string.Empty;
     public string RedactedOutput { get; set; } = string.Empty;

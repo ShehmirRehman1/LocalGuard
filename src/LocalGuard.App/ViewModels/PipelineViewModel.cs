@@ -210,7 +210,7 @@ public sealed partial class PipelineViewModel : ObservableObject, IDisposable
                 "Run Full Safe Maintenance Pipeline",
                 $"Profile: {SelectedProfile}",
                 SafetyClassification.Elevated,
-                "Creates safeguards and applies all approved updates through the elevated broker.");
+                "Checks for updates, then applies all approved ones. If any needs Admin permission, a Windows restore point is requested first.");
             if (!confirmed)
             {
                 PipelineStatusBanner = "Full pipeline cancelled before execution.";

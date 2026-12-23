@@ -453,6 +453,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             return;
         }
 
+        var adminCount = plan.Items.Count(i => i.Disposition == PlanItemDisposition.WillUpdate && i.Update.SuggestedBrokerAction.HasValue);
         var driverCount = plan.Items.Count(i => i.Disposition == PlanItemDisposition.WillUpdate && IsDriver(i.Update));
         var spec = new ActionConfirmationSpec
         {
@@ -461,7 +462,8 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             Safety = SafetyClassification.PotentiallyDisruptive,
             WhatChanges = "Updates all selected packages using their owning package managers, then compares each installed version with the expected one. If any update needs Admin permission, a Windows restore point is requested first." + DescribeDriverChange(driverCount),
             WhatStaysUntouched = "Your personal files, documents, and paused/unchecked apps stay untouched.",
-            ElevationNote = "Uses at most 1 Windows Admin prompt for system-wide packages.",
+            ElevationNote = DescribeAdminNeed(adminCount, approvedCount),
+            AdminPromptNote = adminCount > 0 ? AdminPrompt.ForHelper() : null,
             UndoNote = "Rollback versions are recorded in Recovery → Rollback History." + (driverCount > 0 ? $" {DriverUndoNote}" : string.Empty),
             ConfirmVerb = $"Update {approvedCount} Now",
             IsDestructive = false
@@ -582,6 +584,13 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         return $" {driverCount} device driver(s) will be replaced with the version Windows Update offers. The screen, sound or network may cut out briefly.{restore}";
     }
 
+    internal static string DescribeAdminNeed(int adminCount, int total) =>
+        adminCount == 0
+            ? "LocalGuard needs no Windows Admin permission for this. An app's own installer may still ask."
+            : adminCount == total
+                ? "Requires Windows Admin permission (1 prompt)."
+                : $"{adminCount} of {total} updates need Windows Admin permission: 1 prompt for all of them. The others run without it.";
+
     private UpdateSafeguards CurrentSafeguards() => new(SystemRestoreEnabled: _snapshot?.RecoveryInfo.SystemRestoreEnabled);
 
     internal static string BuildBatchSummary(BatchExecutionReport report, int unconfirmed)
@@ -615,7 +624,8 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             WhatChanges = isDriver
                 ? $"Installs {item.Name} after requesting a restore point, then asks Windows whether it is installed.{DescribeDriverChange(1)}"
                 : $"Updates {item.Name} to version {item.AvailableVersion} and compares the installed version afterward.",
-            ElevationNote = item.RequiresElevation ? "Requires Windows Admin permission (1 prompt)." : "Runs as standard user (no Admin prompt).",
+            ElevationNote = DescribeAdminNeed(item.SuggestedBrokerAction.HasValue ? 1 : 0, 1),
+            AdminPromptNote = item.SuggestedBrokerAction.HasValue ? AdminPrompt.ForHelper() : null,
             UndoNote = isDriver ? DriverUndoNote : "Rollback version is saved in Recovery → Rollback History when supported.",
             ConfirmVerb = isDriver ? "Install Driver" : $"Update to {item.AvailableVersion}",
             IsDestructive = false

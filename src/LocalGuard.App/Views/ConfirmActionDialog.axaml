@@ -48,6 +48,12 @@
               <TextBlock x:Name="UntouchedTextBlock" Classes="lg-muted" TextWrapping="Wrap" />
             </StackPanel>
           </Border>
+          <Border x:Name="AdminPromptRow" Classes="lg-inset-row" IsVisible="False">
+            <StackPanel Spacing="2">
+              <TextBlock Text="WHAT WINDOWS ASKS NEXT" Classes="lg-caption" FontWeight="SemiBold" LetterSpacing="0.5" />
+              <TextBlock x:Name="AdminPromptTextBlock" Classes="lg-body" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
           <Border Classes="lg-inset-row-last">
             <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
               <StackPanel Grid.Column="0" Spacing="2">

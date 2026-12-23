@@ -139,7 +139,7 @@ public sealed class MaintenanceExecutionService
             Action = $"Upgrade_{adapter.Id}",
             Target = SecretRedactor.Redact(item.Id),
             Reason = $"User triggered single-item upgrade ({item.CurrentVersion} -> {item.AvailableVersion})",
-            PrivilegeLevel = adapter.Capabilities.HasFlag(AdapterCapabilities.RequiresElevation) ? "Elevated" : "StandardUser",
+            PrivilegeLevel = item.SuggestedBrokerAction.HasValue ? "Elevated" : "StandardUser",
             Result = result.Outcome.ToString(),
             VerificationStatus = result.Outcome == UpdateOutcome.Succeeded
                 ? (result.Verified ? "Verified" : "Unverified")
@@ -250,7 +250,7 @@ public sealed class MaintenanceExecutionService
             Action = $"Uninstall_{adapter.Id}",
             Target = SecretRedactor.Redact(packageId),
             Reason = "User triggered package uninstall",
-            PrivilegeLevel = adapter.Capabilities.HasFlag(AdapterCapabilities.RequiresElevation) ? "Elevated" : "StandardUser",
+            PrivilegeLevel = res.UsedAdmin ? "Elevated" : "StandardUser",
             Result = res.Succeeded ? "Succeeded" : "Failed",
             VerificationStatus = res.Succeeded ? "Completed" : "Failed",
             Details = SecretRedactor.Redact(res.Summary)

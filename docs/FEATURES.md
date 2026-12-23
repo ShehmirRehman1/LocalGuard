@@ -62,6 +62,8 @@ The daily job that publishes the signed list has not run yet, so the app cannot 
 | Policies: balanced, cautious, security fixes only, and others | Tested |
 | Leave out preview versions, and hold back tools that are in use | Tested |
 | Run updates with one permission prompt per batch | Not proven live |
+| Update apps installed only for your account without administrator permission | Finding them: tested on a real PC. Updating: not proven live |
+| Say what the Windows permission window will show before it appears | Tested |
 | Check the installed version after each update | Not proven live |
 | Install Windows updates | Not proven live |
 | Offer driver updates from Windows Update. Never ticked for you, and never part of a scheduled run | Not proven live |

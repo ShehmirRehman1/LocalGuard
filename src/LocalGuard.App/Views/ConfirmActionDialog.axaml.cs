@@ -28,6 +28,8 @@ public partial class ConfirmActionDialog : UrsaWindow
         ReasonTextBlock.Text = spec.WhatChanges;
         UntouchedTextBlock.Text = spec.WhatStaysUntouched;
         ElevationTextBlock.Text = spec.ElevationNote;
+        AdminPromptTextBlock.Text = spec.AdminPromptNote;
+        AdminPromptRow.IsVisible = !string.IsNullOrWhiteSpace(spec.AdminPromptNote);
         UndoTextBlock.Text = spec.UndoNote;
         ConfirmButton.Content = spec.ConfirmVerb;
 

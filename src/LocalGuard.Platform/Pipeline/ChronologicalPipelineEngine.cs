@@ -363,7 +363,7 @@ public sealed class ChronologicalPipelineEngine
             Action = $"Rollback_{record.Source}",
             Target = $"{record.PackageId}@{record.PreviousVersion}",
             Reason = "User triggered 1-click persistent package rollback",
-            PrivilegeLevel = adapter.Capabilities.HasFlag(AdapterCapabilities.RequiresElevation) ? "Elevated" : "StandardUser",
+            PrivilegeLevel = res.UsedAdmin ? "Elevated" : "StandardUser",
             Result = res.Succeeded ? "Succeeded" : "Failed",
             VerificationStatus = res.Succeeded ? "Verified" : "Failed",
             Details = SecretRedactor.Redact(res.Summary)

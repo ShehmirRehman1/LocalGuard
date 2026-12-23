@@ -734,7 +734,7 @@ public sealed partial class BrokerClient : IBrokerClient
         };
     }
 
-    private static string? LocateBrokerBinary()
+    internal static string? LocateBrokerBinary()
     {
         var baseDir = AppContext.BaseDirectory;
         var exeName = OperatingSystem.IsWindows() ? "LocalGuard.Broker.exe" : "LocalGuard.Broker";

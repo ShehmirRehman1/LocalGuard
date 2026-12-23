@@ -35,25 +35,22 @@ public sealed class Phase3DAppAndViewModelSecurityTests
     }
 
     [Fact]
-    public void MainViewModel_RequiresConfirmation_CoversAllMutatingBrokerActions()
+    public async Task MainViewModel_EveryAdminAction_IsExplainedFirst_AndStopsWhenDeclined()
     {
-        var readOnlyAllowlist = new HashSet<BrokerActionId>
-        {
-            BrokerActionId.DismCheckHealth,
-            BrokerActionId.DismScanHealth,
-            BrokerActionId.SfcVerifyOnly,
-            BrokerActionId.CollectPrivilegedHardwareProbe,
-            BrokerActionId.DefenderQuickScan,
-            BrokerActionId.DefenderUpdateSignatures,
-            BrokerActionId.AptUpdateMetadata,
-            BrokerActionId.CreateRestorePoint
-        };
+        using var env = new AppTestEnv();
+        var asked = new List<ActionConfirmationSpec>();
+        env.Main.ConfirmActionSpecAsync = spec => { asked.Add(spec); return Task.FromResult(false); };
 
-        foreach (var action in Enum.GetValues<BrokerActionId>())
+        var actions = Enum.GetValues<BrokerActionId>();
+        foreach (var action in actions)
         {
-            var expected = !readOnlyAllowlist.Contains(action);
-            Assert.Equal(expected, MainViewModel.RequiresConfirmation(action));
+            var result = await env.Main.ExecuteBrokerWithResultAsync(action, null, "test");
+            Assert.Equal(1223, result.ExitCode);
         }
+
+        Assert.Equal(actions.Length, asked.Count);
+        Assert.Empty(env.Broker.SingleCalls);
+        if (OperatingSystem.IsWindows()) Assert.All(asked, spec => Assert.False(string.IsNullOrWhiteSpace(spec.AdminPromptNote), spec.Title));
     }
 
     [Fact]

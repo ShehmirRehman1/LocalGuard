@@ -321,6 +321,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject
             WhatChanges = $"Removes {app.Name} using its owning package manager.",
             WhatStaysUntouched = "Your personal files and other installed apps stay untouched.",
             ElevationNote = "May ask for Windows Admin permission depending on the app.",
+            AdminPromptNote = AdminPrompt.ForHelper(onlyIfNeeded: true),
             UndoNote = "Can be reinstalled later through its package manager.",
             ConfirmVerb = "Uninstall",
             IsDestructive = true

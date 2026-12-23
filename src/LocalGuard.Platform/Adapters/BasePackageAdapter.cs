@@ -144,6 +144,12 @@ public abstract partial class BasePackageAdapter : IPackageManagerAdapter
         int timeoutMs = 180_000)
     {
         var res = await ProcessRunner.RunAsync(file, args, timeoutMs, ct).ConfigureAwait(false);
+        return ToExecutionResult(res, label, onOutputLine);
+    }
+
+    protected AdapterExecutionResult ToExecutionResult(ProcessRunResult res, string label, Action<string>? onOutputLine)
+    {
+        ArgumentNullException.ThrowIfNull(res);
         var combined = SecretRedactor.Redact($"{res.StdOut}\n{res.StdErr}".Trim());
         if (!string.IsNullOrWhiteSpace(combined))
         {
@@ -195,6 +201,7 @@ public abstract partial class BasePackageAdapter : IPackageManagerAdapter
         return new AdapterExecutionResult
         {
             Succeeded = batchRes.Succeeded,
+            UsedAdmin = true,
             ExitCode = step?.ExitCode ?? (batchRes.Succeeded ? 0 : 1),
             Summary = step?.Summary ?? (batchRes.Succeeded ? $"{displayName} succeeded." : $"{displayName} failed."),
             RedactedOutput = step?.RedactedOutput ?? string.Empty

@@ -9,7 +9,11 @@ namespace LocalGuard.Platform.Adapters;
 
 public sealed partial class WinGetAdapter : BasePackageAdapter
 {
-    public WinGetAdapter(ILocalGuardLogger logger) : base(logger) { }
+    private readonly Func<IReadOnlyList<string>, int, CancellationToken, Task<ProcessRunResult>> _winget;
+
+    public WinGetAdapter(ILocalGuardLogger logger) : this(logger, (args, timeoutMs, ct) => ProcessRunner.RunAsync("winget", args, timeoutMs, ct)) { }
+
+    internal WinGetAdapter(ILocalGuardLogger logger, Func<IReadOnlyList<string>, int, CancellationToken, Task<ProcessRunResult>> winget) : base(logger) => _winget = winget;
 
     public override string Id => "WinGet";
     public override string DisplayName => "Windows Package Manager (WinGet)";
@@ -113,6 +117,8 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
             parsed = ParseUpgradeTable(res.StdOut, includeTruncatedIds: true);
             await ResolveTruncatedRowsAsync(parsed, ct).ConfigureAwait(false);
         }
+
+        await MarkAccountAppsAsync(parsed, ct).ConfigureAwait(false);
 
         var gitRunning = runningLocks.Any(p =>
             p.ProcessName.Equals("bash", StringComparison.OrdinalIgnoreCase) ||
@@ -231,6 +237,8 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
         CancellationToken ct) =>
         !IsSafePackageId(item.Id)
             ? Task.FromResult(InvalidTargetResult("WinGet package ID", item.Id))
+            : item.SuggestedBrokerAction is null
+            ? RunForThisAccountAsync(["upgrade", "--id", item.Id.Trim(), "--exact", "--include-unknown"], $"Update of {item.Name}", onOutputLine, ct)
             : RunSingleBrokerStepAsync(
                 broker,
                 BrokerActionId.WingetUpgradePackage,
@@ -241,23 +249,33 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
                 onOutputLine,
                 ct);
 
-    public override Task<AdapterExecutionResult> RollbackAsync(
+    public override async Task<AdapterExecutionResult> RollbackAsync(
         string packageId,
         string targetVersion,
         IBrokerClient broker,
         Action<string>? onOutputLine,
-        CancellationToken ct) =>
-        !IsSafePackageId(packageId) ? Task.FromResult(InvalidTargetResult("WinGet package ID", packageId))
-        : !IsSafeVersion(targetVersion) ? Task.FromResult(InvalidTargetResult("WinGet version", targetVersion))
-        : RunSingleBrokerStepAsync(
+        CancellationToken ct)
+    {
+        if (!IsSafePackageId(packageId)) return InvalidTargetResult("WinGet package ID", packageId);
+        if (!IsSafeVersion(targetVersion)) return InvalidTargetResult("WinGet version", targetVersion);
+
+        var id = packageId.Trim();
+        var version = targetVersion.Trim();
+        if (await IsOnlyForThisAccountAsync(id, ct).ConfigureAwait(false))
+        {
+            return await RunForThisAccountAsync(["install", "--id", id, "--version", version, "--exact", "--force"], $"Rollback of {id} to {version}", onOutputLine, ct).ConfigureAwait(false);
+        }
+
+        return await RunSingleBrokerStepAsync(
             broker,
             BrokerActionId.WingetRollbackPackage,
-            packageId.Trim(),
-            targetVersion.Trim(),
-            $"Rollback {packageId.Trim()} to {targetVersion.Trim()}",
-            $"WinGet rollback {packageId.Trim()} -> {targetVersion.Trim()}",
+            id,
+            version,
+            $"Rollback {id} to {version}",
+            $"WinGet rollback {id} -> {version}",
             onOutputLine,
-            ct);
+            ct).ConfigureAwait(false);
+    }
 
     public override Task<AdapterExecutionResult> UninstallAsync(
         string packageId,

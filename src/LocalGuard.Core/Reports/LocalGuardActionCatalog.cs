@@ -77,7 +77,7 @@ public static class LocalGuardActionCatalog
             "Update Defender",
             "Downloads the latest Microsoft Defender virus and threat definitions.",
             "Routine",
-            RequiresAdmin: false,
+            RequiresAdmin: true,
             Reversible: true),
         new(
             "DefenderQuickScan",
@@ -85,7 +85,7 @@ public static class LocalGuardActionCatalog
             "Quick Scan",
             "Runs a fast Microsoft Defender malware check across critical Windows folders.",
             "ReadOnly",
-            RequiresAdmin: false,
+            RequiresAdmin: true,
             Reversible: true),
         new(
             "EnableDefenderPuaProtection",
@@ -245,7 +245,7 @@ public static class LocalGuardActionCatalog
             "Schedule Scan",
             "Configures recurring automatic device health and update scans.",
             "Routine",
-            RequiresAdmin: false,
+            RequiresAdmin: true,
             Reversible: true),
         new(
             "PinOrResolveOverlap",

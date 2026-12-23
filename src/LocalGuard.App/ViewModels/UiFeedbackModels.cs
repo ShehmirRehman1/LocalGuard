@@ -1,6 +1,7 @@
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Reports;
 using LocalGuard.Core.Security;
+using LocalGuard.Platform;
 
 namespace LocalGuard.App.ViewModels;
 
@@ -36,6 +37,8 @@ public sealed record ActionConfirmationSpec
     public string WhatChanges { get; init; } = string.Empty;
     public string WhatStaysUntouched { get; init; } = "Your personal files, documents, browser logins, and passwords are never modified.";
     public string ElevationNote { get; init; } = "May ask for Windows Administrator permission once.";
+    /// <summary>What the Windows permission window will look like. Null when none is expected.</summary>
+    public string? AdminPromptNote { get; init; }
     public string UndoNote { get; init; } = "Recorded in Activity → Audit Trail.";
     public string ConfirmVerb { get; init; } = "Continue";
     public bool IsDestructive { get; init; }
@@ -134,6 +137,7 @@ public sealed record ActionConfirmationSpec
             ElevationNote = requiresAdmin
                 ? $"Requires Windows Admin permission (1 prompt) · Est. {duration}"
                 : $"Runs as standard user · Est. {duration}",
+            AdminPromptNote = requiresAdmin ? AdminPrompt.ForHelper() : null,
             UndoNote = reversible
                 ? "Reversible — can be changed back or restored later."
                 : isReadOnly
@@ -160,6 +164,7 @@ public sealed record ActionConfirmationSpec
         WhatChanges = isUndo ? $"This setting goes back to what it was before LocalGuard changed it. {setting.OffText}" : $"{setting.WhatChanges}\nWhat may stop working: {setting.MayBreak}",
         WhatStaysUntouched = "Only this one Windows setting changes. Your files, apps, and saved passwords are not touched.",
         ElevationNote = "Requires Windows Admin permission (1 prompt) · Est. ~10 sec",
+        AdminPromptNote = AdminPrompt.ForHelper(),
         UndoNote = isUndo ? "You can turn it on again at any time." : "Reversible. Use Undo next to this setting to put the old value back.",
         ConfirmVerb = isUndo ? "Undo" : "Turn On"
     };
@@ -181,6 +186,9 @@ public sealed record ActionConfirmationSpec
             : title.Contains("Enable", StringComparison.OrdinalIgnoreCase) ? "Enable"
             : "Continue";
 
+        // Whether these need permission is only known once the apps have been looked up
+        var mayAsk = title.Contains("Rollback", StringComparison.OrdinalIgnoreCase) || title.Contains("Pipeline", StringComparison.OrdinalIgnoreCase);
+
         return new ActionConfirmationSpec
         {
             Title = title,
@@ -190,9 +198,12 @@ public sealed record ActionConfirmationSpec
             WhatStaysUntouched = isUninstall
                 ? "Your documents, other installed apps, and system settings stay untouched."
                 : "Your personal documents, photos, browser logins, and saved passwords stay untouched.",
-            ElevationNote = safety == SafetyClassification.Elevated
+            ElevationNote = mayAsk
+                ? "Asks for Windows Admin permission once, unless every app is installed only for your account."
+                : safety == SafetyClassification.Elevated
                 ? "Requires Windows Admin permission (1 prompt)."
                 : "Runs locally with your standard user permissions.",
+            AdminPromptNote = mayAsk || safety == SafetyClassification.Elevated ? AdminPrompt.ForHelper(onlyIfNeeded: mayAsk) : null,
             UndoNote = title.Contains("PATH", StringComparison.OrdinalIgnoreCase)
                 ? "Automatic backup saved — click Restore anytime to undo."
                 : safety == SafetyClassification.PotentiallyDisruptive && title.Contains("Cache", StringComparison.OrdinalIgnoreCase)

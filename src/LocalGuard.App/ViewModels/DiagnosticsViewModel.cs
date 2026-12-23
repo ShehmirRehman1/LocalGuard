@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using LocalGuard.App.Converters;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
+using LocalGuard.Platform;
 using LocalGuard.Platform.Universal;
 
 namespace LocalGuard.App.ViewModels;
@@ -239,6 +240,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
             ElevationNote = includeSys
                 ? "Requires 1 Windows Admin prompt · Est. 2–5 min"
                 : "Runs as standard user (no Admin prompt) · Est. 5–20 sec",
+            AdminPromptNote = includeSys ? AdminPrompt.ForHelper() : null,
             UndoNote = "Caches re-download automatically if ever needed again.",
             ConfirmVerb = selectedMb > 0.05 ? $"Clean {MbToHumanSizeConverter.FormatMb(selectedMb)}" : "Clean Now",
             IsDestructive = false

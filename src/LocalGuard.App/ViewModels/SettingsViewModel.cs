@@ -11,6 +11,7 @@ using LocalGuard.Core.Models;
 using LocalGuard.Core.Planning;
 using LocalGuard.Core.Storage;
 using LocalGuard.Core.Updates;
+using LocalGuard.Platform;
 
 namespace LocalGuard.App.ViewModels;
 
@@ -373,6 +374,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
                 WhatChanges = "Replaces the LocalGuard program files inside Program Files with the SHA-256 verified release installer.",
                 WhatStaysUntouched = "Your scan history, exclusions, baselines, audit trail, and settings in %LOCALAPPDATA%\\LocalGuard\\ remain untouched.",
                 ElevationNote = "Administrator (UAC) prompt · ~30 seconds",
+                AdminPromptNote = AdminPrompt.ForFile(download.VerifiedFilePath),
                 UndoNote = "Previous installers remain available on GitHub Releases.",
                 ConfirmVerb = "Run Verified Installer"
             };

@@ -753,16 +753,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         return Task.FromResult(false);
     }
 
-    internal static bool RequiresConfirmation(BrokerActionId action) => action is not (
-        BrokerActionId.DismCheckHealth or
-        BrokerActionId.DismScanHealth or
-        BrokerActionId.SfcVerifyOnly or
-        BrokerActionId.CollectPrivilegedHardwareProbe or
-        BrokerActionId.DefenderQuickScan or
-        BrokerActionId.DefenderUpdateSignatures or
-        BrokerActionId.AptUpdateMetadata or
-        BrokerActionId.CreateRestorePoint);
-
     private void SyncProfile(MaintenanceProfile profile)
     {
         if (_syncingProfile) return;
@@ -784,7 +774,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private Task<bool> ExecuteBrokerWithVersionAndRescanAsync(BrokerActionId action, string? targetId, string? targetVersion, string reason) =>
         ExecuteBrokerInternalAsync(action, targetId, targetVersion, reason).ContinueWith(t => t.Result.Succeeded, TaskScheduler.Default);
 
-    private Task<BrokerResult> ExecuteBrokerWithResultAsync(BrokerActionId action, string? targetId, string reason) =>
+    internal Task<BrokerResult> ExecuteBrokerWithResultAsync(BrokerActionId action, string? targetId, string reason) =>
         ExecuteBrokerInternalAsync(action, targetId, targetVersion: null, reason);
 
     private async Task<BrokerResult> ExecuteBrokerInternalAsync(BrokerActionId action, string? targetId, string? targetVersion, string reason)
@@ -795,15 +785,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         var spec = ActionConfirmationSpec.FromBrokerAction(action, targetId, reason);
-        if (RequiresConfirmation(action))
+        // Every one of these makes Windows ask for permission, so each is explained first
+        if (!await ConfirmActionSpecOrDefaultAsync(spec))
         {
-            var confirmed = await ConfirmActionSpecOrDefaultAsync(spec);
-            if (!confirmed)
-            {
-                SetStatusQuietOrToast($"Cancelled {action} before execution.");
-                NotifyToast($"{spec.Title} canceled.", ToastSeverity.Info);
-                return new BrokerResult { Succeeded = false, ExitCode = 1223, Summary = "Canceled by user." };
-            }
+            SetStatusQuietOrToast($"Cancelled {action} before execution.");
+            NotifyToast($"{spec.Title} canceled.", ToastSeverity.Info);
+            return new BrokerResult { Succeeded = false, ExitCode = 1223, Summary = "Canceled by user." };
         }
 
         if (!TryAcquireBusy())
