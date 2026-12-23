@@ -16,7 +16,7 @@ Windows 10 and 11 are supported. macOS and Linux build and pass tests, but are e
 | Find the same program installed more than once | Tested |
 | Show which package managers work and which could not be read | Tested |
 | Show command-line AI tools, their add-on servers and disk use, and turn an add-on server off with a backup | Tested |
-| Save the apps of this PC as a setup list, open it on another PC, see what is missing and install it with one permission prompt | List and comparison tested, installing tested with an invented installer, not proven live |
+| Save the apps of this PC as a setup list, open it on another PC, see what is missing and install it with one permission prompt | Proven live on one PC: three removed WinGet apps came back with one permission prompt. Not tried between two PCs or with other sources |
 
 Programs that no package manager owns are listed, and can be uninstalled with their own uninstaller. For apps in the makers' part of the daily list, LocalGuard can fetch the maker's installer. After an online scan, the Updates page names them.
 
@@ -45,15 +45,15 @@ The daily job that publishes the signed list has not run yet, so the app cannot 
 | Feature | State |
 | :--- | :--- |
 | 33 checks: antivirus, tamper and unwanted-app protection, firewall, UAC, SmartScreen, Secure Boot, TPM, BitLocker, memory integrity, LSA protection, SMBv1, Windows Update, Remote Desktop, exploit protection, dangerous driver blocking, passwords in memory, old network sign-in, installer rights, remote registry, printer drivers, open shared folders, protected permission prompt, Defender cloud check, automatic Windows updates, protection against processor holes, weak password copies, readable network passwords, account names shown to strangers, shares without a sign-in, error handling of older programs, safe search for program parts, automatic sign-in, built-in accounts | Tested |
-| One more check with permission: risky places the antivirus was told to ignore | Not proven live |
+| One more check with permission: risky places the antivirus was told to ignore | Reading them is proven live, judging them is tested |
 | Defender attack surface reduction rules, each with its current mode | Tested |
 | Startup programs, services and scheduled tasks, with signature checks. 54 kinds of places, with a warning for those that are empty on a normal PC | Tested |
 | List browser extensions of 17 Chromium browsers and versions and of Firefox, with their origin and far-reaching permissions. Their code is not examined | Tested, reading works live with Chrome and Edge |
 | Programs listening on the network, and custom hosts file entries | Tested |
-| Turn on: firewall, unwanted-app blocking, LSA protection, core attack surface rules in audit mode. Turn off SMBv1 | Not proven live |
+| Turn on: firewall, unwanted-app blocking, LSA protection, core attack surface rules in audit mode. Turn off SMBv1 | Proven live, except SMBv1, which was already off |
 | Fix 17 of these checks with one click, and undo it later | Proven live for 16. The Defender cloud check was already on |
 | Turn on 18 extra protections, each with what may stop working and an undo: dangerous websites, ransomware folder protection, AutoPlay, network name requests, script files, Remote Assistance, stricter Defender cloud check, lock screen messages, suggested hotspots, printer access, and 8 Defender attack rules (programs from email, Office files starting programs, script downloads, disguised scripts, sign-in secrets, drivers with known holes, unknown programs from USB sticks, ransomware) | Proven live: each one that was off was turned on and undone, and Windows had exactly the old values afterwards. What each protection then blocks was not tried |
-| Defender quick scan and signature update | Not proven live |
+| Defender quick scan and signature update | Proven live. The signatures were already the newest |
 
 ## Update
 
@@ -103,9 +103,9 @@ Release dates come from each package source, so a publisher could state a wrong 
 | Updates from the maker's own server for 282 apps, with a check of content and signer | Proven live with one app. A file with other content and a file from another signer were refused |
 | Show the maker's release notes for WinGet and Chocolatey updates before installing | Tested, works live with WinGet |
 | Uninstall, for 19 of 26 Windows sources | Proven live with WinGet for one app, the other sources are not proven live |
-| Uninstall of any other desktop app with its own uninstaller, and a check that it is gone | Not proven live |
-| Leftovers of an uninstalled app: find, move aside, put back, delete for good. Not covered: registry entries for all users, services, tasks, shortcuts for all users, things on other drives, and folders with another name than the app | Find, move aside and put back: proven live. Delete for good: tested with test folders |
-| Repair Windows files (SFC, DISM) and optimize the system drive | Not proven live |
+| Uninstall of any other desktop app with its own uninstaller, and a check that it is gone | Proven live with three apps and three kinds of uninstallers |
+| Leftovers of an uninstalled app: find, move aside, put back, delete for good. Not covered: registry entries for all users, services, tasks, shortcuts for all users, things on other drives, and folders with another name than the app | Find, move aside and put back: proven live. Delete for good: proven live with a settings folder, tested for program folders |
+| Repair Windows files (SFC, DISM) and optimize the system drive | Both DISM checks and optimizing: proven live. The file check, the cleanup of old update files and both repairs are not proven live |
 | Find and clean broken entries in the user PATH | Tested |
 
 ## Hardware
@@ -117,14 +117,14 @@ Release dates come from each package source, so a publisher could state a wrong 
 | The same for SATA drives, with permission | Not proven live |
 | Drive health over time: warns when wear speeds up, errors grow or spare blocks run low | Tested |
 | Drivers: list, age, missing signatures | Tested |
-| Back up drivers | Not proven live |
+| Back up drivers | Proven live. Putting them back is done with Windows itself and was not tried |
 | Crashes and unexpected shutdowns | Tested |
 
 ## Automate, record and share
 
 | Feature | State |
 | :--- | :--- |
-| Scheduled scans and updates. When an update needs administrator rights, Windows asks at that moment | Proven live with WinGet. Making up for a missed run and running on battery are set in Windows, but were not tried |
+| Scheduled scans and updates. When an update needs administrator rights, Windows asks at that moment | Proven live with WinGet. A missed scan was made up for about 9 minutes after sign-in. Running on battery is set in Windows, but was not tried |
 | Put off scheduled updates on battery or metered internet | Tested |
 | Tray icon and background checks | Not proven live |
 | Notification when attackers use a hole in one of your apps, once per hole. Needs the background check, which is off by default | When to alert: tested. Showing it: not proven live |
