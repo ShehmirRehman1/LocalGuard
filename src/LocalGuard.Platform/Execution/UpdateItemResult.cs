@@ -1,3 +1,4 @@
+using LocalGuard.Core.Logging;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Models;
 
@@ -30,6 +31,9 @@ public sealed class UpdateItemResult(MaintenancePlanItem item, IPackageManagerAd
     public string? ObservedVersion { get; set; }
     public bool? SmokePassed { get; set; }
     public bool Verified { get; set; }
+
+    /// <summary>The old version is still installed although the package manager reported success.</summary>
+    public bool ChangedNothing { get; set; }
 }
 
 public sealed record UpdateBatchResult(IReadOnlyList<UpdateItemResult> Items, bool Cancelled, string? RestorePointWarning);
@@ -52,6 +56,7 @@ public sealed record UpdateSafeguards(
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
+            RunContext.Log.Error("Updates", "The installer log could not be read", ex);
             return null;
         }
     }

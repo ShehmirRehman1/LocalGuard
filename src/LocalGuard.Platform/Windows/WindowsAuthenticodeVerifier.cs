@@ -89,7 +89,7 @@ public static class WindowsAuthenticodeVerifier
         }
         catch (Exception ex)
         {
-            logger?.Warn("Authenticode", $"WinVerifyTrust embedded verification error for '{filePath}'", ex);
+            (logger ?? RunContext.Log).Warn("Authenticode", $"WinVerifyTrust embedded verification error for '{filePath}'", ex);
             return false;
         }
         finally
@@ -123,8 +123,9 @@ public static class WindowsAuthenticodeVerifier
                 out hMsg,
                 IntPtr.Zero);
         }
-        catch
+        catch (Exception ex)
         {
+            RunContext.Log.Warn("Authenticode", $"Could not look for a signature in '{filePath}'", ex);
             return false;
         }
         finally
@@ -221,7 +222,7 @@ public static class WindowsAuthenticodeVerifier
         }
         catch (Exception ex)
         {
-            logger?.Warn("Authenticode", $"Embedded publisher inspection error for '{filePath}'", ex);
+            (logger ?? RunContext.Log).Warn("Authenticode", $"Embedded publisher inspection error for '{filePath}'", ex);
             return null;
         }
         finally
@@ -288,8 +289,8 @@ public static class WindowsAuthenticodeVerifier
         }
         catch (Exception ex)
         {
-            logger?.Warn("Authenticode", $"Catalog signature check error for '{filePath}'", ex);
-            return (false, "Unsigned");
+            (logger ?? RunContext.Log).Warn("Authenticode", $"Catalog signature check error for '{filePath}'", ex);
+            return (null, null);
         }
         finally
         {
@@ -360,7 +361,7 @@ public static class WindowsAuthenticodeVerifier
         }
         catch (Exception ex)
         {
-            logger?.Warn("Authenticode", $"WinVerifyTrust catalog verification error for '{memberFilePath}'", ex);
+            (logger ?? RunContext.Log).Warn("Authenticode", $"WinVerifyTrust catalog verification error for '{memberFilePath}'", ex);
             return false;
         }
         finally

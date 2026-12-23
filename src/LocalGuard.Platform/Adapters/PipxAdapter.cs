@@ -58,7 +58,7 @@ public sealed class PipxAdapter : BasePackageAdapter
         }
         catch (Exception ex)
         {
-            logger?.Warn("pipx", "Failed parsing pipx JSON", ex);
+            (logger ?? RunContext.Log).Warn("pipx", "Failed parsing pipx JSON", ex);
         }
         return list;
     }
@@ -69,7 +69,7 @@ public sealed class PipxAdapter : BasePackageAdapter
     {
         var installed = await DiscoverInstalledAsync(ct).ConfigureAwait(false);
         return await CheckAgainstRegistryAsync(
-            installed, 25, "pipx apps", "PyPI",
+            installed, "pipx apps", "PyPI",
             id => PackageRegistryHttpClient.GetPyPiLatestVersionAsync(id, Logger, ct),
             null, ct).ConfigureAwait(false);
     }

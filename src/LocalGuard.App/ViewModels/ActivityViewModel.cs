@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalGuard.Core.Diff;
@@ -81,9 +82,10 @@ public sealed partial class ActivityViewModel : ObservableObject
             DiffEmptyHeadline = changeTotal == 0
                 ? "No changes since the previous scan"
                 : $"{changeTotal} change(s) since {diff.PreviousTimestampUtc.ToLocalTime():MMM d, h:mm tt}";
-            DiffSummaryText = changeTotal == 0
-                ? $"Compared to {diff.PreviousTimestampUtc.ToLocalTime():MMM d, h:mm tt} · Apps and findings match."
-                : $"+{diff.AddedApplications.Count} added · {diff.UpdatedApplications.Count} updated · -{diff.RemovedApplications.Count} removed · {diff.NewFindings.Count} new findings · {diff.ResolvedFindings.Count} resolved";
+            var gaps = diff.NotComparable.Count > 0 ? $" Cannot be compared: {string.Join(" ", diff.NotComparable)}" : string.Empty;
+            DiffSummaryText = (changeTotal == 0
+                ? $"Compared to {diff.PreviousTimestampUtc.ToLocalTime():MMM d, h:mm tt} · {(gaps.Length == 0 ? "Apps and findings match." : "No change in what could be compared.")}"
+                : $"+{diff.AddedApplications.Count} added · {diff.UpdatedApplications.Count} updated · -{diff.RemovedApplications.Count} removed · {diff.NewFindings.Count} new findings · {diff.ResolvedFindings.Count} resolved") + gaps;
             ViewModelHelpers.ReplaceCollection(DiffAddedApps, diff.AddedApplications);
             ViewModelHelpers.ReplaceCollection(DiffRemovedApps, diff.RemovedApplications);
             ViewModelHelpers.ReplaceCollection(DiffUpdatedApps, diff.UpdatedApplications);
@@ -160,16 +162,14 @@ public sealed partial class ActivityViewModel : ObservableObject
         }
         try
         {
-            var anonymize = _getAnonymizeAiExports();
-            var prompt = ReportExporter.ExportAiBriefPrompt(_snapshot, AuditEvents.ToList(), _latestDiff, _snapshot.TrendReport, anonymize);
-            var copied = await _copyToClipboard(prompt);
-            if (!copied)
+            var data = CreateReportData(_snapshot);
+            if (!await _copyToClipboard(ReportExporter.ExportAiBriefPrompt(data)))
             {
                 Notify("Could not copy AI Brief to the clipboard.", ToastSeverity.Error);
                 return;
             }
-            RecordExportAudit("CopyAiBrief", anonymize ? "clipboard:anonymized" : "clipboard:secrets-redacted", emitToast: false);
-            Notify(anonymize
+            RecordExportAudit("CopyAiBrief", data.Privacy.HidesPersonalDetails ? "clipboard:anonymized" : "clipboard:secrets-redacted", emitToast: false);
+            Notify(data.Privacy.HidesPersonalDetails
                 ? "AI Brief copied (personal details anonymized)."
                 : "AI Brief copied (secrets redacted).", ToastSeverity.Success);
         }
@@ -181,139 +181,28 @@ public sealed partial class ActivityViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task ExportAiBriefJsonAsync()
-    {
-        if (_snapshot is null) { Notify("Run a scan first.", ToastSeverity.Info); return; }
-        try
-        {
-            var anonymize = _getAnonymizeAiExports();
-            Directory.CreateDirectory(ReportsDirectoryPath);
-            var path = Path.Combine(ReportsDirectoryPath, $"localguard-ai-brief-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.json");
-            await File.WriteAllTextAsync(path, ReportExporter.ExportAiBriefJson(_snapshot, AuditEvents.ToList(), _latestDiff, _snapshot.TrendReport, anonymize));
-            RecordExportAudit("ExportAiBriefJson", path, emitToast: true);
-            OpenPath(ReportsDirectoryPath);
-        }
-        catch (Exception ex)
-        {
-            _logger.Error("Reports", "AI Brief JSON export failed", ex);
-            Notify($"AI Brief JSON export failed: {ex.Message}", ToastSeverity.Error);
-        }
-    }
+    private Task ExportAiBriefJsonAsync() => ExportAsync("ExportAiBriefJson", "ai-brief", "json", data => Encoding.UTF8.GetBytes(ReportExporter.ExportAiBriefJson(data)), AfterExport.OpenFolder);
 
     [RelayCommand]
-    public async Task ExportHtmlReportAsync()
-    {
-        if (_snapshot is null) { Notify("Run a scan first.", ToastSeverity.Info); return; }
-        try
-        {
-            var anonymize = _getAnonymizeAiExports();
-            Directory.CreateDirectory(ReportsDirectoryPath);
-            var path = Path.Combine(ReportsDirectoryPath, $"localguard-report-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.html");
-            await File.WriteAllTextAsync(path, ReportExporter.ExportHtml(_snapshot, AuditEvents.ToList(), _latestDiff, _snapshot.TrendReport, anonymize));
-            RecordExportAudit("ExportHtmlReport", path, emitToast: true);
-            OpenPath(path);
-        }
-        catch (Exception ex)
-        {
-            _logger.Error("Reports", "HTML export failed", ex);
-            Notify($"HTML export failed: {ex.Message}", ToastSeverity.Error);
-        }
-    }
+    public Task ExportHtmlReportAsync() => ExportAsync("ExportHtmlReport", "report", "html", data => Encoding.UTF8.GetBytes(ReportExporter.ExportHtml(data)), AfterExport.OpenFile);
 
     [RelayCommand]
-    private async Task ExportJsonReportAsync()
-    {
-        if (_snapshot is null) { Notify("Run a scan first.", ToastSeverity.Info); return; }
-        try
-        {
-            var anonymize = _getAnonymizeAiExports();
-            Directory.CreateDirectory(ReportsDirectoryPath);
-            var path = Path.Combine(ReportsDirectoryPath, $"localguard-diagnostic-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.json");
-            await File.WriteAllTextAsync(path, ReportExporter.ExportFullDiagnosticJson(_snapshot, AuditEvents.ToList(), _latestDiff, _snapshot.TrendReport, anonymize));
-            RecordExportAudit("ExportFullDiagnosticJson", path, emitToast: true);
-            OpenPath(ReportsDirectoryPath);
-        }
-        catch (Exception ex)
-        {
-            _logger.Error("Reports", "JSON export failed", ex);
-            Notify($"JSON export failed: {ex.Message}", ToastSeverity.Error);
-        }
-    }
+    private Task ExportJsonReportAsync() => ExportAsync("ExportFullReportJson", "report", "json", data => Encoding.UTF8.GetBytes(ReportExporter.ExportJson(data)), AfterExport.OpenFolder);
 
     [RelayCommand]
-    private async Task ExportCsvInventoryAsync()
-    {
-        if (_snapshot is null) { Notify("Run a scan first.", ToastSeverity.Info); return; }
-        try
-        {
-            Directory.CreateDirectory(ReportsDirectoryPath);
-            var path = Path.Combine(ReportsDirectoryPath, $"localguard-inventory-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.csv");
-            await File.WriteAllTextAsync(path, ReportExporter.ExportCsvInventory(_snapshot, _getAnonymizeAiExports()));
-            RecordExportAudit("ExportCsvInventory", path, emitToast: true);
-        }
-        catch (Exception ex)
-        {
-            _logger.Error("Reports", "CSV export failed", ex);
-            Notify($"CSV export failed: {ex.Message}", ToastSeverity.Error);
-        }
-    }
+    private Task ExportCsvInventoryAsync() => ExportAsync("ExportCsvInventory", "apps", "csv", data => Encoding.UTF8.GetBytes(ReportExporter.ExportCsvInventory(data)), AfterExport.Nothing);
 
     [RelayCommand]
-    private async Task ExportMarkdownReportAsync()
-    {
-        if (_snapshot is null) { Notify("Run a scan first.", ToastSeverity.Info); return; }
-        try
-        {
-            Directory.CreateDirectory(ReportsDirectoryPath);
-            var path = Path.Combine(ReportsDirectoryPath, $"localguard-summary-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.md");
-            await File.WriteAllTextAsync(path, ReportExporter.ExportMarkdownSummary(_snapshot, AuditEvents.ToList(), _latestDiff, _snapshot.TrendReport, _getAnonymizeAiExports()));
-            RecordExportAudit("ExportMarkdownSummary", path, emitToast: true);
-        }
-        catch (Exception ex)
-        {
-            _logger.Error("Reports", "Markdown export failed", ex);
-            Notify($"Markdown export failed: {ex.Message}", ToastSeverity.Error);
-        }
-    }
+    private Task ExportMarkdownReportAsync() => ExportAsync("ExportMarkdownSummary", "short-report", "md", data => Encoding.UTF8.GetBytes(ReportExporter.ExportMarkdownSummary(data)), AfterExport.Nothing);
 
     [RelayCommand]
-    private async Task ExportPlainTextReportAsync()
-    {
-        if (_snapshot is null) { Notify("Run a scan first.", ToastSeverity.Info); return; }
-        try
-        {
-            Directory.CreateDirectory(ReportsDirectoryPath);
-            var path = Path.Combine(ReportsDirectoryPath, $"localguard-report-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.txt");
-            await File.WriteAllTextAsync(path, ReportExporter.ExportPlainText(_snapshot, AuditEvents.ToList(), _latestDiff, _snapshot.TrendReport, _getAnonymizeAiExports()));
-            RecordExportAudit("ExportPlainTextReport", path, emitToast: true);
-            OpenPath(path);
-        }
-        catch (Exception ex)
-        {
-            _logger.Error("Reports", "Plain-text export failed", ex);
-            Notify($"Plain-text export failed: {ex.Message}", ToastSeverity.Error);
-        }
-    }
+    private Task ExportPlainTextReportAsync() => ExportAsync("ExportPlainTextReport", "short-report", "txt", data => Encoding.UTF8.GetBytes(ReportExporter.ExportPlainText(data)), AfterExport.OpenFile);
 
     [RelayCommand]
-    private async Task ExportPdfReportAsync()
-    {
-        if (_snapshot is null) { Notify("Run a scan first.", ToastSeverity.Info); return; }
-        try
-        {
-            Directory.CreateDirectory(ReportsDirectoryPath);
-            var path = Path.Combine(ReportsDirectoryPath, $"localguard-report-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.pdf");
-            var pdfBytes = ReportExporter.ExportPdfBytes(_snapshot, AuditEvents.ToList(), _latestDiff, _snapshot.TrendReport, _getAnonymizeAiExports());
-            await File.WriteAllBytesAsync(path, pdfBytes);
-            RecordExportAudit("ExportPdfReport", path, emitToast: true);
-            OpenPath(path);
-        }
-        catch (Exception ex)
-        {
-            _logger.Error("Reports", "PDF export failed", ex);
-            Notify($"PDF export failed: {ex.Message}", ToastSeverity.Error);
-        }
-    }
+    private Task ExportPdfReportAsync() => ExportAsync("ExportPdfReport", "short-report", "pdf", ReportExporter.ExportPdfBytes, AfterExport.OpenFile);
+
+    [RelayCommand]
+    public Task ExportManifestAsync() => ExportAsync("ExportManifest", "manifest", "json", _ => Encoding.UTF8.GetBytes(ReportExporter.ExportManifest(_snapshot!)), AfterExport.Nothing);
 
     [RelayCommand]
     public void ExportSupportBundle()
@@ -321,9 +210,8 @@ public sealed partial class ActivityViewModel : ObservableObject
         if (_snapshot is null) { Notify("Run a scan first.", ToastSeverity.Info); return; }
         try
         {
-            Directory.CreateDirectory(ReportsDirectoryPath);
-            var path = Path.Combine(ReportsDirectoryPath, $"localguard-bundle-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.zip");
-            ReportExporter.ExportSupportBundleZip(path, _snapshot, AuditEvents.ToList(), _latestDiff, _snapshot.TrendReport, _logger, _getAnonymizeAiExports());
+            var path = NewReportPath("bundle", "zip");
+            ReportExporter.ExportSupportBundleZip(path, CreateReportData(_snapshot), _logger.ReadRecentEntries(ReportExporter.MaxBundleLogLines), _snapshot.MachineName, _snapshot.UserName);
             RecordExportAudit("ExportSupportBundleZip", path, emitToast: true);
             OpenPath(ReportsDirectoryPath);
         }
@@ -334,22 +222,33 @@ public sealed partial class ActivityViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
-    public async Task ExportManifestAsync()
+    private enum AfterExport { Nothing, OpenFile, OpenFolder }
+
+    private async Task ExportAsync(string action, string name, string extension, Func<ReportData, byte[]> render, AfterExport after)
     {
-        if (_snapshot is null) { Notify("Run a scan first.", ToastSeverity.Info); return; }
+        if (_snapshot is not { } scan) { Notify("Run a scan first.", ToastSeverity.Info); return; }
         try
         {
-            Directory.CreateDirectory(ReportsDirectoryPath);
-            var path = Path.Combine(ReportsDirectoryPath, $"localguard-manifest-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.json");
-            await File.WriteAllTextAsync(path, ReportExporter.ExportManifest(_snapshot));
-            RecordExportAudit("ExportManifest", path, emitToast: true);
+            var path = NewReportPath(name, extension);
+            await File.WriteAllBytesAsync(path, render(CreateReportData(scan)));
+            RecordExportAudit(action, path, emitToast: true);
+            if (after != AfterExport.Nothing) OpenPath(after == AfterExport.OpenFile ? path : ReportsDirectoryPath);
         }
         catch (Exception ex)
         {
-            _logger.Error("Reports", "Manifest export failed", ex);
-            Notify($"Manifest export failed: {ex.Message}", ToastSeverity.Error);
+            _logger.Error("Reports", $"{action} failed", ex);
+            Notify($"The {extension.ToUpperInvariant()} file could not be saved: {ex.Message}", ToastSeverity.Error);
         }
+    }
+
+    // Reports get the whole history, not only the newest entries this page shows
+    private ReportData CreateReportData(DeviceScanSnapshot scan) =>
+        ReportData.Create(scan, _db.GetRecentAuditEvents(int.MaxValue), _latestDiff, _getAnonymizeAiExports());
+
+    private string NewReportPath(string name, string extension)
+    {
+        Directory.CreateDirectory(ReportsDirectoryPath);
+        return Path.Combine(ReportsDirectoryPath, $"localguard-{name}-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.{extension}");
     }
 
     [RelayCommand]
@@ -362,6 +261,7 @@ public sealed partial class ActivityViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Activity", "The reports folder could not be opened", ex);
             Notify($"Could not open reports folder: {ex.Message}", ToastSeverity.Error);
         }
     }

@@ -22,7 +22,7 @@ public sealed class LicenseEntitlement
     public string? LicenseId { get; set; }
     public DateTimeOffset? ExpiresUtc { get; set; }
     public bool IsValid { get; set; } = true;
-    public string StatusMessage { get; set; } = "Free Personal tier active (100% local, no account required).";
+    public string StatusMessage { get; set; } = "Free Personal tier active (no account required).";
 }
 
 public sealed class OfflineLicenseService
@@ -148,6 +148,7 @@ public sealed class OfflineLicenseService
         }
         catch (Exception ex) when (ex is FormatException or CryptographicException or JsonException)
         {
+            // Quiet: the person sees that the key is not valid
             return Invalid("License key could not be verified.");
         }
     }

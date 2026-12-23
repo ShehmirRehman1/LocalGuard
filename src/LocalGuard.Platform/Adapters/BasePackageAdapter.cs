@@ -154,7 +154,7 @@ public abstract partial class BasePackageAdapter : IPackageManagerAdapter
         }
 
         var ok = res.Started && !res.TimedOut && res.ExitCode == 0;
-        var summary = ok ? $"{label} completed cleanly." : $"{label} failed (exit {res.ExitCode}).";
+        var summary = ok ? $"{label} completed cleanly." : $"{label} failed ({ProcessRunner.Describe(res)}).";
         if (!ok) Logger.Warn(Id, summary);
 
         return new AdapterExecutionResult
@@ -219,9 +219,9 @@ public abstract partial class BasePackageAdapter : IPackageManagerAdapter
                 }
             }
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
-            // Non-fatal: malformed JSON from CLI returns empty partial list
+            RunContext.Log.Warn("BasePackage", "The answer could not be read", ex);
         }
         return list;
     }

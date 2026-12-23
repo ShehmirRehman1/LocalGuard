@@ -24,11 +24,7 @@ public sealed class ChocolateyAdapter : BasePackageAdapter
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
         var res = await ProcessRunner.RunAsync("choco", ["list", "--limit-output"], 20000, ct).ConfigureAwait(false);
-        if (!res.Started || res.ExitCode != 0)
-        {
-            result.Note = $"choco list exited with code {res.ExitCode}.";
-            return result;
-        }
+        if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
 
         foreach (var raw in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {

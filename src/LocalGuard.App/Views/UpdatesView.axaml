@@ -229,10 +229,13 @@
                     <TextBlock Text="{Binding Update.Name}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding Update.Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-caption" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding Update.BlockingReason, StringFormat='Paused · {0}'}"
-                               Classes="lg-caption"
-                               Foreground="{DynamicResource LgWarning}"
+                               Classes="lg-caption lg-text-warning"
                                TextTrimming="CharacterEllipsis"
                                IsVisible="{Binding Update.IsBlockedByRunningProcess}" />
+                    <TextBlock Text="{Binding Disposition, Converter={x:Static conv:DispositionToLabelConverter.Instance}}"
+                               Classes="lg-caption"
+                               Foreground="{Binding Disposition, Converter={x:Static conv:DispositionToBrushConverter.Instance}}"
+                               IsVisible="{Binding ShowsHoldLabel}" />
                   </StackPanel>
 
                   <!-- Tabular versions NEVER erased on hover! -->
@@ -291,17 +294,23 @@
               <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Update.CurrentVersion, Converter={x:Static conv:VersionDisplayConverter.Instance}}" Classes="lg-mono" TextWrapping="Wrap" />
 
               <TextBlock Grid.Row="2" Grid.Column="0" Text="Latest" Classes="lg-caption" />
-              <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Update.AvailableVersion, Converter={x:Static conv:VersionDisplayConverter.Instance}}" Classes="lg-body" FontWeight="SemiBold" Foreground="{DynamicResource LgAccent}" TextWrapping="Wrap" />
+              <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Update.AvailableVersion, Converter={x:Static conv:VersionDisplayConverter.Instance}}" Classes="lg-body lg-text-accent" FontWeight="SemiBold" TextWrapping="Wrap" />
 
               <TextBlock Grid.Row="3" Grid.Column="0" Text="Note" Classes="lg-caption" />
               <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Reason}" Classes="lg-muted" TextWrapping="Wrap" />
             </Grid>
 
             <TextBlock Text="{Binding Update.BlockingReason}"
-                       Classes="lg-caption"
-                       Foreground="{DynamicResource LgWarning}"
+                       Classes="lg-caption lg-text-warning"
                        IsVisible="{Binding Update.IsBlockedByRunningProcess}"
                        TextWrapping="Wrap" />
+
+            <Button Classes="lg-btn-subtle"
+                    Content="Allow Retrying"
+                    HorizontalAlignment="Stretch"
+                    IsVisible="{Binding Disposition, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=KeepsFailing}"
+                    Command="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext).TryUpdateAgainCommand}"
+                    CommandParameter="{Binding Update}" />
 
             <Button Classes="lg-btn-subtle"
                     Content="Update This Package"

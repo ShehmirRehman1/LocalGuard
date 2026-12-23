@@ -29,7 +29,7 @@ public sealed partial class GoToolAdapter : BasePackageAdapter
         var binDir = await ResolveGoBinDirectoryAsync(ct).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(binDir) || !Directory.Exists(binDir)) return result;
 
-        foreach (var file in Directory.EnumerateFiles(binDir).Take(40))
+        foreach (var file in Directory.EnumerateFiles(binDir))
         {
             if (OperatingSystem.IsWindows() && !file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) continue;
             var res = await ProcessRunner.RunAsync("go", ["version", "-m", file], 6000, ct).ConfigureAwait(false);
@@ -76,7 +76,7 @@ public sealed partial class GoToolAdapter : BasePackageAdapter
     {
         var installed = await DiscoverInstalledAsync(ct).ConfigureAwait(false);
         return await CheckAgainstRegistryAsync(
-            installed, 20, "Go tools", "proxy.golang.org",
+            installed, "Go tools", "proxy.golang.org",
             async id => (await PackageRegistryHttpClient.GetGoProxyLatestVersionAsync(id, Logger, ct).ConfigureAwait(false))?.TrimStart('v'),
             null, ct).ConfigureAwait(false);
     }

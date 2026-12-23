@@ -280,7 +280,7 @@ public sealed class Phase3C1PlatformProvidersSecurityTests : IDisposable
     public async Task ChronologicalPipelineEngine_BlocksZeroFreeGbRecordsFailedElevatedStepsAndSkipsBogusInstalledRollbacks()
     {
         var dbZero = new LocalGuardDb(Path.Combine(_tempDir, "zero.db"));
-        var advisoriesZero = new LocalAdvisoryService(Path.Combine(_tempDir, "adv-zero", "kev.json"));
+        var advisoriesZero = new LocalAdvisoryService(_tempDir);
         var registryZero = new PackageAdapterRegistry([], NullLocalGuardLogger.Instance);
         var zeroDiskEngine = new ChronologicalPipelineEngine(
             new DeviceScanOrchestrator(

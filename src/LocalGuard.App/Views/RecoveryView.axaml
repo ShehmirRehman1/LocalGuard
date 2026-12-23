@@ -339,7 +339,7 @@
                         <TextBlock Text="{Binding Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-caption" />
                       </StackPanel>
                       <TextBlock Grid.Column="1" Text="{Binding BaselineVersion, StringFormat='Base: {0}'}" Classes="lg-mono" VerticalAlignment="Center" />
-                      <TextBlock Grid.Column="2" Text="{Binding CurrentVersion, StringFormat='Now: {0}'}" Classes="lg-mono" Foreground="{DynamicResource LgWarning}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding CurrentVersion, StringFormat='Now: {0}'}" Classes="lg-mono lg-text-warning" VerticalAlignment="Center" />
                     </Grid>
                   </Border>
                 </DataTemplate>

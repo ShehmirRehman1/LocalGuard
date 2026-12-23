@@ -111,6 +111,7 @@ public sealed class ChronologicalPipelineEngine
         }
         catch (OperationCanceledException)
         {
+            // Quiet: the run is recorded as stopped
             result.Cancelled = true;
             UpdateStage(PipelineStageId.Discover, PipelineStageStatus.Cancelled, "Discovery cancelled.");
             MarkRemainingCancelled(result.Stages, PipelineStageId.Discover, onStageChanged);
@@ -140,7 +141,7 @@ public sealed class ChronologicalPipelineEngine
 
         // 3. PLAN
         UpdateStage(PipelineStageId.Plan, PipelineStageStatus.Running, $"Building explainable maintenance plan ({options.Profile})...");
-        var plan = UpdatePlanner.BuildPlan(preScan, options.Profile, options.ExcludedPackageIds, _db.GetPinnedPackages(), _db.GetSkippedVersions(), options.OnlySources);
+        var plan = UpdatePlanner.BuildPlan(preScan, options.Profile, options.ExcludedPackageIds, _db.GetPinnedPackages(), _db.GetSkippedVersions(), options.OnlySources, _db.GetUpdateHoldRules());
         result.Plan = plan;
         UpdateStage(PipelineStageId.Plan, PipelineStageStatus.Succeeded,
             $"Plan ready: {plan.ApprovedCount} approved, {plan.DeferredCount} deferred, {plan.SkippedCount} skipped.");
@@ -163,7 +164,7 @@ public sealed class ChronologicalPipelineEngine
             EmitLog(PipelineStageId.Safeguard, "Error", msg);
         }
 
-        if (preScan.OsInfo.PendingReboot)
+        if (preScan.OsInfo.PendingReboot == true)
         {
             var msg = "Pending reboot detected: a restart is recommended before or after runtime upgrades.";
             result.SafetyWarnings.Add(msg);
@@ -263,7 +264,8 @@ public sealed class ChronologicalPipelineEngine
         }
         catch (Exception ex)
         {
-            EmitLog(PipelineStageId.Verify, "Warn", $"Post-scan verification note: {ex.Message}");
+            _logger.Error("Pipeline", "The scan after the updates failed, so their result is checked without it", ex);
+            EmitLog(PipelineStageId.Verify, "Warn", $"The scan after the updates failed: {ex.Message}");
         }
 
         await _verifier.VerifyAsync(batch.Items, postScan?.SoftwareInventory.Applications).ConfigureAwait(false);

@@ -1,3 +1,5 @@
+using LocalGuard.Core.Coverage;
+
 namespace LocalGuard.Core.Models;
 
 public sealed class DeviceScanSnapshot
@@ -9,6 +11,9 @@ public sealed class DeviceScanSnapshot
     public string OsPlatform { get; set; } = Environment.OSVersion.Platform.ToString();
     public bool IsElevated { get; set; }
     public long DurationMs { get; set; }
+
+    /// <summary>What this scan checked, what it could not check, and which internet hosts it contacted.</summary>
+    public ScanCoverage Coverage { get; set; } = new();
 
     public OsInfo OsInfo { get; set; } = new();
     public HardwareInfo HardwareInfo { get; set; } = new();

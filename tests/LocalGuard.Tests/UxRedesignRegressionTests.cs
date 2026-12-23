@@ -290,11 +290,11 @@ public sealed class UxRedesignRegressionTests
         db.Initialize();
         try
         {
-            var advisories = new LocalAdvisoryService(Path.Combine(tempDir, "advisories.json"));
+            var advisories = new LocalAdvisoryService(tempDir);
             var vm = new SecurityViewModel(
                 advisories,
                 db,
-                (_, _, _) => Task.CompletedTask,
+                (_, _, _, _) => Task.FromResult(true),
                 () => true,
                 () => { },
                 _ => { },

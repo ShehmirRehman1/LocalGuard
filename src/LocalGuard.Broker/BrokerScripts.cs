@@ -1,4 +1,5 @@
 using System.Globalization;
+using LocalGuard.Core.Updates;
 
 namespace LocalGuard.Broker;
 
@@ -6,13 +7,22 @@ namespace LocalGuard.Broker;
 internal static class BrokerScripts
 {
     /// <param name="updateId">A single Windows Update GUID, or null to install every pending software update.</param>
-    public static string BuildWindowsUpdateInstall(string? updateId)
+    public static string BuildWindowsUpdateInstall(string? updateId) => BuildInstall(WindowsUpdateCriteria.Software, updateId);
+
+    /// <summary>Installs one driver. There is deliberately no way to ask for every driver at once.</summary>
+    public static string BuildDriverInstall(string updateId)
+    {
+        ArgumentNullException.ThrowIfNull(updateId);
+        return BuildInstall(WindowsUpdateCriteria.Drivers, updateId);
+    }
+
+    private static string BuildInstall(string criteria, string? updateId)
     {
         var target = updateId is null ? string.Empty : Guid.ParseExact(updateId, "D").ToString("D");
         return
             $"$target = '{target}'; " +
             "$s = New-Object -ComObject Microsoft.Update.Session; " +
-            "$found = $s.CreateUpdateSearcher().Search(\"IsInstalled=0 and Type='Software' and IsHidden=0\").Updates; " +
+            $"$found = $s.CreateUpdateSearcher().Search(\"{criteria}\").Updates; " +
             "$u = New-Object -ComObject Microsoft.Update.UpdateColl; " +
             "foreach ($x in $found) { if ($target -eq '' -or $x.Identity.UpdateID -eq $target) { if (-not $x.EulaAccepted) { $x.AcceptEula() }; [void]$u.Add($x) } }; " +
             "if ($u.Count -eq 0) { if ($target -eq '') { Write-Output 'No pending Windows Updates.'; exit 0 }; Write-Output 'The selected Windows Update is no longer pending.'; exit 1 }; " +

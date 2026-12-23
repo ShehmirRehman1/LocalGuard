@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Security.Principal;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Advisories;
+using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Diff;
 using LocalGuard.Core.Graph;
 using LocalGuard.Core.Identity;
@@ -11,6 +12,7 @@ using LocalGuard.Core.Models;
 using LocalGuard.Core.Rules;
 using LocalGuard.Core.Storage;
 using LocalGuard.Core.Trends;
+using LocalGuard.Core.Updates;
 using LocalGuard.Platform.Linux;
 using LocalGuard.Platform.MacOS;
 using LocalGuard.Platform.Universal;
@@ -58,8 +60,31 @@ public sealed class DeviceScanOrchestrator
         Action<string>? onProgress = null,
         CancellationToken cancellationToken = default)
     {
+        var ledger = new ScanLedger(ScanLedger.CurrentPlatform);
+        var snapshot = new DeviceScanSnapshot { TimestampUtc = DateTimeOffset.UtcNow, IsElevated = IsCurrentProcessElevated() };
+        using var run = RunContext.Begin(snapshot.Id, _logger, ledger, cancellationToken);
+        _logger.Log(new LogEvent(LogLevel.Info, "scan.start", "Scanner", $"LocalGuard {AppVersionInfo.CurrentVersion} starts a scan {(includeOnlineChecks ? "with" : "without")} internet checks. {ledger.ToCoverage().Checks.Count} checks are planned, plus one for each package manager."));
+        try
+        {
+            return await RunAsync(snapshot, ledger, includeOnlineChecks, maxSnapshotsRetained, onProgress, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            var isStopped = cancellationToken.IsCancellationRequested;
+            _logger.Log(new LogEvent(isStopped ? LogLevel.Warn : LogLevel.Error, "scan.end", "Scanner", isStopped ? "The scan was stopped. Nothing was saved." : "The scan failed. Nothing was saved.") { Outcome = isStopped ? "Cancelled" : "Failed", Exception = ex });
+            throw;
+        }
+    }
+
+    private async Task<(DeviceScanSnapshot Snapshot, SnapshotDiff? Diff)> RunAsync(
+        DeviceScanSnapshot snapshot,
+        ScanLedger ledger,
+        bool includeOnlineChecks,
+        int maxSnapshotsRetained,
+        Action<string>? onProgress,
+        CancellationToken cancellationToken)
+    {
         var sw = Stopwatch.StartNew();
-        _logger.Info("Scanner", $"Starting device scan (online={includeOnlineChecks})");
         onProgress?.Invoke("Checking system health, security & storage…");
 
         var history = _db.GetRecentSnapshots(Math.Max(2, maxSnapshotsRetained));
@@ -80,11 +105,11 @@ public sealed class DeviceScanOrchestrator
         var recovery = await recTask.ConfigureAwait(false);
 
         onProgress?.Invoke("Analyzing overlaps & security advisories…");
-        software.Overlaps = SoftwareIdentityResolver.DetectOverlaps(software.Applications);
-
-        var (advisoryMatches, catalogUpdated) = _advisories.EvaluateAdvisories(software, os);
-        security.AdvisoryMatches = advisoryMatches;
-        security.AdvisoryCatalogUpdatedUtc = catalogUpdated;
+        Checks.Run("software.duplicates", check =>
+        {
+            software.Overlaps = SoftwareIdentityResolver.DetectOverlaps(software.Applications);
+            check.Found(software.Overlaps.Count);
+        });
 
         onProgress?.Invoke(includeOnlineChecks
             ? "Checking online updates across installed managers…"
@@ -94,7 +119,13 @@ public sealed class DeviceScanOrchestrator
             diagnostics.RunningLockProcesses,
             cancellationToken).ConfigureAwait(false);
 
-        sw.Stop();
+        if (includeOnlineChecks)
+        {
+            onProgress?.Invoke("Checking for newly found security holes…");
+            await _advisories.RefreshHoleFeedIfStaleAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        _advisories.ApplyTo(security, software, os, updates);
 
         var adapterDiag = new List<AdapterHealthRecord>();
         if (OperatingSystem.IsWindows() && _software is WindowsSoftwareInventoryProvider winSoft)
@@ -107,40 +138,35 @@ public sealed class DeviceScanOrchestrator
         if (_updates is RegistryUpdateProvider regUpd)
             adapterDiag.AddRange(regUpd.LastAdapterDiagnostics);
 
-        var snapshot = new DeviceScanSnapshot
-        {
-            TimestampUtc = DateTimeOffset.UtcNow,
-            MachineName = Environment.MachineName,
-            UserName = Environment.UserName,
-            OsPlatform = os.Platform,
-            IsElevated = IsCurrentProcessElevated(),
-            DurationMs = sw.ElapsedMilliseconds,
-            OsInfo = os,
-            HardwareInfo = hardware,
-            SecurityPosture = security,
-            SoftwareInventory = software,
-            Diagnostics = diagnostics,
-            Updates = updates,
-            RecoveryInfo = recovery,
-            AdapterDiagnostics = adapterDiag
-        };
+        snapshot.OsPlatform = os.Platform;
+        snapshot.OsInfo = os;
+        snapshot.HardwareInfo = hardware;
+        snapshot.SecurityPosture = security;
+        snapshot.SoftwareInventory = software;
+        snapshot.Diagnostics = diagnostics;
+        snapshot.Updates = updates;
+        snapshot.RecoveryInfo = recovery;
+        snapshot.AdapterDiagnostics = adapterDiag;
 
-        var cachedProbe = _db.GetPrivilegedHardwareProbe();
-        if (!string.IsNullOrWhiteSpace(cachedProbe))
-        {
-            PrivilegedProbeApplier.TryApplyJson(snapshot, cachedProbe);
-        }
+        var hasAdminAnswers = _db.GetPrivilegedHardwareProbe() is { Length: > 0 } saved && PrivilegedProbeApplier.TryApplyJson(snapshot, saved);
+        ledger.ApplyResults(security.Checks);
+        if (hasAdminAnswers) ledger.ApplyAdminAnswers(hardware);
+        RememberDriveHealth(hardware);
+        if (includeOnlineChecks) _db.TrackUpdates(updates.PendingUpdates, snapshot.TimestampUtc);
 
         snapshot.KnowledgeGraph = WorkstationKnowledgeGraphService.Build(snapshot);
 
         var (overall, findings) = DiagnosticRuleEngine.Evaluate(snapshot);
         snapshot.OverallStatus = overall;
         snapshot.Findings = findings;
+        ledger.ApplyFindings(findings);
+        snapshot.Coverage = ledger.ToCoverage();
 
         var trendInput = new List<DeviceScanSnapshot>(history.Count + 1) { snapshot };
         trendInput.AddRange(history);
         snapshot.TrendReport = TrendAnalysisService.Analyze(trendInput);
 
+        snapshot.DurationMs = sw.ElapsedMilliseconds;
         _db.SaveSnapshot(snapshot, maxSnapshotsRetained);
         _db.SaveKnowledgeGraph(snapshot.Id, snapshot.KnowledgeGraph);
 
@@ -155,12 +181,30 @@ public sealed class DeviceScanOrchestrator
             Reason = "User or automated device health scan",
             PrivilegeLevel = snapshot.IsElevated ? "Elevated" : "StandardUser",
             Result = $"Status={snapshot.OverallStatus}; Apps={snapshot.SoftwareInventory.Applications.Count}; Findings={snapshot.Findings.Count}",
-            VerificationStatus = "Verified",
-            Details = $"Duration={snapshot.DurationMs}ms; Overlaps={snapshot.SoftwareInventory.Overlaps.Count}; PendingUpdates={snapshot.Updates.PendingUpdates.Count}; Advisories={advisoryMatches.Count}"
+            VerificationStatus = snapshot.Coverage.IsComplete ? "Verified" : "Partial",
+            Details = $"{snapshot.Coverage.Headline} Duration={snapshot.DurationMs}ms; Overlaps={snapshot.SoftwareInventory.Overlaps.Count}; PendingUpdates={snapshot.Updates.PendingUpdates.Count}; Advisories={security.AdvisoryMatches.Count}"
         });
 
-        _logger.Info("Scanner", $"Completed device scan in {snapshot.DurationMs}ms: Status={snapshot.OverallStatus}, Apps={snapshot.SoftwareInventory.Applications.Count}, Findings={snapshot.Findings.Count}");
+        _logger.Log(new LogEvent(snapshot.Coverage.IsComplete ? LogLevel.Info : LogLevel.Warn, "scan.end", "Scanner", $"{snapshot.Coverage.Headline} {string.Join(" ", snapshot.Coverage.Gaps.Select(g => $"{g.Title}: {g.Reason}"))}".Trim())
+        {
+            Outcome = snapshot.Coverage.IsComplete ? "Complete" : "Partial", DurationMs = snapshot.DurationMs
+        });
         return (snapshot, diff);
+    }
+
+    private void RememberDriveHealth(HardwareInfo hardware)
+    {
+        var readings = hardware.Disks.Select(DriveHealthHistory.ToReading).OfType<DriveHealthReading>().ToList();
+        if (readings.Count == 0) return;
+
+        _db.SaveDriveReadings(readings);
+        var present = readings.Select(r => r.DriveKey).ToHashSet(StringComparer.Ordinal);
+        hardware.DriveTrends = _db.GetDriveReadings()
+            .Where(r => present.Contains(r.DriveKey))
+            .GroupBy(r => r.DriveKey, StringComparer.Ordinal)
+            .Select(g => DriveHealthHistory.Assess(g.ToList()))
+            .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     public static bool IsCurrentProcessElevated()
@@ -173,14 +217,19 @@ public sealed class DeviceScanOrchestrator
                 var principal = new WindowsPrincipal(identity);
                 return principal.IsInRole(WindowsBuiltInRole.Administrator);
             }
-            catch { return false; }
+            catch (System.Security.SecurityException ex)
+            {
+                RunContext.Log.Warn("Scanner", "Could not find out whether LocalGuard runs as administrator", ex);
+                return false;
+            }
         }
         try
         {
             return GetEffectiveUid() == 0;
         }
-        catch
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
         {
+            // Quiet: another way of finding out follows
             return Environment.UserName.Equals("root", StringComparison.Ordinal);
         }
     }

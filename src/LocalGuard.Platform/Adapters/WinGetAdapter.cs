@@ -38,8 +38,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
 
             if (!File.Exists(tempFile) || (File.GetAttributes(tempFile) & FileAttributes.ReparsePoint) != 0)
             {
-                result.Note = "WinGet export did not produce readable output.";
-                return result;
+                return FailedDiscovery($"WinGet wrote no list ({ProcessRunner.Describe(res)}).");
             }
 
             var json = await File.ReadAllTextAsync(tempFile, ct).ConfigureAwait(false);
@@ -77,16 +76,17 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
                 }
             }
 
-            if (res.ExitCode != 0) result.Note = "WinGet export completed with warnings.";
+            RunContext.Current?.Check?.Limit("Only apps that WinGet itself knows are in this list. The others are in the Windows list.");
         }
         catch (Exception ex)
         {
             Logger.Warn(Id, "WinGet export parse failed", ex);
-            result.Note = $"WinGet discovery warning: {ex.Message}";
+            return FailedDiscovery($"The WinGet list could not be read ({ex.Message}).");
         }
         finally
         {
-            try { if (File.Exists(tempFile)) File.Delete(tempFile); } catch { /* Best-effort temp export cleanup */ }
+            try { File.Delete(tempFile); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Logger.Info(Id, $"A temporary list was left behind: {ex.Message}"); }
         }
 
         return result;
@@ -107,7 +107,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
         }
         else
         {
-            var res = await ProcessRunner.RunAsync("winget", ["upgrade", "--accept-source-agreements"], 35000, ct).ConfigureAwait(false);
+            var res = await ProcessRunner.RunAsync("winget", ["upgrade", "--include-unknown", "--accept-source-agreements"], 35000, ct).ConfigureAwait(false);
             if (DescribeUpgradeListFailure(res) is { } failure) return FailedCheck(failure);
 
             parsed = ParseUpgradeTable(res.StdOut, includeTruncatedIds: true);
@@ -213,7 +213,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
                 }
                 catch (Exception ex)
                 {
-                    Logger.Info(Id, $"WinGet truncation resolution skipped for {item.Id}: {ex.Message}");
+                    Logger.Warn(Id, $"The full name of {item.Id} could not be found", ex);
                 }
                 finally
                 {
@@ -294,9 +294,9 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
                 AddClientJsonItem(doc.RootElement, list);
             }
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
-            // Non-fatal: ignore malformed WinGet client JSON output
+            RunContext.Log.Warn("WinGet", "The answer could not be read", ex);
         }
         return list;
     }

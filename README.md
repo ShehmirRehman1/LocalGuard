@@ -102,6 +102,8 @@ No `.NET` runtime or command-line setup required — both downloads on the **[Re
 
 ## Key Capabilities
 
+Full list, including what is not yet proven on a real machine: **[docs/FEATURES.md](docs/FEATURES.md)**.
+
 | Section | What It Does |
 | :--- | :--- |
 | **Home** | Honest health overview, pending restart alerts, live KPI strip, and actionable issue inspector that jumps straight to the fix. |
@@ -148,7 +150,7 @@ Every commit and release is backed by automated, publicly inspectable gates — 
 LocalGuard is built on exceptional open-source foundations and public security data:
 
 - **UI & Framework:** [Avalonia](https://github.com/AvaloniaUI/Avalonia), [Semi.Avalonia](https://github.com/irihitech/Semi.Avalonia), [Irihi.Ursa](https://github.com/irihitech/Ursa.Avalonia), [Lucide Icons](https://lucide.dev/), [Inter Typeface](https://rsms.me/inter/), and [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet).
-- **Advisory Data:** [CISA Known Exploited Vulnerabilities Catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) (Public Domain) and [OSV.dev](https://osv.dev/) (Apache-2.0, opt-in only).
+- **Advisory Data:** [NVD](https://nvd.nist.gov/) (this product uses NVD data but is not endorsed or certified by the NVD), [CVE Program](https://www.cve.org/), [FIRST EPSS](https://www.first.org/epss/), [CISA Known Exploited Vulnerabilities Catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) (Public Domain), [LOLDrivers](https://www.loldrivers.io/) (Apache-2.0) and [OSV.dev](https://osv.dev/) (Apache-2.0, opt-in only).
 - **Open-Source Inspirations (Concepts Only):** Grateful credit to [Topgrade](https://github.com/topgrade-rs/topgrade), [UniGetUI](https://github.com/Devolutions/UniGetUI), [Ultimate Updater](https://github.com/wbgcoding/UltimateUpdater), [UpdateEverything](https://github.com/briankronberg/UpdateEverything), [mise](https://github.com/jdx/mise), [CC Switch](https://github.com/farion1231/cc-switch), [PowerToys](https://github.com/microsoft/PowerToys), [Harden-Windows-Security](https://github.com/HotCakeX/Harden-Windows-Security), [osquery](https://github.com/osquery/osquery), and [WinUtil](https://github.com/ChrisTitusTech/winutil).
 
 Full package versions and licenses are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
@@ -198,6 +200,7 @@ pwsh -NoProfile -File scripts/build-release.ps1 `
 
 ### Documentation
 - [Trust, Verification & Audit Gates](docs/TRUST_AND_VERIFICATION.md)
+- [Honest Records: how logs and reports stay true](docs/HONEST_RECORDS.md)
 - [Changelog](CHANGELOG.md)
 - [Contributing Guide](CONTRIBUTING.md)
 - [Code of Conduct](CODE_OF_CONDUCT.md)

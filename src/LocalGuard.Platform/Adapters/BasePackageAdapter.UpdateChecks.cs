@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using LocalGuard.Core.Abstractions;
+using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Platform.Universal;
 
@@ -20,7 +21,7 @@ public abstract partial class BasePackageAdapter
         if (!res.Started) return $"{tool} could not be started.";
         if (res.TimedOut) return $"{tool} did not answer in time.";
         var ok = okExitCodes.Length == 0 ? res.ExitCode == 0 : okExitCodes.Contains(res.ExitCode);
-        return ok ? null : $"{tool} reported an error (exit code {res.ExitCode}).";
+        return ok ? null : $"{tool} reported an error ({ProcessRunner.Describe(res)}).";
     }
 
     /// <summary>Same as <see cref="DescribeCheckFailure"/>, and also rejects output that is not the expected JSON.</summary>
@@ -41,6 +42,7 @@ public abstract partial class BasePackageAdapter
         }
         catch (JsonException)
         {
+            // Quiet: the returned text becomes the reason of the failed check
             return $"{tool} returned output that could not be read.";
         }
     }
@@ -60,7 +62,6 @@ public abstract partial class BasePackageAdapter
     /// <summary>Compares installed packages with an online registry, for managers without their own "outdated" command.</summary>
     protected async Task<AdapterUpdateCheckResult> CheckAgainstRegistryAsync(
         AdapterDiscoveryResult installed,
-        int limit,
         string packagesLabel,
         string registryLabel,
         Func<string, Task<string?>> getLatestVersion,
@@ -71,8 +72,7 @@ public abstract partial class BasePackageAdapter
         ArgumentNullException.ThrowIfNull(getLatestVersion);
         if (installed.DiscoveryFailed) return FailedCheck(installed.Note ?? $"Installed {packagesLabel} could not be listed.");
 
-        var identified = installed.Applications.Where(a => !string.IsNullOrWhiteSpace(a.PackageId)).ToList();
-        var apps = identified.Take(limit).ToList();
+        var apps = installed.Applications.Where(a => !string.IsNullOrWhiteSpace(a.PackageId)).ToList();
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
         if (apps.Count == 0) return result;
 
@@ -113,10 +113,12 @@ public abstract partial class BasePackageAdapter
         if (unanswered == apps.Count) return FailedCheck($"No {packagesLabel} could be looked up on {registryLabel}.");
 
         result.PendingUpdates.AddRange(pending.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase));
-        var notes = new List<string>();
-        if (identified.Count > limit) notes.Add($"Checked first {limit} of {identified.Count} {packagesLabel} against {registryLabel}.");
-        if (unanswered > 0) notes.Add($"{unanswered} of {apps.Count} {packagesLabel} could not be looked up on {registryLabel}.");
-        if (notes.Count > 0) result.Note = string.Join(" ", notes);
+        if (unanswered > 0)
+        {
+            result.Note = $"{unanswered} of {apps.Count} {packagesLabel} could not be looked up on {registryLabel}.";
+            RunContext.Current?.Check?.Partly(result.Note);
+        }
+
         return result;
     }
 }

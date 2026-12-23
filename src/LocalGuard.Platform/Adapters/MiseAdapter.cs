@@ -24,7 +24,8 @@ public sealed class MiseAdapter : BasePackageAdapter
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
         var res = await ProcessRunner.RunAsync("mise", ["ls", "--json"], 15000, ct).ConfigureAwait(false);
-        if (!res.Started || res.ExitCode != 0 || string.IsNullOrWhiteSpace(res.StdOut)) return result;
+        if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
+        if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
         result.Applications = ParseMiseListJson(res.StdOut);
         return result;
@@ -64,9 +65,9 @@ public sealed class MiseAdapter : BasePackageAdapter
                 });
             }
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
-            // Non-fatal: ignore malformed mise CLI JSON output
+            RunContext.Log.Warn("Mise", "The answer could not be read", ex);
         }
         return list;
     }
@@ -130,9 +131,9 @@ public sealed class MiseAdapter : BasePackageAdapter
                 }
             }
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
-            // Non-fatal: ignore malformed mise CLI JSON output
+            RunContext.Log.Warn("Mise", "The answer could not be read", ex);
         }
         return items;
     }

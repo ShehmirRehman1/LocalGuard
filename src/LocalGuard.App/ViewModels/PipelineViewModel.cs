@@ -1,3 +1,4 @@
+using LocalGuard.Core.Logging;
 using System.Collections.ObjectModel;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -146,7 +147,7 @@ public sealed partial class PipelineViewModel : ObservableObject, IDisposable
         }
         catch (ObjectDisposedException)
         {
-            // Pipeline run already finished and disposed CTS
+            // Quiet: the run has already finished
         }
     }
 
@@ -188,6 +189,7 @@ public sealed partial class PipelineViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Pipeline", "The rollback failed", ex);
             PipelineStatusBanner = $"Rollback error: {ex.Message}";
             _setShellStatus(PipelineStatusBanner);
         }
@@ -302,6 +304,7 @@ public sealed partial class PipelineViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Pipeline", "The update run failed", ex);
             PipelineStatusBanner = $"Pipeline error: {ex.Message}";
             _setShellStatus(PipelineStatusBanner);
         }

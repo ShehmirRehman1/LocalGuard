@@ -71,7 +71,7 @@ public static class WorkstationKnowledgeGraphService
         if (snapshot.SoftwareInventory.WslDistros.Count > 0 || apps.Any(a => a.Source == "WSL"))
             AddNode("rt:wsl", "Runtime", "Windows Subsystem for Linux", new { Distros = snapshot.SoftwareInventory.WslDistros.Count });
 
-        // 3. Always include overlapping installations plus up to 350 tracked packages across ecosystems
+        // 3. Always include overlapping installations plus all tracked packages across ecosystems
         var overlapInstalls = snapshot.SoftwareInventory.Overlaps
             .SelectMany(o => o.Installations)
             .ToHashSet();
@@ -80,8 +80,7 @@ public static class WorkstationKnowledgeGraphService
             .Concat(apps
                 .Where(a => !overlapInstalls.Contains(a))
                 .OrderBy(a => a.Source is "npm" or "pnpm" or "bun" or "pip" or "pipx" or "uv" or "poetry" or "cargo" or "dotnet-tool" or "go-tool" or "composer" or "gem" or "mise" or "NativeAiCli" ? 0 : 1)
-                .ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
-                .Take(350))
+                .ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase))
             .ToList();
 
         foreach (var app in trackedApps)

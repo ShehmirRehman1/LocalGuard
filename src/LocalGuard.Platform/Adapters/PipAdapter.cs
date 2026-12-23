@@ -50,7 +50,8 @@ public sealed class PipAdapter : BasePackageAdapter
 
         var args = viaModule ? new[] { "-m", "pip", "list", "--format=json" } : new[] { "list", "--format=json" };
         var res = await ProcessRunner.RunAsync(exe, args, 20000, ct).ConfigureAwait(false);
-        if (!res.Started || res.ExitCode != 0 || string.IsNullOrWhiteSpace(res.StdOut)) return result;
+        if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
+        if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
         result.Applications = ParsePipListJson(res.StdOut);
         return result;
@@ -71,9 +72,9 @@ public sealed class PipAdapter : BasePackageAdapter
                     list.Add(new InstalledApplication { Name = name, PackageId = name, Version = ver, Source = "pip" });
             }
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
-            // Non-fatal: ignore malformed pip CLI JSON output
+            RunContext.Log.Warn("Pip", "The answer could not be read", ex);
         }
         return list;
     }
@@ -119,9 +120,9 @@ public sealed class PipAdapter : BasePackageAdapter
                 });
             }
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
-            // Non-fatal: ignore malformed pip CLI JSON output
+            RunContext.Log.Warn("Pip", "The answer could not be read", ex);
         }
         return items;
     }

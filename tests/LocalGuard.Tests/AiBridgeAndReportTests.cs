@@ -38,11 +38,11 @@ public sealed class AiBridgeAndReportTests
     public void AiBrief_UsesStringEnumsUnescapedArrowsAndScrubsPrivacy()
     {
         var snap = BuildRichSampleSnapshot();
-        var json = ReportExporter.ExportAiBriefJson(snap, [new AuditRecord { Action = "QuickScan", Target = @"C:\Users\bob\doc", Result = "Succeeded" }], anonymizePersonalInfo: true);
+        var json = ReportExporter.ExportAiBriefJson(ReportData.Create(snap, [new AuditRecord { Action = "QuickScan", Target = @"C:\Users\bob\doc", Result = "Succeeded" }]));
 
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
-        Assert.Equal("localguard.ai-brief.v1", root.GetProperty("schemaVersion").GetString());
+        Assert.Equal("localguard.ai-brief.v2", root.GetProperty("schemaVersion").GetString());
         Assert.True(root.GetProperty("anonymizedPersonalIdentifiers").GetBoolean());
         Assert.True(root.GetProperty("secretsRedacted").GetBoolean());
         Assert.Equal("[DEVICE]", root.GetProperty("summary").GetProperty("deviceLabel").GetString());
@@ -57,8 +57,8 @@ public sealed class AiBridgeAndReportTests
         Assert.DoesNotContain("super_secret_token_999", json, StringComparison.Ordinal);
         Assert.DoesNotContain("192.168.50.12", json, StringComparison.Ordinal);
 
-        var prompt = ReportExporter.ExportAiBriefPrompt(snap, [], anonymizePersonalInfo: true);
-        Assert.Contains("I scanned my Windows PC locally using LocalGuard", prompt, StringComparison.Ordinal);
+        var prompt = ReportExporter.ExportAiBriefPrompt(ReportData.Create(snap, []));
+        Assert.Contains("I scanned my PC using LocalGuard", prompt, StringComparison.Ordinal);
         Assert.Contains("```json", prompt, StringComparison.Ordinal);
     }
 
@@ -76,10 +76,8 @@ public sealed class AiBridgeAndReportTests
             Recommendation = "Use Repair button"
         });
 
-        var html = ReportExporter.ExportHtml(
-            snap,
-            [new AuditRecord { Action = "RunRepair", Target = "System", Result = "Succeeded" }],
-            trends: new TrendReport { Summary = "Stable", Indicators = [new TrendIndicator { Metric = "Disk", Direction = "Stable", Status = HealthStatus.Healthy, Detail = "Good" }] });
+        snap.TrendReport = new TrendReport { Summary = "Stable", Indicators = [new TrendIndicator { Metric = "Disk", Direction = "Stable", Status = HealthStatus.Healthy, Detail = "OK" }] };
+        var html = ReportExporter.ExportHtml(ReportData.Create(snap, [new AuditRecord { Action = "RunRepair", Target = "System", Result = "Succeeded" }]));
 
         Assert.Contains("LocalGuard Device Health", html, StringComparison.Ordinal);
         Assert.Contains("connect-src 'none'", html, StringComparison.Ordinal);

@@ -77,9 +77,9 @@ public static partial class AiWorkspaceAdapter
             ExtractMcpEntries(doc.RootElement, "mcpServers", true, sourceLabel, filePath, servers);
             ExtractMcpEntries(doc.RootElement, "_disabledMcpServers", false, sourceLabel, filePath, servers);
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
-            // Non-fatal: ignore malformed MCP config JSON
+            RunContext.Log.Warn("AiWorkspace", $"The settings file {sourceLabel} could not be read", ex);
         }
 
         return servers;
@@ -308,13 +308,15 @@ public static partial class AiWorkspaceAdapter
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("AiWorkspace", $"Could not switch the MCP server {server.Name}", ex);
             return (false, $"Failed toggling MCP server '{server.Name}': {ex.Message}");
         }
         finally
         {
             if (tmpPath is not null && File.Exists(tmpPath))
             {
-                try { File.Delete(tmpPath); } catch { /* Best-effort temp config cleanup */ }
+                try { File.Delete(tmpPath); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { RunContext.Log.Warn("AiWorkspace", "A temporary settings file was left behind", ex); }
             }
         }
     }
@@ -334,7 +336,7 @@ public static partial class AiWorkspaceAdapter
         foreach (var (name, dir) in candidates)
         {
             if (!Directory.Exists(dir)) continue;
-            var (bytes, files) = MeasureDirectoryFast(dir, 5000, logger);
+            var (bytes, files) = MeasureDirectory(dir, logger);
             if (bytes <= 0 && files == 0) continue;
             workspace.DirectoryBloat.Add(new AiDirectoryBloatItem
             {
@@ -346,7 +348,7 @@ public static partial class AiWorkspaceAdapter
         }
     }
 
-    private static (long Bytes, int Files) MeasureDirectoryFast(string root, int maxFiles, ILocalGuardLogger logger)
+    private static (long Bytes, int Files) MeasureDirectory(string root, ILocalGuardLogger logger)
     {
         long total = 0;
         var count = 0;
@@ -354,7 +356,7 @@ public static partial class AiWorkspaceAdapter
         {
             if ((File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0)
             {
-                logger.Warn("AiWorkspace", $"Skipped reparse-point workspace directory '{root}'.");
+                logger.Warn("AiWorkspace", $"The folder {root} was not measured", new IOException("It is a link to another place."));
                 return (0, 0);
             }
 
@@ -364,11 +366,10 @@ public static partial class AiWorkspaceAdapter
                 IgnoreInaccessible = true,
                 AttributesToSkip = FileAttributes.ReparsePoint
             };
-            foreach (var file in Directory.EnumerateFiles(root, "*", opts))
+            foreach (var file in new DirectoryInfo(root).EnumerateFiles("*", opts)) // sizes come with the listing
             {
-                if (++count > maxFiles) break;
-                try { total += new FileInfo(file).Length; }
-                catch (Exception fex) { logger.Warn("AiWorkspace", $"Could not stat workspace file '{file}'", fex); }
+                count++;
+                total += file.Length;
             }
         }
         catch (Exception ex)

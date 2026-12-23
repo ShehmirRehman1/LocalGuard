@@ -1,5 +1,6 @@
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Reports;
+using LocalGuard.Core.Security;
 
 namespace LocalGuard.App.ViewModels;
 
@@ -41,6 +42,11 @@ public sealed record ActionConfirmationSpec
 
     public static ActionConfirmationSpec FromBrokerAction(BrokerActionId action, string? targetId, string reason)
     {
+        if (action is BrokerActionId.ProtectionTurnOn or BrokerActionId.ProtectionUndo && ProtectionCatalog.Find(targetId) is { } protection)
+        {
+            return FromProtection(protection, isUndo: action == BrokerActionId.ProtectionUndo);
+        }
+
         var descriptor = LocalGuardActionCatalog.ResolveForBrokerAction(action);
         var title = action switch
         {
@@ -63,6 +69,7 @@ public sealed record ActionConfirmationSpec
             BrokerActionId.DisableSmbV1 => "Disable Legacy SMBv1 Protocol",
             BrokerActionId.EnableCoreDefenderAsrAudit => "Enable Exploit Protection (Audit Mode)",
             BrokerActionId.WindowsUpdateInstall => "Install Windows Updates",
+            BrokerActionId.WindowsDriverInstall => "Install Driver",
             BrokerActionId.WslUpdate => "Update WSL Kernel",
             BrokerActionId.WslDistroUpdate => "Update Linux Packages in WSL",
             BrokerActionId.ScheduleScanTask => "Schedule Automatic LocalGuard Scans",
@@ -81,7 +88,7 @@ public sealed record ActionConfirmationSpec
             BrokerActionId.DismScanHealth or BrokerActionId.SfcVerifyOnly => "~2–5 min",
             BrokerActionId.DismStartComponentCleanup => "~2–6 min",
             BrokerActionId.ExportDriversBackup => "~30–90 sec",
-            BrokerActionId.WindowsUpdateInstall => "~2–15 min",
+            BrokerActionId.WindowsUpdateInstall or BrokerActionId.WindowsDriverInstall => "~2–15 min",
             BrokerActionId.DefenderQuickScan => "~1–3 min",
             BrokerActionId.CreateRestorePoint => "~15–60 sec",
             _ => "~10–30 sec"
@@ -109,6 +116,7 @@ public sealed record ActionConfirmationSpec
             BrokerActionId.WingetUninstallPackage or BrokerActionId.ChocoUninstallPackage => "Uninstall",
             BrokerActionId.WingetUpgradePackage or BrokerActionId.ChocoUpgradePackage => "Update",
             BrokerActionId.WindowsUpdateInstall => "Install Updates",
+            BrokerActionId.WindowsDriverInstall => "Install Driver",
             BrokerActionId.RemoveScheduledScanTask or BrokerActionId.RemoveAutoUpdateTask => "Remove Task",
             BrokerActionId.ScheduleScanTask or BrokerActionId.ScheduleUnattendedUpdateTask => "Save Schedule",
             _ => descriptor?.ButtonLabel ?? "Continue"
@@ -143,6 +151,18 @@ public sealed record ActionConfirmationSpec
             IsDestructive = isDestructive
         };
     }
+
+    private static ActionConfirmationSpec FromProtection(ProtectionSetting setting, bool isUndo) => new()
+    {
+        Title = isUndo ? "Put Protection Back As It Was" : "Turn On Protection",
+        Target = setting.Title,
+        Safety = SafetyClassification.Elevated,
+        WhatChanges = isUndo ? $"This setting goes back to what it was before LocalGuard changed it. {setting.OffText}" : $"{setting.WhatChanges}\nWhat may stop working: {setting.MayBreak}",
+        WhatStaysUntouched = "Only this one Windows setting changes. Your files, apps, and saved passwords are not touched.",
+        ElevationNote = "Requires Windows Admin permission (1 prompt) · Est. ~10 sec",
+        UndoNote = isUndo ? "You can turn it on again at any time." : "Reversible. Use Undo next to this setting to put the old value back.",
+        ConfirmVerb = isUndo ? "Undo" : "Turn On"
+    };
 
     public static ActionConfirmationSpec FromBasic(
         string title,

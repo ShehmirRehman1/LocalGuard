@@ -23,7 +23,8 @@ public sealed class WslAdapter : BasePackageAdapter
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
         var res = await ProcessRunner.RunAsync("wsl.exe", ["--list", "--verbose"], 10000, ct).ConfigureAwait(false);
-        if (!res.Started || res.ExitCode != 0 || string.IsNullOrWhiteSpace(res.StdOut)) return result;
+        if (!res.Started || res.TimedOut) return FailedDiscovery($"WSL did not answer ({ProcessRunner.Describe(res)}).");
+        if (res.ExitCode != 0) return result; // WSL is there, but no Linux is installed in it
 
         foreach (var distro in ParseWslVerboseOutput(res.StdOut))
         {
@@ -46,11 +47,13 @@ public sealed class WslAdapter : BasePackageAdapter
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
 
         var listRes = await ProcessRunner.RunAsync("wsl.exe", ["--list", "--verbose"], 10000, ct).ConfigureAwait(false);
-        if (!listRes.Started || listRes.ExitCode != 0 || string.IsNullOrWhiteSpace(listRes.StdOut))
-            return result;
+        if (!listRes.Started || listRes.TimedOut) return FailedCheck($"WSL did not answer ({ProcessRunner.Describe(listRes)}).");
+        if (listRes.ExitCode != 0) return result; // WSL is there, but no Linux is installed in it
 
         var distros = ParseWslVerboseOutput(listRes.StdOut);
-        foreach (var distro in distros.Where(d => d.State.Equals("Running", StringComparison.OrdinalIgnoreCase)).Take(3))
+        var running = distros.Where(d => d.State.Equals("Running", StringComparison.OrdinalIgnoreCase)).ToList();
+        if (running.Count < distros.Count) RunContext.Current?.Check?.Limit($"{distros.Count - running.Count} Linux system(s) that are not running were not asked, because asking would start them.");
+        foreach (var distro in running)
         {
             if (!IsSafePackageId(distro.Name)) continue;
             var probe = await ProcessRunner.RunAsync(
@@ -62,8 +65,14 @@ public sealed class WslAdapter : BasePackageAdapter
                 12000,
                 ct).ConfigureAwait(false);
 
-            if (probe.Started && probe.ExitCode == 0 &&
-                int.TryParse(probe.StdOut.Replace("\0", "").Trim(), out var count) && count > 0)
+            // The last command counts lines and answers 1 when there are none
+            if (!probe.Started || probe.TimedOut || !int.TryParse(probe.StdOut.Replace("\0", "").Trim(), out var count))
+            {
+                RunContext.Current?.Check?.Partly($"The Linux system {distro.Name} did not answer ({ProcessRunner.Describe(probe)}).");
+                continue;
+            }
+
+            if (count > 0)
             {
                 result.PendingUpdates.Add(new PendingUpdateItem
                 {

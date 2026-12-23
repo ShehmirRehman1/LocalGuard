@@ -23,7 +23,7 @@ public sealed class PacmanAdapter : BasePackageAdapter
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
         var res = await ProcessRunner.RunAsync("pacman", ["-Q"], 15000, ct).ConfigureAwait(false);
-        if (!res.Started || res.ExitCode != 0) return result;
+        if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
 
         foreach (var raw in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {

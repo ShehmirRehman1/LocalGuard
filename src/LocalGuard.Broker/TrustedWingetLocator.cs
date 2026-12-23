@@ -35,6 +35,7 @@ internal static partial class TrustedWingetLocator
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            // Quiet: some PCs deny this list even to administrators. The registered names below still work
             listed = []; // Some systems deny listing even to administrators; the registered names below still work
         }
 

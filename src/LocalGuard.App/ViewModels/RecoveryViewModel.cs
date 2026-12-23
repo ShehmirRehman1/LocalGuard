@@ -1,3 +1,4 @@
+using LocalGuard.Core.Logging;
 using System.Collections.ObjectModel;
 using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -177,7 +178,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
         _snapshot = snapshot;
         SystemRestoreSummaryText = snapshot.RecoveryInfo.SystemRestoreSummary;
         ScheduledScanSummaryText = snapshot.RecoveryInfo.ScheduledScanSummary;
-        ViewModelHelpers.ReplaceCollection(RestorePoints, snapshot.RecoveryInfo.RestorePoints);
+        ViewModelHelpers.ReplaceCollection(RestorePoints, snapshot.RecoveryInfo.RestorePoints ?? []);
         ReloadBaselines();
         ReloadRollbackHistory();
     }
@@ -285,6 +286,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
             }
             catch (Exception ex)
             {
+                RunContext.Log.Error("Recovery", "A restore failed", ex);
                 _setShellStatus($"Restore failed for '{id}': {ex.Message}");
             }
             return;
@@ -299,6 +301,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
             }
             catch (Exception ex)
             {
+                RunContext.Log.Error("Recovery", "A restore failed", ex);
                 _setShellStatus($"Restore failed for '{id}': {ex.Message}");
             }
             return;
@@ -400,6 +403,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Recovery", "A restore failed", ex);
             _setShellStatus($"Could not restore '{id}': {ex.Message}");
         }
         finally
@@ -438,6 +442,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Recovery", "A rollback failed", ex);
             _setShellStatus($"Rollback error for {record.PackageName}: {ex.Message}");
         }
         finally
@@ -453,11 +458,12 @@ public sealed partial class RecoveryViewModel : ObservableObject
         {
             var (_, summary) = await _notifications.SendNotificationAsync(
                 "LocalGuard Local Alert Test",
-                "100% local update & security alerts are ready (zero cloud servers).");
+                "Update and security alerts are ready. They are made on this PC.");
             _setShellStatus(summary);
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Recovery", "The test notification failed", ex);
             _setShellStatus($"Notification test failed: {ex.Message}");
         }
     }
@@ -585,6 +591,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Recovery", "The manifest could not be exported", ex);
             _setShellStatus($"Manifest export failed: {ex.Message}");
         }
     }

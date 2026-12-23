@@ -220,6 +220,7 @@ public sealed class Milestone1PipelineTests
         bool bumpVersionAfterBatch = false)
     {
         var db = new LocalGuardDb(dbPath);
+        db.SetUpdateWaitDays(0);
         db.Initialize();
         var advisories = new LocalAdvisoryService(kevPath);
         var softwareProvider = new FakeSoftwareProvider(broker, bumpVersionAfterBatch);

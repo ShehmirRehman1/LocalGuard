@@ -332,9 +332,9 @@ public sealed class Phase3DAppAndViewModelSecurityTests
             _tempDir = Path.Combine(Path.GetTempPath(), $"lg-app-test-{Guid.NewGuid():N}");
             Directory.CreateDirectory(_tempDir);
             Db = new LocalGuardDb(Path.Combine(_tempDir, "localguard.db"));
-            Db.Initialize();
+            Db.SetUpdateWaitDays(0);
 
-            var advisories = new LocalAdvisoryService(Path.Combine(_tempDir, "kev.json"));
+            var advisories = new LocalAdvisoryService(_tempDir);
             var registry = new PackageAdapterRegistry([], NullLocalGuardLogger.Instance);
             var orchestrator = new DeviceScanOrchestrator(
                 OsHw,

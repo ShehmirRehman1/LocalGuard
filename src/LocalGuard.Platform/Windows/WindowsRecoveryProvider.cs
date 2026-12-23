@@ -1,6 +1,7 @@
 using System.Management;
 using System.Runtime.Versioning;
 using LocalGuard.Core.Abstractions;
+using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Platform.Universal;
@@ -17,7 +18,7 @@ public sealed class WindowsRecoveryProvider(ILocalGuardLogger? logger = null) : 
     {
         var info = new RecoveryInfo();
 
-        await Task.Run(() =>
+        await Task.Run(() => Checks.Run("recovery.restore-points", check =>
         {
             int? disableSrVal = null;
             int? rpSessionInterval = null;
@@ -49,20 +50,21 @@ public sealed class WindowsRecoveryProvider(ILocalGuardLogger? logger = null) : 
                 using var searcher = new ManagementObjectSearcher(scope, new ObjectQuery(
                     "SELECT SequenceNumber, Description, CreationTime, RestorePointType FROM SystemRestore"));
                 using var results = searcher.Get();
+                var points = new List<RestorePointInfo>();
                 foreach (ManagementObject obj in results)
                 {
                     using (obj)
                     {
                         var seq = long.TryParse(obj["SequenceNumber"]?.ToString(), out var s) ? s : 0;
                         var desc = obj["Description"]?.ToString()?.Trim() ?? "Restore Point";
-                        var created = DateTimeOffset.UtcNow;
+                        DateTimeOffset? created = null;
                         var rawTime = obj["CreationTime"]?.ToString();
                         if (!string.IsNullOrWhiteSpace(rawTime))
                         {
                             try { created = new DateTimeOffset(ManagementDateTimeConverter.ToDateTime(rawTime)).ToUniversalTime(); }
                             catch (Exception ex) { _logger.Warn("WindowsRecovery", $"Failed parsing restore point CreationTime '{rawTime}'", ex); }
                         }
-                        info.RestorePoints.Add(new RestorePointInfo
+                        points.Add(new RestorePointInfo
                         {
                             SequenceNumber = seq,
                             Description = desc,
@@ -72,7 +74,8 @@ public sealed class WindowsRecoveryProvider(ILocalGuardLogger? logger = null) : 
                     }
                 }
 
-                info.RestorePoints = info.RestorePoints.OrderByDescending(r => r.CreationTimeUtc).ToList();
+                info.RestorePoints = [.. points.OrderByDescending(r => r.CreationTimeUtc)];
+                check.Found(points.Count);
             }
             catch (Exception ex)
             {
@@ -85,32 +88,39 @@ public sealed class WindowsRecoveryProvider(ILocalGuardLogger? logger = null) : 
                 info.SystemRestoreEnabled = false;
                 info.SystemRestoreSummary = "Disabled in Windows SystemRestore registry (DisableSR=1).";
             }
-            else if (info.RestorePoints.Count > 0 || (rpSessionInterval is > 0))
+            else if (info.RestorePoints is { Count: > 0 })
             {
                 info.SystemRestoreEnabled = true;
-                info.SystemRestoreSummary = info.RestorePoints.Count > 0
-                    ? $"System Restore is active ({info.RestorePoints.Count} restore point(s) available)."
-                    : "System Restore protection schedule is active; listing restore points requires administrator access.";
+                info.SystemRestoreSummary = $"System Restore is on. {info.RestorePoints.Count} restore point(s) available.";
+            }
+            else if (info.RestorePoints is not null)
+            {
+                info.SystemRestoreEnabled = null;
+                info.SystemRestoreSummary = "There are no restore points. System Restore is not switched off by a policy, but it may be off for this drive.";
             }
             else
             {
-                info.SystemRestoreEnabled = null;
-                info.SystemRestoreSummary = "System Restore policy not disabled, but active protection status requires elevation or drive verification.";
+                info.SystemRestoreEnabled = rpSessionInterval is > 0 ? true : null;
+                info.SystemRestoreSummary = "Windows shows restore points only to an administrator, so it is unknown whether any exist.";
             }
-        }, cancellationToken).ConfigureAwait(false);
+        }), cancellationToken).ConfigureAwait(false);
 
-        var sched = await ProcessRunner.RunAsync("schtasks.exe", ["/query", "/TN", @"\LocalGuard\ScheduledScan", "/FO", "LIST"], 8000, cancellationToken).ConfigureAwait(false);
-        if (sched.Started && sched.ExitCode == 0)
-        {
-            info.ScheduledScanEnabled = true;
-            info.ScheduledScanSummary = "Weekly automated local scan is scheduled (Task: \\LocalGuard\\ScheduledScan).";
-        }
-        else
-        {
-            info.ScheduledScanEnabled = false;
-            info.ScheduledScanSummary = "No scheduled automated LocalGuard task configured.";
-        }
-
+        await Checks.RunAsync("recovery.schedule", check => ReadScheduleAsync(info, check, cancellationToken)).ConfigureAwait(false);
         return info;
+    }
+
+    private static async Task ReadScheduleAsync(RecoveryInfo info, CheckScope check, CancellationToken cancellationToken)
+    {
+        var sched = await ProcessRunner.RunAsync("schtasks.exe", ["/query", "/TN", @"\LocalGuard\ScheduledScan", "/FO", "LIST"], 8000, cancellationToken).ConfigureAwait(false);
+        if (!sched.Started || sched.TimedOut)
+        {
+            check.CouldNotCheck($"The Windows task list could not be asked ({ProcessRunner.Describe(sched)}).");
+            return;
+        }
+
+        info.ScheduledScanEnabled = sched.ExitCode == 0;
+        info.ScheduledScanSummary = sched.ExitCode == 0
+            ? "LocalGuard scans this PC by itself on a schedule (task \\LocalGuard\\ScheduledScan)."
+            : "LocalGuard does not scan by itself. No schedule is set up.";
     }
 }

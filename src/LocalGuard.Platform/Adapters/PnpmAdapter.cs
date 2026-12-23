@@ -26,16 +26,15 @@ public sealed class PnpmAdapter : BasePackageAdapter
         var res = await ProcessRunner.RunAsync(CliCommandName, ["list", "-g", "--depth=0", "--json"], 20000, ct).ConfigureAwait(false);
         if (!res.Started || res.ExitCode != 0 || string.IsNullOrWhiteSpace(res.StdOut))
         {
-            var reason = string.IsNullOrWhiteSpace(res.StdErr) ? "no global pnpm store configured" : res.StdErr.Trim().Split('\n')[0];
-            result.Note = $"pnpm global list skipped ({reason}).";
-            return result;
+            // pnpm answers with this error until it is set up for tools that work everywhere, so there is nothing to list
+            if ($"{res.StdOut}{res.StdErr}".Contains("ERR_PNPM_NO_GLOBAL_BIN_DIR", StringComparison.Ordinal)) return result;
+            return FailedDiscovery($"pnpm gave no list ({ProcessRunner.Describe(res)}).");
         }
 
         var trimmed = res.StdOut.TrimStart();
         if (!trimmed.StartsWith('{') && !trimmed.StartsWith('['))
         {
-            result.Note = "pnpm global list returned non-JSON output.";
-            return result;
+            return FailedDiscovery("pnpm gave a list that could not be read.");
         }
 
         result.Applications = ParseNpmOrPnpmJson(res.StdOut, Id);

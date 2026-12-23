@@ -24,7 +24,7 @@ public sealed class ScoopAdapter : BasePackageAdapter
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
         var res = await ProcessRunner.RunAsync("scoop", ["list"], 20000, ct).ConfigureAwait(false);
-        if (!res.Started || res.ExitCode != 0) return result;
+        if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
 
         var pastHeader = false;
         foreach (var raw in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))

@@ -210,7 +210,7 @@
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
                       <StackPanel Grid.Column="0" Spacing="1">
                         <TextBlock Text="{Binding AdapterId, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-body" FontWeight="Medium" />
-                        <TextBlock Text="{Binding ErrorMessage}" Classes="lg-caption" Foreground="{DynamicResource LgWarning}" TextTrimming="CharacterEllipsis"
+                        <TextBlock Text="{Binding ErrorMessage}" Classes="lg-caption lg-text-warning" TextTrimming="CharacterEllipsis"
                                    IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                       </StackPanel>
                       <TextBlock Grid.Column="1" Text="{Binding ItemCount, StringFormat='{}{0} items'}" Classes="lg-caption" VerticalAlignment="Center" />

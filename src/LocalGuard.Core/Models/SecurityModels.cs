@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text.Json.Serialization;
+
 namespace LocalGuard.Core.Models;
 
 public sealed class SecurityPosture
@@ -8,12 +11,43 @@ public sealed class SecurityPosture
     public List<ServiceSecurityEntry> ThirdPartyServices { get; set; } = [];
     public List<NetworkListenerEntry> NetworkListeners { get; set; } = [];
     public List<VulnerabilityAdvisoryMatch> AdvisoryMatches { get; set; } = [];
-    public DateTimeOffset? AdvisoryCatalogUpdatedUtc { get; set; }
-    public int CustomHostsEntriesCount { get; set; }
-    public List<string> CustomHostsSample { get; set; } = [];
+    /// <summary>What the security list could and could not check, or null when no list was downloaded yet.</summary>
+    public HoleCoverage? HoleCoverage { get; set; }
+
+    /// <summary>Null when the hosts file could not be read.</summary>
+    public int? CustomHostsEntriesCount { get; set; }
+    public List<string> CustomHostsEntries { get; set; } = [];
     public bool? ExploitProtectionEnabled { get; set; }
     public string ExploitProtectionSummary { get; set; } = string.Empty;
     public List<AsrRuleStatus> AsrRules { get; set; } = [];
+
+    /// <summary>Optional protections Windows leaves off. They are offers, so they never count as problems.</summary>
+    public List<ExtraProtection> ExtraProtections { get; set; } = [];
+    public List<KernelDriverFile> KernelDrivers { get; set; } = [];
+}
+
+public sealed class ExtraProtection
+{
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>Null when the setting could not be read.</summary>
+    public bool? IsOn { get; set; }
+    public int? CurrentValue { get; set; }
+}
+
+public sealed class KernelDriverFile
+{
+    public string Path { get; set; } = string.Empty;
+    public string ShortHash { get; set; } = string.Empty;
+    public bool IsRunning { get; set; }
+}
+
+public enum WindowsPatchState
+{
+    /// <summary>The list has no records for this Windows build. Unknown, not safe.</summary>
+    NotInList = 0,
+    UpToDate = 1,
+    PatchesMissing = 2
 }
 
 public sealed class AsrRuleStatus
@@ -33,6 +67,10 @@ public sealed class SecurityCheckResult
     public string? RecommendedActionText { get; set; }
     public BrokerActionId? SuggestedBrokerAction { get; set; }
     public SafetyClassification Safety { get; set; } = SafetyClassification.ReadOnly;
+
+    /// <summary>The entry in the protection catalog behind this check, when LocalGuard can change and undo it.</summary>
+    public string? ProtectionId { get; set; }
+    public int? CurrentValue { get; set; }
 }
 
 public sealed class StartupEntry
@@ -43,6 +81,10 @@ public sealed class StartupEntry
     public string Location { get; set; } = string.Empty;
     public bool? IsAuthenticodeSigned { get; set; }
     public string? Publisher { get; set; }
+
+    /// <summary>True for places that are empty on a normal PC and that malware likes to use.</summary>
+    public bool IsUnusual { get; set; }
+    public string WhyUnusual { get; set; } = string.Empty;
 }
 
 public sealed class ScheduledTaskEntry
@@ -78,6 +120,61 @@ public sealed class VulnerabilityAdvisoryMatch
     public FindingSeverity Severity { get; set; } = FindingSeverity.Medium;
     public string Summary { get; set; } = string.Empty;
     public string Remediation { get; set; } = string.Empty;
+    public string? PackageId { get; set; }
+
+    /// <summary>Which entry of the security list this came from, or null for other findings.</summary>
+    public string? ListProductId { get; set; }
+
+    /// <summary>True when patches of Windows itself are missing, not of an app.</summary>
+    public bool IsWindowsItself { get; set; }
+
+    /// <summary>All open holes, most urgent first. Empty for lifecycle and package findings.</summary>
+    public List<string> CveIds { get; set; } = [];
+    public List<string> ExploitedCveIds { get; set; } = [];
+
+    /// <summary>Highest EPSS probability (0 to 1) of an attack in the next 30 days, or null when nobody has rated it.</summary>
+    public double? AttackLikelihood { get; set; }
+
+    [JsonIgnore]
+    public string AttackChanceText => (ExploitedCveIds.Count, AttackLikelihood) switch
+    {
+        ( > 0, _) => "Attacks are already happening",
+        (_, null) => string.Empty,
+        (_, < 0.01) => "Under 1% chance of attack in the next 30 days",
+        (_, { } chance) => string.Create(CultureInfo.InvariantCulture, $"{Math.Floor(chance * 100):0}% chance of attack in the next 30 days")
+    };
+
+    /// <summary>The version that closes every open hole, or null when no such version was published.</summary>
+    public string? FixedInVersion { get; set; }
+    public HoleFixState FixState { get; set; } = HoleFixState.NotChecked;
+}
+
+public enum HoleFixState
+{
+    NotChecked = 0,
+    UpdateClosesIt = 1,
+    UpdateMayCloseIt = 2,
+    UpdateIsNotEnough = 3,
+    NoUpdateFound = 4
+}
+
+public sealed class HoleCoverage
+{
+    public DateTimeOffset ListGeneratedUtc { get; set; }
+
+    /// <summary>A list this old misses new holes. It can also mean that something is blocking the download.</summary>
+    public bool IsOutdated(DateTimeOffset now) => now - ListGeneratedUtc > TimeSpan.FromDays(7);
+
+    /// <summary>Null when this is not a Windows PC.</summary>
+    public WindowsPatchState? Windows { get; set; }
+    public int DriversChecked { get; set; }
+
+    public int AppsTotal { get; set; }
+    public int AppsChecked { get; set; }
+
+    /// <summary>Apps nobody publishes hole records for, or that LocalGuard does not recognise yet. Unknown, not safe.</summary>
+    public List<string> AppsWithoutData { get; set; } = [];
+    public List<string> AppsWithUnreadableVersion { get; set; } = [];
 }
 
 public sealed class ServiceSecurityEntry

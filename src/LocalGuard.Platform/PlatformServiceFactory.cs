@@ -41,8 +41,9 @@ public static class PlatformServiceFactory
         var log = logger ?? NullLocalGuardLogger.Instance;
         var registry = PackageAdapterRegistry.CreateDefault(log);
         IDiagnosticsProvider diagnostics = new UniversalDiagnosticsAdapter(log);
-        IUpdateProvider updates = new RegistryUpdateProvider(registry);
-        IBrokerClient broker = new BrokerClient(db);
+        IUpdateProvider updates = new RegistryUpdateProvider(registry, (pending, ct) =>
+            db.GetUpdateWaitDays() == 0 ? Task.CompletedTask : new ReleaseDateLookup(log).FillAsync(pending, ct));
+        IBrokerClient broker = new BrokerClient(db, log);
 
         if (OperatingSystem.IsWindows())
         {
@@ -61,7 +62,7 @@ public static class PlatformServiceFactory
         {
             return (
                 new MacOsAndHardwareProvider(),
-                new MacSecurityPostureProvider(log),
+                new MacSecurityPostureProvider(),
                 new MacSoftwareInventoryProvider(registry, log),
                 updates,
                 diagnostics,
@@ -72,7 +73,7 @@ public static class PlatformServiceFactory
 
         return (
             new LinuxOsAndHardwareProvider(),
-            new LinuxSecurityPostureProvider(log),
+            new LinuxSecurityPostureProvider(),
             new LinuxSoftwareInventoryProvider(registry, log),
             updates,
             diagnostics,
@@ -88,7 +89,6 @@ public static class PlatformServiceFactory
             {
                 SystemRestoreEnabled = null,
                 SystemRestoreSummary = note,
-                ScheduledScanEnabled = false,
                 ScheduledScanSummary = "Use cron or launchd for scheduled local scans."
             });
     }

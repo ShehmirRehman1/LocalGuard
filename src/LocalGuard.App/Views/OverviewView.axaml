@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:LocalGuard.App.ViewModels"
              xmlns:models="using:LocalGuard.Core.Models"
+             xmlns:coverage="using:LocalGuard.Core.Coverage"
              xmlns:conv="using:LocalGuard.App.Converters"
              x:Class="LocalGuard.App.Views.OverviewView"
              x:DataType="vm:OverviewViewModel">
@@ -59,6 +60,45 @@
           <TextBlock Text="{Binding PendingRebootSummaryText}" Classes="lg-caption" TextWrapping="Wrap" />
         </StackPanel>
       </Grid>
+    </Border>
+
+    <!-- What was checked. The score above is only as good as this. -->
+    <Border Classes="lg-inset-group" IsVisible="{Binding HasScanned}">
+      <StackPanel Spacing="0">
+        <Border Classes="lg-inset-row-last" IsVisible="{Binding !IsCoverageIncomplete}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+            <LucideIcon Grid.Column="0" Kind="ListChecks" Size="15" Foreground="{DynamicResource LgSuccess}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Spacing="1">
+              <TextBlock Text="{Binding CoverageHeadlineText}" Classes="lg-body" FontWeight="Medium" />
+              <TextBlock Text="{Binding CoverageDetailText}" Classes="lg-caption" TextWrapping="Wrap" />
+            </StackPanel>
+          </Grid>
+        </Border>
+        <Expander IsVisible="{Binding IsCoverageIncomplete}" HorizontalAlignment="Stretch" AutomationProperties.Name="Checks that could not be fully done">
+          <Expander.Header>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+              <LucideIcon Grid.Column="0" Kind="ListChecks" Size="15" Foreground="{DynamicResource LgWarning}" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" Spacing="1">
+                <TextBlock Text="{Binding CoverageHeadlineText}" Classes="lg-body" FontWeight="Medium" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding CoverageDetailText}" Classes="lg-caption" TextWrapping="Wrap" />
+              </StackPanel>
+            </Grid>
+          </Expander.Header>
+          <ItemsControl ItemsSource="{Binding CoverageGaps}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="coverage:CheckRecord">
+                <Border Classes="lg-inset-row">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding Title}" Classes="lg-body" FontWeight="Medium" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Reason}" Classes="lg-caption" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding HowToFix}" Classes="lg-caption" TextWrapping="Wrap" IsVisible="{Binding HowToFix, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Expander>
+      </StackPanel>
     </Border>
 
     <!-- Clean Grouped Summary Strip (4 Clickable KPIs, Honest Pre-Scan Values) -->

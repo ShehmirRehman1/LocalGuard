@@ -9,7 +9,7 @@ Guidance for AI coding agents and contributors working in this repository. Keep 
 
 ## Authoritative Docs to Read First
 
-- [`docs/ENGINEERING_RULES.md`](docs/ENGINEERING_RULES.md) — layer boundaries, adapter rules, migrations, file-size discipline
+- [`docs/ENGINEERING_RULES.md`](docs/ENGINEERING_RULES.md) — layer boundaries, adapter rules, database schema, file-size discipline
 - [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) — macOS Sequoia Dark tokens, typography, control styles
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — solution layout and IPC flow
 - [`docs/TRUST_AND_VERIFICATION.md`](docs/TRUST_AND_VERIFICATION.md) — self-audit map, enforced analyzers, outbound network disclosure
@@ -28,9 +28,11 @@ Guidance for AI coding agents and contributors working in this repository. Keep 
   4. `src/LocalGuard.Core/Advisories/LocalAdvisoryService.cs`
   5. `src/LocalGuard.Core/Updates/AppUpdateService.cs`
 - Never execute arbitrary shell strings, never bypass the typed `BrokerActionId` allowlist, and never add undocumented outbound network endpoints.
-- **Zero silent `catch { }` blocks:** log through `ILocalGuardLogger` (redacted via `SecretRedactor`) or return a typed `HealthStatus.Unknown` / error record.
+- **Zero silent `catch { }` blocks:** log through `ILocalGuardLogger` (redacted via `SecretRedactor`) or return a typed `HealthStatus.Unknown` / error record. When nothing is lost, say why in a `// Quiet: ...` comment.
+- **Honest records:** logs and reports must be complete, true and clear. Every scan value belongs to a check in `ScanCheckCatalog`, unknown is `null` and never `0` or "none", and reports are made only from `ReportData`. Read [`docs/HONEST_RECORDS.md`](docs/HONEST_RECORDS.md) first.
 - **One adapter = one file + tests:** register new package managers once in `PackageAdapterRegistry` under `src/LocalGuard.Platform/Adapters/`.
-- **SQLite migrations:** forward-only and idempotent via `SchemaMigrator`; never `DROP TABLE` user history.
+- **Prototype, no legacy:** there are no users yet. Replace old code outright: no compatibility shims, fallbacks, or import paths for old formats.
+- **One database schema:** `DatabaseSchema` holds the only table layout. Change it in place and raise `Version`; there are no migrations. A file with another version, or a damaged one, is deleted and started again. Never keep `.bak` copies.
 - **Central dependencies:** manage NuGet versions only in `Directory.Packages.props`; keep analyzer/test packages marked `PrivateAssets="all"` in `Directory.Build.props`.
 
 ## UI & Design-System Guardrails

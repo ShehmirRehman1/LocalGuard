@@ -175,6 +175,6 @@ public sealed class UpdateCheckFailureTests
                     DiscoveryFailed = discoveryFailed,
                     Applications = ids.Select(i => new InstalledApplication { Name = i, PackageId = i, Version = "1.0.0" }).ToList()
                 },
-                25, "items", "the registry", id => Task.FromResult(latest(id)), null, CancellationToken.None);
+                "items", "the registry", id => Task.FromResult(latest(id)), null, CancellationToken.None);
     }
 }

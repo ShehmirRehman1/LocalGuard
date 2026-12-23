@@ -1,0 +1,75 @@
+name: Daily security list
+
+# Builds the signed list of known security holes that LocalGuard downloads and checks locally.
+# If anything looks wrong the job fails and yesterday's list stays published.
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hole-feed
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Download public vulnerability data
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p feed-input && cd feed-input
+          fetch() { curl --fail --silent --show-error --location --retry 5 --retry-all-errors --max-time 600 --output "$1" "$2"; }
+          for year in $(seq 2002 "$(date -u +%Y)"); do
+            fetch "nvdcve-2.0-$year.json.gz" "https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-$year.json.gz"
+          done
+          fetch kev.json https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json
+          fetch epss.csv.gz https://epss.empiricalsecurity.com/epss_scores-current.csv.gz
+          fetch loldrivers.json https://www.loldrivers.io/api/drivers.json
+          gh release download --repo CVEProject/cvelistV5 --pattern '*_all_CVEs_at_midnight.zip.zip' --output all.zip
+          unzip -q all.zip cves.zip
+          rm all.zip
+
+      - name: Get the published list for comparison
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view hole-data > /dev/null 2>&1; then
+            gh release download hole-data --pattern hole-feed.lghf --output previous.lghf
+          fi
+
+      # Compiled before the signing key is available, so build tools and packages never run next to it.
+      - name: Compile the builder
+        run: dotnet build src/LocalGuard.FeedBuilder -c Release
+
+      - name: Build and sign
+        env:
+          LOCALGUARD_FEED_KEY: ${{ secrets.LOCALGUARD_FEED_KEY }}
+        run: |
+          previous=(); [ -f previous.lghf ] && previous=(previous.lghf)
+          dotnet src/LocalGuard.FeedBuilder/bin/Release/net10.0/LocalGuard.FeedBuilder.dll data/advisories/products.json feed-input hole-feed.lghf "${previous[@]}"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view hole-data > /dev/null 2>&1 || gh release create hole-data --prerelease \
+            --title "Daily security list" \
+            --notes "Data file that LocalGuard downloads to check your apps on your own PC. It is not an app release. Contains data from the NVD, the CVE Program, CISA KEV, FIRST EPSS and LOLDrivers (Apache 2.0). This product uses NVD data but is not endorsed or certified by the NVD."
+          gh release upload hole-data hole-feed.lghf --clobber

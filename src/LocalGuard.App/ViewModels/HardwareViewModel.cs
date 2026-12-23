@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
 
@@ -41,6 +42,7 @@ public sealed partial class HardwareViewModel : ObservableObject
     public ObservableCollection<GpuInfo> Gpus { get; } = [];
     public ObservableCollection<NetworkAdapterInfo> NetworkAdapters { get; } = [];
     public ObservableCollection<DiskHealthInfo> Disks { get; } = [];
+    public ObservableCollection<DriveHealthTrend> DriveTrends { get; } = [];
     public ObservableCollection<ThermalReading> ThermalReadings { get; } = [];
     public ObservableCollection<ReliabilityEvent> RecentCrashes { get; } = [];
     public ObservableCollection<ReliabilityEvent> UnexpectedShutdowns { get; } = [];
@@ -91,11 +93,10 @@ public sealed partial class HardwareViewModel : ObservableObject
 
         var totalGb = snapshot.HardwareInfo.TotalMemoryGb;
         var freeGb = snapshot.HardwareInfo.AvailableMemoryGb;
-        var usedGb = Math.Max(0, totalGb - freeGb);
         MemorySpecTitle = totalGb > 0 ? $"{totalGb:F1} GB Memory" : "Memory";
-        MemorySpecSubtitle = totalGb > 0 && freeGb > 0
-            ? $"{usedGb:F1} GB used · {freeGb:F1} GB available"
-            : "Sampled at last check";
+        MemorySpecSubtitle = totalGb is { } total && freeGb is { } free
+            ? $"{Math.Max(0, total - free):F1} GB used · {free:F1} GB available"
+            : "The amount in use could not be read";
         MemoryUtilizationBadge = snapshot.HardwareInfo.MemoryUtilizationPercent.HasValue
             ? $"{snapshot.HardwareInfo.MemoryUtilizationPercent:F0}% used"
             : "—";
@@ -139,6 +140,7 @@ public sealed partial class HardwareViewModel : ObservableObject
         ViewModelHelpers.ReplaceCollection(Gpus, snapshot.HardwareInfo.Gpus);
         ViewModelHelpers.ReplaceCollection(NetworkAdapters, orderedAdapters);
         ViewModelHelpers.ReplaceCollection(Disks, snapshot.HardwareInfo.Disks);
+        ViewModelHelpers.ReplaceCollection(DriveTrends, snapshot.HardwareInfo.DriveTrends);
         ViewModelHelpers.ReplaceCollection(ThermalReadings, snapshot.HardwareInfo.ThermalReadings);
         ViewModelHelpers.ReplaceCollection(RecentCrashes, snapshot.HardwareInfo.RecentCrashes);
         ViewModelHelpers.ReplaceCollection(UnexpectedShutdowns, snapshot.HardwareInfo.UnexpectedShutdownEvents);
@@ -158,6 +160,7 @@ public sealed partial class HardwareViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Hardware", "The administrator check failed", ex);
             _setShellStatus($"Privileged probe failed: {ex.Message}");
         }
     }
@@ -178,14 +181,14 @@ public sealed partial class HardwareViewModel : ObservableObject
                 return;
             }
 
-            var infCount = 0;
+            int? infCount = null;
             try
             {
                 infCount = Directory.EnumerateFiles(destDir, "*.inf", SearchOption.AllDirectories).Count();
             }
-            catch
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                // Keep non-fatal fallback if folder enumeration hits restricted subfolder
+                RunContext.Log.Warn("Drivers", "The drivers in the new backup folder could not be counted", ex);
             }
 
             _db.SaveDriverBackupRecord(new DriverBackupRecord
@@ -193,17 +196,21 @@ public sealed partial class HardwareViewModel : ObservableObject
                 Id = slug,
                 CreatedUtc = DateTimeOffset.UtcNow,
                 BackupPath = destDir,
-                DriverCount = infCount,
-                Notes = infCount > 0
-                    ? $"Exported {infCount} driver packages."
-                    : "Driver backup folder created."
+                DriverCount = infCount ?? 0,
+                Notes = infCount switch
+                {
+                    null => "The backup was made, but its files could not be counted.",
+                    0 => "The backup folder has no drivers in it.",
+                    _ => $"Exported {infCount} driver packages."
+                }
             });
             ReloadDriverBackups();
             _onHistoryChanged();
-            _setShellStatus($"Driver backup saved ({infCount} packages).");
+            _setShellStatus(infCount is null ? "Driver backup saved. Its files could not be counted." : $"Driver backup saved ({infCount} packages).");
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Hardware", "The driver backup failed", ex);
             _setShellStatus($"Driver backup failed: {ex.Message}");
         }
     }

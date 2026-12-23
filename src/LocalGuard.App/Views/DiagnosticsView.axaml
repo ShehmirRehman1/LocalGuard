@@ -154,7 +154,7 @@
                       <TextBlock Text="{Binding TimestampUtc, Converter={x:Static conv:UtcToLocalDisplayConverter.Instance}}" Classes="lg-mono" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding ReclaimedMb, Converter={x:Static conv:MbToHumanSizeConverter.Instance}, StringFormat='+{0}'}" Classes="lg-mono" FontWeight="SemiBold" Foreground="{DynamicResource LgSuccess}" HorizontalAlignment="Right" />
+                      <TextBlock Text="{Binding ReclaimedMb, Converter={x:Static conv:MbToHumanSizeConverter.Instance}, StringFormat='+{0}'}" Classes="lg-mono lg-text-success" FontWeight="SemiBold" HorizontalAlignment="Right" />
                       <TextBlock Text="{Binding ItemsRemoved, StringFormat='{}{0} files'}" Classes="lg-caption" HorizontalAlignment="Right" />
                     </StackPanel>
                   </Grid>
@@ -286,7 +286,7 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="x:String">
                   <Border Classes="lg-inset-row">
-                    <TextBlock Text="{Binding, StringFormat='Missing: {0}'}" Classes="lg-mono" Foreground="{DynamicResource LgWarning}" />
+                    <TextBlock Text="{Binding, StringFormat='Missing: {0}'}" Classes="lg-mono lg-text-warning" />
                   </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>

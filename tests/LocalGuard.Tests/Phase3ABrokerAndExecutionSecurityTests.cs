@@ -225,7 +225,7 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
         File.SetLastWriteTimeUtc(oldFile, DateTime.UtcNow.AddDays(-10));
         File.SetLastWriteTimeUtc(recentFile, DateTime.UtcNow);
 
-        var removed = BrokerExecutor.CleanupWindowsTempSafe(sandboxTemp, TimeSpan.FromDays(7), CancellationToken.None);
+        var (removed, _) = BrokerExecutor.CleanupWindowsTempSafe(sandboxTemp, TimeSpan.FromDays(7), CancellationToken.None);
 
         Assert.Equal(1, removed);
         Assert.False(File.Exists(oldFile));

@@ -204,7 +204,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Security = new SecurityViewModel(
             advisories,
             _db,
-            ExecuteBrokerAndRescanAsync,
+            ExecuteBrokerWithVersionAndRescanAsync,
             TryAcquireBusy,
             ReleaseBusy,
             msg => SetStatusWithAutoToast(msg),
@@ -426,7 +426,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             }
             catch (ObjectDisposedException)
             {
-                // Operation already finished
+                // Quiet: the operation has already finished
             }
         }
         if (Updates.IsBatchExecuting)
@@ -460,8 +460,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             }
             return false;
         }
-        catch
+        catch (Exception ex)
         {
+            RunContext.Log.Warn("Clipboard", "The text could not be copied", ex);
             return false;
         }
     }
@@ -585,6 +586,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 : "<1s";
             var summary = snapshot.OverallStatus switch
             {
+                HealthStatus.Healthy when !snapshot.Coverage.IsComplete => $"No problem found in what was checked · {snapshot.Coverage.Headline}",
                 HealthStatus.Healthy => $"All clear · Checked in {durationText} ({snapshot.SoftwareInventory.Applications.Count} apps)",
                 HealthStatus.AttentionRequired => $"Check finished in {durationText} · {snapshot.Findings.Count} item(s) need attention",
                 HealthStatus.Critical => $"Check finished in {durationText} · Critical issue detected ({snapshot.Findings.Count} finding(s))",
@@ -592,9 +594,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             };
             SetStatusQuietOrToast(summary);
             NotifyToast(summary, BrokerErrorTranslator.ClassifyStatusMessage(snapshot.OverallStatus == HealthStatus.Healthy ? "complete" : snapshot.OverallStatus.ToString()));
+            if (_logger.LostLines > 0) NotifyToast($"The log is incomplete. {_logger.LostLines} line(s) could not be written: {_logger.LastProblem}", ToastSeverity.Warning);
         }
         catch (OperationCanceledException)
         {
+            RunContext.Log.Info("App", "The person stopped the scan");
             SetStatusQuietOrToast("Device check canceled.");
             NotifyToast("Device check canceled.", ToastSeverity.Info);
         }

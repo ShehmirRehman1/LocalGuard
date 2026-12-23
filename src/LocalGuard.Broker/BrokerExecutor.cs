@@ -154,6 +154,18 @@ public static partial class BrokerExecutor
             return (false, "WindowsUpdateInstall TargetId must be a Windows Update identifier (GUID).");
         }
 
+        // Drivers are only ever installed one by one, so a missing target is refused here
+        if (action == BrokerActionId.WindowsDriverInstall && !Guid.TryParseExact(targetId, "D", out _))
+        {
+            return (false, "WindowsDriverInstall requires the Windows Update identifier (GUID) of one driver.");
+        }
+
+        if (action is BrokerActionId.ProtectionTurnOn or BrokerActionId.ProtectionUndo)
+        {
+            if ((action == BrokerActionId.ProtectionUndo) != (targetVersion is not null)) return (false, "Only ProtectionUndo takes a previous value, and it requires one.");
+            if (ProtectionCatalog.ValidateChange(targetId, targetVersion) is { } problem) return (false, problem);
+        }
+
         if (action == BrokerActionId.MacSoftwareUpdateInstall && targetId is not null &&
             (targetId.Length > 160 || targetId.Contains("..", StringComparison.Ordinal) || !SafeMacUpdateLabelRegex().IsMatch(targetId)))
         {
@@ -413,6 +425,14 @@ public static partial class BrokerExecutor
                     return (netshExe, ["advfirewall", "set", "allprofiles", "state", "on"], null, true, null);
                 case BrokerActionId.WindowsUpdateInstall:
                     return (powershellExe, ["-NoProfile", "-Command", BrokerScripts.BuildWindowsUpdateInstall(targetId)], null, true, null);
+                case BrokerActionId.WindowsDriverInstall:
+                    return (powershellExe, ["-NoProfile", "-Command", BrokerScripts.BuildDriverInstall(targetId!)], null, true, null);
+                case BrokerActionId.ProtectionTurnOn:
+                case BrokerActionId.ProtectionUndo:
+                {
+                    var (file, args) = ProtectionCommands.Build(action, targetId!, targetVersion, systemDir);
+                    return (file, args, null, true, null);
+                }
                 case BrokerActionId.DismCheckHealth:
                     return (dismExe, ["/Online", "/Cleanup-Image", "/CheckHealth"], null, true, null);
                 case BrokerActionId.DismScanHealth:
@@ -460,7 +480,7 @@ public static partial class BrokerExecutor
                 {
                     var wingetExe = TrustedWingetLocator.Find();
                     if (wingetExe is null) return (null, [], null, false, "Trusted winget.exe installation was not found.");
-                    return (wingetExe, ["upgrade", "--id", targetId!, "--exact", "--accept-source-agreements", "--accept-package-agreements"], null, true, null);
+                    return (wingetExe, ["upgrade", "--id", targetId!, "--exact", "--include-unknown", "--accept-source-agreements", "--accept-package-agreements"], null, true, null);
                 }
                 case BrokerActionId.WingetRollbackPackage:
                 {
@@ -556,14 +576,16 @@ public static partial class BrokerExecutor
                 case BrokerActionId.CollectPrivilegedHardwareProbe:
                 {
                     const string privProbeScript =
-                        "$disks = @(); try { Get-PhysicalDisk | ForEach-Object { " +
+                        "$err = @(); $disks = @(); try { Get-PhysicalDisk | ForEach-Object { " +
                         "$rc = $_ | Get-StorageReliabilityCounter -ErrorAction SilentlyContinue; " +
-                        "$disks += [pscustomobject]@{ FriendlyName=$_.FriendlyName; DeviceId=$_.DeviceId; Wear=$rc.Wear; Temperature=$rc.Temperature; PowerOnHours=$rc.PowerOnHours; ReadErrorsUncorrected=$rc.ReadErrorsUncorrected; WriteErrorsUncorrected=$rc.WriteErrorsUncorrected } } } catch {}; " +
+                        "$disks += [pscustomobject]@{ FriendlyName=$_.FriendlyName; DeviceId=$_.DeviceId; Wear=$rc.Wear; Temperature=$rc.Temperature; PowerOnHours=$rc.PowerOnHours; ReadErrorsUncorrected=$rc.ReadErrorsUncorrected; WriteErrorsUncorrected=$rc.WriteErrorsUncorrected } } } catch { $err += 'Drives: ' + $_.Exception.Message }; " +
                         "$tpm = $null; try { $t = Get-CimInstance -Namespace root/CIMV2/Security/MicrosoftTpm -ClassName Win32_Tpm -ErrorAction Stop | Select-Object -First 1; " +
-                        "if ($t) { $tpm = [pscustomobject]@{ SpecVersion=$t.SpecVersion; IsEnabled=$t.IsEnabled_InitialValue; IsActivated=$t.IsActivated_InitialValue; IsOwned=$t.IsOwned_InitialValue } } } catch {}; " +
+                        "if ($t) { $tpm = [pscustomobject]@{ SpecVersion=$t.SpecVersion; IsEnabled=$t.IsEnabled_InitialValue; IsActivated=$t.IsActivated_InitialValue; IsOwned=$t.IsOwned_InitialValue } } } catch { $err += 'TPM: ' + $_.Exception.Message }; " +
                         "$mit = $null; try { $m = Get-ProcessMitigation -System -ErrorAction Stop; " +
-                        "$mit = [pscustomobject]@{ DepEnabled=($m.Dep.Enable -eq 'ON'); AslrBottomUp=($m.Aslr.BottomUp -eq 'ON'); CfgEnabled=($m.ControlFlowGuard.Enable -eq 'ON'); SehopEnabled=($m.SEHOP.Enable -eq 'ON') } } catch {}; " +
-                        "$payload = [pscustomobject]@{ CapturedUtc=(Get-Date).ToUniversalTime().ToString('o'); Disks=$disks; Tpm=$tpm; ExploitProtection=$mit } | ConvertTo-Json -Depth 5 -Compress; " +
+                        "$mit = [pscustomobject]@{ DepEnabled=($m.Dep.Enable -eq 'ON'); AslrBottomUp=($m.Aslr.BottomUp -eq 'ON'); CfgEnabled=($m.ControlFlowGuard.Enable -eq 'ON'); SehopEnabled=($m.SEHOP.Enable -eq 'ON') } } catch { $err += 'Exploit protection: ' + $_.Exception.Message }; " +
+                        "$exc = $null; try { $p = Get-MpPreference -ErrorAction Stop; " +
+                        "$exc = [pscustomobject]@{ Paths=@($p.ExclusionPath | Where-Object { $_ }); Processes=@($p.ExclusionProcess | Where-Object { $_ }); Extensions=@($p.ExclusionExtension | Where-Object { $_ }) } } catch { $err += 'Defender exceptions: ' + $_.Exception.Message }; " +
+                        "$payload = [pscustomobject]@{ CapturedUtc=(Get-Date).ToUniversalTime().ToString('o'); Disks=$disks; Tpm=$tpm; ExploitProtection=$mit; DefenderExclusions=$exc; Errors=$err } | ConvertTo-Json -Depth 5 -Compress; " +
                         "Write-Output ('LOCALGUARD_PRIV_PROBE_JSON:' + $payload)";
                     return (powershellExe, ["-NoProfile", "-Command", privProbeScript], null, true, null);
                 }
@@ -625,11 +647,11 @@ public static partial class BrokerExecutor
 
         var winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         var tempRoot = Path.Combine(winDir, "Temp");
-        var removedCount = 0;
+        var (removedCount, skippedCount) = (0, 0);
 
         try
         {
-            removedCount = await Task.Run(() => CleanupWindowsTempSafe(tempRoot, TimeSpan.FromDays(7), ct), ct).ConfigureAwait(false);
+            (removedCount, skippedCount) = await Task.Run(() => CleanupWindowsTempSafe(tempRoot, TimeSpan.FromDays(7), ct), ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -638,11 +660,11 @@ public static partial class BrokerExecutor
                 Succeeded = false,
                 ExitCode = 1223,
                 Summary = "CleanupWindowsTempAndDeliveryOpt cancelled.",
-                RedactedOutput = $"RemovedFiles={removedCount} (cancelled)"
+                RedactedOutput = $"RemovedFiles={removedCount}; SkippedInUse={skippedCount} (cancelled)"
             };
         }
 
-        var line = $"RemovedFiles={removedCount}";
+        var line = $"RemovedFiles={removedCount}; SkippedInUse={skippedCount}";
         onLine?.Invoke(line);
 
         var powershellExe = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
@@ -666,20 +688,20 @@ public static partial class BrokerExecutor
     }
 
     // Reparse-point-safe Windows\Temp pruning (eliminates CWE-59 PowerShell -Recurse symlink traversal)
-    internal static int CleanupWindowsTempSafe(string tempRoot, TimeSpan minAge, CancellationToken ct)
+    internal static (int Removed, int Skipped) CleanupWindowsTempSafe(string tempRoot, TimeSpan minAge, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(tempRoot) || !Directory.Exists(tempRoot))
         {
-            return 0;
+            return (0, 0);
         }
 
         if (BrokerProgramHelpers.HasReparsePointInPath(tempRoot))
         {
-            return 0;
+            return (0, 1);
         }
 
         var cutoff = DateTime.UtcNow - minAge;
-        var removed = 0;
+        var (removed, skipped) = (0, 0);
         var pendingDirs = new Stack<string>();
         var visitedDirs = new List<string>();
         pendingDirs.Push(Path.GetFullPath(tempRoot));
@@ -708,9 +730,9 @@ public static partial class BrokerExecutor
                             visitedDirs.Add(sub);
                         }
                     }
-                    catch
+                    catch (Exception skip) when (skip is IOException or UnauthorizedAccessException)
                     {
-                        // Skip inaccessible subdirectory safely
+                        skipped++;
                     }
                 }
 
@@ -736,15 +758,15 @@ public static partial class BrokerExecutor
                             removed++;
                         }
                     }
-                    catch
+                    catch (Exception skip) when (skip is IOException or UnauthorizedAccessException)
                     {
-                        // Locked or in-use system temp files are expected
+                        skipped++; // in use
                     }
                 }
             }
-            catch
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                // Skip inaccessible folder
+                skipped++;
             }
         }
 
@@ -760,13 +782,13 @@ public static partial class BrokerExecutor
                     Directory.Delete(sub, recursive: false);
                 }
             }
-            catch
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                // Non-empty or in use
+                // Quiet: somebody put a file into the empty folder in the meantime, so it stays
             }
         }
 
-        return removed;
+        return (removed, skipped);
     }
 
     private static string? ResolveTrustedPwsh()
@@ -1057,6 +1079,7 @@ public static partial class BrokerExecutor
 
     private static TimeSpan GetActionTimeout(BrokerActionId action) =>
         action is BrokerActionId.WindowsUpdateInstall
+            or BrokerActionId.WindowsDriverInstall
             or BrokerActionId.DismRestoreHealth
             or BrokerActionId.DismScanHealth
             or BrokerActionId.DismStartComponentCleanup
@@ -1138,7 +1161,8 @@ public static partial class BrokerExecutor
                 };
             }
 
-            try { proc.StandardInput.Close(); } catch { /* Non-fatal if already closed */ }
+            try { proc.StandardInput.Close(); }
+            catch (IOException) { /* Quiet: the program already closed it */ }
 
             proc.OutputDataReceived += (_, e) =>
             {
@@ -1164,15 +1188,20 @@ public static partial class BrokerExecutor
             }
             catch (OperationCanceledException)
             {
-                try { proc.Kill(entireProcessTree: true); } catch { /* Best-effort kill */ }
+                try { proc.Kill(entireProcessTree: true); }
+                catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or AggregateException) { HandleLine($"The program could not be stopped: {ex.Message}"); }
                 try
                 {
                     using var cleanupCts = new CancellationTokenSource(2000);
                     await proc.WaitForExitAsync(cleanupCts.Token).ConfigureAwait(false);
                 }
-                catch { /* Bounded wait after kill */ }
-                try { proc.CancelOutputRead(); } catch { /* Cleanup */ }
-                try { proc.CancelErrorRead(); } catch { /* Cleanup */ }
+                catch (OperationCanceledException) { HandleLine("The program was still running 2 seconds after it was told to stop."); }
+                try
+                {
+                    proc.CancelOutputRead();
+                    proc.CancelErrorRead();
+                }
+                catch (InvalidOperationException) { /* Quiet: its output was not being read any more */ }
 
                 string snapshot;
                 lock (sync) snapshot = output.ToString();

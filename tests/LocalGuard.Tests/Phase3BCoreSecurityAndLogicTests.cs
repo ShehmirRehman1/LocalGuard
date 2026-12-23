@@ -361,18 +361,15 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
     [Fact]
     public void LocalAdvisoryService_EnforcesWordBoundariesPreReleaseComparisonAndOsvEcosystemMatch()
     {
-        Assert.True(LocalAdvisoryService.TryCompareLooseVersions("2.5.0-rc1", "2.5.0", out var cmp));
+        Assert.True(LooseVersion.TryCompare("2.5.0-rc1", "2.5.0", out var cmp));
         Assert.True(cmp < 0);
 
-        var cachePath = Path.Combine(_tempDir, "advisories", "cisa-kev.json");
-        var svc = new LocalAdvisoryService(cachePath);
+        var svc = new LocalAdvisoryService(_tempDir);
 
-        // Write OSV entry for npm "lodash" AND corrupt local nvd-github-cache.json to confirm resilient logging
         File.WriteAllText(svc.OsvCacheFilePath, JsonSerializer.Serialize(new[]
         {
             new { advisoryId = "GHSA-test-1", ecosystem = "npm", packageName = "lodash", installedVersion = "4.17.20", summary = "Test" }
         }));
-        File.WriteAllText(svc.LocalRuleCacheFilePath, "{bad json");
 
         var inv = new SoftwareInventory
         {
@@ -387,7 +384,9 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
             ]
         };
 
-        var (matches, _) = svc.EvaluateAdvisories(inv, new OsInfo { Platform = "Windows", LifecycleStatus = OsLifecycleStatus.Supported });
+        var posture = new SecurityPosture();
+        svc.ApplyTo(posture, inv, new OsInfo { Platform = "Windows", LifecycleStatus = OsLifecycleStatus.Supported }, new UpdateSummary());
+        var matches = posture.AdvisoryMatches;
         Assert.DoesNotContain(matches, m => m.ProductName.Equals("GitHub CLI", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(matches, m => m.ProductName.Equals("jQuery", StringComparison.OrdinalIgnoreCase));
         Assert.Single(matches, m => m.AdvisoryId == "GHSA-test-1");
@@ -486,31 +485,29 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
             ]
         };
 
-        var csv = ReportExporter.ExportCsvInventory(snap);
+        var csv = ReportExporter.ExportCsvInventory(ReportData.Create(snap, []));
         Assert.Contains("'=cmd|' /C calc'!A0,", csv, StringComparison.Ordinal);
         Assert.Contains("\"'=SUM(A1,B1)\"", csv, StringComparison.Ordinal);
         Assert.DoesNotContain("secret1234567890", csv, StringComparison.Ordinal);
 
-        var pdf = ReportExporter.ExportPdfBytes(snap, []);
+        var pdf = ReportExporter.ExportPdfBytes(ReportData.Create(snap, []));
         var pdfText = Encoding.Latin1.GetString(pdf);
         Assert.StartsWith("%PDF-1.4\n%", pdfText, StringComparison.Ordinal);
         Assert.Equal(0xE2, pdf[10]);
 
-        var html = ReportExporter.ExportHtml(
-            snap,
-            [],
-            trends: new TrendReport { Summary = "Stable", Indicators = [new TrendIndicator { Metric = "Disk", Direction = "Stable", Status = HealthStatus.Healthy, Detail = "OK" }] });
+        snap.TrendReport = new TrendReport { Summary = "Stable", Indicators = [new TrendIndicator { Metric = "Disk", Direction = "Stable", Status = HealthStatus.Healthy, Detail = "OK" }] };
+        var html = ReportExporter.ExportHtml(ReportData.Create(snap, []));
         Assert.Contains("Content-Security-Policy", html, StringComparison.Ordinal);
         Assert.Contains("Historical Trends", html, StringComparison.Ordinal);
 
         var zipPath = Path.Combine(_tempDir, "bundle.zip");
         var testLogger = new RotatingFileLogger(Path.Combine(_tempDir, "logs"));
         testLogger.Info("Test", "Bearer supersecret_token_xyz");
-        ReportExporter.ExportSupportBundleZip(zipPath, snap, [], logger: testLogger);
+        ReportExporter.ExportSupportBundleZip(zipPath, ReportData.Create(snap, []), testLogger.ReadRecentEntries(), snap.MachineName, "someone");
         Assert.True(File.Exists(zipPath));
 
         using var zip = ZipFile.OpenRead(zipPath);
-        var logEntry = zip.GetEntry("application.jsonl");
+        var logEntry = zip.GetEntry("log.jsonl");
         Assert.NotNull(logEntry);
         using var reader = new StreamReader(logEntry!.Open());
         var logText = reader.ReadToEnd();

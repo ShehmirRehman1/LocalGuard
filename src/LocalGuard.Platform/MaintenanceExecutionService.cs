@@ -225,6 +225,7 @@ public sealed class MaintenanceExecutionService
         }
         catch (OperationCanceledException)
         {
+            // Quiet: the result is recorded below
             res = new AdapterExecutionResult
             {
                 Succeeded = false,
@@ -234,6 +235,7 @@ public sealed class MaintenanceExecutionService
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Uninstall", "The uninstall failed", ex);
             res = new AdapterExecutionResult
             {
                 Succeeded = false,

@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using LocalGuard.Core.Abstractions;
+using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Platform.Adapters;
@@ -27,10 +28,10 @@ public sealed class WindowsSoftwareInventoryProvider : ISoftwareInventoryProvide
     {
         var inventory = new SoftwareInventory();
 
-        var regTask = Task.Run(CollectRegistryApps, cancellationToken);
+        var regTask = Task.Run(() => Checks.Run("software.windows-list", new List<InstalledApplication>(), CollectRegistryApps), cancellationToken);
         var adaptersTask = _registry.DiscoverAllAsync(cancellationToken);
-        var wslTask = CollectWslDistrosAsync(cancellationToken);
-        var aiTask = AiWorkspaceAdapter.CollectAsync(cancellationToken, _logger);
+        var wslTask = Checks.RunAsync("software.wsl", new List<WslDistroInfo>(), check => CollectWslDistrosAsync(check, cancellationToken));
+        var aiTask = Checks.RunAsync("software.ai-tools", new AiWorkspaceInfo(), _ => AiWorkspaceAdapter.CollectAsync(cancellationToken, _logger));
 
         await Task.WhenAll(regTask, adaptersTask, wslTask, aiTask).ConfigureAwait(false);
 
@@ -44,6 +45,12 @@ public sealed class WindowsSoftwareInventoryProvider : ISoftwareInventoryProvide
 
         inventory.Applications.AddRange(apps);
         inventory.Applications.AddRange(await regTask.ConfigureAwait(false));
+        Checks.Run("software.python", check =>
+        {
+            var pythons = PythonInstallReader.Read(new WindowsRegistryReader(_logger), File.Exists);
+            check.Found(pythons.Count);
+            PythonInstallReader.AddMissing(inventory.Applications, pythons);
+        });
         inventory.Applications = inventory.Applications
             .OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(a => a.Source, StringComparer.OrdinalIgnoreCase)
@@ -52,10 +59,11 @@ public sealed class WindowsSoftwareInventoryProvider : ISoftwareInventoryProvide
         return inventory;
     }
 
-    private List<InstalledApplication> CollectRegistryApps()
+    private List<InstalledApplication> CollectRegistryApps(CheckScope check)
     {
         var list = new List<InstalledApplication>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var hidden = 0;
 
         var roots = new (RegistryKey Root, string SubKey)[]
         {
@@ -76,10 +84,13 @@ public sealed class WindowsSoftwareInventoryProvider : ISoftwareInventoryProvide
                     {
                         using var child = key.OpenSubKey(childName);
                         if (child is null) continue;
-                        if (child.GetValue("SystemComponent") is int sc && sc == 1) continue;
-
                         var name = child.GetValue("DisplayName")?.ToString()?.Trim();
                         if (string.IsNullOrWhiteSpace(name)) continue;
+                        if (child.GetValue("SystemComponent") is 1)
+                        {
+                            hidden++;
+                            continue;
+                        }
 
                         var version = child.GetValue("DisplayVersion")?.ToString()?.Trim() ?? string.Empty;
                         var publisher = child.GetValue("Publisher")?.ToString()?.Trim();
@@ -110,14 +121,25 @@ public sealed class WindowsSoftwareInventoryProvider : ISoftwareInventoryProvide
             }
         }
 
+        check.Found(list.Count);
+        if (hidden > 0) check.Limit($"{hidden} entries that an installer marked as hidden parts of another app are counted but not listed.");
         return list;
     }
 
-    private static async Task<List<WslDistroInfo>> CollectWslDistrosAsync(CancellationToken ct)
+    private static async Task<List<WslDistroInfo>> CollectWslDistrosAsync(CheckScope check, CancellationToken ct)
     {
-        if (!ProcessRunner.CommandExists("wsl.exe")) return [];
+        if (!ProcessRunner.CommandExists("wsl.exe"))
+        {
+            check.NotApplicable("Linux inside Windows is not installed.");
+            return [];
+        }
+
         var res = await ProcessRunner.RunAsync("wsl.exe", ["--list", "--verbose"], 10000, ct).ConfigureAwait(false);
-        if (!res.Started || res.ExitCode != 0 || string.IsNullOrWhiteSpace(res.StdOut)) return [];
-        return WslAdapter.ParseWslVerboseOutput(res.StdOut);
+        var distros = res is { Started: true, ExitCode: 0 } ? WslAdapter.ParseWslVerboseOutput(res.StdOut) : [];
+        check.Found(distros.Count);
+        // WSL answers with an error when it is there but holds no Linux, so only a missing answer is a gap
+        if (!res.Started || res.TimedOut) check.CouldNotCheck($"WSL did not answer ({ProcessRunner.Describe(res)}).");
+        else if (res.ExitCode != 0) check.NotApplicable("WSL is there, but no Linux is installed in it.");
+        return distros;
     }
 }

@@ -38,63 +38,23 @@ public sealed class Milestone3FoundationAndFeaturesTests
     }
 
     [Fact]
-    public void SchemaMigrator_UpgradesLegacyV1DatabasePreservingSnapshotsAndEnablesV2Crud()
+    public void Database_StoresSnapshotsBaselinesAndCleanupHistory()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"lg-m3-db-{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempDir);
-        var dbPath = Path.Combine(tempDir, "legacy-v1.db");
+        var dbPath = Path.Combine(tempDir, "test.db");
 
         try
         {
-            // Seed a legacy v1 schema manually without schema_migrations / manifest_baselines / cleanup_history
-            using (var conn = new SqliteConnection($"Data Source={dbPath};Pooling=False"))
-            {
-                conn.Open();
-                using var cmd = conn.CreateCommand();
-                cmd.CommandText = """
-                    CREATE TABLE scan_snapshots (
-                        id TEXT PRIMARY KEY,
-                        timestamp_utc TEXT NOT NULL,
-                        overall_status INTEGER NOT NULL,
-                        app_count INTEGER NOT NULL,
-                        finding_count INTEGER NOT NULL,
-                        duration_ms INTEGER NOT NULL,
-                        payload_json TEXT NOT NULL
-                    );
-                    CREATE TABLE audit_events (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        timestamp_utc TEXT NOT NULL,
-                        source TEXT NOT NULL,
-                        action TEXT NOT NULL,
-                        target TEXT NOT NULL,
-                        reason TEXT NOT NULL,
-                        privilege_level TEXT NOT NULL,
-                        result TEXT NOT NULL,
-                        verification_status TEXT NOT NULL,
-                        details TEXT NOT NULL
-                    );
-                    CREATE TABLE app_settings (
-                        key TEXT PRIMARY KEY,
-                        value TEXT NOT NULL,
-                        updated_utc TEXT NOT NULL
-                    );
-                    INSERT INTO app_settings (key, value, updated_utc)
-                    VALUES ('legacy.setting', 'preserved-value', '2026-01-01T00:00:00Z');
-                    """;
-                cmd.ExecuteNonQuery();
-            }
-
             var db = new LocalGuardDb(dbPath);
             db.SaveSnapshot(new DeviceScanSnapshot
             {
-                Id = "snap-after-upgrade",
+                Id = "snap-1",
                 MachineName = "WORKSTATION",
                 OsPlatform = "Windows",
                 OverallStatus = HealthStatus.Healthy
             });
 
-            Assert.Equal(SchemaMigrator.CurrentSchemaVersion, db.GetSchemaVersion());
-            Assert.Equal("preserved-value", db.GetSetting("legacy.setting"));
             Assert.NotNull(db.GetLatestSnapshot());
 
             db.SaveManifestBaseline("base-1", "Clean Baseline", "Windows", """{"schema":"localguard.manifest.v1","packages":[]}""");
@@ -193,38 +153,19 @@ public sealed class Milestone3FoundationAndFeaturesTests
     }
 
     [Fact]
-    public async Task LocalAdvisoryService_ChecksVersionRulesWholeWordKevAndMockedOsv()
+    public async Task LocalAdvisoryService_ReportsOsvFindingsForDeveloperPackages()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"lg-adv-m3-{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempDir);
-        var kevPath = Path.Combine(tempDir, "cisa-kev.json");
 
         try
         {
-            await File.WriteAllTextAsync(kevPath, """
-                {
-                  "vulnerabilities": [
-                    {
-                      "cveID": "CVE-2024-99999",
-                      "vendorProject": "Acme",
-                      "product": "Edge",
-                      "vulnerabilityName": "Acme Edge Issue",
-                      "requiredAction": "Update Edge"
-                    }
-                  ]
-                }
-                """);
-
-            var service = new LocalAdvisoryService(kevPath);
+            var service = new LocalAdvisoryService(tempDir);
 
             var vulnInventory = new SoftwareInventory
             {
                 Applications =
                 [
-                    new InstalledApplication { Name = "PuTTY", PackageId = "PuTTY.PuTTY", CanonicalId = "putty", Version = "0.80", Source = "WinGet" },
-                    new InstalledApplication { Name = "PuTTY", PackageId = "PuTTY.PuTTY", CanonicalId = "putty", Version = "0.81", Source = "Scoop" },
-                    // "Knowledge" contains "edge" as a substring — whole-word matcher must NOT match it!
-                    new InstalledApplication { Name = "Knowledge Base Viewer", Publisher = "Example", Version = "1.0", Source = "WindowsRegistry" },
                     new InstalledApplication { Name = "lodash", PackageId = "lodash", Version = "4.17.20", Source = "npm" }
                 ]
             };
@@ -248,12 +189,10 @@ public sealed class Milestone3FoundationAndFeaturesTests
             Assert.True(ok);
             Assert.Equal(1, osvCount);
 
-            var (matches, _) = service.EvaluateAdvisories(vulnInventory, new OsInfo { LifecycleStatus = OsLifecycleStatus.Supported });
+            var posture = new SecurityPosture();
+            service.ApplyTo(posture, vulnInventory, new OsInfo { LifecycleStatus = OsLifecycleStatus.Supported }, new UpdateSummary());
 
-            Assert.Contains(matches, m => m.AdvisoryId == "CVE-2024-31497" && m.InstalledVersion == "0.80");
-            Assert.DoesNotContain(matches, m => m.AdvisoryId == "CVE-2024-31497" && m.InstalledVersion == "0.81");
-            Assert.DoesNotContain(matches, m => m.ProductName == "Knowledge Base Viewer");
-            Assert.Contains(matches, m => m.AdvisoryId == "GHSA-jf85-cpcp-j695" && m.Confidence == AdvisoryConfidence.High);
+            Assert.Contains(posture.AdvisoryMatches, m => m.AdvisoryId == "GHSA-jf85-cpcp-j695" && m.Confidence == AdvisoryConfidence.High);
         }
         finally
         {

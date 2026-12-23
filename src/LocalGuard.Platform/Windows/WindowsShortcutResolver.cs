@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Runtime.Versioning;
 using System.Text;
+using LocalGuard.Core.Logging;
 
 namespace LocalGuard.Platform.Windows;
 
@@ -28,8 +29,9 @@ public static class WindowsShortcutResolver
             var bytes = File.ReadAllBytes(lnkPath);
             return ParseShortcutDetails(bytes);
         }
-        catch
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
+            RunContext.Log.Warn("Shortcuts", $"Could not read the shortcut {Path.GetFileName(lnkPath)}", ex);
             return null;
         }
     }

@@ -1,0 +1,214 @@
+using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
+using LocalGuard.Core.Abstractions;
+using LocalGuard.Core.Logging;
+using LocalGuard.Core.Models;
+
+namespace LocalGuard.Platform.Adapters;
+
+/// <summary>Everything Windows Update offers goes through here; each adapter only says which kind of update it handles.</summary>
+public abstract class WindowsUpdateAgentAdapter(ILocalGuardLogger logger) : BasePackageAdapter(logger)
+{
+    /// <summary>The Windows Update search, which must match the one the elevated broker runs.</summary>
+    protected abstract string Criteria { get; }
+    protected abstract BrokerActionId InstallAction { get; }
+
+    /// <summary>Says why nothing can be offered, for example because Windows is set not to. Null when nothing is in the way.</summary>
+    protected virtual string? DescribeRestriction() => null;
+
+    public override AdapterCapabilities Capabilities =>
+        AdapterCapabilities.CheckOutdated | AdapterCapabilities.Upgrade |
+        AdapterCapabilities.SmokeVerify | AdapterCapabilities.RequiresElevation;
+
+    public override bool IsSupportedOnCurrentOs() => OperatingSystem.IsWindows();
+    public override Task<bool> IsAvailableAsync(CancellationToken ct) => Task.FromResult(OperatingSystem.IsWindows());
+
+    public override Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct) =>
+        Task.FromResult(new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = OperatingSystem.IsWindows() });
+
+    [SupportedOSPlatform("windows")]
+    public override Task<AdapterUpdateCheckResult> CheckOutdatedAsync(
+        IReadOnlyList<RunningLockProcess> runningLocks,
+        CancellationToken ct)
+    {
+        return Task.Run(() =>
+        {
+            var result = new AdapterUpdateCheckResult { AdapterId = Id, Note = DescribeRestriction() };
+            object? sessionObj = null;
+            object? searcherObj = null;
+            object? searchResObj = null;
+            object? updatesCollectionObj = null;
+            try
+            {
+                var sessionType = Type.GetTypeFromProgID("Microsoft.Update.Session");
+                if (sessionType is null) return FailedCheck("Windows Update did not answer.");
+
+                sessionObj = Activator.CreateInstance(sessionType);
+                if (sessionObj is null) return FailedCheck("Windows Update did not answer.");
+
+                dynamic session = sessionObj;
+                searcherObj = session.CreateUpdateSearcher();
+                if (searcherObj is null) return FailedCheck("Windows Update did not answer.");
+                dynamic searcher = searcherObj;
+                searchResObj = searcher.Search(Criteria);
+                if (searchResObj is null) return FailedCheck("Windows Update did not answer.");
+                dynamic searchRes = searchResObj;
+                updatesCollectionObj = searchRes.Updates;
+                if (updatesCollectionObj is null) return FailedCheck("Windows Update did not answer.");
+                dynamic updatesCollection = updatesCollectionObj;
+
+                var unidentified = 0;
+                foreach (dynamic update in updatesCollection)
+                {
+                    object? identityObj = null;
+                    try
+                    {
+                        if (ct.IsCancellationRequested) break;
+                        string title = update.Title ?? "Windows Update";
+                        string? updateId = null;
+                        try
+                        {
+                            identityObj = update.Identity;
+                            updateId = identityObj is null ? null : ((dynamic)identityObj).UpdateID?.ToString();
+                        }
+                        catch (Exception ex) when (ex is COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
+                        {
+                            Logger.Warn(Id, $"No identifier for \"{title}\"", ex);
+                        }
+
+                        if (!Guid.TryParse(updateId, out var updateGuid))
+                        {
+                            unidentified++;
+                            continue;
+                        }
+
+                        result.PendingUpdates.Add(new PendingUpdateItem
+                        {
+                            Name = title,
+                            Id = updateGuid.ToString("D"),
+                            CurrentVersion = "Installed",
+                            AvailableVersion = "Available",
+                            Source = Id,
+                            RequiresElevation = true,
+                            SuggestedBrokerAction = InstallAction,
+                            ReleasedUtc = ReadReleaseDate(update)
+                        });
+                    }
+                    finally
+                    {
+                        SafeReleaseCom(identityObj);
+                        SafeReleaseCom(update);
+                    }
+                }
+
+                if (unidentified > 0)
+                {
+                    result.Note = $"{unidentified} update(s) from Windows Update have no identifier and can only be installed from Windows Settings.";
+                    RunContext.Current?.Check?.Partly(result.Note);
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn(Id, "Windows Update COM query failed", ex);
+                result.CheckFailed = true;
+                result.Note = $"Windows Update could not be asked: {ex.Message}";
+            }
+            finally
+            {
+                SafeReleaseCom(updatesCollectionObj);
+                SafeReleaseCom(searchResObj);
+                SafeReleaseCom(searcherObj);
+                SafeReleaseCom(sessionObj);
+            }
+
+            return result;
+        }, ct);
+    }
+
+    public override Task<AdapterExecutionResult> UpgradeAsync(
+        PendingUpdateItem item,
+        IBrokerClient broker,
+        Action<string>? onOutputLine,
+        CancellationToken ct) =>
+        RunSingleBrokerStepAsync(
+            broker,
+            InstallAction,
+            item.Id,
+            null,
+            $"Install {item.Name}",
+            "Windows Update Agent COM installation",
+            onOutputLine,
+            ct);
+
+    public override Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct) => Task.FromResult(true);
+
+    /// <summary>Asks Windows Update whether this exact update is installed, or installed and waiting for a restart.</summary>
+    [SupportedOSPlatform("windows")]
+    public override Task<bool?> ConfirmUpdateInstalledAsync(string packageId, CancellationToken ct) =>
+        Task.Run<bool?>(() =>
+        {
+            if (!Guid.TryParse(packageId, out var id)) return null;
+            object? sessionObj = null;
+            object? searcherObj = null;
+            object? resultObj = null;
+            object? updatesObj = null;
+            try
+            {
+                var sessionType = Type.GetTypeFromProgID("Microsoft.Update.Session");
+                sessionObj = sessionType is null ? null : Activator.CreateInstance(sessionType);
+                if (sessionObj is null) return null;
+                searcherObj = ((dynamic)sessionObj).CreateUpdateSearcher();
+                dynamic searcher = searcherObj!;
+                searcher.Online = false; // the local update database already reflects what was just installed
+                resultObj = searcher.Search($"UpdateID='{id:D}' or (UpdateID='{id:D}' and DeploymentAction='OptionalInstallation')");
+                updatesObj = ((dynamic)resultObj!).Updates;
+                bool? installed = null; // stays unknown when Windows Update has no record of this update
+                foreach (dynamic update in (dynamic)updatesObj!)
+                {
+                    try
+                    {
+                        if ((bool)update.IsInstalled || (bool)update.RebootRequired) return true;
+                        installed = false;
+                    }
+                    finally
+                    {
+                        SafeReleaseCom(update);
+                    }
+                }
+                return installed;
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn(Id, "Could not confirm Windows Update install state", ex);
+                return null;
+            }
+            finally
+            {
+                SafeReleaseCom(updatesObj);
+                SafeReleaseCom(resultObj);
+                SafeReleaseCom(searcherObj);
+                SafeReleaseCom(sessionObj);
+            }
+        }, ct);
+
+    [SupportedOSPlatform("windows")]
+    private DateTimeOffset? ReadReleaseDate(dynamic update)
+    {
+        try
+        {
+            return new DateTimeOffset(DateTime.SpecifyKind((DateTime)update.LastDeploymentChangeTime, DateTimeKind.Utc));
+        }
+        catch (Exception ex)
+        {
+            Logger.Info(Id, $"Windows Update gave no release date: {ex.Message}");
+            return null;
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void SafeReleaseCom(object? comObj)
+    {
+        if (comObj is null || !Marshal.IsComObject(comObj)) return;
+        try { _ = Marshal.FinalReleaseComObject(comObj); } catch (ArgumentException) { /* Quiet: the object was already released */ }
+    }
+}

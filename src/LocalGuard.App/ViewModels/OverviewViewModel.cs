@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Reports;
 
@@ -65,12 +66,18 @@ public sealed partial class OverviewViewModel : ObservableObject
     [ObservableProperty] private bool _showAllFindings;
     [ObservableProperty] private bool _hasMoreFindings;
     [ObservableProperty] private string _findingsToggleLabel = "Show all";
+    [ObservableProperty] private string _coverageHeadlineText = string.Empty;
+    [ObservableProperty] private string _coverageDetailText = string.Empty;
+    [ObservableProperty] private bool _isCoverageIncomplete;
     [ObservableProperty] private string _attentionEmptyTitle = "Not checked yet";
     [ObservableProperty] private string _attentionEmptySubtitle = "Run a local scan to inspect security, duplicates, PATH, and storage health.";
 
     public ObservableCollection<DiagnosticFinding> Findings { get; } = [];
     public ObservableCollection<DiagnosticFinding> VisibleFindings { get; } = [];
     public ObservableCollection<AttentionListItem> VisibleAttentionItems { get; } = [];
+
+    /// <summary>Checks without a full answer, with the reason.</summary>
+    public ObservableCollection<CheckRecord> CoverageGaps { get; } = [];
     public ObservableCollection<TrendIndicator> TrendIndicators { get; } = [];
 
     public OverviewViewModel(
@@ -160,6 +167,16 @@ public sealed partial class OverviewViewModel : ObservableObject
         }
     }
 
+    private void ShowCoverage(ScanCoverage coverage)
+    {
+        CoverageHeadlineText = coverage.Headline;
+        CoverageDetailText = coverage.IsComplete ? "The full report lists every check." : "Open this to see which ones and why. They are not part of the score.";
+        IsCoverageIncomplete = !coverage.IsComplete;
+        ViewModelHelpers.ReplaceCollection(CoverageGaps, coverage.Gaps);
+        AttentionEmptyTitle = coverage.IsComplete ? "No issues need attention" : "No issues in what could be checked";
+        AttentionEmptySubtitle = coverage.IsComplete ? "Every check finished and found nothing to do." : coverage.Headline;
+    }
+
     [RelayCommand]
     private void NavigateToSection(string? section)
     {
@@ -175,10 +192,10 @@ public sealed partial class OverviewViewModel : ObservableObject
         OverallStatus = snapshot.OverallStatus;
         HeroHeadlineText = snapshot.OverallStatus switch
         {
-            HealthStatus.Healthy => "Everything looks good",
+            HealthStatus.Healthy => snapshot.Coverage.IsComplete ? "Everything looks good" : "No problem found in what was checked",
             HealthStatus.AttentionRequired => "A few items need attention",
             HealthStatus.Critical => "Action required on this PC",
-            _ => "Local check complete"
+            _ => "Too little could be checked to judge this PC"
         };
 
         var healthySec = snapshot.SecurityPosture.Checks.Count(c => c.Status == HealthStatus.Healthy);
@@ -212,9 +229,10 @@ public sealed partial class OverviewViewModel : ObservableObject
 
         CacheSizeNumberText = cacheMb >= 1024 ? $"{cacheMb / 1024.0:F1}" : $"{cacheMb:F0}";
         CacheSizeUnitText = cacheMb >= 1024 ? "GB" : "MB";
-        CacheCaptionText = cacheMb > 0 ? "Safe to clear anytime" : "No safe cache clutter";
+        var isCacheKnown = snapshot.Coverage.WhyUnknown("Diagnostics.CacheFootprints") is null;
+        CacheCaptionText = !isCacheKnown ? "Some folders could not be measured" : cacheMb > 0 ? "Safe to clear anytime" : "No safe cache clutter";
 
-        SystemStateTitle = snapshot.OsInfo.PendingReboot ? "Restart pending" : "Running smoothly";
+        SystemStateTitle = snapshot.OsInfo.PendingReboot switch { true => "Restart pending", false => "No restart waiting", null => "Restart state unknown" };
 
         if (pendingCount > 0)
         {
@@ -240,12 +258,12 @@ public sealed partial class OverviewViewModel : ObservableObject
             : "Uptime unavailable";
         SystemUptimeCaption = shortUptime;
 
-        PendingRebootVisible = snapshot.OsInfo.PendingReboot;
-        PendingRebootSummaryText = snapshot.OsInfo.PendingReboot
+        PendingRebootVisible = snapshot.OsInfo.PendingReboot == true;
+        PendingRebootSummaryText = PendingRebootVisible
             ? "Windows has updates waiting for a restart. Restarting clears file locks before installing more updates."
             : string.Empty;
 
-        HeroSubtitleText = snapshot.OsInfo.PendingReboot
+        HeroSubtitleText = PendingRebootVisible
             ? $"{snapshot.OsInfo.Edition} · {shortUptime} · Restart recommended"
             : $"{snapshot.OsInfo.Edition} · {shortUptime}";
 
@@ -253,8 +271,7 @@ public sealed partial class OverviewViewModel : ObservableObject
         ViewModelHelpers.ReplaceCollection(TrendIndicators, snapshot.TrendReport.Indicators);
         HasTrends = TrendIndicators.Count > 0;
 
-        AttentionEmptyTitle = "No issues need attention";
-        AttentionEmptySubtitle = "Security, duplicate installs, PATH entries, and system checks all look clean.";
+        ShowCoverage(snapshot.Coverage);
 
         var selectedTitle = SelectedFinding?.Title;
         ViewModelHelpers.ReplaceCollection(Findings, snapshot.Findings);
@@ -358,9 +375,9 @@ public sealed partial class OverviewViewModel : ObservableObject
             {
                 await _runBroker(finding.SuggestedBrokerAction.Value, finding.SuggestedTargetId, $"Remediation for: {finding.Title}");
             }
-            catch
+            catch (Exception)
             {
-                // Broker errors are translated and surfaced by MainViewModel
+                // Quiet: MainViewModel has already logged it and told the person
             }
             return;
         }

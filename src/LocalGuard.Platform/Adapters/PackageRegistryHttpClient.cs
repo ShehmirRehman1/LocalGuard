@@ -20,10 +20,7 @@ public static class PackageRegistryHttpClient
 
     private static HttpClient CreateClient()
     {
-        var client = new HttpClient
-        {
-            Timeout = TimeSpan.FromSeconds(8)
-        };
+        var client = RecordedHttp.CreateClient("Look up the newest version of a package", TimeSpan.FromSeconds(8));
         client.DefaultRequestHeaders.UserAgent.ParseAdd($"LocalGuard/{AppVersionInfo.CurrentVersion}");
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         return client;
@@ -48,6 +45,23 @@ public static class PackageRegistryHttpClient
             await ms.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
         }
         return Encoding.UTF8.GetString(ms.GetBuffer(), 0, (int)ms.Length);
+    }
+
+    /// <summary>Reads one public metadata document, or null when it is missing, too large, or the server does not answer.</summary>
+    public static async Task<string?> GetJsonAsync(Uri url, ILocalGuardLogger logger, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        ArgumentNullException.ThrowIfNull(logger);
+        try
+        {
+            using var resp = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+            return resp.IsSuccessStatusCode ? await ReadBoundedStringAsync(resp, ct).ConfigureAwait(false) : null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException)
+        {
+            logger.Warn("PackageRegistry", $"Lookup skipped for {url.Host}", ex);
+            return null;
+        }
     }
 
     public static async Task<string?> GetPyPiLatestVersionAsync(string packageName, ILocalGuardLogger logger, CancellationToken ct)
@@ -82,7 +96,7 @@ public static class PackageRegistryHttpClient
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
-            logger.Info("PackageRegistry", $"PyPI lookup skipped for {packageName}: {ex.Message}");
+            logger.Warn("PackageRegistry", $"PyPI lookup skipped for {packageName}", ex);
         }
         return null;
     }
@@ -115,7 +129,7 @@ public static class PackageRegistryHttpClient
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
-            logger.Info("PackageRegistry", $"crates.io lookup skipped for {crateName}: {ex.Message}");
+            logger.Warn("PackageRegistry", $"crates.io lookup skipped for {crateName}", ex);
         }
         return null;
     }
@@ -147,7 +161,7 @@ public static class PackageRegistryHttpClient
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
-            logger.Info("PackageRegistry", $"NuGet lookup skipped for {packageId}: {ex.Message}");
+            logger.Warn("PackageRegistry", $"NuGet lookup skipped for {packageId}", ex);
         }
         return null;
     }
@@ -188,7 +202,7 @@ public static class PackageRegistryHttpClient
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
-            logger.Info("PackageRegistry", $"npm registry lookup skipped for {packageId}: {ex.Message}");
+            logger.Warn("PackageRegistry", $"npm registry lookup skipped for {packageId}", ex);
         }
         return null;
     }
@@ -221,7 +235,7 @@ public static class PackageRegistryHttpClient
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Xml.XmlException)
         {
-            logger.Info("PackageRegistry", $"PSGallery lookup skipped for {moduleName}: {ex.Message}");
+            logger.Warn("PackageRegistry", $"PSGallery lookup skipped for {moduleName}", ex);
         }
         return null;
     }
@@ -311,7 +325,7 @@ public static class PackageRegistryHttpClient
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
-            logger.Info("PackageRegistry", $"VS Marketplace lookup skipped: {ex.Message}");
+            logger.Warn("PackageRegistry", $"VS Marketplace lookup skipped", ex);
         }
     }
 
@@ -335,7 +349,7 @@ public static class PackageRegistryHttpClient
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
-            logger.Info("PackageRegistry", $"Go proxy lookup skipped for {modulePath}: {ex.Message}");
+            logger.Warn("PackageRegistry", $"Go proxy lookup skipped for {modulePath}", ex);
         }
         return null;
     }

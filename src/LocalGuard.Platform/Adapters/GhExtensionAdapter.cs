@@ -26,7 +26,8 @@ public sealed partial class GhExtensionAdapter : BasePackageAdapter
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
         var res = await ProcessRunner.RunAsync("gh", ["extension", "list"], 10000, ct).ConfigureAwait(false);
-        if (!res.Started || res.ExitCode != 0) return result;
+        if ($"{res.StdOut}{res.StdErr}".Contains("no installed extensions", StringComparison.OrdinalIgnoreCase)) return result;
+        if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
 
         result.Applications = ParseExtensionList(res.StdOut);
         return result;

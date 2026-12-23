@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using LocalGuard.Core.Abstractions;
+using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Planning;
@@ -25,6 +26,7 @@ public sealed class PackageAdapterRegistry
             new WinGetAdapter(logger),
             new MicrosoftStoreAdapter(logger),
             new WindowsUpdateAdapter(logger),
+            new WindowsDriverAdapter(logger),
             new ChocolateyAdapter(logger),
             new ScoopAdapter(logger),
             new WslAdapter(logger),
@@ -73,155 +75,97 @@ public sealed class PackageAdapterRegistry
     public async Task<(List<InstalledApplication> Apps, List<string> Managers, List<string> Notes, List<AdapterHealthRecord> Diagnostics)> DiscoverAllAsync(
         CancellationToken ct)
     {
-        var supported = GetSupportedAdapters();
-        var tasks = supported.Select(async adapter =>
-        {
-            var sw = Stopwatch.StartNew();
-            try
-            {
-                if (!await adapter.IsAvailableAsync(ct).ConfigureAwait(false))
-                {
-                    sw.Stop();
-                    return (Result: (AdapterDiscoveryResult?)null, Health: new AdapterHealthRecord
-                    {
-                        AdapterId = adapter.Id,
-                        Phase = "Discover",
-                        Succeeded = true,
-                        DurationMs = sw.ElapsedMilliseconds,
-                        ItemCount = 0,
-                        ErrorMessage = "Not installed on this machine"
-                    });
-                }
+        var completed = await Task.WhenAll(GetSupportedAdapters().Select(adapter => AskAsync(
+            adapter,
+            "Discover",
+            ScanCheckCatalog.Installed(adapter.Id, adapter.DisplayName),
+            () => adapter.DiscoverInstalledAsync(ct),
+            r => (r.DiscoveryFailed, r.Applications.Count, r.Note),
+            ct))).ConfigureAwait(false);
 
-                var result = await adapter.DiscoverInstalledAsync(ct).ConfigureAwait(false);
-                sw.Stop();
-                var health = new AdapterHealthRecord
-                {
-                    AdapterId = adapter.Id,
-                    Phase = "Discover",
-                    Succeeded = !result.DiscoveryFailed,
-                    DurationMs = sw.ElapsedMilliseconds,
-                    ItemCount = result.Applications.Count,
-                    ErrorMessage = result.Note
-                };
-                _logger.LogAdapterDiagnostic(health);
-                return (Result: (AdapterDiscoveryResult?)result, Health: health);
-            }
-            catch (Exception ex)
-            {
-                sw.Stop();
-                var msg = SecretRedactor.Redact(ex.Message);
-                _logger.Warn(adapter.Id, "Discovery adapter failed", ex);
-                var health = new AdapterHealthRecord
-                {
-                    AdapterId = adapter.Id,
-                    Phase = "Discover",
-                    Succeeded = false,
-                    DurationMs = sw.ElapsedMilliseconds,
-                    ItemCount = 0,
-                    ErrorMessage = msg
-                };
-                _logger.LogAdapterDiagnostic(health);
-                return (Result: (AdapterDiscoveryResult?)null, Health: health);
-            }
-        }).ToList();
-
-        var completed = await Task.WhenAll(tasks).ConfigureAwait(false);
-        var apps = new List<InstalledApplication>();
-        var managers = new List<string>();
-        var notes = new List<string>();
-        var diagnostics = new List<AdapterHealthRecord>();
-
-        foreach (var (res, health) in completed)
-        {
-            diagnostics.Add(health);
-            if (res is null) continue;
-            if (res.IsAvailable) managers.Add(res.AdapterId);
-            apps.AddRange(res.Applications);
-            if (!string.IsNullOrWhiteSpace(res.Note)) notes.Add(res.Note);
-        }
-
-        return (apps, managers.Distinct(StringComparer.OrdinalIgnoreCase).ToList(), notes, diagnostics);
+        var results = completed.Select(c => c.Result).OfType<AdapterDiscoveryResult>().ToList();
+        return (
+            [.. results.SelectMany(r => r.Applications)],
+            [.. results.Where(r => r.IsAvailable).Select(r => r.AdapterId).Distinct(StringComparer.OrdinalIgnoreCase)],
+            [.. results.Select(r => r.Note).OfType<string>().Where(n => n.Length > 0)],
+            [.. completed.Select(c => c.Health)]);
     }
 
     public async Task<(List<PendingUpdateItem> Updates, List<string> Notes, List<AdapterHealthRecord> Diagnostics)> CheckAllOutdatedAsync(
         IReadOnlyList<RunningLockProcess> runningLocks,
         CancellationToken ct)
     {
-        var supported = GetSupportedAdapters()
-            .Where(a => a.Capabilities.HasFlag(AdapterCapabilities.CheckOutdated))
-            .ToList();
+        var completed = await Task.WhenAll(AdaptersWithUpdateCheck().Select(adapter => AskAsync(
+            adapter,
+            "CheckOutdated",
+            ScanCheckCatalog.Outdated(adapter.Id, adapter.DisplayName),
+            () => adapter.CheckOutdatedAsync(runningLocks, ct),
+            r => (r.CheckFailed, r.PendingUpdates.Count, r.Note),
+            ct))).ConfigureAwait(false);
 
-        var tasks = supported.Select(async adapter =>
+        var results = completed.Select(c => c.Result).OfType<AdapterUpdateCheckResult>().ToList();
+        var updates = results.SelectMany(r => r.PendingUpdates).ToList();
+        foreach (var update in updates)
         {
-            var sw = Stopwatch.StartNew();
+            update.IsPreRelease = update.IsPreRelease || VersionStabilityFilter.IsPreReleaseVersion(update.AvailableVersion, update.Source);
+            update.ReleaseNotesUrl ??= VersionStabilityFilter.BuildPackageInfoUrl(update.Source, update.Id);
+        }
+
+        return (updates, [.. results.Select(r => r.Note).OfType<string>().Where(n => n.Length > 0)], [.. completed.Select(c => c.Health)]);
+    }
+
+    /// <summary>Records that no manager was asked for updates, so the scan does not look as if all of them had answered.</summary>
+    public void SkipUpdateChecks(string reason)
+    {
+        foreach (var adapter in AdaptersWithUpdateCheck())
+        {
+            var check = ScanCheckCatalog.Outdated(adapter.Id, adapter.DisplayName);
+            RunContext.Current?.Ledger?.Expect(check);
+            Checks.Run(check.Id, scope => scope.Skipped(reason));
+        }
+    }
+
+    private IEnumerable<IPackageManagerAdapter> AdaptersWithUpdateCheck() =>
+        GetSupportedAdapters().Where(a => a.Capabilities.HasFlag(AdapterCapabilities.CheckOutdated));
+
+    private async Task<(T? Result, AdapterHealthRecord Health)> AskAsync<T>(
+        IPackageManagerAdapter adapter,
+        string phase,
+        ScanCheck check,
+        Func<Task<T>> ask,
+        Func<T, (bool Failed, int Count, string? Note)> describe,
+        CancellationToken ct) where T : class
+    {
+        var clock = Stopwatch.StartNew();
+        var health = new AdapterHealthRecord { AdapterId = adapter.Id, Phase = phase, ErrorMessage = "The check stopped before it had an answer." };
+        T? result = null;
+        RunContext.Current?.Ledger?.Expect(check);
+        await Checks.RunAsync(check.Id, async scope =>
+        {
             try
             {
                 if (!await adapter.IsAvailableAsync(ct).ConfigureAwait(false))
                 {
-                    sw.Stop();
-                    return (Result: (AdapterUpdateCheckResult?)null, Health: new AdapterHealthRecord
-                    {
-                        AdapterId = adapter.Id,
-                        Phase = "CheckOutdated",
-                        Succeeded = true,
-                        DurationMs = sw.ElapsedMilliseconds,
-                        ItemCount = 0,
-                        ErrorMessage = "Not installed"
-                    });
+                    (health.Succeeded, health.ErrorMessage) = (true, "Not installed on this machine");
+                    scope.NotApplicable($"{adapter.DisplayName} is not installed on this PC.");
+                    return;
                 }
 
-                var result = await adapter.CheckOutdatedAsync(runningLocks, ct).ConfigureAwait(false);
-                sw.Stop();
-                var health = new AdapterHealthRecord
-                {
-                    AdapterId = adapter.Id,
-                    Phase = "CheckOutdated",
-                    Succeeded = !result.CheckFailed,
-                    DurationMs = sw.ElapsedMilliseconds,
-                    ItemCount = result.PendingUpdates.Count,
-                    ErrorMessage = result.Note
-                };
-                _logger.LogAdapterDiagnostic(health);
-                return (Result: (AdapterUpdateCheckResult?)result, Health: health);
+                result = await ask().ConfigureAwait(false);
+                var (failed, count, note) = describe(result);
+                scope.Found(count);
+                if (failed) scope.CouldNotCheck(string.IsNullOrWhiteSpace(note) ? $"{adapter.DisplayName} gave no answer." : note);
+                (health.Succeeded, health.ItemCount, health.ErrorMessage) = (!failed && (count > 0 || !scope.HasFailures), count, note);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (!ct.IsCancellationRequested)
             {
-                sw.Stop();
-                var msg = SecretRedactor.Redact(ex.Message);
-                _logger.Warn(adapter.Id, "Outdated check adapter failed", ex);
-                var health = new AdapterHealthRecord
-                {
-                    AdapterId = adapter.Id,
-                    Phase = "CheckOutdated",
-                    Succeeded = false,
-                    DurationMs = sw.ElapsedMilliseconds,
-                    ItemCount = 0,
-                    ErrorMessage = msg
-                };
-                _logger.LogAdapterDiagnostic(health);
-                return (Result: (AdapterUpdateCheckResult?)null, Health: health);
+                _logger.Warn(adapter.Id, $"{adapter.DisplayName} stopped with an error", ex);
+                health.ErrorMessage = SecretRedactor.Redact(ex.Message);
             }
-        }).ToList();
+        }).ConfigureAwait(false);
 
-        var completed = await Task.WhenAll(tasks).ConfigureAwait(false);
-        var updates = new List<PendingUpdateItem>();
-        var notes = new List<string>();
-        var diagnostics = new List<AdapterHealthRecord>();
-
-        foreach (var (res, health) in completed)
-        {
-            diagnostics.Add(health);
-            if (res is null) continue;
-            foreach (var upd in res.PendingUpdates)
-            {
-                upd.IsPreRelease = upd.IsPreRelease || VersionStabilityFilter.IsPreReleaseVersion(upd.AvailableVersion, upd.Source);
-                upd.ReleaseNotesUrl ??= VersionStabilityFilter.BuildPackageInfoUrl(upd.Source, upd.Id);
-                updates.Add(upd);
-            }
-            if (!string.IsNullOrWhiteSpace(res.Note)) notes.Add(res.Note);
-        }
-
-        return (updates, notes, diagnostics);
+        health.DurationMs = clock.ElapsedMilliseconds;
+        _logger.LogAdapterDiagnostic(health);
+        return (result, health);
     }
 }

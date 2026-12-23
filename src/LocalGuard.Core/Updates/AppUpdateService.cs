@@ -78,15 +78,11 @@ public sealed partial class AppUpdateService : IDisposable
             ? AppVersionInfo.CurrentVersion
             : NormalizeVersionString(currentVersionOverride);
 
-        _apiClient = httpHandler is null
-            ? new HttpClient { Timeout = TimeSpan.FromSeconds(8) }
-            : new HttpClient(httpHandler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(8) };
+        _apiClient = RecordedHttp.CreateClient("Look for a new LocalGuard version", TimeSpan.FromSeconds(8), httpHandler);
         _apiClient.DefaultRequestHeaders.UserAgent.ParseAdd($"LocalGuard/{_currentVersion}");
         _apiClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
 
-        _downloadClient = httpHandler is null
-            ? new HttpClient { Timeout = TimeSpan.FromMinutes(5) }
-            : new HttpClient(httpHandler, disposeHandler: false) { Timeout = TimeSpan.FromMinutes(5) };
+        _downloadClient = RecordedHttp.CreateClient("Download a new LocalGuard version", TimeSpan.FromMinutes(5), httpHandler);
         _downloadClient.DefaultRequestHeaders.UserAgent.ParseAdd($"LocalGuard/{_currentVersion}");
     }
 
@@ -347,6 +343,7 @@ public sealed partial class AppUpdateService : IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
+            RunContext.Log.Error("AppUpdate", "The folder for the update could not be prepared", ex);
             return new AppUpdateDownloadResult { ErrorMessage = $"Could not prepare updates folder: {ex.Message}" };
         }
 

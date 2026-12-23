@@ -72,6 +72,9 @@ public sealed class SoftwareOverlap
     public string CanonicalId { get; set; } = string.Empty;
     public string DisplayName { get; set; } = string.Empty;
     public List<InstalledApplication> Installations { get; set; } = [];
+
+    /// <summary>True when the copies break each other, instead of only being listed twice.</summary>
+    public bool IsConflict { get; set; }
     public string Explanation { get; set; } = string.Empty;
     public string Recommendation { get; set; } = string.Empty;
 }
@@ -100,6 +103,20 @@ public sealed class PendingUpdateItem
     public bool IsTruncated { get; set; }
     public bool IsPreRelease { get; set; }
     public string? ReleaseNotesUrl { get; set; }
+
+    /// <summary>When this version came out, or null when its source does not say.</summary>
+    public DateTimeOffset? ReleasedUtc { get; set; }
+}
+
+/// <summary>What LocalGuard remembers about an offered version: when it first appeared and how often it failed to install.</summary>
+public sealed class TrackedUpdateRecord
+{
+    public string Source { get; set; } = string.Empty;
+    public string PackageId { get; set; } = string.Empty;
+    public string Version { get; set; } = string.Empty;
+    public DateTimeOffset FirstSeenUtc { get; set; } = DateTimeOffset.UtcNow;
+    public int Failures { get; set; }
+    public string LastError { get; set; } = string.Empty;
 }
 
 public sealed class SkippedVersionRecord
@@ -126,7 +143,8 @@ public sealed class MaintenancePlan
     public List<MaintenancePlanItem> Items { get; set; } = [];
     public int ApprovedCount => Items.Count(i => i.Disposition == PlanItemDisposition.WillUpdate);
     public int DeferredCount => Items.Count(i => i.Disposition == PlanItemDisposition.DeferredByLock);
-    public int SkippedCount => Items.Count(i => i.Disposition is PlanItemDisposition.SkippedOverlap or PlanItemDisposition.ExcludedByUser or PlanItemDisposition.SkippedByPolicy);
+    public int OptionalDriverCount => Items.Count(i => i.Disposition == PlanItemDisposition.OptionalDriver);
+    public int SkippedCount => Items.Count - ApprovedCount - DeferredCount - OptionalDriverCount;
 }
 
 public sealed class MaintenancePlanItem

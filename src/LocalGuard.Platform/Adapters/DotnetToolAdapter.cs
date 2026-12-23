@@ -24,12 +24,8 @@ public sealed class DotnetToolAdapter : BasePackageAdapter
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
         var res = await ProcessRunner.RunAsync("dotnet", ["tool", "list", "-g"], 15000, ct).ConfigureAwait(false);
         if (res.TimedOut) return FailedDiscovery(DescribeCheckFailure(".NET", res)!);
-        // Guard against runtime-only installations (no SDK) returning prose errors
-        if (!res.Started || res.ExitCode != 0 || !res.StdOut.Contains("Package Id", StringComparison.OrdinalIgnoreCase))
-        {
-            result.Note = "dotnet global tool discovery skipped (.NET SDK or global tools unavailable).";
-            return result;
-        }
+        if ($"{res.StdOut}{res.StdErr}".Contains("No .NET SDKs were found", StringComparison.OrdinalIgnoreCase)) return result; // tools need the SDK
+        if (DescribeCheckFailure(".NET", res) is { } failure) return FailedDiscovery(failure);
 
         result.Applications = ParseToolListOutput(res.StdOut);
         return result;
@@ -57,7 +53,7 @@ public sealed class DotnetToolAdapter : BasePackageAdapter
     {
         var installed = await DiscoverInstalledAsync(ct).ConfigureAwait(false);
         return await CheckAgainstRegistryAsync(
-            installed, 25, ".NET global tools", "NuGet",
+            installed, ".NET global tools", "NuGet",
             id => PackageRegistryHttpClient.GetNuGetLatestStableVersionAsync(id, Logger, ct),
             null, ct).ConfigureAwait(false);
     }

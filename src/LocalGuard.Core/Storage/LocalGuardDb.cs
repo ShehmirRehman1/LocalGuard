@@ -1,12 +1,13 @@
 using System.Globalization;
 using System.Text.Json;
+using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Security;
 using Microsoft.Data.Sqlite;
 
 namespace LocalGuard.Core.Storage;
 
-public sealed class LocalGuardDb
+public sealed partial class LocalGuardDb
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -42,8 +43,6 @@ public sealed class LocalGuardDb
 
     public static string GetDefaultDbPath() => Path.Combine(GetDefaultDataDirectory(), "localguard.db");
 
-    public const int CurrentSchemaVersion = SchemaMigrator.CurrentSchemaVersion;
-
     public void Initialize()
     {
         if (_initialized) return;
@@ -55,13 +54,15 @@ public sealed class LocalGuardDb
 
             try
             {
-                InitializeCore();
+                if (!InitializeCore()) recoveryWarning = Recreate("The local database had an older layout, so it was deleted and a new one was started.");
             }
             catch (Exception ex) when (IsCorruptDatabaseException(ex))
             {
-                recoveryWarning = QuarantineCorruptDatabaseAndReinitialize();
-                LastRecoveryWarning = recoveryWarning;
+                // Quiet: the warning goes to the log as soon as the new database is ready
+                recoveryWarning = Recreate("The local database was damaged, so it was deleted and a new one was started.");
             }
+
+            LastRecoveryWarning = recoveryWarning;
 
             _initialized = true;
         }
@@ -81,7 +82,7 @@ public sealed class LocalGuardDb
         }
     }
 
-    private void InitializeCore()
+    private bool InitializeCore()
     {
         using var conn = OpenConnection();
         using (var check = conn.CreateCommand())
@@ -99,30 +100,20 @@ public sealed class LocalGuardDb
             wal.CommandText = "PRAGMA journal_mode = WAL;";
             wal.ExecuteNonQuery();
         }
-        SchemaMigrator.Migrate(conn);
+        return DatabaseSchema.TryPrepare(conn);
     }
 
     private static bool IsCorruptDatabaseException(Exception ex) =>
         ex is SqliteException { SqliteErrorCode: 11 or 26 } or InvalidDataException;
 
-    private string QuarantineCorruptDatabaseAndReinitialize()
+    private string Recreate(string reason)
     {
         SqliteConnection.ClearAllPools();
-
-        var backupFileName = Path.GetFileName(DbPath);
-        if (!string.Equals(DbPath, ":memory:", StringComparison.OrdinalIgnoreCase) && File.Exists(DbPath))
-        {
-            var stamp = DateTimeOffset.UtcNow.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
-            var backupPath = $"{DbPath}.corrupt-{stamp}.bak";
-            File.Move(DbPath, backupPath, overwrite: true);
-            backupFileName = Path.GetFileName(backupPath);
-
-            TryDeleteSidecar($"{DbPath}-wal");
-            TryDeleteSidecar($"{DbPath}-shm");
-        }
-
+        File.Delete(DbPath);
+        TryDeleteSidecar($"{DbPath}-wal");
+        TryDeleteSidecar($"{DbPath}-shm");
         InitializeCore();
-        return $"Recovered from corrupt local database; backup saved to {backupFileName}.";
+        return reason;
     }
 
     private static void TryDeleteSidecar(string sidecarPath)
@@ -133,15 +124,8 @@ public sealed class LocalGuardDb
         }
         catch (IOException)
         {
-            // Non-fatal: stale sidecar will be ignored once primary DB is quarantined
+            // Quiet: a leftover side file is ignored once the main file is gone
         }
-    }
-
-    public int GetSchemaVersion()
-    {
-        Initialize();
-        using var conn = OpenConnection();
-        return SchemaMigrator.GetSchemaVersion(conn);
     }
 
     public void SaveSnapshot(DeviceScanSnapshot snapshot, int maxRetained = 30)
@@ -219,9 +203,9 @@ public sealed class LocalGuardDb
                     results.Add(snapshot);
                 }
             }
-            catch (JsonException)
+            catch (JsonException ex)
             {
-                // Skip corrupted historical row without breaking newer snapshot reads
+                RunContext.Log.Warn("Database", "A saved scan is damaged and was left out of the history", ex);
             }
         }
         return results;
@@ -249,6 +233,8 @@ public sealed class LocalGuardDb
         cmd.Parameters.AddWithValue("$verify", record.VerificationStatus);
         cmd.Parameters.AddWithValue("$details", SecretRedactor.Redact(record.Details));
         cmd.ExecuteNonQuery();
+        // The history keeps a limited number of entries, the log keeps all of them for 90 days
+        RunContext.Log.Log(new LogEvent(LogLevel.Info, "change", record.Source, $"{record.Action} {record.Target}: {record.Result}. {record.Reason}") { Outcome = record.VerificationStatus });
     }
 
     public List<AuditRecord> GetRecentAuditEvents(int limit = 100)
@@ -332,8 +318,9 @@ public sealed class LocalGuardDb
         {
             return JsonSerializer.Deserialize<List<string>>(raw, JsonOptions) ?? [];
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            RunContext.Log.Error("Database", "The list of updates to leave alone is damaged, so nothing is left out", ex);
             return [];
         }
     }
@@ -368,7 +355,6 @@ public sealed class LocalGuardDb
     public List<PinnedPackageRecord> GetPinnedPackages()
     {
         Initialize();
-        ImportLegacyPinnedPackagesIfPresent();
 
         var list = new List<PinnedPackageRecord>();
         using var conn = OpenConnection();
@@ -505,57 +491,6 @@ public sealed class LocalGuardDb
         cmd.Parameters.AddWithValue("$src", source);
         cmd.Parameters.AddWithValue("$pid", packageId);
         cmd.ExecuteNonQuery();
-    }
-
-    private void ImportLegacyPinnedPackagesIfPresent()
-    {
-        var raw = GetSetting("updates.pinned_packages");
-        if (string.IsNullOrWhiteSpace(raw)) return;
-
-        using var conn = OpenConnection();
-        using var tx = conn.BeginTransaction();
-        try
-        {
-            var legacy = JsonSerializer.Deserialize<List<PinnedPackageRecord>>(raw, JsonOptions);
-            if (legacy is not null)
-            {
-                foreach (var p in legacy)
-                {
-                    using var del = conn.CreateCommand();
-                    del.Transaction = tx;
-                    del.CommandText = "DELETE FROM pinned_packages WHERE lower(source) = lower($src) AND lower(package_id) = lower($pid);";
-                    del.Parameters.AddWithValue("$src", p.Source);
-                    del.Parameters.AddWithValue("$pid", p.PackageId);
-                    del.ExecuteNonQuery();
-
-                    using var ins = conn.CreateCommand();
-                    ins.Transaction = tx;
-                    ins.CommandText = """
-                        INSERT OR REPLACE INTO pinned_packages (source, package_id, pinned_version, pinned_utc, reason)
-                        VALUES ($src, $pid, $ver, $ts, $reason);
-                        """;
-                    ins.Parameters.AddWithValue("$src", SecretRedactor.Redact(p.Source));
-                    ins.Parameters.AddWithValue("$pid", SecretRedactor.Redact(p.PackageId));
-                    ins.Parameters.AddWithValue("$ver", SecretRedactor.Redact(p.PinnedVersion));
-                    ins.Parameters.AddWithValue("$ts", p.PinnedUtc.ToString("O", CultureInfo.InvariantCulture));
-                    ins.Parameters.AddWithValue("$reason", SecretRedactor.Redact(p.Reason));
-                    ins.ExecuteNonQuery();
-                }
-            }
-        }
-        catch (JsonException)
-        {
-            // Discard unreadable legacy setting so subsequent calls do not retry infinitely
-        }
-
-        using (var delSetting = conn.CreateCommand())
-        {
-            delSetting.Transaction = tx;
-            delSetting.CommandText = "DELETE FROM app_settings WHERE key = 'updates.pinned_packages';";
-            delSetting.ExecuteNonQuery();
-        }
-
-        tx.Commit();
     }
 
     public void SavePrivilegedHardwareProbe(string json)

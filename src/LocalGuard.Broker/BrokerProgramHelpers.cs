@@ -114,7 +114,7 @@ internal static partial class BrokerProgramHelpers
         }
         catch (Exception ex)
         {
-            return (false, null, $"IPC file path is malformed: {ex.Message}");
+            return (false, null, $"IPC file path is malformed: {ex.Message}"); // Quiet: the caller refuses the request with this reason
         }
 
         var fileName = Path.GetFileName(fullPath);
@@ -185,9 +185,9 @@ internal static partial class BrokerProgramHelpers
                     }
                 }
             }
-            catch
+            catch (Exception)
             {
-                return true; // Fail closed if attributes cannot be inspected
+                return true; // Quiet: a path that cannot be inspected is refused, and the refusal is reported
             }
 
             current = Path.GetDirectoryName(current);
@@ -232,7 +232,7 @@ internal static partial class BrokerProgramHelpers
         }
         finally
         {
-            try { if (File.Exists(tmpPath)) File.Delete(tmpPath); } catch { /* Best-effort temp cleanup */ }
+            File.Delete(tmpPath); // gone already when the move worked
         }
     }
 
@@ -260,8 +260,9 @@ internal static partial class BrokerProgramHelpers
         {
             return GetEffectiveUid() == 0;
         }
-        catch
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
         {
+            // Quiet: another way of finding out follows
             return string.Equals(Environment.UserName, "root", StringComparison.Ordinal);
         }
     }

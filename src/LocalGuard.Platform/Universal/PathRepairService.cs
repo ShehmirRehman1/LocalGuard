@@ -236,8 +236,9 @@ public sealed class PathRepairService(LocalGuardDb db, ILocalGuardLogger? logger
         {
             kind = envKey.GetValueKind("Path");
         }
-        catch
+        catch (IOException)
         {
+            // Quiet: there is no user path yet, so there is no kind either
             kind = rawVal.Contains('%') ? RegistryValueKind.ExpandString : RegistryValueKind.String;
         }
         return (rawVal, kind);

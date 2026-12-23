@@ -79,7 +79,10 @@ public enum BrokerActionId
     RemoveAutoUpdateTask,
     EnableLsaRunAsPpl,
     EnableCoreDefenderAsrAudit,
-    CollectPrivilegedHardwareProbe
+    CollectPrivilegedHardwareProbe,
+    WindowsDriverInstall,
+    ProtectionTurnOn,
+    ProtectionUndo
 }
 
 public enum PipelineStageId
@@ -138,7 +141,19 @@ public enum PlanItemDisposition
     DeferredByLock = 1,
     SkippedOverlap = 2,
     ExcludedByUser = 3,
-    SkippedByPolicy = 4
+    SkippedByPolicy = 4,
+
+    /// <summary>Brand-new version, held for a few days in case it turns out broken or tampered with.</summary>
+    WaitingForAge = 5,
+
+    /// <summary>Failed several times in a row, so it is not retried until the user allows it.</summary>
+    KeepsFailing = 6,
+
+    /// <summary>The installed version cannot be read, so nobody can tell whether the update is needed.</summary>
+    UnknownVersion = 7,
+
+    /// <summary>A driver. Installed only when the user ticks it, never by a scheduled run.</summary>
+    OptionalDriver = 8
 }
 
 public enum AdvisoryConfidence

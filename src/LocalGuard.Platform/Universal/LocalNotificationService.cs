@@ -7,7 +7,7 @@ using LocalGuard.Core.Security;
 namespace LocalGuard.Platform.Universal;
 
 /// <summary>
-/// Dispatches 100% local OS notifications (Windows Toast, macOS osascript, Linux notify-send)
+/// Shows notifications through the operating system, without a server (Windows Toast, macOS osascript, Linux notify-send)
 /// with zero cloud push services or external servers.
 /// </summary>
 public sealed class LocalNotificationService(ILocalGuardLogger? logger = null)

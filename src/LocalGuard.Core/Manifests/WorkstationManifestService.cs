@@ -106,6 +106,7 @@ public static partial class WorkstationManifestService
         }
         catch (JsonException)
         {
+            // Quiet: the caller tells the person that this is not a manifest
             return null;
         }
     }

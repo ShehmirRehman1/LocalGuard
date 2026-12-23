@@ -24,7 +24,7 @@ public sealed class ProcessLockHandle : IDisposable
         }
         catch (ApplicationException)
         {
-            // Ignore if current thread does not own the mutex at shutdown
+            // Quiet: another thread holds the lock while the program ends
         }
         finally
         {
@@ -56,7 +56,7 @@ public static class LocalGuardProcessLocks
             }
             catch (AbandonedMutexException)
             {
-                // Previous holder crashed without releasing; current process now owns the mutex safely
+                // Quiet: the program that held the lock crashed, so the lock is free
                 acquired = true;
             }
 

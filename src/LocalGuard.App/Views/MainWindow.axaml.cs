@@ -1,3 +1,4 @@
+using LocalGuard.Core.Logging;
 using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Controls.Notifications;
@@ -41,9 +42,9 @@ public partial class MainWindow : UrsaWindow
                 Position = NotificationPosition.BottomRight
             };
         }
-        catch
+        catch (Exception ex)
         {
-            // Headless unit test environments may lack visual overlay hosts
+            RunContext.Log.Warn("Window", "Messages in the corner of the window are not available", ex);
             _toastManager = null;
         }
     }
@@ -185,9 +186,9 @@ public partial class MainWindow : UrsaWindow
                     notificationType,
                     toast.Severity == ToastSeverity.Error ? TimeSpan.FromSeconds(6) : TimeSpan.FromSeconds(4)));
             }
-            catch
+            catch (Exception ex)
             {
-                // Ignore transient overlay failures when window is hidden or minimized to tray
+                RunContext.Log.Warn("Window", $"A message could not be shown: {toast.Message}", ex);
             }
         });
     }

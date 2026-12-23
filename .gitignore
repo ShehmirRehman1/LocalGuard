@@ -21,7 +21,7 @@ TestResults/
 maintenance-logs/
 artifacts/
 StrykerOutput/
-coverage/
+/coverage/
 maintain.ps1
 *.nupkg
 *.snupkg
@@ -35,3 +35,8 @@ docs/roadmap/
 docs/BENCHMARK_PARITY_MATRIX.md
 docs/PRODUCT_VISION_AND_SPEC.md
 docs/THIRD_PARTY_NOTICES.md
+
+# Locally built security list and signing key
+*.lghf
+*.pem
+feed-input/

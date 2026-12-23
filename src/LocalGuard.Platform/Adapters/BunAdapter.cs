@@ -25,7 +25,7 @@ public sealed class BunAdapter : BasePackageAdapter
         var res = await ProcessRunner.RunAsync("bun", ["pm", "ls", "-g"], 15000, ct).ConfigureAwait(false);
         // Bun exits with an error when no global package was ever installed, so only a missing answer counts as a failure
         if (!res.Started || res.TimedOut) return FailedDiscovery(DescribeCheckFailure("Bun", res)!);
-        if (res.ExitCode != 0) return result;
+        if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
 
         result.Applications = ParseBunPmList(res.StdOut);
         return result;
@@ -64,7 +64,7 @@ public sealed class BunAdapter : BasePackageAdapter
     {
         var installed = await DiscoverInstalledAsync(ct).ConfigureAwait(false);
         return await CheckAgainstRegistryAsync(
-            installed, 25, "Bun global packages", "npm registry",
+            installed, "Bun global packages", "npm registry",
             id => PackageRegistryHttpClient.GetNpmLatestVersionAsync(id, Logger, ct),
             item => ApplyAiLockCheck(item, runningLocks), ct).ConfigureAwait(false);
     }

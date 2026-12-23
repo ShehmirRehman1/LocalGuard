@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
+using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Security;
 
 namespace LocalGuard.Core.Storage;
 
@@ -76,11 +78,15 @@ public static class PrivilegedProbeApplier
                     matchedIndices.Add(targetIdx);
                     var targetDisk = snapshot.HardwareInfo.Disks[targetIdx];
 
+                    // The admin check is remembered between scans, so it must not replace values read during this scan
+                    if (targetDisk.HealthReadUtc >= snapshot.HardwareInfo.PrivilegedProbeTimestampUtc) continue;
+
                     if (TryGetNullableInt(diskJson, "Wear", out var wear)) targetDisk.WearPercent = wear;
                     if (TryGetNullableInt(diskJson, "Temperature", out var temp)) targetDisk.TemperatureCelsius = temp;
                     if (TryGetNullableLong(diskJson, "PowerOnHours", out var poh)) targetDisk.PowerOnHours = poh;
                     if (TryGetNullableLong(diskJson, "ReadErrorsUncorrected", out var re)) targetDisk.ReadErrorsUncorrected = re;
                     if (TryGetNullableLong(diskJson, "WriteErrorsUncorrected", out var we)) targetDisk.WriteErrorsUncorrected = we;
+                    targetDisk.HealthReadUtc = snapshot.HardwareInfo.PrivilegedProbeTimestampUtc;
                 }
             }
 
@@ -111,13 +117,26 @@ public static class PrivilegedProbeApplier
                 snapshot.SecurityPosture.ExploitProtectionSummary = $"DEP={dep}, BottomUpASLR={aslr}, CFG={cfg}, SEHOP={sehop}";
             }
 
+            if (root.TryGetProperty("DefenderExclusions", out var excluded) && excluded.ValueKind == JsonValueKind.Object)
+            {
+                snapshot.SecurityPosture.Checks.RemoveAll(c => c.Id == "defender.exclusions");
+                snapshot.SecurityPosture.Checks.Add(AntivirusExclusions.Check(ReadStrings(excluded, "Paths"), ReadStrings(excluded, "Processes"), ReadStrings(excluded, "Extensions")));
+            }
+
+            foreach (var error in ReadStrings(root, "Errors")) RunContext.Log.Warn("PrivilegedCheck", $"Part of the administrator check failed: {error}");
             return true;
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            RunContext.Log.Warn("PrivilegedCheck", "The saved administrator check could not be read", ex);
             return false;
         }
     }
+
+    private static List<string> ReadStrings(JsonElement obj, string prop) =>
+        obj.TryGetProperty(prop, out var list) && list.ValueKind == JsonValueKind.Array
+            ? [.. list.EnumerateArray().Where(v => v.ValueKind == JsonValueKind.String).Select(v => v.GetString()!)]
+            : [];
 
     private static string? TryGetScalarAsString(JsonElement obj, string prop)
     {

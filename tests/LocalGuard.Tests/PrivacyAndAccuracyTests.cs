@@ -44,10 +44,10 @@ public sealed class PrivacyAndAccuracyTests : IDisposable
         logger.Info("Test", $@"Scanned C:\Users\{Person}\Documents on {Machine}");
         var zipPath = Path.Combine(_dir, "bundle.zip");
 
-        ReportExporter.ExportSupportBundleZip(zipPath, Snapshot(), Audit(), logger: logger);
+        ReportExporter.ExportSupportBundleZip(zipPath, Data(), logger.ReadRecentEntries(), Machine, Person);
 
         using var zip = ZipFile.OpenRead(zipPath);
-        Assert.Contains(zip.Entries, e => e.Name == "application.jsonl");
+        Assert.Contains(zip.Entries, e => e.Name == "log.jsonl");
         foreach (var entry in zip.Entries)
         {
             using var reader = new StreamReader(entry.Open());
@@ -68,33 +68,6 @@ public sealed class PrivacyAndAccuracyTests : IDisposable
 
         Assert.Equal(0, snap.HardwareInfo.Disks[0].ReadErrorsUncorrected);
         Assert.Equal(0, snap.HardwareInfo.Disks[0].WriteErrorsUncorrected);
-    }
-
-    [Fact]
-    public void BuiltInAdvisories_NeverUseInventedCveNumbers()
-    {
-        var names = new[] { "Google Chrome", "Microsoft Edge", "Mozilla Firefox", "7-Zip", "WinRAR", "Git", "PuTTY", "WinSCP", "VLC media player", "curl" };
-        var inventory = new SoftwareInventory
-        {
-            Applications = names.Select(n => new InstalledApplication { Name = n, Version = "0.70", Source = "WinGet" }).ToList()
-        };
-
-        var (matches, _) = new LocalAdvisoryService(Path.Combine(_dir, "kev.json")).EvaluateAdvisories(inventory, new OsInfo { LifecycleStatus = OsLifecycleStatus.Supported });
-
-        Assert.Equal(names.Length, matches.Select(m => m.ProductName).Distinct().Count());
-        Assert.All(matches.Where(m => m.AdvisoryId.StartsWith("CVE-", StringComparison.Ordinal)),
-            m => Assert.Matches(@"^CVE-\d{4}-\d{4,}$", m.AdvisoryId));
-    }
-
-    [Fact]
-    public void DistroPackageRevision_IsNotTreatedAsVulnerablePreRelease()
-    {
-        var inventory = new SoftwareInventory
-        {
-            Applications = [new InstalledApplication { Name = "curl", PackageId = "curl", Version = "8.11.0-1", Source = "apt" }]
-        };
-        var (matches, _) = new LocalAdvisoryService(Path.Combine(_dir, "kev.json")).EvaluateAdvisories(inventory, new OsInfo { LifecycleStatus = OsLifecycleStatus.Supported });
-        Assert.Empty(matches);
     }
 
     [Theory]
@@ -156,11 +129,11 @@ public sealed class PrivacyAndAccuracyTests : IDisposable
 
     private static string Export(string kind) => kind switch
     {
-        "csv" => ReportExporter.ExportCsvInventory(Snapshot()),
-        "markdown" => ReportExporter.ExportMarkdownSummary(Snapshot(), Audit()),
-        "text" => ReportExporter.ExportPlainText(Snapshot(), Audit()),
-        "pdf" => Encoding.Latin1.GetString(ReportExporter.ExportPdfBytes(Snapshot(), Audit())),
-        _ => ReportExporter.ExportJson(Snapshot())
+        "csv" => ReportExporter.ExportCsvInventory(Data()),
+        "markdown" => ReportExporter.ExportMarkdownSummary(Data()),
+        "text" => ReportExporter.ExportPlainText(Data()),
+        "pdf" => Encoding.Latin1.GetString(ReportExporter.ExportPdfBytes(Data())),
+        _ => ReportExporter.ExportJson(Data())
     };
 
     private static void AssertScrubbed(string text, string label)
@@ -171,6 +144,8 @@ public sealed class PrivacyAndAccuracyTests : IDisposable
             Assert.True(at < 0, $"{label} contains '{secret}' near: {(at < 0 ? "" : text[Math.Max(0, at - 80)..Math.Min(text.Length, at + 40)])}");
         }
     }
+
+    private static ReportData Data() => ReportData.Create(Snapshot(), Audit());
 
     private static List<AuditRecord> Audit() =>
         [new AuditRecord { Source = "Test", Action = "Export", Target = $@"C:\Users\{Person}\report.html", Reason = "r", Result = $"Saved on {Machine}" }];

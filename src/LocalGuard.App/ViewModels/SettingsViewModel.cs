@@ -1,3 +1,4 @@
+using LocalGuard.Core.Logging;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using Avalonia;
@@ -7,10 +8,22 @@ using CommunityToolkit.Mvvm.Input;
 using LocalGuard.Core.Advisories;
 using LocalGuard.Core.Licensing;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Planning;
 using LocalGuard.Core.Storage;
 using LocalGuard.Core.Updates;
 
 namespace LocalGuard.App.ViewModels;
+
+/// <summary>One choice for how long brand-new versions wait.</summary>
+public sealed record UpdateWaitOption(int Days)
+{
+    public string Label => Days switch
+    {
+        0 => "Don't wait",
+        1 => "1 day",
+        _ => $"{Days} days"
+    };
+}
 
 public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 {
@@ -33,6 +46,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] private LicenseEntitlement _currentEntitlement;
     [ObservableProperty] private string _selectedTheme;
     [ObservableProperty] private MaintenanceProfile _selectedProfile;
+    [ObservableProperty] private UpdateWaitOption _selectedUpdateWait;
+    [ObservableProperty] private bool _allowScheduledUpdatesOnMetered;
     [ObservableProperty] private int _retentionCount;
     [ObservableProperty] private bool _minimizeToTray;
     [ObservableProperty] private bool _anonymizeAiExports;
@@ -54,6 +69,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     public string[] ThemeOptions { get; } = ["macOS Dark"];
     public int[] BackgroundCheckOptions { get; } = [0, 6, 12, 24];
     public MaintenanceProfile[] ProfileOptions { get; } = Enum.GetValues<MaintenanceProfile>();
+    public UpdateWaitOption[] UpdateWaitOptions { get; } = [.. UpdateHoldRules.WaitDayOptions.Select(d => new UpdateWaitOption(d))];
     public ObservableCollection<string> ExcludedPackageIds { get; } = [];
     public ObservableCollection<string> DiscoveredPackageIdChoices { get; } = [];
 
@@ -74,7 +90,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     {
         _db = db;
         _licenseService = licenseService;
-        _advisoryCachePath = advisories.CacheFilePath;
+        _advisoryCachePath = advisories.HoleFeed.FilePath;
         _setShellStatus = setShellStatus;
         _onHistoryChanged = onHistoryChanged;
         _onExclusionsChanged = onExclusionsChanged;
@@ -89,6 +105,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 
         _selectedTheme = "macOS Dark";
         _selectedProfile = _db.GetMaintenanceProfile();
+        _selectedUpdateWait = new UpdateWaitOption(_db.GetUpdateWaitDays());
+        _allowScheduledUpdatesOnMetered = _db.GetAllowScheduledUpdatesOnMetered();
         _retentionCount = int.TryParse(_db.GetSetting("ui.retention_count"), out var ret)
             ? Math.Clamp(ret, 5, 200)
             : 30;
@@ -119,6 +137,15 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         _db.SetMaintenanceProfile(value);
         _onProfileChanged(value);
     }
+
+    partial void OnSelectedUpdateWaitChanged(UpdateWaitOption value)
+    {
+        if (value is null) return; // the list clears its selection while it is being rebuilt
+        _db.SetUpdateWaitDays(value.Days);
+        _onExclusionsChanged();
+    }
+
+    partial void OnAllowScheduledUpdatesOnMeteredChanged(bool value) => _db.SetAllowScheduledUpdatesOnMetered(value);
 
     partial void OnRetentionCountChanged(int value)
     {
@@ -244,6 +271,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Settings", "The data folder could not be opened", ex);
             _setShellStatus($"Could not open data folder: {ex.Message}");
         }
     }

@@ -30,7 +30,7 @@ public sealed partial class GemAdapter : BasePackageAdapter
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
         var res = await ProcessRunner.RunAsync(CliCommandName, ["list", "--local"], 15000, ct).ConfigureAwait(false);
-        if (!res.Started || res.ExitCode != 0) return result;
+        if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
 
         result.Applications = ParseGemList(res.StdOut);
         return result;

@@ -154,7 +154,7 @@ public sealed class PhaseUi1WiringTests
             ],
             NullLocalGuardLogger.Instance);
 
-            var advisories = new LocalAdvisoryService(Path.Combine(tempDir, "kev.json"));
+            var advisories = new LocalAdvisoryService(tempDir);
             var orchestrator = new DeviceScanOrchestrator(
                 new EmptyOsHwProvider(),
                 new EmptySecurityProvider(),

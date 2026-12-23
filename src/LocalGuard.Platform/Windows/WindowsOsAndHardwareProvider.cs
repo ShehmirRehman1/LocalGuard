@@ -5,9 +5,11 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using LocalGuard.Core.Abstractions;
+using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Lifecycle;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Trends;
 using LocalGuard.Platform.Universal;
 using Microsoft.Win32;
 
@@ -22,17 +24,17 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
     {
         return Task.Run(() =>
         {
-            var os = CollectOsInfo(_logger);
-            OsLifecycleEvaluator.Evaluate(os);
+            var os = new OsInfo { Platform = "Windows" };
+            Checks.Run("os.identity", check => ReadIdentity(os, check, _logger));
+            Checks.Run("os.uptime", check => ReadUptime(os, check, _logger));
+            Checks.Run("os.restart", check => WindowsRestartCheck.Read(os, check));
             var hw = CollectHardwareInfo(_logger);
             return (os, hw);
         }, cancellationToken);
     }
 
-    private static OsInfo CollectOsInfo(ILocalGuardLogger logger)
+    private static void ReadIdentity(OsInfo os, CheckScope check, ILocalGuardLogger logger)
     {
-        var os = new OsInfo { Platform = "Windows" };
-
         try
         {
             using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
@@ -58,25 +60,37 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
             logger.Warn("WindowsHardware", "Failed reading Windows CurrentVersion registry key", ex);
         }
 
-        try
+        if (string.IsNullOrWhiteSpace(os.Edition) || string.IsNullOrWhiteSpace(os.Build))
         {
-            using var searcher = new ManagementObjectSearcher("SELECT Caption, Version, LastBootUpTime FROM Win32_OperatingSystem");
+            using var searcher = new ManagementObjectSearcher("SELECT Caption, BuildNumber FROM Win32_OperatingSystem");
             using var results = searcher.Get();
-            using var enumerator = results.GetEnumerator();
-            if (enumerator.MoveNext() && enumerator.Current is ManagementObject obj)
+            foreach (ManagementObject obj in results)
             {
                 using (obj)
                 {
-                    if (string.IsNullOrWhiteSpace(os.Edition))
-                    {
-                        os.Edition = obj["Caption"]?.ToString()?.Trim() ?? "Windows";
-                    }
-                    var bootRaw = obj["LastBootUpTime"]?.ToString();
-                    if (!string.IsNullOrWhiteSpace(bootRaw))
-                    {
-                        var bootTime = ManagementDateTimeConverter.ToDateTime(bootRaw);
-                        os.Uptime = DateTime.UtcNow - bootTime.ToUniversalTime();
-                    }
+                    os.Edition = obj["Caption"]?.ToString()?.Trim() ?? string.Empty;
+                    os.Build = obj["BuildNumber"]?.ToString()?.Trim() ?? string.Empty;
+                }
+            }
+
+            check.Partly("Windows did not say which exact version it is, only its name and main build.");
+        }
+
+        OsLifecycleEvaluator.Evaluate(os);
+        if (os.LifecycleStatus == OsLifecycleStatus.Unknown) check.Partly("LocalGuard does not know until when this Windows version gets updates.");
+    }
+
+    private static void ReadUptime(OsInfo os, CheckScope check, ILocalGuardLogger logger)
+    {
+        try
+        {
+            using var searcher = new ManagementObjectSearcher("SELECT LastBootUpTime FROM Win32_OperatingSystem");
+            using var results = searcher.Get();
+            foreach (ManagementObject obj in results)
+            {
+                using (obj)
+                {
+                    if (obj["LastBootUpTime"]?.ToString() is { Length: > 0 } raw) os.Uptime = DateTime.UtcNow - ManagementDateTimeConverter.ToDateTime(raw).ToUniversalTime();
                 }
             }
         }
@@ -85,110 +99,36 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
             logger.Warn("WindowsHardware", "Failed querying Win32_OperatingSystem", ex);
         }
 
-        if (os.Uptime is null)
-        {
-            var tickMs = Environment.TickCount64;
-            if (tickMs > 0)
-            {
-                os.Uptime = TimeSpan.FromMilliseconds(tickMs);
-            }
-        }
-
-        CheckPendingReboot(os, logger);
-        return os;
-    }
-
-    private static void CheckPendingReboot(OsInfo os, ILocalGuardLogger logger)
-    {
-        try
-        {
-            using var cbs = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending");
-            if (cbs is not null)
-            {
-                os.PendingReboot = true;
-                os.PendingRebootReasons.Add("Component Based Servicing (CBS) RebootPending");
-            }
-        }
-        catch (Exception ex)
-        {
-            logger.Warn("WindowsHardware", "Failed checking CBS RebootPending key", ex);
-        }
-
-        try
-        {
-            using var wu = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired");
-            if (wu is not null)
-            {
-                os.PendingReboot = true;
-                os.PendingRebootReasons.Add("Windows Update Auto Update RebootRequired");
-            }
-        }
-        catch (Exception ex)
-        {
-            logger.Warn("WindowsHardware", "Failed checking Windows Update RebootRequired key", ex);
-        }
-
-        try
-        {
-            using var sm = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Session Manager");
-            if (sm?.GetValue("PendingFileRenameOperations") is string[] ops && ops.Length > 0)
-            {
-                var substantiveCount = CountSubstantivePendingRenames(ops);
-                if (substantiveCount > 0)
-                {
-                    os.PendingReboot = true;
-                    os.PendingRebootReasons.Add($"PendingFileRenameOperations ({substantiveCount} non-temp operation(s))");
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            logger.Warn("WindowsHardware", "Failed checking PendingFileRenameOperations key", ex);
-        }
-    }
-
-    public static int CountSubstantivePendingRenames(string[]? ops)
-    {
-        if (ops is null || ops.Length == 0) return 0;
-
-        var count = 0;
-        for (var i = 0; i < ops.Length; i += 2)
-        {
-            var src = ops[i]?.Trim() ?? string.Empty;
-            var dst = i + 1 < ops.Length ? (ops[i + 1]?.Trim() ?? string.Empty) : string.Empty;
-            if (string.IsNullOrWhiteSpace(src) && string.IsNullOrWhiteSpace(dst)) continue;
-
-#pragma warning disable S5443 // Pattern matches existing PendingFileRenameOperations temp paths to filter out benign temp cleanup
-            var isTempPath =
-                src.Contains(@"\Temp\", StringComparison.OrdinalIgnoreCase) ||
-                src.Contains(@"\AppData\Local\Temp", StringComparison.OrdinalIgnoreCase) ||
-                src.Contains(@"\Windows\Temp", StringComparison.OrdinalIgnoreCase) ||
-                src.Contains(@"\edge_BITS_", StringComparison.OrdinalIgnoreCase) ||
-                src.Contains(@"\scoped_dir", StringComparison.OrdinalIgnoreCase);
-
-            var dstIsTemp =
-                string.IsNullOrWhiteSpace(dst) ||
-                dst.Contains(@"\Temp\", StringComparison.OrdinalIgnoreCase);
-#pragma warning restore S5443
-
-            if (isTempPath && dstIsTemp)
-            {
-                continue;
-            }
-
-            count++;
-        }
-
-        return count;
+        if (os.Uptime is not null) return;
+        os.Uptime = TimeSpan.FromMilliseconds(Environment.TickCount64);
+        check.Recovered();
     }
 
     private static HardwareInfo CollectHardwareInfo(ILocalGuardLogger logger)
     {
         var hw = new HardwareInfo();
+        Checks.Run("hardware.system", _ => ReadSystem(hw, logger));
+        Checks.Run("hardware.processor", _ => ReadProcessor(hw, logger));
+        Checks.Run("hardware.memory", check => ReadMemory(hw, check, logger));
+        Checks.Run("hardware.graphics", check => CollectGpus(hw, check, logger));
+        Checks.Run("hardware.network", check => CollectNetworkAdapters(hw, check, logger));
+        Checks.Run("hardware.firmware", _ => ReadFirmware(hw, logger));
+        List<PhysicalDrive> drives = [];
+        Checks.Run("hardware.drives", check => drives = ReadDrives(hw, check, logger));
+        Checks.Run("hardware.drive-health", check => ReadDriveHealth(drives, check, logger));
+        Checks.Run("hardware.battery", check => CollectBatteryHealth(hw, check, logger));
+        Checks.Run("hardware.temperature", check => CollectThermals(hw, check, logger));
+        Checks.Run("hardware.crashes", check => WindowsReliability.ReadCrashes(hw, check, logger));
+        Checks.Run("hardware.shutdowns", check => WindowsReliability.ReadUnexpectedShutdowns(hw, check));
+        Checks.Run("hardware.drivers", check => CollectDrivers(hw, check, logger));
+        return hw;
+    }
 
+    private static void ReadSystem(HardwareInfo hw, ILocalGuardLogger logger)
+    {
         try
         {
-            using var cs = new ManagementObjectSearcher("SELECT Manufacturer, Model, TotalPhysicalMemory FROM Win32_ComputerSystem");
+            using var cs = new ManagementObjectSearcher("SELECT Manufacturer, Model FROM Win32_ComputerSystem");
             using var results = cs.Get();
             using var enumerator = results.GetEnumerator();
             if (enumerator.MoveNext() && enumerator.Current is ManagementObject obj)
@@ -197,10 +137,6 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
                 {
                     hw.Manufacturer = obj["Manufacturer"]?.ToString()?.Trim() ?? string.Empty;
                     hw.Model = obj["Model"]?.ToString()?.Trim() ?? string.Empty;
-                    if (ulong.TryParse(obj["TotalPhysicalMemory"]?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var memBytes))
-                    {
-                        hw.TotalMemoryGb = Math.Round(memBytes / (1024.0 * 1024.0 * 1024.0), 1);
-                    }
                 }
             }
         }
@@ -228,7 +164,11 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
         {
             logger.Warn("WindowsHardware", "Failed querying Win32_BaseBoard", ex);
         }
+    }
 
+    private static void ReadProcessor(HardwareInfo hw, ILocalGuardLogger logger)
+    {
+        ReadProcessorLoad(hw, logger);
         try
         {
             using var cpu = new ManagementObjectSearcher("SELECT Name, NumberOfLogicalProcessors FROM Win32_Processor");
@@ -250,11 +190,10 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
         {
             logger.Warn("WindowsHardware", "Failed querying Win32_Processor", ex);
         }
+    }
 
-        CollectRamModules(hw, logger);
-        CollectGpus(hw, logger);
-        CollectNetworkAdapters(hw, logger);
-
+    private static void ReadFirmware(HardwareInfo hw, ILocalGuardLogger logger)
+    {
         try
         {
             using var bios = new ManagementObjectSearcher("SELECT Manufacturer, SMBIOSBIOSVersion, ReleaseDate FROM Win32_BIOS");
@@ -279,39 +218,27 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
         {
             logger.Warn("WindowsHardware", "Failed querying Win32_BIOS", ex);
         }
-
-        CollectDiskHealth(hw, logger);
-        CollectBatteryHealth(hw, logger);
-        CollectThermals(hw, logger);
-        CollectRecentCrashes(hw, logger);
-        CollectUnexpectedShutdowns(hw, logger);
-        CollectDrivers(hw, logger);
-        CollectLiveUtilization(hw, logger);
-
-        return hw;
     }
 
-    private static void CollectLiveUtilization(HardwareInfo hw, ILocalGuardLogger logger)
+    private static void ReadMemory(HardwareInfo hw, CheckScope check, ILocalGuardLogger logger)
     {
-        try
+        CollectRamModules(hw, logger);
+        check.Found(hw.RamModules.Count);
+
+        var mem = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>() };
+        if (!GlobalMemoryStatusEx(ref mem) || mem.ullTotalPhys == 0)
         {
-            var mem = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>() };
-            if (GlobalMemoryStatusEx(ref mem) && mem.ullTotalPhys > 0)
-            {
-                hw.AvailableMemoryGb = Math.Round(mem.ullAvailPhys / (1024.0 * 1024.0 * 1024.0), 1);
-                if (hw.TotalMemoryGb <= 0)
-                {
-                    hw.TotalMemoryGb = Math.Round(mem.ullTotalPhys / (1024.0 * 1024.0 * 1024.0), 1);
-                }
-                var usedPct = (1.0 - (double)mem.ullAvailPhys / mem.ullTotalPhys) * 100.0;
-                hw.MemoryUtilizationPercent = Math.Round(Math.Clamp(usedPct, 0, 100), 1);
-            }
-        }
-        catch (Exception ex)
-        {
-            logger.Warn("WindowsHardware", "GlobalMemoryStatusEx failed", ex);
+            check.Partly($"Windows did not say how much memory is in use (error {Marshal.GetLastPInvokeError()}).");
+            return;
         }
 
+        hw.TotalMemoryGb = Math.Round(mem.ullTotalPhys / (1024.0 * 1024.0 * 1024.0), 1);
+        hw.AvailableMemoryGb = Math.Round(mem.ullAvailPhys / (1024.0 * 1024.0 * 1024.0), 1);
+        hw.MemoryUtilizationPercent = Math.Round(Math.Clamp((1.0 - (double)mem.ullAvailPhys / mem.ullTotalPhys) * 100.0, 0, 100), 1);
+    }
+
+    private static void ReadProcessorLoad(HardwareInfo hw, ILocalGuardLogger logger)
+    {
         try
         {
             if (GetSystemTimes(out var idle1, out var kernel1, out var user1))
@@ -376,10 +303,10 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
             {
                 using (obj)
                 {
-                    var capGb = ulong.TryParse(obj["Capacity"]?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var cap)
+                    double? capGb = ulong.TryParse(obj["Capacity"]?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var cap)
                         ? Math.Round(cap / (1024.0 * 1024.0 * 1024.0), 1)
-                        : 0;
-                    var speed = int.TryParse(obj["Speed"]?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var sp) ? sp : 0;
+                        : null;
+                    int? speed = int.TryParse(obj["Speed"]?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var sp) && sp > 0 ? sp : null;
                     hw.RamModules.Add(new RamModuleInfo
                     {
                         Slot = obj["DeviceLocator"]?.ToString()?.Trim() ?? "DIMM",
@@ -396,11 +323,11 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
         }
     }
 
-    private static void CollectGpus(HardwareInfo hw, ILocalGuardLogger logger)
+    private static void CollectGpus(HardwareInfo hw, CheckScope check, ILocalGuardLogger logger)
     {
         try
         {
-            using var gpu = new ManagementObjectSearcher("SELECT Name, DriverVersion, DriverDate, AdapterRAM FROM Win32_VideoController");
+            using var gpu = new ManagementObjectSearcher("SELECT Name, DriverVersion, DriverDate FROM Win32_VideoController");
             using var results = gpu.Get();
             foreach (ManagementObject obj in results)
             {
@@ -418,20 +345,17 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
                         catch (Exception ex) { logger.Warn("WindowsHardware", $"Failed parsing GPU DriverDate '{rawDate}'", ex); }
                     }
 
-                    var vramGb = ulong.TryParse(obj["AdapterRAM"]?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var vram)
-                        ? Math.Round(vram / (1024.0 * 1024.0 * 1024.0), 1)
-                        : 0;
-
                     hw.Gpus.Add(new GpuInfo
                     {
                         Name = name,
                         DriverVersion = obj["DriverVersion"]?.ToString()?.Trim() ?? string.Empty,
                         DriverDate = drvDate,
-                        VramGb = vramGb
+                        VramGb = ReadGraphicsMemoryGb(name, logger)
                     });
                 }
             }
 
+            check.Found(hw.Gpus.Count);
             if (hw.Gpus.Count > 0 && ProcessRunner.CommandExists("nvidia-smi"))
             {
                 var smi = ProcessRunner.RunAsync(
@@ -442,12 +366,38 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
                 {
                     ApplyNvidiaSmiOutput(hw.Gpus, smi.StdOut);
                 }
+                else
+                {
+                    check.Partly($"The NVIDIA tool gave no temperature or load ({ProcessRunner.Describe(smi)}).");
+                }
             }
         }
         catch (Exception ex)
         {
             logger.Warn("WindowsHardware", "Failed collecting GPU telemetry", ex);
         }
+    }
+
+    /// <summary>The usual Windows query cannot report more than 4 GB, so the size comes from the driver's own registry entry.</summary>
+    private static double? ReadGraphicsMemoryGb(string name, ILocalGuardLogger logger)
+    {
+        const string displayAdapters = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
+        try
+        {
+            using var root = Registry.LocalMachine.OpenSubKey(displayAdapters);
+            foreach (var child in root?.GetSubKeyNames().Where(n => n.All(char.IsAsciiDigit)) ?? [])
+            {
+                using var adapter = root!.OpenSubKey(child);
+                if (!name.Equals(adapter?.GetValue("DriverDesc")?.ToString(), StringComparison.OrdinalIgnoreCase)) continue;
+                if (adapter?.GetValue("HardwareInformation.qwMemorySize") is long bytes and > 0) return Math.Round(bytes / (1024.0 * 1024.0 * 1024.0), 1);
+            }
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            logger.Warn("WindowsHardware", $"Could not read the memory size of {name}", ex);
+        }
+
+        return null;
     }
 
     public static void ApplyNvidiaSmiOutput(List<GpuInfo> gpus, string csvOutput)
@@ -495,11 +445,11 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
         }
     }
 
-    private static void CollectNetworkAdapters(HardwareInfo hw, ILocalGuardLogger logger)
+    private static void CollectNetworkAdapters(HardwareInfo hw, CheckScope check, ILocalGuardLogger logger)
     {
-        try
+        foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
         {
-            foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
+            try
             {
                 if (nic.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
                 if (IsVirtualFilterPseudoInterface(nic.Name)) continue;
@@ -509,7 +459,6 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
                     .Where(u => u.Address.AddressFamily is AddressFamily.InterNetwork or AddressFamily.InterNetworkV6)
                     .Select(u => u.Address.ToString())
                     .Where(ip => !ip.StartsWith("169.254.", StringComparison.Ordinal))
-                    .Take(3)
                     .ToList();
 
                 if (nic.OperationalStatus == OperationalStatus.NotPresent && ips.Count == 0)
@@ -528,15 +477,16 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
                     Name = nic.Name,
                     Type = nic.NetworkInterfaceType.ToString(),
                     Status = nic.OperationalStatus.ToString(),
-                    SpeedMbps = nic.Speed > 0 ? Math.Round(nic.Speed / 1_000_000.0, 0) : 0,
+                    SpeedMbps = nic.Speed > 0 ? Math.Round(nic.Speed / 1_000_000.0, 0) : null,
                     IpAddresses = string.Join(", ", ips),
                     MacAddress = mac
                 });
+                check.Found(1);
             }
-        }
-        catch (Exception ex)
-        {
-            logger.Warn("WindowsHardware", "Failed enumerating network interfaces", ex);
+            catch (NetworkInformationException ex)
+            {
+                logger.Warn("WindowsHardware", $"Could not read the network adapter {nic.Name}", ex);
+            }
         }
     }
 
@@ -548,28 +498,84 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
         name.Contains("-Virtual Filtering Platform", StringComparison.OrdinalIgnoreCase) ||
         name.Contains("Kernel Debugger", StringComparison.OrdinalIgnoreCase);
 
-    private static void CollectDiskHealth(HardwareInfo hw, ILocalGuardLogger logger)
+    private sealed record PhysicalDrive(DiskHealthInfo Info, string? ObjectId, string? DeviceId);
+
+    private static List<PhysicalDrive> ReadDrives(HardwareInfo hw, CheckScope check, ILocalGuardLogger logger)
     {
-        var reliabilityByObjectId = new Dictionary<string, (int? Wear, int? Temp, long? Poh, long? ReadErr, long? WriteErr)>(StringComparer.OrdinalIgnoreCase);
+        var drives = new List<PhysicalDrive>();
         try
         {
-            var relScope = new ManagementScope(@"\\.\root\Microsoft\Windows\Storage");
-            using var relSearcher = new ManagementObjectSearcher(relScope, new ObjectQuery(
+            using var searcher = new ManagementObjectSearcher(new ManagementScope(@"\\.\root\Microsoft\Windows\Storage"), new ObjectQuery(
+                "SELECT DeviceId, FriendlyName, MediaType, BusType, HealthStatus, Size, ObjectId, SerialNumber FROM MSFT_PhysicalDisk"));
+            using var results = searcher.Get();
+            foreach (ManagementObject obj in results)
+            {
+                using (obj) drives.Add(ReadPhysicalDrive(obj));
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.Warn("WindowsHardware", "MSFT_PhysicalDisk query failed", ex);
+        }
+
+        hw.Disks.AddRange(drives.Select(d => d.Info));
+        VolumeReader.Read(hw, check, v => $"Volume {v.Name.TrimEnd('\\')}");
+        return drives;
+    }
+
+    private static PhysicalDrive ReadPhysicalDrive(ManagementObject obj)
+    {
+        var friendly = obj["FriendlyName"]?.ToString()?.Trim() ?? "Physical Disk";
+        var (statusText, status) = ReadNumber(obj["HealthStatus"]) switch
+        {
+            0 => ("Healthy", HealthStatus.Healthy),
+            1 => ("Warning", HealthStatus.AttentionRequired),
+            2 => ("Unhealthy", HealthStatus.Critical),
+            _ => ("Unknown", HealthStatus.Unknown)
+        };
+        var serial = obj["SerialNumber"]?.ToString();
+        var info = new DiskHealthInfo
+        {
+            Name = friendly,
+            MediaType = ReadNumber(obj["MediaType"]) switch { 3 => "HDD", 4 => "SSD", 5 => "SCM", _ => "Storage" },
+            BusType = ReadNumber(obj["BusType"]) switch { 17 => "NVMe", 11 => "SATA", 7 => "USB", 8 => "RAID", _ => string.Empty },
+            IsPhysicalDisk = true,
+            HealthStatusText = statusText,
+            Status = status,
+            TotalSizeGb = Math.Round((ReadNumber(obj["Size"]) ?? 0) / (1024.0 * 1024.0 * 1024.0), 1),
+            DriveKey = string.IsNullOrWhiteSpace(serial) ? null : DriveHealthHistory.BuildDriveKey(friendly, serial)
+        };
+        return new PhysicalDrive(info, obj["ObjectId"]?.ToString(), obj["DeviceId"]?.ToString()?.Trim());
+    }
+
+    private static void ReadDriveHealth(List<PhysicalDrive> drives, CheckScope check, ILocalGuardLogger logger)
+    {
+        if (drives.Count == 0)
+        {
+            check.CouldNotCheck("Windows listed no drives to read health values from.");
+            return;
+        }
+
+        try
+        {
+            using var searcher = new ManagementObjectSearcher(new ManagementScope(@"\\.\root\Microsoft\Windows\Storage"), new ObjectQuery(
                 "SELECT ObjectId, Wear, Temperature, PowerOnHours, ReadErrorsUncorrected, WriteErrorsUncorrected FROM MSFT_StorageReliabilityCounter"));
-            using var relResults = relSearcher.Get();
-            foreach (ManagementObject obj in relResults)
+            using var results = searcher.Get();
+            foreach (ManagementObject obj in results)
             {
                 using (obj)
                 {
-                    var id = obj["ObjectId"]?.ToString();
-                    if (string.IsNullOrWhiteSpace(id)) continue;
+                    if (obj["ObjectId"]?.ToString() is not { Length: > 0 } id) continue;
+                    var drive = drives.Find(d => id.Equals(d.ObjectId, StringComparison.OrdinalIgnoreCase)) ??
+                                drives.Find(d => !string.IsNullOrWhiteSpace(d.DeviceId) && HasExactPdToken(id, $"PD:{d.DeviceId}"));
+                    if (drive is null) continue;
 
-                    int? wear = int.TryParse(obj["Wear"]?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var w) ? w : null;
-                    int? temp = int.TryParse(obj["Temperature"]?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var t) ? t : null;
-                    long? poh = long.TryParse(obj["PowerOnHours"]?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var p) ? p : null;
-                    long? readErr = long.TryParse(obj["ReadErrorsUncorrected"]?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var re) ? re : null;
-                    long? writeErr = long.TryParse(obj["WriteErrorsUncorrected"]?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var we) ? we : null;
-                    reliabilityByObjectId[id] = (wear, temp, poh, readErr, writeErr);
+                    drive.Info.WearPercent = (int?)ReadNumber(obj["Wear"]);
+                    drive.Info.TemperatureCelsius = (int?)ReadNumber(obj["Temperature"]);
+                    drive.Info.PowerOnHours = ReadNumber(obj["PowerOnHours"]);
+                    drive.Info.ReadErrorsUncorrected = ReadNumber(obj["ReadErrorsUncorrected"]);
+                    drive.Info.WriteErrorsUncorrected = ReadNumber(obj["WriteErrorsUncorrected"]);
+                    if (drive.Info.WearPercent.HasValue || drive.Info.TemperatureCelsius.HasValue || drive.Info.PowerOnHours.HasValue) drive.Info.HealthReadUtc = DateTimeOffset.UtcNow;
                 }
             }
         }
@@ -578,104 +584,25 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
             logger.Warn("WindowsHardware", "MSFT_StorageReliabilityCounter query failed or requires elevation", ex);
         }
 
-        try
+        foreach (var drive in drives.Where(d => d.Info.BusType == "NVMe"))
         {
-            var scope = new ManagementScope(@"\\.\root\Microsoft\Windows\Storage");
-            using var diskSearcher = new ManagementObjectSearcher(scope, new ObjectQuery(
-                "SELECT DeviceId, FriendlyName, MediaType, BusType, HealthStatus, Size, ObjectId FROM MSFT_PhysicalDisk"));
-            using var diskResults = diskSearcher.Get();
-            foreach (ManagementObject obj in diskResults)
-            {
-                using (obj)
-                {
-                    var friendly = obj["FriendlyName"]?.ToString()?.Trim() ?? "Physical Disk";
-                    var mediaCode = int.TryParse(obj["MediaType"]?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var mc) ? mc : 0;
-                    var mediaType = mediaCode switch { 3 => "HDD", 4 => "SSD", 5 => "SCM", _ => "Storage" };
-                    var busCode = int.TryParse(obj["BusType"]?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var bc) ? bc : 0;
-                    var busType = busCode switch { 17 => "NVMe", 11 => "SATA", 7 => "USB", 8 => "RAID", _ => string.Empty };
-                    var healthCode = int.TryParse(obj["HealthStatus"]?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var hc) ? hc : -1;
-                    var (statusText, status) = healthCode switch
-                    {
-                        0 => ("Healthy", HealthStatus.Healthy),
-                        1 => ("Warning", HealthStatus.AttentionRequired),
-                        2 => ("Unhealthy", HealthStatus.Critical),
-                        _ => ("Unknown", HealthStatus.Unknown)
-                    };
-
-                    var sizeGb = ulong.TryParse(obj["Size"]?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var sz)
-                        ? Math.Round(sz / (1024.0 * 1024.0 * 1024.0), 1)
-                        : 0;
-
-                    int? wear = null;
-                    int? temp = null;
-                    long? poh = null;
-                    long? readErr = null;
-                    long? writeErr = null;
-
-                    var diskObjId = obj["ObjectId"]?.ToString();
-                    var deviceId = obj["DeviceId"]?.ToString()?.Trim();
-                    if (!string.IsNullOrWhiteSpace(diskObjId) && reliabilityByObjectId.TryGetValue(diskObjId, out var exactStats))
-                    {
-                        (wear, temp, poh, readErr, writeErr) = exactStats;
-                    }
-                    else if (!string.IsNullOrWhiteSpace(deviceId))
-                    {
-                        var pdToken = $"PD:{deviceId}";
-                        var match = reliabilityByObjectId.FirstOrDefault(kvp => HasExactPdToken(kvp.Key, pdToken));
-                        if (!string.IsNullOrWhiteSpace(match.Key))
-                        {
-                            (wear, temp, poh, readErr, writeErr) = match.Value;
-                        }
-                    }
-
-                    hw.Disks.Add(new DiskHealthInfo
-                    {
-                        Name = friendly,
-                        MediaType = mediaType,
-                        BusType = busType,
-                        IsPhysicalDisk = true,
-                        IsLogicalVolume = false,
-                        HealthStatusText = statusText,
-                        Status = status,
-                        TotalSizeGb = sizeGb,
-                        WearPercent = wear,
-                        TemperatureCelsius = temp,
-                        PowerOnHours = poh,
-                        ReadErrorsUncorrected = readErr,
-                        WriteErrorsUncorrected = writeErr
-                    });
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            logger.Warn("WindowsHardware", "MSFT_PhysicalDisk query failed", ex);
+            if (int.TryParse(drive.DeviceId, NumberStyles.None, CultureInfo.InvariantCulture, out var number)) NvmeHealthReader.TryRead(number, drive.Info, logger);
         }
 
-        try
-        {
-            foreach (var drive in DriveInfo.GetDrives().Where(d => d.IsReady && d.DriveType == DriveType.Fixed))
-            {
-                var totalGb = Math.Round(drive.TotalSize / (1024.0 * 1024.0 * 1024.0), 1);
-                var freeGb = Math.Round(drive.AvailableFreeSpace / (1024.0 * 1024.0 * 1024.0), 1);
-                var isLowSpace = totalGb > 0 && (freeGb / totalGb < 0.10 || (freeGb / totalGb < 0.15 && freeGb < 20));
-                hw.Disks.Add(new DiskHealthInfo
-                {
-                    Name = $"Volume {drive.Name.TrimEnd('\\')}",
-                    MediaType = drive.DriveFormat,
-                    IsLogicalVolume = true,
-                    HealthStatusText = isLowSpace ? "Low Space" : "Healthy",
-                    Status = isLowSpace ? HealthStatus.AttentionRequired : HealthStatus.Healthy,
-                    TotalSizeGb = totalGb,
-                    FreeSpaceGb = freeGb
-                });
-            }
-        }
-        catch (Exception ex)
-        {
-            logger.Warn("WindowsHardware", "Failed enumerating fixed drives", ex);
-        }
+        DescribeDriveHealth([.. drives.Select(d => d.Info)], check);
     }
+
+    internal static void DescribeDriveHealth(IReadOnlyList<DiskHealthInfo> drives, CheckScope check)
+    {
+        var silent = drives.Where(d => d.HealthReadUtc is null).Select(d => d.Name).ToList();
+        check.Found(drives.Count - silent.Count);
+        if (silent.Count == 0) check.Recovered();
+        else if (silent.Count == drives.Count) check.CouldNotCheck("Windows shows these values only to an administrator.");
+        else check.Partly($"No values for {string.Join(", ", silent)}. Windows shows them only to an administrator.");
+    }
+
+    private static long? ReadNumber(object? value) =>
+        long.TryParse(value?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) ? number : null;
 
     private static bool HasExactPdToken(string objectId, string pdToken)
     {
@@ -685,14 +612,20 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
         return afterIdx == objectId.Length || !char.IsAsciiDigit(objectId[afterIdx]);
     }
 
-    private static void CollectBatteryHealth(HardwareInfo hw, ILocalGuardLogger logger)
+    private static void CollectBatteryHealth(HardwareInfo hw, CheckScope check, ILocalGuardLogger logger)
     {
         try
         {
             using var batSearcher = new ManagementObjectSearcher("SELECT EstimatedChargeRemaining, BatteryStatus FROM Win32_Battery");
             using var batResults = batSearcher.Get();
             var first = batResults.Cast<ManagementObject>().FirstOrDefault();
-            if (first is null) return;
+            if (first is null)
+            {
+                check.NotApplicable("This PC has no battery.");
+                return;
+            }
+
+            check.Found(1);
 
             BatteryHealthInfo battery;
             using (first)
@@ -747,7 +680,7 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
         }
     }
 
-    private static void CollectThermals(HardwareInfo hw, ILocalGuardLogger logger)
+    private static void CollectThermals(HardwareInfo hw, CheckScope check, ILocalGuardLogger logger)
     {
         try
         {
@@ -773,98 +706,16 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
                 }
             }
         }
-        catch (Exception ex)
+        catch (ManagementException ex) when (ex.ErrorCode is ManagementStatus.NotSupported or ManagementStatus.InvalidClass)
         {
-            logger.Warn("WindowsHardware", "MSAcpi_ThermalZoneTemperature query unavailable", ex);
+            logger.Info("WindowsHardware", $"No temperature zone: {ex.Message}");
         }
+
+        check.Found(hw.ThermalReadings.Count);
+        if (hw.ThermalReadings.Count == 0) check.NotApplicable("This PC has no temperature sensor that Windows can read.");
     }
 
-    private static void CollectRecentCrashes(HardwareInfo hw, ILocalGuardLogger logger)
-    {
-        try
-        {
-            var cutoff = ManagementDateTimeConverter.ToDmtfDateTime(DateTime.Now.AddDays(-7));
-            var query = $"SELECT SourceName, ProductName, Message, TimeGenerated FROM Win32_ReliabilityRecords WHERE TimeGenerated >= '{cutoff}'";
-            using var searcher = new ManagementObjectSearcher(query);
-            using var results = searcher.Get();
-            foreach (ManagementObject obj in results)
-            {
-                using (obj)
-                {
-                    var msg = obj["Message"]?.ToString() ?? string.Empty;
-                    var src = obj["SourceName"]?.ToString() ?? string.Empty;
-                    if (!msg.Contains("stopped working", StringComparison.OrdinalIgnoreCase) &&
-                        !msg.Contains("unexpectedly", StringComparison.OrdinalIgnoreCase) &&
-                        !src.Contains("Error", StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-
-                    var ts = DateTimeOffset.UtcNow;
-                    var rawTime = obj["TimeGenerated"]?.ToString();
-                    if (!string.IsNullOrWhiteSpace(rawTime))
-                    {
-                        try { ts = new DateTimeOffset(ManagementDateTimeConverter.ToDateTime(rawTime)).ToUniversalTime(); }
-                        catch (Exception ex) { logger.Warn("WindowsHardware", $"Failed parsing ReliabilityRecord TimeGenerated '{rawTime}'", ex); }
-                    }
-
-                    hw.RecentCrashes.Add(new ReliabilityEvent
-                    {
-                        TimestampUtc = ts,
-                        Source = src,
-                        ProductName = obj["ProductName"]?.ToString() ?? src,
-                        Summary = msg.Split('\n')[0].Trim()
-                    });
-
-                    if (hw.RecentCrashes.Count >= 15) break;
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            logger.Warn("WindowsHardware", "Win32_ReliabilityRecords query failed", ex);
-        }
-    }
-
-    private static void CollectUnexpectedShutdowns(HardwareInfo hw, ILocalGuardLogger logger)
-    {
-        try
-        {
-            var ms = (long)TimeSpan.FromDays(30).TotalMilliseconds;
-            var xpath = $"*[System[Provider[@Name='Microsoft-Windows-Kernel-Power'] and (EventID=41) and TimeCreated[timediff(@SystemTime) <= {ms}]]]";
-            var res = ProcessRunner.RunAsync("wevtutil.exe", ["qe", "System", $"/q:{xpath}", "/c:15", "/rd:true", "/f:text"], 8000)
-                .GetAwaiter().GetResult();
-
-            if (!res.Started || res.ExitCode != 0 || string.IsNullOrWhiteSpace(res.StdOut)) return;
-
-            foreach (var raw in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var line = raw.Trim();
-                if (line.StartsWith("Date:", StringComparison.OrdinalIgnoreCase))
-                {
-                    hw.UnexpectedShutdowns30d++;
-                    var dateText = line[5..].Trim();
-                    var parsed = DateTimeOffset.TryParse(dateText, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var ts);
-                    if (hw.UnexpectedShutdownEvents.Count < 10)
-                    {
-                        hw.UnexpectedShutdownEvents.Add(new ReliabilityEvent
-                        {
-                            TimestampUtc = parsed ? ts.ToUniversalTime() : DateTimeOffset.UtcNow,
-                            Source = "Microsoft-Windows-Kernel-Power",
-                            ProductName = "Event ID 41",
-                            Summary = "System rebooted without cleanly shutting down first."
-                        });
-                    }
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            logger.Warn("WindowsHardware", "Unexpected shutdowns query failed", ex);
-        }
-    }
-
-    private static void CollectDrivers(HardwareInfo hw, ILocalGuardLogger logger)
+    private static void CollectDrivers(HardwareInfo hw, CheckScope check, ILocalGuardLogger logger)
     {
         try
         {
@@ -926,8 +777,8 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
                 .ThenBy(d => d.Provider.Contains("Microsoft", StringComparison.OrdinalIgnoreCase) ? 1 : 0)
                 .ThenByDescending(d => d.AgeYears ?? 0)
                 .ThenBy(d => d.DeviceName, StringComparer.OrdinalIgnoreCase)
-                .Take(250)
                 .ToList();
+            check.Found(list.Count);
         }
         catch (Exception ex)
         {

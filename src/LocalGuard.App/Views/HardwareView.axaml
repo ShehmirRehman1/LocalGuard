@@ -167,6 +167,39 @@
       </StackPanel>
 
       <StackPanel Spacing="0">
+        <TextBlock Text="DRIVE HEALTH OVER TIME" Classes="lg-group-label" />
+        <Border Classes="lg-inset-group">
+          <StackPanel Spacing="0">
+            <Border Classes="lg-inset-row-last"
+                    IsVisible="{Binding DriveTrends.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <TextBlock Text="No drive history yet. NVMe drives are read on every scan. For SATA drives, click Probe Firmware &amp; SMART above from time to time."
+                         Classes="lg-muted" TextWrapping="Wrap" />
+            </Border>
+
+            <ItemsControl ItemsSource="{Binding DriveTrends}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:DriveHealthTrend">
+                  <Border Classes="lg-inset-row">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                      <Border Grid.Column="0" Classes="lg-icon-box" Background="{Binding Status, Converter={x:Static conv:HealthStatusToTintBackgroundConverter.Instance}}">
+                        <LucideIcon Kind="Clock" Size="14" Foreground="{Binding Status, Converter={x:Static conv:HealthStatusToBrushConverter.Instance}}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+                      <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Headline}" Classes="lg-body" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Details}" Classes="lg-caption" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="2" Text="{Binding ReadingCount, StringFormat='{}{0} day(s) recorded'}" Classes="lg-caption" VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="0">
         <TextBlock Text="THERMAL SENSORS" Classes="lg-group-label" />
         <Border Classes="lg-inset-group">
           <StackPanel Spacing="0">
@@ -251,8 +284,8 @@
                         <TextBlock Text="{Binding Slot}" Classes="lg-body" FontWeight="Medium" />
                         <TextBlock Text="{Binding Manufacturer}" Classes="lg-caption" />
                       </StackPanel>
-                      <TextBlock Grid.Column="1" Text="{Binding SpeedMhz, StringFormat='{}{0} MHz'}" Classes="lg-mono" VerticalAlignment="Center" />
-                      <TextBlock Grid.Column="2" Text="{Binding CapacityGb, StringFormat='{}{0:F1} GB'}" Classes="lg-mono" FontWeight="SemiBold" Foreground="{DynamicResource LgTextPrimary}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding SpeedMhz, StringFormat='{}{0} MHz', TargetNullValue='Speed unknown'}" Classes="lg-mono" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding CapacityGb, StringFormat='{}{0:F1} GB', TargetNullValue='Size unknown'}" Classes="lg-mono" FontWeight="SemiBold" Foreground="{DynamicResource LgTextPrimary}" VerticalAlignment="Center" />
                     </Grid>
                   </Border>
                 </DataTemplate>
@@ -279,7 +312,7 @@
                         <TextBlock Text="{Binding Name}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding IpAddresses}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
                       </StackPanel>
-                      <TextBlock Grid.Column="1" Text="{Binding SpeedMbps, StringFormat='{}{0} Mbps'}" Classes="lg-mono" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding SpeedMbps, StringFormat='{}{0} Mbps', TargetNullValue='Speed unknown'}" Classes="lg-mono" VerticalAlignment="Center" />
                       <Border Grid.Column="2" Classes="lg-pill"
                               Background="{Binding Status, Converter={x:Static conv:NetworkStatusToTintBgConverter.Instance}}"
                               BorderBrush="{Binding Status, Converter={x:Static conv:NetworkStatusToTintBorderConverter.Instance}}">
@@ -420,7 +453,7 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="models:ReliabilityEvent">
                   <Border Classes="lg-inset-row">
-                    <TextBlock Text="{Binding Summary}" Classes="lg-body" Foreground="{DynamicResource LgWarning}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Summary}" Classes="lg-body lg-text-warning" TextWrapping="Wrap" />
                   </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>

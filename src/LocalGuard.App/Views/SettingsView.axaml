@@ -36,6 +36,45 @@
           <Border Classes="lg-inset-row">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
               <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgInfoTintBg}">
+                <LucideIcon Kind="Clock" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="Wait Before Installing Brand-New Versions" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="Broken or tampered releases are often caught within days. Updates for Windows, browsers and known security holes never wait." Classes="lg-caption" TextWrapping="Wrap" />
+              </StackPanel>
+              <ComboBox Grid.Column="2" Classes="lg-combo-uniform"
+                        AutomationProperties.Name="Days to wait before installing brand-new versions"
+                        ItemsSource="{Binding UpdateWaitOptions}"
+                        SelectedItem="{Binding SelectedUpdateWait}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:UpdateWaitOption">
+                    <TextBlock Text="{Binding Label}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </Grid>
+          </Border>
+
+          <Border Classes="lg-inset-row">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+              <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgInfoTintBg}">
+                <LucideIcon Kind="Globe" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="Scheduled Updates on Metered Internet" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="Off: scheduled updates wait for an unmetered connection. They always wait while this PC runs on battery." Classes="lg-caption" TextWrapping="Wrap" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="2"
+                            AutomationProperties.Name="Allow scheduled updates on metered internet"
+                            IsChecked="{Binding AllowScheduledUpdatesOnMetered}"
+                            OnContent="On" OffContent="Off"
+                            HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+
+          <Border Classes="lg-inset-row">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+              <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgInfoTintBg}">
                 <LucideIcon Kind="Layers" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">

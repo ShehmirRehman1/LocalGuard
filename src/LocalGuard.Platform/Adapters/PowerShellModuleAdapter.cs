@@ -106,7 +106,7 @@ public sealed partial class PowerShellModuleAdapter : BasePackageAdapter
             .ToList();
 
         return await CheckAgainstRegistryAsync(
-            installed, 25, "PowerShell modules", "PSGallery",
+            installed, "PowerShell modules", "PSGallery",
             id => PackageRegistryHttpClient.GetPowerShellGalleryLatestVersionAsync(id, Logger, ct),
             item =>
             {

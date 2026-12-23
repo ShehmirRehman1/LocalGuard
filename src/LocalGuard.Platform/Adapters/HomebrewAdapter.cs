@@ -24,14 +24,12 @@ public sealed class HomebrewAdapter : BasePackageAdapter
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
         var res = await ProcessRunner.RunAsync("brew", ["list", "--versions"], 20000, ct).ConfigureAwait(false);
-        if (res.ExitCode == 0)
+        if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
+        foreach (var raw in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
-            foreach (var raw in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var parts = raw.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                if (parts.Length >= 2)
-                    result.Applications.Add(new InstalledApplication { Name = parts[0], PackageId = parts[0], Version = parts[^1], Source = Id });
-            }
+            var parts = raw.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length >= 2)
+                result.Applications.Add(new InstalledApplication { Name = parts[0], PackageId = parts[0], Version = parts[^1], Source = Id });
         }
         return result;
     }
@@ -89,7 +87,7 @@ public sealed class HomebrewAdapter : BasePackageAdapter
         }
         catch (Exception ex)
         {
-            logger?.Warn("Homebrew", "Failed parsing brew outdated JSON", ex);
+            (logger ?? RunContext.Log).Warn("Homebrew", "Failed parsing brew outdated JSON", ex);
         }
         return items;
     }

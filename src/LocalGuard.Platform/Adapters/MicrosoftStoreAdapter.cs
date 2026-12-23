@@ -29,11 +29,12 @@ public sealed class MicrosoftStoreAdapter : BasePackageAdapter
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
         const string script =
             "Get-AppxPackage | Where-Object { -not $_.IsFramework -and $_.SignatureKind -eq 'Store' } | " +
-            "Select-Object -First 80 Name, PackageFamilyName, Version | ConvertTo-Json -Compress";
+            "Select-Object Name, PackageFamilyName, Version | ConvertTo-Json -Compress";
 
         var exe = ProcessRunner.CommandExists("pwsh") ? "pwsh" : "powershell";
         var res = await ProcessRunner.RunAsync(exe, ["-NoProfile", "-Command", script], 20000, ct).ConfigureAwait(false);
-        if (!res.Started || res.ExitCode != 0 || string.IsNullOrWhiteSpace(res.StdOut)) return result;
+        if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
+        if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
         result.Applications = ParseAppxStoreJson(res.StdOut);
         return result;
@@ -57,9 +58,9 @@ public sealed class MicrosoftStoreAdapter : BasePackageAdapter
                 AddAppxElement(doc.RootElement, list);
             }
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
-            // Non-fatal: ignore malformed Appx JSON output
+            RunContext.Log.Warn("MicrosoftStore", "The answer could not be read", ex);
         }
         return list;
     }

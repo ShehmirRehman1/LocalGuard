@@ -1,3 +1,4 @@
+using LocalGuard.Core.Logging;
 using System.Security.Cryptography;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Models;
@@ -120,10 +121,12 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
         }
         catch (OperationCanceledException)
         {
+            // Quiet: each update records below that it was stopped
             cancelled = true;
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Updates", "The administrator part of the updates failed", ex);
             missingStepDetails = SecretRedactor.Redact($"Elevated batch failed: {ex.Message}");
             onLog?.Invoke("Error", missingStepDetails);
         }
@@ -183,11 +186,13 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
         }
         catch (OperationCanceledException)
         {
+            // Quiet: the result is recorded below
             result.Outcome = UpdateOutcome.Cancelled;
             result.Details = "Cancelled while this update was running.";
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Updates", "An update stopped with an error", ex);
             result.Outcome = UpdateOutcome.Failed;
             result.Details = SecretRedactor.Redact($"Unhandled adapter error: {ex.Message}");
         }

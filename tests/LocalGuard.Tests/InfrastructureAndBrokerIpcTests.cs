@@ -21,7 +21,7 @@ public sealed class InfrastructureAndBrokerIpcTests
     };
 
     [Fact]
-    public void LocalGuardDb_Initialize_QuarantinesCorruptDbAndRecoversCleanly()
+    public void LocalGuardDb_Initialize_ReplacesCorruptDbAndRecoversCleanly()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"lg-db-recover-{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempDir);
@@ -37,8 +37,7 @@ public sealed class InfrastructureAndBrokerIpcTests
             db.Initialize();
 
             Assert.False(string.IsNullOrWhiteSpace(db.LastRecoveryWarning));
-            var backups = Directory.GetFiles(tempDir, "localguard.db.corrupt-*.bak");
-            Assert.Single(backups);
+            Assert.Empty(Directory.GetFiles(tempDir, "*.bak"));
             Assert.False(File.Exists(dbPath + "-wal"));
 
             var snapshot = new DeviceScanSnapshot

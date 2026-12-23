@@ -223,8 +223,8 @@ public sealed class DispositionToBrushConverter : IValueConverter
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
     {
         PlanItemDisposition.WillUpdate => ThemeBrushCache.Get("LgSuccess"),
-        PlanItemDisposition.DeferredByLock => ThemeBrushCache.Get("LgWarning"),
-        PlanItemDisposition.SkippedOverlap => ThemeBrushCache.Get("LgInfo"),
+        PlanItemDisposition.DeferredByLock or PlanItemDisposition.KeepsFailing => ThemeBrushCache.Get("LgWarning"),
+        PlanItemDisposition.SkippedOverlap or PlanItemDisposition.WaitingForAge or PlanItemDisposition.OptionalDriver => ThemeBrushCache.Get("LgInfo"),
         _ => ThemeBrushCache.Get("LgNeutral")
     };
 
@@ -239,8 +239,8 @@ public sealed class DispositionToTintBackgroundConverter : IValueConverter
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
     {
         PlanItemDisposition.WillUpdate => ThemeBrushCache.Get("LgSuccessTintBg"),
-        PlanItemDisposition.DeferredByLock => ThemeBrushCache.Get("LgWarningTintBg"),
-        PlanItemDisposition.SkippedOverlap => ThemeBrushCache.Get("LgInfoTintBg"),
+        PlanItemDisposition.DeferredByLock or PlanItemDisposition.KeepsFailing => ThemeBrushCache.Get("LgWarningTintBg"),
+        PlanItemDisposition.SkippedOverlap or PlanItemDisposition.WaitingForAge or PlanItemDisposition.OptionalDriver => ThemeBrushCache.Get("LgInfoTintBg"),
         _ => ThemeBrushCache.Get("LgNeutralTintBg")
     };
 
@@ -255,8 +255,8 @@ public sealed class DispositionToTintBorderConverter : IValueConverter
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
     {
         PlanItemDisposition.WillUpdate => ThemeBrushCache.Get("LgSuccessTintBorder"),
-        PlanItemDisposition.DeferredByLock => ThemeBrushCache.Get("LgWarningTintBorder"),
-        PlanItemDisposition.SkippedOverlap => ThemeBrushCache.Get("LgInfoTintBorder"),
+        PlanItemDisposition.DeferredByLock or PlanItemDisposition.KeepsFailing => ThemeBrushCache.Get("LgWarningTintBorder"),
+        PlanItemDisposition.SkippedOverlap or PlanItemDisposition.WaitingForAge or PlanItemDisposition.OptionalDriver => ThemeBrushCache.Get("LgInfoTintBorder"),
         _ => ThemeBrushCache.Get("LgNeutralTintBorder")
     };
 
@@ -275,6 +275,10 @@ public sealed class DispositionToLabelConverter : IValueConverter
         PlanItemDisposition.SkippedOverlap => "Managed Elsewhere",
         PlanItemDisposition.ExcludedByUser => "Excluded",
         PlanItemDisposition.SkippedByPolicy => "Paused by Policy",
+        PlanItemDisposition.WaitingForAge => "New, Waiting",
+        PlanItemDisposition.KeepsFailing => "Keeps Failing",
+        PlanItemDisposition.UnknownVersion => "Version Unknown",
+        PlanItemDisposition.OptionalDriver => "Optional Driver",
         _ => "Pending"
     };
 
@@ -891,6 +895,7 @@ public sealed class MbToHumanSizeConverter : IValueConverter
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
+        if (value is null) return "Size unknown";
         var mb = value switch
         {
             double d => d,
@@ -942,6 +947,7 @@ public sealed class SourceIdToDisplayNameConverter : IValueConverter
             "windowsregistry" => "Windows Apps",
             "microsoftstore" => "Microsoft Store",
             "windowsupdate" => "Windows Update",
+            "windowsdriver" => "Windows Drivers",
             "nativeaicli" => "AI CLI",
             "powershell" or "psgallery" => "PowerShell",
             "dotnet-tool" => ".NET Tools",
@@ -999,7 +1005,7 @@ public sealed class AuditActionToLabelConverter : IValueConverter
             "SfcScanNow" => "Repaired System Files",
             "OptimizeSystemDrive" => "Optimized System Drive",
             "ExportDriversBackup" => "Backed Up Drivers",
-            "RefreshCisaKev" => "Updated Vulnerability Catalog",
+            "RefreshSecurityList" => "Updated Security List",
             "RefreshOsv" => "Checked Package Vulnerabilities",
             _ when raw.StartsWith("Upgrade_", StringComparison.Ordinal) => $"Updated ({SourceIdToDisplayNameConverter.Format(raw[8..])})",
             _ when raw.StartsWith("Uninstall_", StringComparison.Ordinal) => $"Uninstalled ({SourceIdToDisplayNameConverter.Format(raw[10..])})",

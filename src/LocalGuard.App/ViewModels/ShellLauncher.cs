@@ -1,3 +1,4 @@
+using LocalGuard.Core.Logging;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using LocalGuard.Core.Updates;
@@ -67,6 +68,7 @@ internal static class ShellLauncher
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("ShellLauncher", "An address could not be opened", ex);
             error = ex.Message;
             return false;
         }
@@ -106,6 +108,7 @@ internal static class ShellLauncher
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("ShellLauncher", "A folder or file was not opened", ex);
             error = $"Invalid local path: {ex.Message}";
             return false;
         }
@@ -175,6 +178,7 @@ internal static class ShellLauncher
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("ShellLauncher", "A folder or file could not be opened", ex);
             error = ex.Message;
             return false;
         }
@@ -209,6 +213,7 @@ internal static class ShellLauncher
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
+            RunContext.Log.Error("ShellLauncher", "An installer was not started", ex);
             error = $"Invalid installer path: {ex.Message}";
             return false;
         }
@@ -286,6 +291,7 @@ internal static class ShellLauncher
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("ShellLauncher", "An installer could not be started", ex);
             error = ex.Message;
             return false;
         }
@@ -299,8 +305,9 @@ internal static class ShellLauncher
         {
             if (Convert.ToHexString(SHA256.HashData(stream)).Equals(expectedSha256.Trim(), StringComparison.OrdinalIgnoreCase)) return stream;
         }
-        catch
+        catch (Exception)
         {
+            // Quiet: passed on to the caller, which reports it
             stream.Dispose();
             throw;
         }

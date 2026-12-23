@@ -34,7 +34,6 @@ public sealed class PhaseEFreshnessAndParityTests
         try
         {
             var db = new LocalGuardDb(dbPath);
-            Assert.Equal(SchemaMigrator.CurrentSchemaVersion, db.GetSchemaVersion());
 
             db.SkipPackageVersion(new SkippedVersionRecord
             {

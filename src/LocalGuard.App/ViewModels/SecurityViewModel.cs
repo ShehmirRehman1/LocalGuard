@@ -1,3 +1,4 @@
+using LocalGuard.Core.Logging;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -11,7 +12,7 @@ public sealed partial class SecurityViewModel : ObservableObject
 {
     private readonly LocalAdvisoryService _advisories;
     private readonly LocalGuardDb _db;
-    private readonly Func<BrokerActionId, string?, string, Task> _runBroker;
+    private readonly Func<BrokerActionId, string?, string?, string, Task<bool>> _runBroker;
     private readonly Func<bool> _tryAcquireBusy;
     private readonly Action _releaseBusy;
     private readonly Action<string> _setShellStatus;
@@ -20,7 +21,13 @@ public sealed partial class SecurityViewModel : ObservableObject
     private DeviceScanSnapshot? _snapshot;
 
     [ObservableProperty] private bool _hasScanned;
-    [ObservableProperty] private string _advisoryCatalogText = "Offline vulnerability database ready";
+    [ObservableProperty] private string _advisoryCatalogText = "Apps not checked yet";
+    [ObservableProperty] private string _advisoriesEmptyTitle = "Not checked yet";
+    [ObservableProperty] private string _advisoriesEmptySubtitle = "Run a scan from the sidebar to compare your apps with known security holes.";
+    [ObservableProperty] private string _uncheckedAppsTitle = string.Empty;
+    [ObservableProperty] private string _uncheckedAppsText = string.Empty;
+    [ObservableProperty] private bool _hasUncheckedApps;
+    [ObservableProperty] private bool _isAdvisoryResultReliable;
     [ObservableProperty] private string _exploitProtectionText = "Standard Windows exploit protection";
     [ObservableProperty] private string _asrRulesSummaryText = "0 Attack Surface Reduction rules active";
     [ObservableProperty] private string _securitySearchQuery = string.Empty;
@@ -50,13 +57,13 @@ public sealed partial class SecurityViewModel : ObservableObject
     public ObservableCollection<ScheduledTaskEntry> FilteredScheduledTasks { get; } = [];
     public ObservableCollection<NetworkListenerEntry> NetworkListeners { get; } = [];
     public ObservableCollection<NetworkListenerEntry> FilteredNetworkListeners { get; } = [];
-    public ObservableCollection<string> CustomHostsSample { get; } = [];
-    public ObservableCollection<string> FilteredCustomHostsSample { get; } = [];
+    public ObservableCollection<string> CustomHostsEntries { get; } = [];
+    public ObservableCollection<string> FilteredCustomHostsEntries { get; } = [];
 
     public SecurityViewModel(
         LocalAdvisoryService advisories,
         LocalGuardDb db,
-        Func<BrokerActionId, string?, string, Task> runBroker,
+        Func<BrokerActionId, string?, string?, string, Task<bool>> runBroker,
         Func<bool> tryAcquireBusy,
         Action releaseBusy,
         Action<string> setShellStatus,
@@ -74,6 +81,7 @@ public sealed partial class SecurityViewModel : ObservableObject
     partial void OnSelectedSecurityCheckChanged(SecurityCheckResult? value)
     {
         SelectedCheckIsUnknown = value is { Status: HealthStatus.Unknown };
+        UpdateSelectedCheckUndo();
     }
 
     partial void OnActiveSubViewChanged(string value)
@@ -91,9 +99,7 @@ public sealed partial class SecurityViewModel : ObservableObject
     {
         _snapshot = snapshot;
         HasScanned = true;
-        AdvisoryCatalogText = snapshot.SecurityPosture.AdvisoryCatalogUpdatedUtc.HasValue
-            ? $"Known-exploits catalog updated {snapshot.SecurityPosture.AdvisoryCatalogUpdatedUtc.Value.ToLocalTime():MMM d, h:mm tt} · {snapshot.SecurityPosture.AdvisoryMatches.Count} match(es)"
-            : $"Built-in vulnerability baseline · {snapshot.SecurityPosture.AdvisoryMatches.Count} match(es)";
+        UpdateAdvisoryTexts(snapshot.SecurityPosture);
         ExploitProtectionText = string.IsNullOrWhiteSpace(snapshot.SecurityPosture.ExploitProtectionSummary)
             ? "Standard Windows exploit protection active"
             : snapshot.SecurityPosture.ExploitProtectionSummary;
@@ -120,7 +126,49 @@ public sealed partial class SecurityViewModel : ObservableObject
         ViewModelHelpers.ReplaceCollection(ThirdPartyServices, snapshot.SecurityPosture.ThirdPartyServices);
         ViewModelHelpers.ReplaceCollection(ScheduledTasks, snapshot.SecurityPosture.ScheduledTasks);
         ViewModelHelpers.ReplaceCollection(NetworkListeners, snapshot.SecurityPosture.NetworkListeners);
-        ViewModelHelpers.ReplaceCollection(CustomHostsSample, snapshot.SecurityPosture.CustomHostsSample);
+        ViewModelHelpers.ReplaceCollection(CustomHostsEntries, snapshot.SecurityPosture.CustomHostsEntries);
+        ApplySecurityFilter();
+        ShowProtections(snapshot.SecurityPosture);
+    }
+
+    /// <summary>Says how much was really checked, so an empty list is never read as "everything is safe".</summary>
+    private void UpdateAdvisoryTexts(SecurityPosture posture)
+    {
+        var found = posture.AdvisoryMatches.Count == 1 ? "1 problem found" : $"{posture.AdvisoryMatches.Count} problems found";
+        if (posture.HoleCoverage is not { } coverage)
+        {
+            AdvisoryCatalogText = $"Apps not checked yet: the daily security list is not on this PC · {found}";
+            AdvisoriesEmptyTitle = "Your apps have not been checked yet";
+            AdvisoriesEmptySubtitle = "Choose Update Security List to download the daily list. The comparison happens on this PC, and nothing about your apps is sent.";
+            HasUncheckedApps = false;
+            IsAdvisoryResultReliable = false;
+            return;
+        }
+
+        IsAdvisoryResultReliable = coverage.AppsChecked > 0 && !coverage.IsOutdated(DateTimeOffset.UtcNow);
+        if (coverage.IsOutdated(DateTimeOffset.UtcNow)) found += " · This list is over a week old, so newer holes are missing. Choose Update Security List";
+        var notChecked = coverage.AppsWithoutData.Concat(coverage.AppsWithUnreadableVersion).Order(StringComparer.CurrentCultureIgnoreCase).ToList();
+        var windows = coverage.Windows switch
+        {
+            WindowsPatchState.UpToDate => " · Windows patches: none missing",
+            WindowsPatchState.PatchesMissing => " · Windows patches: some missing",
+            WindowsPatchState.NotInList => " · Windows patches: could not be checked, this Windows build is not in the list",
+            _ => string.Empty
+        };
+        if (coverage.DriversChecked > 0) windows += $" · {coverage.DriversChecked} drivers checked";
+        AdvisoryCatalogText = $"{coverage.AppsChecked} of {coverage.AppsTotal} apps checked against the list from {coverage.ListGeneratedUtc.ToLocalTime():MMM d, h:mm tt}{windows} · {found}";
+        AdvisoriesEmptyTitle = coverage.AppsChecked == 1 ? "No known holes in the 1 app that could be checked" : $"No known holes in the {coverage.AppsChecked} apps that could be checked";
+        AdvisoriesEmptySubtitle = "The comparison happens on this PC, and nothing about your apps is sent. Check Packages Online sends only package names and versions.";
+        UncheckedAppsTitle = notChecked.Count == 1 ? "1 app could not be checked" : $"{notChecked.Count} apps could not be checked";
+        UncheckedAppsText = "The list has no records for these yet, so LocalGuard cannot say whether they are safe. Keep them updated.\n\n" + string.Join(", ", notChecked);
+        HasUncheckedApps = notChecked.Count > 0;
+    }
+
+    private void ReevaluateAdvisories(DeviceScanSnapshot snapshot)
+    {
+        _advisories.ApplyTo(snapshot.SecurityPosture, snapshot.SoftwareInventory, snapshot.OsInfo, snapshot.Updates);
+        ViewModelHelpers.ReplaceCollection(AdvisoryMatches, snapshot.SecurityPosture.AdvisoryMatches);
+        UpdateAdvisoryTexts(snapshot.SecurityPosture);
         ApplySecurityFilter();
     }
 
@@ -213,7 +261,8 @@ public sealed partial class SecurityViewModel : ObservableObject
             string.IsNullOrEmpty(q) ||
             s.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
             (s.Publisher?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false) ||
-            s.Command.Contains(q, StringComparison.OrdinalIgnoreCase)));
+            s.Location.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+            s.Command.Contains(q, StringComparison.OrdinalIgnoreCase)).OrderByDescending(s => s.IsUnusual));
 
         ViewModelHelpers.ReplaceCollection(FilteredThirdPartyServices, ThirdPartyServices.Where(s =>
             string.IsNullOrEmpty(q) ||
@@ -232,7 +281,7 @@ public sealed partial class SecurityViewModel : ObservableObject
             n.LocalAddress.Contains(q, StringComparison.OrdinalIgnoreCase) ||
             n.Port.ToString().Contains(q, StringComparison.OrdinalIgnoreCase)));
 
-        ViewModelHelpers.ReplaceCollection(FilteredCustomHostsSample, CustomHostsSample.Where(h =>
+        ViewModelHelpers.ReplaceCollection(FilteredCustomHostsEntries, CustomHostsEntries.Where(h =>
             string.IsNullOrEmpty(q) || h.Contains(q, StringComparison.OrdinalIgnoreCase)));
     }
 
@@ -240,36 +289,30 @@ public sealed partial class SecurityViewModel : ObservableObject
     private async Task RefreshAdvisoriesAsync()
     {
         if (!_tryAcquireBusy()) return;
-        _setShellStatus("Updating known-exploits catalog locally...");
+        _setShellStatus("Downloading the security list...");
         try
         {
-            var (ok, count, msg) = await _advisories.RefreshCisaKevAsync();
+            var (ok, msg) = await _advisories.HoleFeed.RefreshAsync();
             _setShellStatus(msg);
             _db.AppendAudit(new AuditRecord
             {
                 Source = "Advisories",
-                Action = "RefreshCisaKev",
+                Action = "RefreshSecurityList",
                 Target = "LocalAdvisoryCache",
-                Reason = "User refreshed local CISA KEV catalog",
-                Result = ok ? $"Cached {count} advisories" : "Failed",
+                Reason = "User updated the security list",
+                Result = ok ? "Updated" : "Failed",
                 Details = msg
             });
 
             if (ok && _snapshot is not null)
             {
-                var (matches, updated) = _advisories.EvaluateAdvisories(_snapshot.SoftwareInventory, _snapshot.OsInfo);
-                _snapshot.SecurityPosture.AdvisoryMatches = matches;
-                _snapshot.SecurityPosture.AdvisoryCatalogUpdatedUtc = updated;
-                ViewModelHelpers.ReplaceCollection(AdvisoryMatches, matches);
-                AdvisoryCatalogText = updated.HasValue
-                    ? $"Known-exploits catalog updated {updated.Value.ToLocalTime():MMM d, h:mm tt} · {matches.Count} match(es)"
-                    : "Built-in vulnerability baseline";
-                ApplySecurityFilter();
+                ReevaluateAdvisories(_snapshot);
             }
             _onHistoryChanged();
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Security", "The security list could not be refreshed", ex);
             _setShellStatus($"Advisory refresh failed: {ex.Message}");
         }
         finally
@@ -305,19 +348,13 @@ public sealed partial class SecurityViewModel : ObservableObject
 
             if (ok)
             {
-                var (matches, updated) = _advisories.EvaluateAdvisories(_snapshot.SoftwareInventory, _snapshot.OsInfo);
-                _snapshot.SecurityPosture.AdvisoryMatches = matches;
-                _snapshot.SecurityPosture.AdvisoryCatalogUpdatedUtc = updated;
-                ViewModelHelpers.ReplaceCollection(AdvisoryMatches, matches);
-                AdvisoryCatalogText = updated.HasValue
-                    ? $"Vulnerability cache updated {updated.Value.ToLocalTime():MMM d, h:mm tt} · {matches.Count} match(es)"
-                    : "Built-in vulnerability baseline";
-                ApplySecurityFilter();
+                ReevaluateAdvisories(_snapshot);
             }
             _onHistoryChanged();
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Security", "osv.dev could not be asked", ex);
             _setShellStatus($"OSV refresh failed: {ex.Message}");
         }
         finally
@@ -330,29 +367,36 @@ public sealed partial class SecurityViewModel : ObservableObject
     private async Task RunSecurityActionAsync(SecurityCheckResult? check)
     {
         if (check?.SuggestedBrokerAction is null) return;
+        if (check.ProtectionId is { } protection)
+        {
+            await TurnOnAsync(protection, check.CurrentValue);
+            return;
+        }
+
         try
         {
-            await _runBroker(check.SuggestedBrokerAction.Value, null, $"Security action: {check.Title}");
+            await _runBroker(check.SuggestedBrokerAction.Value, null, null, $"Security action: {check.Title}");
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Security", "A security action failed", ex);
             _setShellStatus($"Security action failed: {ex.Message}");
         }
     }
 
     [RelayCommand]
-    private Task RunDefenderQuickScanAsync() =>
-        _runBroker(BrokerActionId.DefenderQuickScan, null, "User requested Microsoft Defender Malware Scan");
+    private Task<bool> RunDefenderQuickScanAsync() =>
+        _runBroker(BrokerActionId.DefenderQuickScan, null, null, "User requested Microsoft Defender Malware Scan");
 
     [RelayCommand]
-    private Task RunDefenderUpdateSignaturesAsync() =>
-        _runBroker(BrokerActionId.DefenderUpdateSignatures, null, "Update Microsoft Defender security intelligence definitions");
+    private Task<bool> RunDefenderUpdateSignaturesAsync() =>
+        _runBroker(BrokerActionId.DefenderUpdateSignatures, null, null, "Update Microsoft Defender security intelligence definitions");
 
     [RelayCommand]
-    private Task RunPrivilegedTpmProbeAsync() =>
-        _runBroker(BrokerActionId.CollectPrivilegedHardwareProbe, null, "Collect elevated TPM specs, Exploit Protection, and disk SMART");
+    private Task<bool> RunPrivilegedTpmProbeAsync() =>
+        _runBroker(BrokerActionId.CollectPrivilegedHardwareProbe, null, null, "Collect elevated TPM specs, Exploit Protection, and disk SMART");
 
     [RelayCommand]
-    private Task EnableCoreAsrAuditAsync() =>
-        _runBroker(BrokerActionId.EnableCoreDefenderAsrAudit, null, "Enable 8 core Microsoft Defender Attack Surface Reduction rules in Audit mode");
+    private Task<bool> EnableCoreAsrAuditAsync() =>
+        _runBroker(BrokerActionId.EnableCoreDefenderAsrAudit, null, null, "Enable 8 core Microsoft Defender Attack Surface Reduction rules in Audit mode");
 }

@@ -1,0 +1,126 @@
+# LocalGuard features
+
+Everything LocalGuard does today, checked against the code on 2026-12-23. Planned work is not listed here.
+
+**Tested** means built and covered by automated tests.
+**Not proven live** means built and tested with stand-ins, but the real change has not yet been run on a real Windows machine from start to finish.
+
+Windows 10 and 11 are supported. macOS and Linux build and pass tests, but are experimental.
+
+## See what is installed
+
+| Feature | State |
+| :--- | :--- |
+| List installed software from 24 Windows sources, plus programs that no package manager owns | Tested |
+| Find the same program installed more than once | Tested |
+| Show which package managers work and which could not be read | Tested |
+| Show command-line AI tools, their add-on servers and disk use, and turn an add-on server off with a backup | Tested |
+| Save the software list as a baseline, compare later, and import a list from another PC | Tested |
+| Install packages missing from a baseline | Not proven live |
+
+Programs that no package manager owns are listed only. LocalGuard cannot update or uninstall them.
+
+## Find security holes
+
+| Feature | State |
+| :--- | :--- |
+| Match installed apps to known holes by exact version, on the PC. The signed list covers 65 apps | Tested |
+| Say whether Windows itself is missing security patches, and how many known holes that leaves open | Tested |
+| Find drivers that attackers are known to use, by the exact content of the file | Tested |
+| Show how likely an attack is in the next 30 days | Tested |
+| Mark holes that attackers already use | Tested |
+| Say which version closes the hole, and whether the update on offer is enough | Tested |
+| Name every app that could not be checked. A missing or week-old list never shows as all clear | Tested |
+| Optional online lookup for developer packages (OSV.dev) | Tested |
+| Warn when Windows itself no longer gets fixes | Tested |
+
+A driver that shares only its name with a bad one is not reported. Windows releases outside the list, such as Insider builds, are shown as not checked. Company PCs that take patches without restarting may be shown as missing patches they already have.
+
+The daily job that publishes the signed list has not run yet, so the app cannot download a list today.
+
+## Check Windows protection
+
+| Feature | State |
+| :--- | :--- |
+| 25 checks: antivirus, tamper and unwanted-app protection, firewall, UAC, SmartScreen, Secure Boot, TPM, BitLocker, memory integrity, LSA protection, SMBv1, Windows Update, Remote Desktop, exploit protection, dangerous driver blocking, passwords in memory, old network sign-in, installer rights, remote registry, printer drivers, open shared folders, protected permission prompt, Defender cloud check, automatic sign-in, built-in accounts | Tested |
+| One more check with permission: risky places the antivirus was told to ignore | Not proven live |
+| Defender attack surface reduction rules, each with its current mode | Tested |
+| Startup programs, services and scheduled tasks, with signature checks. 33 kinds of places, with a warning for those that are empty on a normal PC | Tested |
+| Programs listening on the network, and custom hosts file entries | Tested |
+| Turn on: firewall, unwanted-app blocking, LSA protection, core attack surface rules in audit mode. Turn off SMBv1 | Not proven live |
+| Fix 9 of these checks with one click, and undo it later | Not proven live |
+| Turn on 6 extra protections, each with what may stop working and an undo: dangerous websites, ransomware folder protection, AutoPlay, network name requests, script files, Remote Assistance | Not proven live |
+| Defender quick scan and signature update | Not proven live |
+
+## Update
+
+| Feature | State |
+| :--- | :--- |
+| Check every source for updates, only when asked | Tested |
+| Choose what to update, preview without changes, cancel midway | Tested |
+| Skip one version, pin a version, or exclude a package | Tested |
+| Policies: balanced, cautious, security fixes only, and others | Tested |
+| Leave out preview versions, and hold back tools that are in use | Tested |
+| Run updates with one permission prompt per batch | Not proven live |
+| Check the installed version after each update | Not proven live |
+| Install Windows updates | Not proven live |
+| Offer driver updates from Windows Update. Never ticked for you, and never part of a scheduled run | Not proven live |
+| Wait 3 days (or 0 to 30) before taking a brand-new version. Windows, browser and known security hole updates do not wait | Tested |
+| Stop retrying an update after 3 failures in a row, say why, and let you allow it again | Tested |
+| Show apps whose installed version WinGet cannot read, and leave the choice to you | Tested |
+
+Release dates come from each package source, so a publisher could state a wrong one. Where no date is given, waiting starts the day LocalGuard first sees the version. An app that releases a new version more often than the waiting time stays on hold until you update it by hand or shorten the wait.
+
+## Undo
+
+| Feature | State |
+| :--- | :--- |
+| Restore point before changes, when System Restore is on | Not proven live |
+| Go back to the previous version, for 18 of 26 Windows sources | Not proven live |
+| Undo history | Tested |
+| Restore the user PATH from its automatic backup | Tested |
+
+## Clean and repair
+
+| Feature | State |
+| :--- | :--- |
+| Clean developer caches, temporary files over 7 days old and crash dumps over 14 days old, with sizes first | Tested |
+| Clean Windows temporary files and update leftovers | Not proven live |
+| Uninstall, for 19 of 26 Windows sources. Leftover files are not removed | Not proven live |
+| Repair Windows files (SFC, DISM) and optimize the system drive | Not proven live |
+| Find and clean broken entries in the user PATH | Tested |
+
+## Hardware
+
+| Feature | State |
+| :--- | :--- |
+| Processor, memory, graphics, drives, battery wear, network adapters | Tested |
+| Drive wear, temperature and errors. NVMe drives need no permission | Tested |
+| The same for SATA drives, with permission | Not proven live |
+| Drive health over time: warns when wear speeds up, errors grow or spare blocks run low | Tested |
+| Drivers: list, age, missing signatures | Tested |
+| Back up drivers | Not proven live |
+| Crashes and unexpected shutdowns | Tested |
+
+## Automate, record and share
+
+| Feature | State |
+| :--- | :--- |
+| Scheduled scans and updates | Not proven live |
+| Put off scheduled updates on battery or metered internet | Tested |
+| Tray icon, background checks and notifications | Not proven live |
+| History of scans and actions, with comparison between scans | Tested |
+| Every scan records what was checked, what could not be, and why. Home and all reports show it | Tested |
+| Full reports (HTML and JSON) with everything a scan collected | Tested |
+| Short reports (PDF, text, Markdown) that say what they leave out, an app list (CSV), and a support bundle with the full log | Tested |
+| Log of every scan, check, command, internet request and change, kept 90 days | Tested |
+| AI brief: a summary for an assistant, with names and local paths removed by default | Tested |
+| Command line: scan, update, preview, filter, clean, notify | Tested |
+| Update LocalGuard itself, with a file fingerprint check | Not proven live |
+
+## Privacy and safety
+
+- No account, no analytics, no advertising.
+- The window never runs as administrator. A separate helper does only actions from a fixed list.
+- Every outside address is listed in [TRUST_AND_VERIFICATION.md](TRUST_AND_VERIFICATION.md).
+- Scan history stays in one local database. It is not encrypted.

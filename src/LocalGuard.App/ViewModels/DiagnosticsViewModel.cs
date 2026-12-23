@@ -1,3 +1,4 @@
+using LocalGuard.Core.Logging;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -16,7 +17,7 @@ public sealed partial class CacheFootprintRowViewModel : ObservableObject
     public string CategoryId => Item.CategoryId;
     public string Category => Item.Category;
     public string Path => Item.Path;
-    public double SizeMb => Item.SizeMb;
+    public double? SizeMb => Item.SizeMb;
     public bool IsSafeCache => Item.IsSafeCache;
     public SafetyClassification RiskLevel => Item.RiskLevel;
     public bool CanSelect => Item.IsSafeCache;
@@ -149,7 +150,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
 
         // Sort largest-first; isolate 0 MB empty caches inside collapsed expander
         var nonZero = snapshot.Diagnostics.CacheFootprints
-            .Where(c => c.SizeMb > 0.05)
+            .Where(c => c.SizeMb is null or > 0.05)
             .OrderByDescending(c => c.IsSafeCache)
             .ThenByDescending(c => c.SizeMb)
             .Select(c => new CacheFootprintRowViewModel(c, RecalculateSelectedCaches))
@@ -175,7 +176,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         var selected = NonEmptyCacheRows.Concat(EmptyCacheRows)
             .Where(r => r.IsSafeCache && r.IsSelectedForCleanup)
             .ToList();
-        var selectedMb = selected.Sum(r => r.SizeMb);
+        var selectedMb = selected.Sum(r => r.SizeMb) ?? 0;
         var formatted = MbToHumanSizeConverter.FormatMb(selectedMb);
 
         SelectedCacheCleanupSummaryText = selected.Count == 0
@@ -221,17 +222,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
             return true;
         }
 
-        // Support legacy callers that populated CacheFootprints directly in tests
-        if (selectedIds.Count == 0 && NonEmptyCacheRows.Count == 0 && EmptyCacheRows.Count == 0)
-        {
-            selectedIds = CacheFootprints
-                .Where(c => c.IsSafeCache && c.IsSelectedForCleanup)
-                .Select(c => c.CategoryId)
-                .Where(id => !string.IsNullOrWhiteSpace(id))
-                .ToList();
-        }
-
-        var selectedMb = selectedRows.Sum(r => r.SizeMb);
+        var selectedMb = selectedRows.Sum(r => r.SizeMb) ?? 0;
         var targetLabel = includeSys
             ? $"{selectedIds.Count} user cache(s) ({MbToHumanSizeConverter.FormatMb(selectedMb)}) + Windows Temp & outdated update files"
             : $"{selectedIds.Count} safe cache(s) ({MbToHumanSizeConverter.FormatMb(selectedMb)})";
@@ -274,6 +265,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Diagnostics", "The cache cleanup failed", ex);
             Notify($"Cache cleanup failed: {ex.Message}", ToastSeverity.Error);
             _releaseBusy();
             return false;
@@ -371,6 +363,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Diagnostics", "The PATH cleanup failed", ex);
             Notify($"User PATH cleanup failed: {ex.Message}", ToastSeverity.Error);
         }
         finally
@@ -404,6 +397,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Diagnostics", "The old PATH could not be put back", ex);
             Notify($"User PATH restore failed: {ex.Message}", ToastSeverity.Error);
         }
         finally
@@ -471,6 +465,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Diagnostics", "A repair failed", ex);
             RepairLastSucceeded = false;
             RepairStatusSummary = BrokerErrorTranslator.ToUserMessage(action, ex.Message);
         }

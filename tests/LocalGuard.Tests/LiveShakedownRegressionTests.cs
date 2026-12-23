@@ -142,7 +142,7 @@ public sealed class LiveShakedownRegressionTests
     }
 
     [Fact]
-    public void WindowsOsAndHardwareProvider_PendingRenameFilterIgnoresTempDeletes()
+    public void RestartCheck_LeavesOutTemporaryFiles()
     {
         if (!OperatingSystem.IsWindows()) return;
 
@@ -153,13 +153,13 @@ public sealed class LiveShakedownRegressionTests
             @"\??\C:\Windows\Temp\installer_scratch.tmp",
             @"\??\C:\Users\alice\AppData\Local\Temp\old.tmp"
         ];
-        Assert.Equal(0, WindowsOsAndHardwareProvider.CountSubstantivePendingRenames(tempOnly));
+        Assert.Empty(WindowsRestartCheck.ReadLeftovers(tempOnly));
 
         string[] systemFileUpgrade =
         [
             @"\??\C:\Program Files\App\new_core.dll",
             @"\??\C:\Program Files\App\core.dll"
         ];
-        Assert.Equal(1, WindowsOsAndHardwareProvider.CountSubstantivePendingRenames(systemFileUpgrade));
+        Assert.Equal([@"Replace C:\Program Files\App\core.dll"], WindowsRestartCheck.ReadLeftovers(systemFileUpgrade));
     }
 }

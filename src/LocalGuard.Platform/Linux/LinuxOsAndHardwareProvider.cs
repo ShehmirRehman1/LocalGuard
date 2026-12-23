@@ -1,99 +1,63 @@
 using System.Globalization;
 using LocalGuard.Core.Abstractions;
+using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Lifecycle;
 using LocalGuard.Core.Models;
+using LocalGuard.Platform.Universal;
 
 namespace LocalGuard.Platform.Linux;
 
 public sealed class LinuxOsAndHardwareProvider : IOsAndHardwareProvider
 {
-    public Task<(OsInfo Os, HardwareInfo Hardware)> CollectAsync(CancellationToken cancellationToken)
+    public Task<(OsInfo Os, HardwareInfo Hardware)> CollectAsync(CancellationToken cancellationToken) => Task.Run(() =>
     {
-        return Task.Run(() =>
-        {
-            var os = new OsInfo
-            {
-                Platform = "Linux",
-                Edition = ReadOsReleaseValue("PRETTY_NAME") ?? "Linux",
-                Version = ReadOsReleaseValue("VERSION_ID") ?? Environment.OSVersion.Version.ToString(),
-                Build = Environment.OSVersion.VersionString,
-                PendingReboot = File.Exists("/var/run/reboot-required")
-            };
+        var os = new OsInfo { Platform = "Linux", Edition = "Linux", Version = Environment.OSVersion.Version.ToString(), Build = Environment.OSVersion.VersionString };
+        var hw = new HardwareInfo();
 
-            if (os.PendingReboot)
-            {
-                os.PendingRebootReasons.Add("/var/run/reboot-required present");
-            }
+        Checks.Run("os.identity", _ =>
+        {
+            var lines = File.ReadAllLines("/etc/os-release");
+            os.Edition = ReadValue(lines, "PRETTY_NAME", '=') ?? os.Edition;
+            os.Version = ReadValue(lines, "VERSION_ID", '=') ?? os.Version;
             OsLifecycleEvaluator.Evaluate(os);
-
-            var hw = new HardwareInfo
-            {
-                CpuName = ReadCpuModel(),
-                TotalMemoryGb = ReadMemoryGb()
-            };
-
-            foreach (var drive in DriveInfo.GetDrives().Where(d => d.IsReady && d.DriveType == DriveType.Fixed))
-            {
-                var totalGb = Math.Round(drive.TotalSize / (1024.0 * 1024.0 * 1024.0), 1);
-                var freeGb = Math.Round(drive.AvailableFreeSpace / (1024.0 * 1024.0 * 1024.0), 1);
-                var isLowSpace = totalGb > 0 && (freeGb / totalGb < 0.10 || (freeGb / totalGb < 0.15 && freeGb < 20));
-                hw.Disks.Add(new DiskHealthInfo
-                {
-                    Name = drive.Name,
-                    MediaType = drive.DriveFormat,
-                    IsLogicalVolume = true,
-                    HealthStatusText = isLowSpace ? "Low Space" : "Healthy",
-                    Status = isLowSpace ? HealthStatus.AttentionRequired : HealthStatus.Healthy,
-                    TotalSizeGb = totalGb,
-                    FreeSpaceGb = freeGb
-                });
-            }
-
-            return (os, hw);
-        }, cancellationToken);
-    }
-
-    private static string? ReadOsReleaseValue(string key)
-    {
-        if (!File.Exists("/etc/os-release")) return null;
-        foreach (var line in File.ReadAllLines("/etc/os-release"))
+        });
+        Checks.Run("os.restart", check =>
         {
-            if (line.StartsWith(key + "=", StringComparison.Ordinal))
+            // Only Debian and its relatives leave this mark
+            if (!Directory.Exists("/etc/apt") && !File.Exists("/var/run/reboot-required"))
             {
-                return line[(key.Length + 1)..].Trim().Trim('"');
+                check.CouldNotCheck("This Linux version does not say whether a restart is waiting.");
+                return;
             }
-        }
-        return null;
-    }
 
-    private static string ReadCpuModel()
-    {
-        if (!File.Exists("/proc/cpuinfo")) return string.Empty;
-        foreach (var line in File.ReadAllLines("/proc/cpuinfo"))
+            os.PendingReboot = File.Exists("/var/run/reboot-required");
+            if (os.PendingReboot == true) os.PendingRebootReasons.Add("/var/run/reboot-required present");
+        });
+        Checks.Run("hardware.processor", check =>
         {
-            if (line.StartsWith("model name", StringComparison.OrdinalIgnoreCase))
-            {
-                var idx = line.IndexOf(':');
-                if (idx > 0) return line[(idx + 1)..].Trim();
-            }
-        }
-        return string.Empty;
-    }
+            hw.LogicalCores = Environment.ProcessorCount;
+            hw.CpuName = ReadValue(File.ReadAllLines("/proc/cpuinfo"), "model name", ':') ?? string.Empty;
+            if (hw.CpuName.Length == 0) check.Partly("Linux does not give a name for this processor.");
+        });
+        Checks.Run("hardware.memory", check =>
+        {
+            var lines = File.ReadAllLines("/proc/meminfo");
+            hw.TotalMemoryGb = ParseMemoryGb(ReadValue(lines, "MemTotal", ':'));
+            hw.AvailableMemoryGb = ParseMemoryGb(ReadValue(lines, "MemAvailable", ':'));
+            if (hw.TotalMemoryGb is null) check.CouldNotCheck("The size of the memory could not be read.");
+        });
+        Checks.Run("hardware.drives", check => VolumeReader.Read(hw, check, v => v.Name));
+        return (os, hw);
+    }, cancellationToken);
 
-    private static double ReadMemoryGb()
-    {
-        if (!File.Exists("/proc/meminfo")) return 0;
-        foreach (var line in File.ReadAllLines("/proc/meminfo"))
-        {
-            if (line.StartsWith("MemTotal:", StringComparison.Ordinal))
-            {
-                var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                if (parts.Length >= 2 && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var kb))
-                {
-                    return Math.Round(kb / (1024.0 * 1024.0), 1);
-                }
-            }
-        }
-        return 0;
-    }
+    /// <summary>The value after <paramref name="key"/>, or null when it is not there.</summary>
+    public static string? ReadValue(IEnumerable<string> lines, string key, char separator) => lines
+        .Select(line => line.Split(separator, 2))
+        .Where(parts => parts.Length == 2 && parts[0].Trim().Equals(key, StringComparison.OrdinalIgnoreCase))
+        .Select(parts => parts[1].Trim().Trim('"'))
+        .FirstOrDefault(value => value.Length > 0);
+
+    /// <summary>Reads a value such as "16316412 kB". Null when it is no number, never 0.</summary>
+    public static double? ParseMemoryGb(string? value) =>
+        double.TryParse(value?.Split(' ')[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var kb) && kb > 0 ? Math.Round(kb / (1024.0 * 1024.0), 1) : null;
 }

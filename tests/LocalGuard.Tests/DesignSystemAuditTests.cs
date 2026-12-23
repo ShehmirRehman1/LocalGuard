@@ -104,6 +104,17 @@ public sealed partial class DesignSystemAuditTests
     }
 
     [Fact]
+    public void WarningColors_ComeFromClasses_BecauseListRowsIgnoreThemOtherwise()
+    {
+        var views = Directory.GetFiles(Path.Combine(ResolveRepoRoot(), "src", "LocalGuard.App", "Views"), "*.axaml");
+        var lost = views.SelectMany(File.ReadAllLines).Where(line =>
+            line.Contains("<TextBlock", StringComparison.Ordinal) &&
+            System.Text.RegularExpressions.Regex.IsMatch(line, "Classes=\"lg-(body|caption|mono|muted)") &&
+            System.Text.RegularExpressions.Regex.IsMatch(line, @"Foreground=""\{DynamicResource Lg(Warning|HighRisk|Danger|Success|Accent)\}"));
+        Assert.Empty(lost);
+    }
+
+    [Fact]
     public void StatusConverters_CentralizesColorParseInsideThemeBrushCacheOnly()
     {
         var repoRoot = ResolveRepoRoot();

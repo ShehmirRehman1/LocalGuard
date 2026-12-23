@@ -1,8 +1,10 @@
 using Avalonia;
 using LocalGuard.Core.Advisories;
 using LocalGuard.Core.Concurrency;
+using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Planning;
 using LocalGuard.Core.Reports;
 using LocalGuard.Core.Storage;
 using LocalGuard.Core.Updates;
@@ -17,10 +19,10 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
-        {
-            LogFatal(e.ExceptionObject?.ToString() ?? "Unknown fatal exception");
-        };
+        var logger = new RotatingFileLogger();
+        RunContext.UseDefaultLog(logger);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => LogFatal(e.ExceptionObject?.ToString() ?? "Unknown fatal exception");
+        TaskScheduler.UnobservedTaskException += (_, e) => logger.Error("App", "Background work failed and nobody looked at the result", e.Exception);
 
         var cli = CliCommandParser.Parse(args);
         if (!string.IsNullOrWhiteSpace(cli.ParseError))
@@ -34,15 +36,20 @@ internal static class Program
             PrintUsage();
             return 0;
         }
-        if (cli.Mode == CliMode.HeadlessScan)
-        {
-            return RunHeadlessScanAsync(cli.Online, cli.Notify).GetAwaiter().GetResult();
-        }
-        if (cli.Mode == CliMode.Update)
-        {
-            return RunCliUpdateAsync(cli).GetAwaiter().GetResult();
-        }
 
+        logger.Log(new LogEvent(LogLevel.Info, "app.start", "App", $"LocalGuard {AppVersionInfo.CurrentVersion} started on {Environment.OSVersion.VersionString} ({cli.Mode})."));
+        var exitCode = cli.Mode switch
+        {
+            CliMode.HeadlessScan => RunHeadlessScanAsync(cli.Online, cli.Notify, logger).GetAwaiter().GetResult(),
+            CliMode.Update => RunCliUpdateAsync(cli, logger).GetAwaiter().GetResult(),
+            _ => RunWindow(args)
+        };
+        logger.Log(new LogEvent(LogLevel.Info, "app.stop", "App", $"LocalGuard ended with code {exitCode}. {logger.LostLines} log line(s) were lost."));
+        return exitCode;
+    }
+
+    private static int RunWindow(string[] args)
+    {
         using var guiLock = LocalGuardProcessLocks.TryAcquire(LocalGuardProcessLocks.GuiSingleInstanceLockName, TimeSpan.Zero);
         if (guiLock is null)
         {
@@ -65,7 +72,7 @@ internal static class Program
     private static void PrintUsage()
     {
         Console.WriteLine($"""
-            LocalGuard v{AppVersionInfo.CurrentVersion} — 100% Local Device Freshness, Maintenance & Security
+            LocalGuard v{AppVersionInfo.CurrentVersion} — Device Freshness, Maintenance & Security
 
             Usage:
               LocalGuard.App.exe                          Launch desktop GUI
@@ -98,9 +105,8 @@ internal static class Program
         return 0;
     }
 
-    private static async Task<int> RunCliUpdateAsync(CliInvocation cli)
+    private static async Task<int> RunCliUpdateAsync(CliInvocation cli, RotatingFileLogger logger)
     {
-        var logger = new RotatingFileLogger();
         using var maintLock = LocalGuardProcessLocks.TryAcquire(LocalGuardProcessLocks.MaintenanceExecutionLockName, TimeSpan.FromSeconds(5));
         if (maintLock is null)
         {
@@ -121,7 +127,13 @@ internal static class Program
         {
             var db = new LocalGuardDb();
             db.Initialize();
-            var advisories = new LocalAdvisoryService();
+            if (cli.Unattended && !cli.DryRun &&
+                UnattendedRunGate.GetHoldReason(PowerAndNetworkReader.Read(logger), db.GetAllowScheduledUpdatesOnMetered()) is { } holdReason)
+            {
+                return await ReportHeldRunAsync(holdReason, cli.Notify, db, logger).ConfigureAwait(false);
+            }
+
+            var advisories = new LocalAdvisoryService(logger: logger);
             var bundle = PlatformServiceFactory.CreateProviderBundle(db, logger);
             var orchestrator = new DeviceScanOrchestrator(
                 bundle.OsHardware, bundle.Security, bundle.Software,
@@ -169,6 +181,7 @@ internal static class Program
         }
         catch (OperationCanceledException)
         {
+            RunContext.Log.Info("CliUpdate", "Stopped by the user");
             await Console.Error.WriteLineAsync("LocalGuard CLI update cancelled by user.").ConfigureAwait(false);
             return 130;
         }
@@ -184,9 +197,26 @@ internal static class Program
         }
     }
 
-    private static async Task<int> RunHeadlessScanAsync(bool includeOnline, bool notifyOnIssues)
+    private static async Task<int> ReportHeldRunAsync(string reason, bool notify, LocalGuardDb db, RotatingFileLogger logger)
     {
-        var logger = new RotatingFileLogger();
+        Console.WriteLine(reason);
+        logger.Info("CliUpdate", reason);
+        db.AppendAudit(new AuditRecord
+        {
+            Source = "ScheduledUpdate",
+            Action = "ScheduledUpdatePutOff",
+            Target = "This PC",
+            Reason = "Battery and metered-internet check before a scheduled run",
+            Result = "PutOff",
+            VerificationStatus = "NothingChanged",
+            Details = reason
+        });
+        if (notify) await new LocalNotificationService(logger).SendNotificationAsync("LocalGuard updates put off", reason).ConfigureAwait(false);
+        return 0;
+    }
+
+    private static async Task<int> RunHeadlessScanAsync(bool includeOnline, bool notifyOnIssues, RotatingFileLogger logger)
+    {
         using var maintLock = LocalGuardProcessLocks.TryAcquire(LocalGuardProcessLocks.MaintenanceExecutionLockName, TimeSpan.FromSeconds(5));
         if (maintLock is null)
         {
@@ -207,7 +237,7 @@ internal static class Program
         {
             var db = new LocalGuardDb();
             db.Initialize();
-            var advisories = new LocalAdvisoryService();
+            var advisories = new LocalAdvisoryService(logger: logger);
             var (osHw, sec, soft, upd, diag, rec, _, _) = PlatformServiceFactory.CreateProviders(db, logger);
             var orchestrator = new DeviceScanOrchestrator(osHw, sec, soft, upd, diag, rec, advisories, db, logger);
 
@@ -221,11 +251,11 @@ internal static class Program
             var txtPath = Path.Combine(reportsDir, $"localguard-headless-{stamp}.txt");
             var pdfPath = Path.Combine(reportsDir, $"localguard-headless-{stamp}.pdf");
 
-            var auditEvents = db.GetRecentAuditEvents(50);
-            await File.WriteAllTextAsync(htmlPath, ReportExporter.ExportHtml(snapshot, auditEvents, diff), cts.Token).ConfigureAwait(false);
-            await File.WriteAllTextAsync(jsonPath, ReportExporter.ExportJson(snapshot), cts.Token).ConfigureAwait(false);
-            await File.WriteAllTextAsync(txtPath, ReportExporter.ExportPlainText(snapshot, auditEvents, diff, snapshot.TrendReport), cts.Token).ConfigureAwait(false);
-            await File.WriteAllBytesAsync(pdfPath, ReportExporter.ExportPdfBytes(snapshot, auditEvents, diff, snapshot.TrendReport), cts.Token).ConfigureAwait(false);
+            var report = ReportData.Create(snapshot, db.GetRecentAuditEvents(int.MaxValue), diff);
+            await File.WriteAllTextAsync(htmlPath, ReportExporter.ExportHtml(report), cts.Token).ConfigureAwait(false);
+            await File.WriteAllTextAsync(jsonPath, ReportExporter.ExportJson(report), cts.Token).ConfigureAwait(false);
+            await File.WriteAllTextAsync(txtPath, ReportExporter.ExportPlainText(report), cts.Token).ConfigureAwait(false);
+            await File.WriteAllBytesAsync(pdfPath, ReportExporter.ExportPdfBytes(report), cts.Token).ConfigureAwait(false);
 
             if (notifyOnIssues)
             {
@@ -246,18 +276,20 @@ internal static class Program
                 }
             }
 
+            Console.WriteLine(snapshot.Coverage.Headline);
+            foreach (var gap in CoverageText.Gaps(snapshot.Coverage)) Console.WriteLine($"  Not fully checked: {gap}");
             Console.WriteLine($"LocalGuard headless scan complete: Duration={snapshot.DurationMs}ms, Status={snapshot.OverallStatus}, Findings={snapshot.Findings.Count}, Apps={snapshot.SoftwareInventory.Applications.Count}, PendingUpdates={snapshot.Updates.PendingUpdates.Count}, GraphNodes={snapshot.KnowledgeGraph.Nodes.Count}, GraphEdges={snapshot.KnowledgeGraph.Edges.Count}, Report={htmlPath}, Pdf={pdfPath}");
             return 0;
         }
         catch (OperationCanceledException)
         {
+            RunContext.Log.Info("HeadlessScan", "Stopped by the user");
             await Console.Error.WriteLineAsync("LocalGuard headless scan cancelled by user.").ConfigureAwait(false);
             return 130;
         }
         catch (Exception ex)
         {
-            logger.Error("HeadlessScan", "Headless scan failed", ex);
-            LogFatal(ex.ToString());
+            logger.Error("HeadlessScan", $"Headless scan failed: {ex}", ex);
             await Console.Error.WriteLineAsync($"LocalGuard headless scan failed: {ex.Message}").ConfigureAwait(false);
             return 1;
         }
@@ -273,20 +305,6 @@ internal static class Program
             .WithInterFont()
             .LogToTrace();
 
-    private static void LogFatal(string details)
-    {
-        try
-        {
-            var dir = LocalGuardDb.GetDefaultDataDirectory();
-            Directory.CreateDirectory(dir);
-            File.AppendAllText(
-                Path.Combine(dir, "crash.log"),
-                $"[{DateTimeOffset.UtcNow:O}] {details}{Environment.NewLine}");
-        }
-        catch (Exception ex)
-        {
-            // Crash logging must remain non-fatal if AppData is unwritable
-            System.Diagnostics.Debug.WriteLine(ex.Message);
-        }
-    }
+    private static void LogFatal(string details) =>
+        RunContext.Log.Log(new LogEvent(LogLevel.Error, "app.crash", "App", details));
 }

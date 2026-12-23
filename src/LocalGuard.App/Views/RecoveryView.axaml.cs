@@ -1,3 +1,4 @@
+using LocalGuard.Core.Logging;
 using System.Text;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -59,6 +60,7 @@ public partial class RecoveryView : UserControl
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Recovery", "A file could not be imported", ex);
             vm.ReportImportError(ex.Message);
         }
         finally

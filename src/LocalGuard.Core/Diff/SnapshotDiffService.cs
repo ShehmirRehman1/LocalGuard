@@ -1,3 +1,4 @@
+using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Models;
 
 namespace LocalGuard.Core.Diff;
@@ -16,8 +17,12 @@ public static class SnapshotDiffService
         var updated = new List<VersionChange>();
         var removed = new List<InstalledApplication>();
 
+        // An app list that could not be read in one of the scans says nothing about what was installed or removed
+        var unread = FindUnreadSources(previous).Concat(FindUnreadSources(current)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
         foreach (var (key, curr) in currApps)
         {
+            if (unread.Contains(SourceId(curr))) continue;
             if (!prevApps.TryGetValue(key, out var prev))
             {
                 added.Add(curr);
@@ -36,7 +41,7 @@ public static class SnapshotDiffService
 
         foreach (var (key, prev) in prevApps)
         {
-            if (!currApps.ContainsKey(key))
+            if (!currApps.ContainsKey(key) && !unread.Contains(SourceId(prev)))
             {
                 removed.Add(prev);
             }
@@ -46,7 +51,10 @@ public static class SnapshotDiffService
         var currFindingKeys = current.Findings.Select(FindingKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var newFindings = current.Findings.Where(f => !prevFindingKeys.Contains(FindingKey(f))).ToList();
-        var resolvedFindings = previous.Findings.Where(f => !currFindingKeys.Contains(FindingKey(f))).ToList();
+        var gone = previous.Findings.Where(f => !currFindingKeys.Contains(FindingKey(f))).ToLookup(f => FindOutage(current, f) is null);
+        var notComparable = unread.Select(source => $"Apps from {source}: the list could not be read in one of the two scans.")
+            .Concat(gone[false].Select(f => $"{f.Title}: not checked this time, so it may still be there."))
+            .ToList();
 
         return new SnapshotDiff
         {
@@ -56,7 +64,8 @@ public static class SnapshotDiffService
             RemovedApplications = removed.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase).ToList(),
             UpdatedApplications = updated.OrderBy(u => u.Name, StringComparer.OrdinalIgnoreCase).ToList(),
             NewFindings = newFindings,
-            ResolvedFindings = resolvedFindings
+            ResolvedFindings = [.. gone[true]],
+            NotComparable = notComparable
         };
     }
 
@@ -82,6 +91,18 @@ public static class SnapshotDiffService
         var idOrName = string.IsNullOrWhiteSpace(app.PackageId) ? app.Name : app.PackageId!;
         return $"{app.Source}|{idOrName.Trim()}";
     }
+
+    /// <summary>The check that would have found this again but gave no full answer, or null when the problem is really gone.</summary>
+    private static CheckRecord? FindOutage(DeviceScanSnapshot scan, DiagnosticFinding finding) =>
+        ScanCheckCatalog.ForRule(finding.RuleId) is { } check
+            ? scan.Coverage.Checks.Find(c => c.Id == check.Id && (c.IsGap || c.Outcome == CheckOutcome.Skipped))
+            : null;
+
+    private static IEnumerable<string> FindUnreadSources(DeviceScanSnapshot scan) => scan.Coverage.Checks
+        .Where(c => c.IsGap && (c.Id.StartsWith(ScanCheckCatalog.SoftwarePrefix, StringComparison.Ordinal) || c.Id == "software.windows-list"))
+        .Select(c => c.Id == "software.windows-list" ? "WindowsRegistry" : c.Id[ScanCheckCatalog.SoftwarePrefix.Length..]);
+
+    private static string SourceId(InstalledApplication app) => app.Source.Split(':')[0].Trim();
 
     private static string FindingKey(DiagnosticFinding f) =>
         $"{f.RuleId}|{f.Title}";

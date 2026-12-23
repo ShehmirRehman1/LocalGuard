@@ -33,7 +33,6 @@ public sealed class SafeCacheCleaner
             .Where(c => c.IsSafeCache && c.Exists && selectedSet.Contains(c.CategoryId))
             .ToList();
 
-        var beforeMb = targets.Sum(t => t.SizeMb);
 
         if (targets.Count == 0)
         {
@@ -42,6 +41,7 @@ public sealed class SafeCacheCleaner
 
         var notes = new List<string>();
         var itemsRemoved = 0;
+        var failed = 0;
 
         foreach (var target in targets)
         {
@@ -55,7 +55,8 @@ public sealed class SafeCacheCleaner
                     if (ProcessRunner.CommandExists(npmCmd))
                     {
                         var res = await ProcessRunner.RunAsync(npmCmd, ["cache", "clean", "--force"], 30000, ct).ConfigureAwait(false);
-                        notes.Add($"npm cache clean: exit {res.ExitCode}");
+                        notes.Add($"npm cache clean: {ProcessRunner.Describe(res)}");
+                        if (res is not { Started: true, TimedOut: false, ExitCode: 0 }) failed++;
                     }
                     if (OperatingSystem.IsWindows())
                     {
@@ -72,7 +73,8 @@ public sealed class SafeCacheCleaner
                     if (ProcessRunner.CommandExists(pnpmCmd))
                     {
                         var res = await ProcessRunner.RunAsync(pnpmCmd, ["store", "prune"], 30000, ct).ConfigureAwait(false);
-                        notes.Add($"pnpm store prune: exit {res.ExitCode}");
+                        notes.Add($"pnpm store prune: {ProcessRunner.Describe(res)}");
+                        if (res is not { Started: true, TimedOut: false, ExitCode: 0 }) failed++;
                     }
                     break;
                 }
@@ -91,7 +93,8 @@ public sealed class SafeCacheCleaner
                     if (ProcessRunner.CommandExists("pip"))
                     {
                         var res = await ProcessRunner.RunAsync("pip", ["cache", "purge"], 25000, ct).ConfigureAwait(false);
-                        notes.Add($"pip cache purge: exit {res.ExitCode}");
+                        notes.Add($"pip cache purge: {ProcessRunner.Describe(res)}");
+                        if (res is not { Started: true, TimedOut: false, ExitCode: 0 }) failed++;
                     }
                     else
                     {
@@ -106,7 +109,8 @@ public sealed class SafeCacheCleaner
                     if (ProcessRunner.CommandExists("uv"))
                     {
                         var res = await ProcessRunner.RunAsync("uv", ["cache", "clean"], 25000, ct).ConfigureAwait(false);
-                        notes.Add($"uv cache clean: exit {res.ExitCode}");
+                        notes.Add($"uv cache clean: {ProcessRunner.Describe(res)}");
+                        if (res is not { Started: true, TimedOut: false, ExitCode: 0 }) failed++;
                     }
                     else
                     {
@@ -121,7 +125,8 @@ public sealed class SafeCacheCleaner
                     if (ProcessRunner.CommandExists("brew"))
                     {
                         var res = await ProcessRunner.RunAsync("brew", ["cleanup", "--prune=all"], 30000, ct).ConfigureAwait(false);
-                        notes.Add($"brew cleanup: exit {res.ExitCode}");
+                        notes.Add($"brew cleanup: {ProcessRunner.Describe(res)}");
+                        if (res is not { Started: true, TimedOut: false, ExitCode: 0 }) failed++;
                     }
                     break;
                 }
@@ -143,11 +148,16 @@ public sealed class SafeCacheCleaner
         }
 
         var after = await diagnostics.CollectAsync(ct).ConfigureAwait(false);
-        var afterMb = after.CacheFootprints
-            .Where(c => c.IsSafeCache && selectedSet.Contains(c.CategoryId))
-            .Sum(c => c.SizeMb);
-        var reclaimed = Math.Max(0, Math.Round(beforeMb - afterMb, 2));
-        var summary = $"Cache cleanup complete ({reclaimed:F1} MB reclaimed across {targets.Count} category(ies)). {string.Join("; ", notes)}";
+        // A place that could not be measured both times is left out of the total and named instead
+        var measured = targets
+            .Select(t => (t.CategoryId, Before: t.SizeMb, After: after.CacheFootprints.Find(c => c.CategoryId.Equals(t.CategoryId, StringComparison.OrdinalIgnoreCase)) is { } now ? now.SizeMb : 0))
+            .ToList();
+        var unmeasured = measured.Where(m => m.Before is null || m.After is null).Select(m => m.CategoryId).ToList();
+        var reclaimed = Math.Max(0, Math.Round(measured.Where(m => m.Before is not null && m.After is not null).Sum(m => m.Before!.Value - m.After!.Value), 2));
+        if (unmeasured.Count > 0) notes.Add($"Not measured: {string.Join(", ", unmeasured)}");
+        if (ct.IsCancellationRequested) notes.Add("Stopped before the end");
+        var isComplete = failed == 0 && unmeasured.Count == 0 && !ct.IsCancellationRequested;
+        var summary = $"{(failed == 0 && !ct.IsCancellationRequested ? "Cache cleanup complete" : "Cache cleanup finished only in part")} ({reclaimed:F1} MB reclaimed across {targets.Count} category(ies)). {string.Join("; ", notes)}";
 
         _logger.Info("SafeCacheCleaner", summary);
 
@@ -167,11 +177,11 @@ public sealed class SafeCacheCleaner
             Reason = "User requested selected safe cache cleanup",
             PrivilegeLevel = "StandardUser",
             Result = $"Reclaimed {reclaimed:F1} MB ({itemsRemoved} files)",
-            VerificationStatus = "Verified",
+            VerificationStatus = isComplete ? "Verified" : "Partial",
             Details = summary
         });
 
-        return (true, reclaimed, summary);
+        return (failed == 0, reclaimed, summary);
     }
 
     internal static int DeleteFilesSafe(string directoryPath, TimeSpan? maxAge, ILocalGuardLogger logger, CancellationToken ct)
@@ -270,8 +280,9 @@ public sealed class SafeCacheCleaner
             }
             return false;
         }
-        catch
+        catch (Exception ex)
         {
+            RunContext.Log.Warn("SafeCacheCleaner", $"'{path}' could not be checked, so it is left alone", ex);
             return true;
         }
     }

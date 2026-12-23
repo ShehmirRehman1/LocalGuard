@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using LocalGuard.Core.Abstractions;
+using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Security;
 using LocalGuard.Core.Storage;
@@ -38,11 +39,13 @@ public sealed partial class BrokerClient : IBrokerClient
     internal static bool IsValidPipeName(string name) => SafePipeNameRegex().IsMatch(name);
 
     private readonly LocalGuardDb _db;
+    private readonly ILocalGuardLogger _logger;
 
-    public BrokerClient(LocalGuardDb db)
+    public BrokerClient(LocalGuardDb db, ILocalGuardLogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(db);
         _db = db;
+        _logger = logger ?? NullLocalGuardLogger.Instance;
     }
 
     public async Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken cancellationToken)
@@ -76,6 +79,7 @@ public sealed partial class BrokerClient : IBrokerClient
 
             var psi = BuildElevatedStartInfo(brokerExe, ["--request", reqPath, "--result", resPath]);
 
+            _logger.Log(new LogEvent(LogLevel.Info, "admin.start", "Broker", $"Asked Windows for permission: {request.Action} {request.TargetId}"));
             using var proc = Process.Start(psi);
             if (proc is null)
             {
@@ -188,6 +192,7 @@ public sealed partial class BrokerClient : IBrokerClient
                 brokerExe,
                 ["--batch-request", reqPath, "--pipe", pipeName, "--result", resPath]);
 
+            _logger.Log(new LogEvent(LogLevel.Info, "admin.start", "Broker", $"Asked Windows for permission: {string.Join(", ", request.Steps.Select(s => $"{s.Action} {s.TargetId}"))}"));
             using var proc = Process.Start(psi);
             if (proc is null)
             {
@@ -227,9 +232,9 @@ public sealed partial class BrokerClient : IBrokerClient
                             await pipeServer.FlushAsync().ConfigureAwait(false);
                         }
                     }
-                    catch
+                    catch (Exception ex) when (ex is IOException or ObjectDisposedException or InvalidOperationException)
                     {
-                        // Pipe may already be closed
+                        _logger.Info("Broker", $"The stop request could not be sent, because the administrator helper is already gone: {ex.Message}");
                     }
                 });
             });
@@ -250,6 +255,7 @@ public sealed partial class BrokerClient : IBrokerClient
             }
             catch (OperationCanceledException)
             {
+                // Quiet: the result below says that it was stopped
                 TryTerminateBroker(proc);
             }
 
@@ -291,12 +297,9 @@ public sealed partial class BrokerClient : IBrokerClient
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            return new BrokerBatchResult
-            {
-                Succeeded = false,
-                Cancelled = true,
-                FailedCount = request.Steps.Count
-            };
+            var stopped = RecordBatchFailure(request, "Stopped by the user. Steps that had already finished stay in place.", onStreamEvent);
+            stopped.Cancelled = true;
+            return stopped;
         }
         catch (Exception ex)
         {
@@ -332,8 +335,9 @@ public sealed partial class BrokerClient : IBrokerClient
         {
             firstLine = await ReadBoundedLineAsync(reader, MaxPipeLineChars, authCts.Token).ConfigureAwait(false);
         }
-        catch
+        catch (Exception ex)
         {
+            RunContext.Log.Warn("Broker", "The administrator helper did not identify itself", ex);
             return false;
         }
 
@@ -344,8 +348,9 @@ public sealed partial class BrokerClient : IBrokerClient
         {
             authEvt = JsonSerializer.Deserialize<BrokerStreamEvent>(firstLine, LineJsonOptions);
         }
-        catch
+        catch (JsonException ex)
         {
+            RunContext.Log.Warn("Broker", "The administrator helper identified itself in a wrong way", ex);
             return false;
         }
 
@@ -371,6 +376,7 @@ public sealed partial class BrokerClient : IBrokerClient
             }
             catch (OperationCanceledException)
             {
+                // Quiet: the work has ended, so nobody needs the pipe any more
                 break;
             }
 
@@ -382,9 +388,9 @@ public sealed partial class BrokerClient : IBrokerClient
             {
                 evt = JsonSerializer.Deserialize<BrokerStreamEvent>(line, LineJsonOptions);
             }
-            catch
+            catch (JsonException ex)
             {
-                // Ignore malformed JSON frame rather than crashing stream reader
+                RunContext.Log.Warn("Broker", "A message from the administrator helper could not be read", ex);
                 continue;
             }
 
@@ -492,8 +498,9 @@ public sealed partial class BrokerClient : IBrokerClient
                 return clientPid == (uint)proc.Id;
             }
         }
-        catch
+        catch (Exception ex)
         {
+            RunContext.Log.Warn("Broker", "Could not find out who answered", ex);
             return false;
         }
 
@@ -625,8 +632,9 @@ public sealed partial class BrokerClient : IBrokerClient
                     }
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                RunContext.Log.Warn("Broker", "A folder could not be checked, so it is not trusted", ex);
                 return true;
             }
 
@@ -645,9 +653,10 @@ public sealed partial class BrokerClient : IBrokerClient
                 File.Delete(path);
             }
         }
-        catch
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // Elevated Over-The-Shoulder cleanup may leave admin-owned result file unreadable for standard delete
+            // The file belongs to the administrator when somebody else's account allowed the step
+            RunContext.Log.Info("Broker", $"A finished request file was left behind: {ex.Message}");
         }
     }
 
@@ -660,9 +669,10 @@ public sealed partial class BrokerClient : IBrokerClient
                 proc.Kill(entireProcessTree: true);
             }
         }
-        catch
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or AggregateException)
         {
-            // Medium-IL client cannot kill High-IL process on Windows (AccessDenied); broker monitors pipe EOF to self-exit
+            // Windows does not let a normal program stop an administrator one. The helper ends itself when the connection closes.
+            RunContext.Log.Info("Broker", $"The administrator helper was left to end by itself: {ex.Message}");
         }
     }
 

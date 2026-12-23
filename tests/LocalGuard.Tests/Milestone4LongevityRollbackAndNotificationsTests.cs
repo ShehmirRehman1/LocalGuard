@@ -18,54 +18,16 @@ namespace LocalGuard.Tests;
 public sealed class Milestone4LongevityRollbackAndNotificationsTests
 {
     [Fact]
-    public void SchemaMigrator_UpgradesLegacyV1ToV3AndPersistsRollbackAndDriverBackups()
+    public void Database_StoresRollbackAndDriverBackupRecords()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"lg-m4-db-{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempDir);
-        var dbPath = Path.Combine(tempDir, "legacy-v1-to-v3.db");
+        var dbPath = Path.Combine(tempDir, "test.db");
 
         try
         {
-            using (var conn = new SqliteConnection($"Data Source={dbPath};Pooling=False"))
-            {
-                conn.Open();
-                using var cmd = conn.CreateCommand();
-                cmd.CommandText = """
-                    CREATE TABLE scan_snapshots (
-                        id TEXT PRIMARY KEY,
-                        timestamp_utc TEXT NOT NULL,
-                        overall_status INTEGER NOT NULL,
-                        app_count INTEGER NOT NULL,
-                        finding_count INTEGER NOT NULL,
-                        duration_ms INTEGER NOT NULL,
-                        payload_json TEXT NOT NULL
-                    );
-                    CREATE TABLE audit_events (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        timestamp_utc TEXT NOT NULL,
-                        source TEXT NOT NULL,
-                        action TEXT NOT NULL,
-                        target TEXT NOT NULL,
-                        reason TEXT NOT NULL,
-                        privilege_level TEXT NOT NULL,
-                        result TEXT NOT NULL,
-                        verification_status TEXT NOT NULL,
-                        details TEXT NOT NULL
-                    );
-                    CREATE TABLE app_settings (
-                        key TEXT PRIMARY KEY,
-                        value TEXT NOT NULL,
-                        updated_utc TEXT NOT NULL
-                    );
-                    INSERT INTO app_settings (key, value, updated_utc)
-                    VALUES ('legacy.pref', 'keep-me', '2026-01-01T00:00:00Z');
-                    """;
-                cmd.ExecuteNonQuery();
-            }
-
             var db = new LocalGuardDb(dbPath);
-            Assert.Equal(SchemaMigrator.CurrentSchemaVersion, db.GetSchemaVersion());
-            Assert.Equal("keep-me", db.GetSetting("legacy.pref"));
+            db.SetUpdateWaitDays(0);
 
             var insertedId = db.AppendRollbackRecord(new PackageRollbackRecord
             {
@@ -150,6 +112,7 @@ public sealed class Milestone4LongevityRollbackAndNotificationsTests
         try
         {
             var db = new LocalGuardDb(dbPath);
+            db.SetUpdateWaitDays(0);
             db.Initialize();
             var advisories = new LocalAdvisoryService(kevPath);
             var stubAdapter = new RollbackStubAdapter();

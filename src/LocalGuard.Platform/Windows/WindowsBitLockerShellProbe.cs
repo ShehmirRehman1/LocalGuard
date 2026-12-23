@@ -32,7 +32,7 @@ internal static class WindowsBitLockerShellProbe
             }
             catch (Exception ex)
             {
-                capturedEx = ex;
+                capturedEx = ex; // Quiet: thrown again below, on the thread that asked
             }
         });
 

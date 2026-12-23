@@ -54,7 +54,7 @@ public sealed class CargoAdapter : BasePackageAdapter
     {
         var installed = await DiscoverInstalledAsync(ct).ConfigureAwait(false);
         return await CheckAgainstRegistryAsync(
-            installed, 25, "Cargo crates", "crates.io",
+            installed, "Cargo crates", "crates.io",
             id => PackageRegistryHttpClient.GetCratesIoLatestVersionAsync(id, Logger, ct),
             null, ct).ConfigureAwait(false);
     }

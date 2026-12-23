@@ -592,6 +592,23 @@
     <Setter Property="Foreground" Value="{DynamicResource LgTextSecondary}" />
   </Style>
 
+  <!-- Colour for a text class above. A Foreground set on the text itself loses to that class inside list rows. -->
+  <Style Selector="TextBlock.lg-text-warning">
+    <Setter Property="Foreground" Value="{DynamicResource LgWarning}" />
+  </Style>
+
+  <Style Selector="TextBlock.lg-text-risk">
+    <Setter Property="Foreground" Value="{DynamicResource LgHighRisk}" />
+  </Style>
+
+  <Style Selector="TextBlock.lg-text-success">
+    <Setter Property="Foreground" Value="{DynamicResource LgSuccess}" />
+  </Style>
+
+  <Style Selector="TextBlock.lg-text-accent">
+    <Setter Property="Foreground" Value="{DynamicResource LgAccent}" />
+  </Style>
+
   <Style Selector="TextBlock.lg-metric-value">
     <Setter Property="FontSize" Value="{StaticResource LgFontMetric}" />
     <Setter Property="FontWeight" Value="SemiBold" />

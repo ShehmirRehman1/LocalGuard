@@ -25,7 +25,7 @@ public sealed class UpdateExecutionTrustTests : IDisposable
     {
         Directory.CreateDirectory(_dir);
         _db = new LocalGuardDb(Path.Combine(_dir, "t.db"));
-        _db.Initialize();
+        _db.SetUpdateWaitDays(0);
     }
 
     public void Dispose()
@@ -217,6 +217,21 @@ public sealed class UpdateExecutionTrustTests : IDisposable
     }
 
     [Fact]
+    public async Task Pipeline_BrandNewVersion_IsLeftAloneUntilItIsOldEnough()
+    {
+        _db.SetUpdateWaitDays(3);
+        var adapter = new FakeAdapter();
+        adapter.Installed["alpha"] = "1.0.0";
+        adapter.Installed["beta"] = "1.0.0";
+        var older = User("beta");
+        older.ReleasedUtc = DateTimeOffset.UtcNow.AddDays(-10);
+
+        await Pipeline(new FakeBroker(), adapter, User("alpha"), older).RunAsync(new PipelineOptions { DryRun = false, IncludeOnlineChecks = true });
+
+        Assert.Equal(["beta"], adapter.Upgraded);
+    }
+
+    [Fact]
     public async Task WindowsUpdate_SingleUpdate_TargetsOnlyThatUpdate()
     {
         const string id = "11111111-2222-3333-4444-555555555555";
@@ -250,7 +265,7 @@ public sealed class UpdateExecutionTrustTests : IDisposable
         var fakes = new FakeProviders(adapter, updates);
         var orchestrator = new DeviceScanOrchestrator(
             fakes, fakes, fakes, fakes, fakes, fakes,
-            new LocalAdvisoryService(Path.Combine(_dir, "kev.json")), _db);
+            new LocalAdvisoryService(_dir), _db);
         return new ChronologicalPipelineEngine(orchestrator, broker, new PackageAdapterRegistry([adapter], NullLocalGuardLogger.Instance), _db);
     }
 

@@ -6,21 +6,27 @@ For a desktop utility that inspects your PC and requests administrator permissio
 
 ## 1. How to Audit LocalGuard in 5 Minutes
 
-Whether you are a developer or asking an AI agent to review this repository before running it, start with these five files — they contain **100%** of LocalGuard's elevation and direct outbound HTTP logic:
+Whether you are a developer or asking an AI agent to review this repository before running it, start with these seven files — they contain **100%** of LocalGuard's elevation and direct outbound HTTP logic:
 
 | File | Responsibility |
 | :--- | :--- |
 | [`src/LocalGuard.Platform/BrokerClient.cs`](../src/LocalGuard.Platform/BrokerClient.cs) | The **only** file containing `Verb = "runas"` elevation; creates per-session named pipes and authenticates peer PID |
 | [`src/LocalGuard.Broker/BrokerExecutor.cs`](../src/LocalGuard.Broker/BrokerExecutor.cs) | Executes strictly typed `BrokerActionId` enum actions with argument validation (never arbitrary shell strings) |
 | [`src/LocalGuard.Platform/Adapters/PackageRegistryHttpClient.cs`](../src/LocalGuard.Platform/Adapters/PackageRegistryHttpClient.cs) | Direct public package metadata HTTP client (bounded 8s timeout, 8 MB response cap, user-triggered only) |
-| [`src/LocalGuard.Core/Advisories/LocalAdvisoryService.cs`](../src/LocalGuard.Core/Advisories/LocalAdvisoryService.cs) | Optional CISA KEV catalog download & opt-in OSV.dev advisory lookup (zero device identifiers) |
+| [`src/LocalGuard.Core/Advisories/LocalAdvisoryService.cs`](../src/LocalGuard.Core/Advisories/LocalAdvisoryService.cs) | Combines the signed list with the opt-in OSV.dev lookup for developer packages (zero device identifiers) |
+| [`src/LocalGuard.Core/Advisories/Feed/HoleFeedStore.cs`](../src/LocalGuard.Core/Advisories/Feed/HoleFeedStore.cs) | Downloads the signed daily security list. Same file for everyone, no information about the PC is sent, and a list with a wrong signature or an older date is refused |
 | [`src/LocalGuard.Core/Updates/AppUpdateService.cs`](../src/LocalGuard.Core/Updates/AppUpdateService.cs) | Opt-in GitHub Releases app update checker & SHA-256-verified installer downloader (fail-closed against `checksums.txt`, strict host allowlist, zero telemetry) |
+
+| [`src/LocalGuard.Core/Logging/RecordedHttp.cs`](../src/LocalGuard.Core/Logging/RecordedHttp.cs) | The **only** place that creates an HTTP client. It writes each request to the log and counts it for the report |
 
 Copy-paste commands to verify claims yourself:
 
 ```powershell
 # Confirm there is only ONE elevation call site (Verb = "runas")
 git grep -n "runas" -- src/
+
+# Confirm there is only ONE place that creates an HTTP client (the FeedBuilder is a separate tool that is not shipped)
+git grep -n "new HttpClient(" -- src/ ":!src/LocalGuard.FeedBuilder"
 
 # Confirm every hardcoded URL in src/ matches Section 5 below
 git grep -n -E "https?://" -- src/
@@ -50,8 +56,8 @@ Continuous integration ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml
 
 | Test Suite Layer | What It Verifies |
 | :--- | :--- |
-| **Broker & IPC Security** | Strict `BrokerActionId` allowlist, pipe-name regex validation (`LocalGuard.Broker.<32hex>` / macOS `lgb.<16hex>`), path traversal & symlink/reparse-point blocking, authenticated named-pipe handshake, rogue-PID rejection, single-UAC batching, exact Windows Update targeting by GUID, and `winget.exe` resolution limited to `Program Files\WindowsApps` |
-| **Core Security & Logic** | `SecretRedactor` (tokens, private keys, credentials), SQLite schema migrations, `VersionStabilityFilter`, offline ECDSA P-256 signature verification, CSV/HTML XSS neutralization, and snapshot diffing |
+| **Broker & IPC Security** | Strict `BrokerActionId` allowlist, pipe-name regex validation (`LocalGuard.Broker.<32hex>` / macOS `lgb.<16hex>`), path traversal & symlink/reparse-point blocking, authenticated named-pipe handshake, rogue-PID rejection, single-UAC batching, exact Windows Update and driver targeting by GUID (`WindowsDriverInstall` accepts nothing but one update GUID), protection changes limited to the settings and values in `ProtectionCatalog.cs` (`ProtectionTurnOn`, `ProtectionUndo`), and `winget.exe` resolution limited to `Program Files\WindowsApps` |
+| **Core Security & Logic** | `SecretRedactor` (tokens, private keys, credentials), the single SQLite schema, `VersionStabilityFilter`, offline ECDSA P-256 signature verification, CSV/HTML XSS neutralization, and snapshot diffing |
 | **Update Trust** | Restore point and low-disk checks on every update path, installed-version verification, cancel-safe history, and failed checks never shown as "up to date" |
 | **Platform & Adapters** | Safe cache cleanup (max-age & symlink blocking), `PathRepairService` safety (preserving env vars, UNC, and unmounted drives), and strict argument validation across all 32 package manager adapters |
 | **UI Security & Fail-Closed Confirmation** | `MainViewModel.ConfirmActionAsync` fails closed when unavailable, read-only action allowlist, atomic busy-gate locking, and command-injection blocking in manifest recovery |
@@ -92,23 +98,31 @@ LocalGuard operates **offline by default**. It makes **zero** background telemet
 
 | Domain | Source File | Trigger & Data Sent |
 | :--- | :--- | :--- |
-| `www.cisa.gov` | `LocalAdvisoryService.cs` | User-triggered CISA KEV catalog refresh — anonymous HTTPS GET (no device info) |
+| `github.com` / `release-assets.githubusercontent.com` | `HoleFeedStore.cs` | *Update Security List*, or an online check when the saved list is about a day old — anonymous HTTPS GET of `hole-feed.lghf` from this repository (16 MB cap, ECDSA P-256 signature checked before the content is read) |
 | `api.osv.dev` | `LocalAdvisoryService.cs` | Opt-in OSV.dev advisory lookup — package name + version only (zero machine/user IDs) |
-| `pypi.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public package metadata GET (`User-Agent: LocalGuard/0.7.0`, 8s timeout, 8 MB cap) |
-| `crates.io` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public crate metadata GET |
-| `api.nuget.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public NuGet version index GET |
-| `registry.npmjs.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public npm package metadata GET |
+| `pypi.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public package metadata and release date GET (`User-Agent: LocalGuard/0.7.0`, 8s timeout, 8 MB cap) |
+| `crates.io` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public crate metadata and release date GET |
+| `api.nuget.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public NuGet version index and release date GET |
+| `registry.npmjs.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public npm package metadata and release date GET |
 | `www.powershellgallery.com` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public PSGallery OData v2 GET |
 | `marketplace.visualstudio.com` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public VS Code extension metadata POST |
 | `proxy.golang.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public Go module `@latest` GET |
 | `api.github.com` | `AppUpdateService.cs` | Opt-in *Check for Updates* (or opt-in Online Scan toggle) — public GitHub Releases metadata GET (zero device/user identifiers, 8s timeout, 2 MB cap) |
 | `github.com` / `objects.githubusercontent.com` / `release-assets.githubusercontent.com` | `AppUpdateService.cs` | Explicit user click on *Download & Install* only — downloads `checksums.txt` + `LocalGuard-Setup-X.Y.Z-win-x64.exe`, strictly verified with SHA-256 after download and again, with the file locked, right before launch |
 
+### How the Daily Security List Is Made
+
+[`.github/workflows/hole-feed.yml`](../.github/workflows/hole-feed.yml) runs once a day on GitHub. It downloads public records (NVD, the CVE Program, CISA KEV, FIRST EPSS, and the LOLDrivers list from `www.loldrivers.io`), keeps the apps and Windows releases in [`data/advisories/products.json`](../data/advisories/products.json), signs the result, and publishes one small file. Comparing that file with your apps, Windows build and driver files happens only on your PC. LocalGuard itself never contacts these sources. The job refuses to publish when a source is old, missing or suddenly smaller, or when the key is not the one built into the app. Apps without records are listed as *could not be checked*, never as safe, and a list older than a week is never shown as all clear. This product uses NVD data but is not endorsed or certified by the NVD.
+
 In addition:
 - **Local Package Managers / OS Updates:** Running *Check for Updates* or *Update Selected* invokes locally installed tools (`winget`, `choco`, `npm`, `pip`, Windows Update, etc.), which contact their own official repositories.
+- **Release dates:** `ReleaseDateLookup.cs` asks when a version came out, through `PackageRegistryHttpClient.cs` and the hosts above, and runs `winget show` for WinGet packages. It runs only during an online check, and not at all when waiting is set to 0 days.
+- **Drive health:** `NvmeHealthReader.cs` opens each drive with no read or write rights and asks only for its health page. The drive serial number is hashed to tell drives apart; the serial itself is never stored or exported.
+- **Protection changes:** `ProtectionCatalog.cs` lists every Windows setting `ProtectionTurnOn` and `ProtectionUndo` may write. The helper takes only an entry name and, for an undo, a number that entry allows. The old value is saved on this PC before the change.
+- **Automatic sign-in check:** LocalGuard looks whether Windows has a readable saved password, and reports only yes or no. The password is never shown, logged or stored.
 - **Browser Release-Notes Links:** `VersionStabilityFilter.cs` constructs official package info URLs (`winget.run`, `community.chocolatey.org`, `npmjs.com`, `pypi.org`, `crates.io`, `nuget.org`, `powershellgallery.com`, `marketplace.visualstudio.com`, `formulae.brew.sh`, `rubygems.org`, `packagist.org`). These URLs are **never fetched by LocalGuard** — they open only in your default browser if you explicitly click *Release Notes*.
 
-All inventory snapshots, audit trails, SQLite history, and exported reports remain strictly on-device (`%LOCALAPPDATA%\LocalGuard\` on Windows, `~/.local/share/LocalGuard/` on macOS/Linux). All exports (AI Brief, HTML, JSON, CSV, Markdown, text, PDF, support bundle) scrub usernames in paths, the device name, and local IP addresses by default. The software manifest contains package names and versions only.
+All inventory snapshots, audit trails, SQLite history, and exported reports remain strictly on-device (`%LOCALAPPDATA%\LocalGuard\` on Windows, `~/.local/share/LocalGuard/` on macOS/Linux). All exports (AI Brief, HTML, JSON, CSV, Markdown, text, PDF, support bundle) go through one privacy filter (`ReportData.Create`). By default it hides the user name, the device name, local network addresses, hardware addresses, Windows account numbers and e-mail addresses. Secrets are always hidden. Each report says how much was hidden, which checks failed, and which servers LocalGuard contacted. See [HONEST_RECORDS.md](HONEST_RECORDS.md). The software manifest contains package names and versions only.
 
 ---
 

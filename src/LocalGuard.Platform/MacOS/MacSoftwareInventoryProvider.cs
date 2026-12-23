@@ -1,4 +1,5 @@
 using LocalGuard.Core.Abstractions;
+using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Platform.Adapters;
@@ -23,7 +24,7 @@ public sealed class MacSoftwareInventoryProvider : ISoftwareInventoryProvider
     public async Task<SoftwareInventory> CollectAsync(CancellationToken cancellationToken)
     {
         var inventory = new SoftwareInventory();
-        var appsTask = Task.Run(CollectApplicationsFolder, cancellationToken);
+        var appsTask = Task.Run(() => Checks.Run("software.applications-folder", new List<InstalledApplication>(), CollectApplicationsFolder), cancellationToken);
         var adaptersTask = _registry.DiscoverAllAsync(cancellationToken);
         var aiTask = AiWorkspaceAdapter.CollectAsync(cancellationToken, _logger);
 
@@ -40,10 +41,9 @@ public sealed class MacSoftwareInventoryProvider : ISoftwareInventoryProvider
         return inventory;
     }
 
-    private List<InstalledApplication> CollectApplicationsFolder()
+    private List<InstalledApplication> CollectApplicationsFolder(CheckScope check)
     {
         var list = new List<InstalledApplication>();
-        if (!Directory.Exists("/Applications")) return list;
         try
         {
             foreach (var dir in Directory.EnumerateDirectories("/Applications", "*.app"))
@@ -61,6 +61,7 @@ public sealed class MacSoftwareInventoryProvider : ISoftwareInventoryProvider
         {
             _logger.Warn("macOSApplications", "Failed enumerating /Applications", ex);
         }
+        check.Found(list.Count);
         return list;
     }
 }

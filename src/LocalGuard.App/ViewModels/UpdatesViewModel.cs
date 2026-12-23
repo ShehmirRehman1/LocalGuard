@@ -1,3 +1,4 @@
+using LocalGuard.Core.Logging;
 using System.Collections.ObjectModel;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -30,7 +31,12 @@ public sealed partial class SelectablePlanItemViewModel : ObservableObject
     public string Key => $"{Update.Source}:{Update.Id}";
     public PlanItemDisposition Disposition => PlanItem.Disposition;
     public string Reason => PlanItem.Reason;
-    public bool CanSelect => Disposition == PlanItemDisposition.WillUpdate && !Update.IsBlockedByRunningProcess;
+    public bool IsOptional => Disposition == PlanItemDisposition.OptionalDriver;
+    public bool CanSelect => (Disposition == PlanItemDisposition.WillUpdate || IsOptional) && !Update.IsBlockedByRunningProcess;
+
+    /// <summary>Shown on the row itself, so a held update never looks like it was forgotten.</summary>
+    public bool ShowsHoldLabel => Disposition is PlanItemDisposition.WaitingForAge or PlanItemDisposition.KeepsFailing
+        or PlanItemDisposition.UnknownVersion or PlanItemDisposition.OptionalDriver;
 
     [ObservableProperty] private bool _isSelected;
 
@@ -38,7 +44,7 @@ public sealed partial class SelectablePlanItemViewModel : ObservableObject
     {
         PlanItem = planItem;
         _onChanged = onChanged;
-        _isSelected = CanSelect;
+        _isSelected = CanSelect && !IsOptional;
     }
 
     partial void OnIsSelectedChanged(bool value) => _onChanged(this);
@@ -65,6 +71,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
 
     // Remembered separately from the visible rows so that searching never re-checks an update the user unchecked
     private readonly HashSet<string> _uncheckedKeys = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _tickedOptionalKeys = new(StringComparer.OrdinalIgnoreCase);
     private DeviceScanSnapshot? _snapshot;
     private CancellationTokenSource? _batchCts;
 
@@ -185,7 +192,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     {
         foreach (var row in FilteredPlanRows)
         {
-            if (row.CanSelect) row.IsSelected = true;
+            if (row.CanSelect && !row.IsOptional) row.IsSelected = true;
         }
         RecalculateSelectedCounts();
     }
@@ -218,7 +225,8 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         var rows = filtered.Select(item =>
         {
             var vm = new SelectablePlanItemViewModel(item, OnRowSelectionChanged);
-            if (vm.CanSelect && _uncheckedKeys.Contains(vm.Key)) vm.IsSelected = false;
+            if (vm.IsOptional) vm.IsSelected = _tickedOptionalKeys.Contains(vm.Key);
+            else if (vm.CanSelect && _uncheckedKeys.Contains(vm.Key)) vm.IsSelected = false;
             return vm;
         }).ToList();
 
@@ -234,7 +242,12 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
 
     private void OnRowSelectionChanged(SelectablePlanItemViewModel row)
     {
-        if (row.IsSelected) _uncheckedKeys.Remove(row.Key);
+        if (row.IsOptional)
+        {
+            if (row.IsSelected) _tickedOptionalKeys.Add(row.Key);
+            else _tickedOptionalKeys.Remove(row.Key);
+        }
+        else if (row.IsSelected) _uncheckedKeys.Remove(row.Key);
         else _uncheckedKeys.Add(row.Key);
         RecalculateSelectedCounts();
     }
@@ -285,8 +298,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     {
         if (!string.IsNullOrWhiteSpace(view))
         {
-            // Support legacy "Skipped" navigation links seamlessly
-            ActiveSubView = view.Equals("Skipped", StringComparison.OrdinalIgnoreCase) ? "Rules" : view;
+            ActiveSubView = view;
         }
     }
 
@@ -309,7 +321,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var plan = UpdatePlanner.BuildPlan(_snapshot, SelectedProfile, _getExclusions().ToList(), _db.GetPinnedPackages(), _db.GetSkippedVersions());
+        var plan = BuildPlan(_snapshot);
         ViewModelHelpers.ReplaceCollection(PlanItems, plan.Items);
         RefreshFilteredPlan();
         PendingTabLabel = plan.Items.Count > 0 ? $"Available ({plan.Items.Count})" : "Available";
@@ -317,7 +329,20 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             ? (!HasOnlineUpdateCheck ? "Online check hasn't run yet."
                 : ShowCheckFailedBanner ? "No updates found, but some checks did not finish."
                 : "All checked managers are up to date.")
-            : $"{plan.ApprovedCount} ready · {plan.DeferredCount} paused · {plan.SkippedCount} skipped";
+            : $"{plan.ApprovedCount} ready · {plan.DeferredCount} paused · {plan.SkippedCount} held" +
+              (plan.OptionalDriverCount > 0 ? $" · {plan.OptionalDriverCount} optional" : string.Empty);
+    }
+
+    private MaintenancePlan BuildPlan(DeviceScanSnapshot snapshot) => UpdatePlanner.BuildPlan(
+        snapshot, SelectedProfile, _getExclusions().ToList(), _db.GetPinnedPackages(), _db.GetSkippedVersions(), holds: _db.GetUpdateHoldRules());
+
+    [RelayCommand]
+    private void TryUpdateAgain(PendingUpdateItem? item)
+    {
+        if (item is null) return;
+        _db.ClearUpdateFailures(item.Source, item.Id);
+        RebuildPlan();
+        Notify($"{item.Name} is back in the list of ready updates.", ToastSeverity.Info);
     }
 
     [RelayCommand]
@@ -401,7 +426,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         }
         catch (ObjectDisposedException)
         {
-            // Already finished
+            // Quiet: the update has already finished
         }
     }
 
@@ -409,7 +434,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     private async Task ApplyUpdatePlanAsync()
     {
         if (_snapshot is null) return;
-        var fullPlan = UpdatePlanner.BuildPlan(_snapshot, SelectedProfile, _getExclusions().ToList(), _db.GetPinnedPackages(), _db.GetSkippedVersions());
+        var fullPlan = BuildPlan(_snapshot);
 
         // Only rows the user can see and has checked are updated; a search that hides everything updates nothing
         var selectedKeys = new HashSet<string>(
@@ -418,16 +443,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         var plan = new MaintenancePlan
         {
             Profile = fullPlan.Profile,
-            Items = fullPlan.Items.Select(item =>
-                item.Disposition != PlanItemDisposition.WillUpdate || selectedKeys.Contains($"{item.Update.Source}:{item.Update.Id}")
-                    ? item
-                    : new MaintenancePlanItem
-                    {
-                        Order = item.Order,
-                        Update = item.Update,
-                        Disposition = PlanItemDisposition.ExcludedByUser,
-                        Reason = "Unchecked for this batch"
-                    }).ToList()
+            Items = fullPlan.Items.Select(item => ApplySelection(item, selectedKeys.Contains($"{item.Update.Source}:{item.Update.Id}"))).ToList()
         };
 
         var approvedCount = plan.Items.Count(i => i.Disposition == PlanItemDisposition.WillUpdate);
@@ -437,15 +453,16 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             return;
         }
 
+        var driverCount = plan.Items.Count(i => i.Disposition == PlanItemDisposition.WillUpdate && IsDriver(i.Update));
         var spec = new ActionConfirmationSpec
         {
             Title = $"Update {approvedCount} Selected Package(s)",
             Target = $"{approvedCount} update(s) · {SelectedProfile} policy",
             Safety = SafetyClassification.PotentiallyDisruptive,
-            WhatChanges = "Updates all selected packages using their owning package managers, then compares each installed version with the expected one. If any update needs Admin permission, a Windows restore point is requested first.",
+            WhatChanges = "Updates all selected packages using their owning package managers, then compares each installed version with the expected one. If any update needs Admin permission, a Windows restore point is requested first." + DescribeDriverChange(driverCount),
             WhatStaysUntouched = "Your personal files, documents, and paused/unchecked apps stay untouched.",
             ElevationNote = "Uses at most 1 Windows Admin prompt for system-wide packages.",
-            UndoNote = "Rollback versions are recorded in Recovery → Rollback History.",
+            UndoNote = "Rollback versions are recorded in Recovery → Rollback History." + (driverCount > 0 ? $" {DriverUndoNote}" : string.Empty),
             ConfirmVerb = $"Update {approvedCount} Now",
             IsDestructive = false
         };
@@ -519,11 +536,13 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         }
         catch (OperationCanceledException)
         {
+            RunContext.Log.Info("Updates", "The person stopped the updates");
             LiveProgressHeadline = "Batch update canceled.";
             Notify("Batch update canceled.", ToastSeverity.Info);
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Updates", "The updates failed", ex);
             LiveProgressHeadline = $"Update error: {ex.Message}";
             Notify(LiveProgressHeadline, ToastSeverity.Error);
         }
@@ -535,6 +554,32 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             RecalculateSelectedCounts();
             _releaseBusy();
         }
+    }
+
+    private const string DriverUndoNote = "For a driver: Device Manager → the device → Properties → Driver → Roll Back Driver, or the restore point.";
+
+    private static bool IsDriver(PendingUpdateItem update) => update.SuggestedBrokerAction == BrokerActionId.WindowsDriverInstall;
+
+    private static MaintenancePlanItem ApplySelection(MaintenancePlanItem item, bool ticked)
+    {
+        var selectable = item.Disposition is PlanItemDisposition.WillUpdate or PlanItemDisposition.OptionalDriver;
+        if (!selectable || (ticked && item.Disposition == PlanItemDisposition.WillUpdate)) return item;
+        return new MaintenancePlanItem
+        {
+            Order = item.Order,
+            Update = item.Update,
+            Disposition = ticked ? PlanItemDisposition.WillUpdate : PlanItemDisposition.ExcludedByUser,
+            Reason = ticked ? "Driver ticked by the user" : "Unchecked for this batch"
+        };
+    }
+
+    private string DescribeDriverChange(int driverCount)
+    {
+        if (driverCount == 0) return string.Empty;
+        var restore = _snapshot?.RecoveryInfo.SystemRestoreEnabled == false
+            ? " System Restore is off, so there will be no restore point: use Hardware → Back Up Drivers first."
+            : string.Empty;
+        return $" {driverCount} device driver(s) will be replaced with the version Windows Update offers. The screen, sound or network may cut out briefly.{restore}";
     }
 
     private UpdateSafeguards CurrentSafeguards() => new(SystemRestoreEnabled: _snapshot?.RecoveryInfo.SystemRestoreEnabled);
@@ -561,15 +606,18 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             return;
         }
 
+        var isDriver = IsDriver(item);
         var spec = new ActionConfirmationSpec
         {
             Title = $"Update {item.Name}",
-            Target = $"{item.CurrentVersion} → {item.AvailableVersion} ({item.Source})",
+            Target = isDriver ? "Driver from Windows Update" : $"{item.CurrentVersion} → {item.AvailableVersion} ({item.Source})",
             Safety = item.RequiresElevation ? SafetyClassification.Elevated : SafetyClassification.Routine,
-            WhatChanges = $"Updates {item.Name} to version {item.AvailableVersion} and compares the installed version afterward.",
+            WhatChanges = isDriver
+                ? $"Installs {item.Name} after requesting a restore point, then asks Windows whether it is installed.{DescribeDriverChange(1)}"
+                : $"Updates {item.Name} to version {item.AvailableVersion} and compares the installed version afterward.",
             ElevationNote = item.RequiresElevation ? "Requires Windows Admin permission (1 prompt)." : "Runs as standard user (no Admin prompt).",
-            UndoNote = "Rollback version is saved in Recovery → Rollback History when supported.",
-            ConfirmVerb = $"Update to {item.AvailableVersion}",
+            UndoNote = isDriver ? DriverUndoNote : "Rollback version is saved in Recovery → Rollback History when supported.",
+            ConfirmVerb = isDriver ? "Install Driver" : $"Update to {item.AvailableVersion}",
             IsDestructive = false
         };
 
@@ -623,12 +671,14 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             }
             else
             {
+                RebuildPlan(); // a third failure in a row moves it out of the ready list
                 LiveProgressHeadline = $"Could not update {item.Name}";
                 Notify($"Could not update {item.Name}: {execItem.Details}", ToastSeverity.Error);
             }
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Updates", "An update failed", ex);
             LiveProgressHeadline = $"Update error · {item.Name}";
             Notify($"Update error for {item.Name}: {ex.Message}", ToastSeverity.Error);
         }
@@ -649,6 +699,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Updates", "Windows Update failed", ex);
             Notify($"Windows Update error: {ex.Message}", ToastSeverity.Error);
         }
     }
@@ -662,6 +713,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Updates", "The WSL update failed", ex);
             Notify($"WSL update error: {ex.Message}", ToastSeverity.Error);
         }
     }

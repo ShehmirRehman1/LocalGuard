@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
 
@@ -72,7 +73,7 @@ public static class DeclarativeRuleCatalog
             }
             catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
             {
-                // Ignore unreadable or malformed local rule overrides and keep built-in catalog safe
+                RunContext.Log.Warn("Rules", "Your own rules file could not be read, so only the built-in rules are used", ex);
             }
         }
 
@@ -139,8 +140,8 @@ public static class DeclarativeRuleCatalog
                 value = snapshot.Updates.PendingUpdates.Count;
                 return true;
             case "restore_point_count_when_enabled":
-                if (snapshot.RecoveryInfo.SystemRestoreEnabled != true) return false;
-                value = snapshot.RecoveryInfo.RestorePoints.Count;
+                if (snapshot.RecoveryInfo is not { SystemRestoreEnabled: true, RestorePoints: { } points }) return false; // unknown is not zero
+                value = points.Count;
                 return true;
             case "exposed_listener_count":
                 value = snapshot.SecurityPosture.NetworkListeners.Count(l => l.IsExposedExternally);

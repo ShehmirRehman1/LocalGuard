@@ -1,3 +1,4 @@
+using LocalGuard.Core.Logging;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -344,6 +345,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Applications", "An app could not be uninstalled", ex);
             Notify($"Uninstall failed for {app.Name}: {ex.Message}", ToastSeverity.Error);
         }
         finally
@@ -390,6 +392,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Applications", "An AI tool server could not be switched", ex);
             Notify($"Could not toggle '{server.Name}': {ex.Message}", ToastSeverity.Error);
         }
         finally
@@ -408,6 +411,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            RunContext.Log.Error("Applications", "The WSL update failed", ex);
             Notify($"WSL update failed: {ex.Message}", ToastSeverity.Error);
         }
     }

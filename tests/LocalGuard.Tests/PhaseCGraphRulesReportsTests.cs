@@ -14,20 +14,13 @@ namespace LocalGuard.Tests;
 public sealed class PhaseCGraphRulesReportsTests
 {
     [Fact]
-    public void Sqlite_Schema_v4_Tables_Work_And_Migrate_Legacy_Pins()
+    public void Database_StoresPinsGraphAndHardwareCache()
     {
         var dbPath = Path.Combine(Path.GetTempPath(), $"lg-v4-{Guid.NewGuid():N}.db");
         try
         {
             var db = new LocalGuardDb(dbPath);
-            Assert.Equal(SchemaMigrator.CurrentSchemaVersion, db.GetSchemaVersion());
 
-            // Simulate legacy pinned JSON in app_settings and verify seamless import into pinned_packages table
-            db.SetSetting("updates.pinned_packages", """[{"source":"npm","packageId":"codex","pinnedVersion":"0.1.0","reason":"legacy"}]""");
-            var pins = db.GetPinnedPackages();
-            Assert.Single(pins);
-            Assert.Equal("codex", pins[0].PackageId);
-            Assert.Null(db.GetSetting("updates.pinned_packages"));
 
             db.SavePrivilegedHardwareProbe("""{"Disks":[]}""");
             Assert.Equal("""{"Disks":[]}""", db.GetPrivilegedHardwareProbe());
@@ -207,11 +200,11 @@ public sealed class PhaseCGraphRulesReportsTests
             Findings = [new DiagnosticFinding { Severity = FindingSeverity.Medium, Title = "Test finding", PlainSummary = "Token ghp_123456789012345678901234567890", Recommendation = "Fix it" }]
         };
 
-        var txt = ReportExporter.ExportPlainText(snap, []);
-        Assert.Contains("LOCALGUARD DEVICE HEALTH & SECURITY REPORT", txt);
+        var txt = ReportExporter.ExportPlainText(ReportData.Create(snap, []));
+        Assert.Contains("LOCALGUARD REPORT", txt);
         Assert.DoesNotContain("ghp_1234567890", txt);
 
-        var pdfBytes = ReportExporter.ExportPdfBytes(snap, []);
+        var pdfBytes = ReportExporter.ExportPdfBytes(ReportData.Create(snap, []));
         var pdfText = Encoding.ASCII.GetString(pdfBytes);
         Assert.StartsWith("%PDF-1.4", pdfText);
         Assert.Contains("xref", pdfText);

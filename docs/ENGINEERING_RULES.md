@@ -30,6 +30,9 @@ LocalGuard.Broker    (Standalone elevated worker — depends ONLY on Core; valid
 
 - Bare `catch { }` blocks hide real failures when users file bug reports.
 - Every caught exception in an adapter or OS provider MUST either return a typed `HealthStatus.Unknown` / `AdapterHealthRecord` error or log through `ILocalGuardLogger.Warn` / `Error` (with secrets redacted via `SecretRedactor`).
+- When nothing is lost by not logging, say why in a `// Quiet: ...` comment. `HonestRecordsTests` fails on every other silent catch.
+- A new scan value, rule or check must be added to `ScanCheckCatalog`. Read values inside `Checks.Run`, and leave what could not be read `null`. See [HONEST_RECORDS.md](HONEST_RECORDS.md).
+- Create HTTP clients only with `RecordedHttp.CreateClient`.
 
 ## 4. File Size & ViewModel Discipline
 
@@ -42,7 +45,7 @@ LocalGuard.Broker    (Standalone elevated worker — depends ONLY on Core; valid
 - All shared compiler, analyzer, and deterministic build settings live in `Directory.Build.props`.
 - Third-party runtime NuGet dependencies must use permissive licenses (MIT / Apache-2.0) tracked in `THIRD-PARTY-NOTICES.md`.
 
-## 6. Versioned SQLite Schema Migrations
+## 6. One SQLite Schema
 
-- Every schema change in `LocalGuard.Core` MUST go through `SchemaMigrator` as a sequential, forward-only, idempotent migration (`schema_migrations` + `PRAGMA user_version`).
-- Existing user snapshots, audit trails, and settings MUST be preserved across upgrades; destructive `DROP TABLE` migrations on user history are forbidden.
+- `DatabaseSchema` holds the only table layout. LocalGuard is a prototype, so change the tables in place and raise `Version`. Do not add migration steps or import paths for old formats.
+- A database file with another version, or a damaged one, is deleted and a new one is created. No `.bak` copies are kept.

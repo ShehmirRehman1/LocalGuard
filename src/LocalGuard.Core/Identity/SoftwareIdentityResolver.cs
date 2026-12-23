@@ -278,6 +278,7 @@ public static class SoftwareIdentityResolver
                     CanonicalId = group.Key,
                     DisplayName = display,
                     Installations = items,
+                    IsConflict = true,
                     Explanation = "Multiple conflicting OpenCode packages are installed simultaneously (such as @opencode/cli and opencode-ai), which commonly breaks the executable shim.",
                     Recommendation = "Keep only the active OpenCode package you intend to use and uninstall the duplicate."
                 });
@@ -287,6 +288,12 @@ public static class SoftwareIdentityResolver
             if (distinctPackageManagers.Count > 1)
             {
                 var display = Rules.FirstOrDefault(r => r.CanonicalId == group.Key)?.DisplayName ?? group.Key;
+                if (DescribeStaleRecord(display, items) is { } stale)
+                {
+                    overlaps.Add(new SoftwareOverlap { CanonicalId = group.Key, DisplayName = display, Installations = items, Explanation = stale.Explanation, Recommendation = stale.Recommendation });
+                    continue;
+                }
+
                 overlaps.Add(new SoftwareOverlap
                 {
                     CanonicalId = group.Key,
@@ -327,6 +334,21 @@ public static class SoftwareIdentityResolver
 
         return overlaps;
     }
+
+    /// <summary>Chocolatey keeps its own list, which stays behind when an app updates itself or is removed another way.</summary>
+    private static (string Explanation, string Recommendation)? DescribeStaleRecord(string display, List<InstalledApplication> items)
+    {
+        var inWindows = items.Where(i => i.Source.Equals("WindowsRegistry", StringComparison.OrdinalIgnoreCase)).ToList();
+        var stale = items.Where(i => i.Source.Equals("Chocolatey", StringComparison.OrdinalIgnoreCase)).ToList();
+        if (inWindows.Count == 0 || stale.Count == 0 || stale.Exists(c => inWindows.Exists(w => IsSameVersion(c.Version, w.Version)))) return null;
+
+        return ($"Chocolatey still lists {display} {string.Join(", ", stale.Select(i => i.Version).Distinct(StringComparer.OrdinalIgnoreCase))}, but Windows shows {string.Join(", ", inWindows.Select(i => i.Version).Distinct(StringComparer.OrdinalIgnoreCase))}. The Chocolatey entry is probably left over from an older install.",
+            "Remove the old entry from Chocolatey, so that it does not try to update something that is gone.");
+    }
+
+    // 3.14.11 and 3.14.11150.0 name the same Python, so the first two parts decide
+    private static bool IsSameVersion(string first, string second) =>
+        string.Join('.', first.TrimStart('v', 'V').Split('.').Take(2)).Equals(string.Join('.', second.TrimStart('v', 'V').Split('.').Take(2)), StringComparison.OrdinalIgnoreCase);
 
     private static bool ContainsId(InstalledApplication app, string prefix) =>
         !string.IsNullOrWhiteSpace(app.PackageId) &&

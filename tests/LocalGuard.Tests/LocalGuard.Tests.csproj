@@ -16,5 +16,6 @@
     <ProjectReference Include="..\..\src\LocalGuard.Core\LocalGuard.Core.csproj" />
     <ProjectReference Include="..\..\src\LocalGuard.Platform\LocalGuard.Platform.csproj" />
     <ProjectReference Include="..\..\src\LocalGuard.Broker\LocalGuard.Broker.csproj" />
+    <ProjectReference Include="..\..\src\LocalGuard.FeedBuilder\LocalGuard.FeedBuilder.csproj" />
   </ItemGroup>
 </Project>

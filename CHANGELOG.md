@@ -6,7 +6,42 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **What was checked:** every scan keeps a result for each check: fine, problem, could not be checked, does not apply, or skipped, always with the reason. Home and every report show it, and the health score says how many checks it is based on.
+- **Reports with everything:** the HTML and JSON reports hold everything a scan collected, with search. The PDF, text, Markdown and AI versions are short and say what they leave out.
+- **A log of every step:** scans, checks, commands, internet requests and changes, with time, result and reason. Lines are numbered so that a missing one shows. Kept 90 days instead of 14.
+- **Servers contacted:** each report lists the internet servers LocalGuard contacted, and what LocalGuard never checks.
+- **All Python versions are found,** also those missing from the Windows app list.
+- **Daily security list:** LocalGuard downloads one small signed file, the same for everyone, and compares it with your apps on your PC. It covers 65 popular apps with exact fixed versions, and marks holes that attackers already use.
+- **Says whether the update really helps:** After an online check, each finding tells you if the offered update closes every known hole, only some of them, or if no update was found.
+- **Honest coverage:** The Security page shows how many apps were checked and names the ones that could not be. A missing or week-old list is never shown as all clear.
+- **Missing Windows patches:** the security list now covers ten Windows 10 and 11 releases, so the Security page says how many known holes your Windows build leaves open, and whether the update on offer closes them.
+- **Drivers attackers use:** the content of every driver file is compared with the public LOLDrivers list, on your PC.
+- **Chance of attack:** each finding shows how likely an attack is in the next 30 days.
+- **More startup places:** 26 more kinds of places where programs can hide, with a warning and a reason for the unusual ones.
+- **More protection checks:** 11 new checks. Nine can be fixed with one click and undone later. Antivirus exclusions are checked with permission.
+- **Extra protection:** six optional Windows protections can be turned on, each with what may stop working and an undo.
+- **Waits before taking brand-new versions:** 3 days by default, 0 to 30 in Settings. Updates for Windows, browsers and known security holes never wait.
+- **Scheduled updates pick their moment:** they are put off while the PC runs on battery or uses metered internet. Metered internet can be allowed in Settings.
+- **Stops retrying what keeps failing:** after 3 failures in a row an update is held with its last error, until you click *Allow Retrying* or a newer version appears.
+- **Unreadable versions are listed:** apps whose installed version WinGet cannot read are shown and left for you to decide.
+- **Driver updates:** drivers offered by Windows Update are listed as optional and are installed only if you tick them, after a restore point is requested.
+- **Drive health over time:** each scan records drive wear, temperature and errors, and warns when a drive gets worse. NVMe drives are read without administrator permission.
+
+### Removed
+- **Limits that nobody was told about:** lists of apps, startup entries, services, updates and packages are no longer cut off without saying so.
+- **`crash.log`:** crashes are written to the normal log.
+- **Old security sources:** the 45 hand-written version rules, the name-only CISA catalog matching, and the local rule file. The signed list is the only source for apps.
+- **Database upgrade steps:** there is one schema. A file with another layout, or a damaged one, is deleted and a new one is started. No copy is kept.
+
 ### Fixed
+- **Unknown is no longer shown as fine or as zero:** values that could not be read, such as memory, restore points, hosts entries or a waiting restart, are now shown as unknown. "Up to date" is only said when every source answered.
+- **Restart notice:** leftover temporary files no longer count as a waiting restart.
+- **Program crashes** are listed by name. Repairing Windows is only suggested when parts of Windows crashed.
+- **Comparing scans:** an app list that could not be read no longer looks like removed apps, and a problem is only called solved when it was checked again.
+- **Drive encryption** looks at every drive, not only the first one.
+- **Old Chocolatey entries** are named as leftovers instead of being reported as a conflict.
+- **Warning colors:** warnings inside lists were shown in grey instead of their warning color.
 - **Updates run only what you selected:** Excluding or unchecking one Windows update no longer installs it together with the others, and searching the list no longer re-checks updates you unchecked.
 - **"Verified" now means checked:** The installed version is read again after each update. If it did not change, or cannot be read, the update is shown as not confirmed.
 - **Same protections everywhere:** *Update Selected*, *Update This Package*, the Pipeline, and scheduled runs share one engine, so all of them request a restore point before elevated updates and stop when the system drive has less than 2 GB free. Restore points that Windows silently skips are now reported.
@@ -19,6 +54,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **macOS:** Elevated batches no longer fail their own pipe-name check, and installing one system update no longer installs all of them.
 
 ### Security & Privacy
+- All exports go through one privacy filter. It now also hides the user name outside of folder paths, private network addresses anywhere, Windows account numbers and e-mail addresses, and the report says what was hidden.
 - The elevated helper runs `winget.exe` only from the protected `Program Files\WindowsApps` folder, never from the user-writable alias.
 - The app installer is hashed again, and locked against changes, right before launch.
 - CSV, Markdown, text, PDF, JSON, and support-bundle exports follow the *Anonymize AI Briefs & Reports* setting. Remaining device-name leaks in the HTML report and AI Brief are closed.

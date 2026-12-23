@@ -8,8 +8,12 @@ public sealed class OsInfo
     public string Build { get; set; } = string.Empty;
     public string Architecture { get; set; } = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture.ToString();
     public TimeSpan? Uptime { get; set; }
-    public bool PendingReboot { get; set; }
+    /// <summary>Windows itself asks for a restart. Null when that could not be read.</summary>
+    public bool? PendingReboot { get; set; }
     public List<string> PendingRebootReasons { get; set; } = [];
+
+    /// <summary>Files that programs asked Windows to replace or delete at the next start. Normal after an app update.</summary>
+    public List<string> LeftoverFileOperations { get; set; } = [];
     public OsLifecycleStatus LifecycleStatus { get; set; } = OsLifecycleStatus.Unknown;
     public string LifecycleNote { get; set; } = string.Empty;
 }
@@ -22,8 +26,8 @@ public sealed class HardwareInfo
     public string CpuName { get; set; } = string.Empty;
     public int LogicalCores { get; set; } = Environment.ProcessorCount;
     public double? CpuUtilizationPercent { get; set; }
-    public double TotalMemoryGb { get; set; }
-    public double AvailableMemoryGb { get; set; }
+    public double? TotalMemoryGb { get; set; }
+    public double? AvailableMemoryGb { get; set; }
     public double? MemoryUtilizationPercent { get; set; }
     public DateTimeOffset? PrivilegedProbeTimestampUtc { get; set; }
     public List<RamModuleInfo> RamModules { get; set; } = [];
@@ -36,17 +40,20 @@ public sealed class HardwareInfo
     public string BiosVersion { get; set; } = string.Empty;
     public string BiosReleaseDate { get; set; } = string.Empty;
     public List<DiskHealthInfo> Disks { get; set; } = [];
+    public List<DriveHealthTrend> DriveTrends { get; set; } = [];
     public BatteryHealthInfo? Battery { get; set; }
     public List<ReliabilityEvent> RecentCrashes { get; set; } = [];
-    public int UnexpectedShutdowns30d { get; set; }
+
+    /// <summary>Null when the event log could not be read.</summary>
+    public int? UnexpectedShutdowns30d { get; set; }
     public List<ReliabilityEvent> UnexpectedShutdownEvents { get; set; } = [];
 }
 
 public sealed class RamModuleInfo
 {
     public string Slot { get; set; } = string.Empty;
-    public double CapacityGb { get; set; }
-    public int SpeedMhz { get; set; }
+    public double? CapacityGb { get; set; }
+    public int? SpeedMhz { get; set; }
     public string Manufacturer { get; set; } = string.Empty;
 }
 
@@ -55,7 +62,7 @@ public sealed class GpuInfo
     public string Name { get; set; } = string.Empty;
     public string DriverVersion { get; set; } = string.Empty;
     public string DriverDate { get; set; } = string.Empty;
-    public double VramGb { get; set; }
+    public double? VramGb { get; set; }
     public int? TemperatureCelsius { get; set; }
     public int? UtilizationPercent { get; set; }
     public double? MemoryUsedMb { get; set; }
@@ -63,7 +70,7 @@ public sealed class GpuInfo
     public string TelemetryDisplay =>
         TemperatureCelsius.HasValue || UtilizationPercent.HasValue
             ? $"{(TemperatureCelsius.HasValue ? $"{TemperatureCelsius}°C" : "")} {(UtilizationPercent.HasValue ? $"{UtilizationPercent}% GPU" : "")} {(MemoryUsedMb.HasValue ? $"{MemoryUsedMb:F0} MB" : "")}".Trim()
-            : $"{VramGb:F1} GB VRAM";
+            : VramGb.HasValue ? $"{VramGb:F1} GB VRAM" : "Memory size unknown";
 }
 
 public sealed class NetworkAdapterInfo
@@ -71,7 +78,7 @@ public sealed class NetworkAdapterInfo
     public string Name { get; set; } = string.Empty;
     public string Type { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
-    public double SpeedMbps { get; set; }
+    public double? SpeedMbps { get; set; }
     public string IpAddresses { get; set; } = string.Empty;
     public string MacAddress { get; set; } = string.Empty;
 }
@@ -112,6 +119,19 @@ public sealed class DiskHealthInfo
     public long? ReadErrorsUncorrected { get; set; }
     public long? WriteErrorsUncorrected { get; set; }
 
+    /// <summary>Spare blocks left on an NVMe drive, as a percentage.</summary>
+    public int? SparePercent { get; set; }
+
+    /// <summary>The drive's own firmware says something is wrong with it.</summary>
+    public bool HasDriveWarning { get; set; }
+
+    /// <summary>When wear, temperature and errors were read. Null when they could not be read.</summary>
+    public DateTimeOffset? HealthReadUtc { get; set; }
+
+    /// <summary>Fingerprint that recognises this drive in the local history. Kept out of saved scans and exports.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? DriveKey { get; set; }
+
     public string CapacityDisplay => IsLogicalVolume
         ? $"Free: {FreeSpaceGb:F1} / {TotalSizeGb:F1} GB"
         : $"{TotalSizeGb:F1} GB total";
@@ -120,6 +140,31 @@ public sealed class DiskHealthInfo
     public string TempDisplay => TemperatureCelsius.HasValue ? $"{TemperatureCelsius}°C" : "Temp: N/A";
     public string PowerOnHoursDisplay => PowerOnHours.HasValue ? $"{PowerOnHours}h" : "Hours: N/A";
     public string ReadErrorsDisplay => ReadErrorsUncorrected.HasValue ? $"ReadErr: {ReadErrorsUncorrected}" : "Err: N/A";
+}
+
+/// <summary>One day's health values of one drive.</summary>
+public sealed class DriveHealthReading
+{
+    public string DriveKey { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public DateTimeOffset TakenUtc { get; set; }
+    public int? WearPercent { get; set; }
+    public int? TemperatureCelsius { get; set; }
+    public long? PowerOnHours { get; set; }
+    public long? UncorrectedErrors { get; set; }
+    public int? SparePercent { get; set; }
+    public bool HasDriveWarning { get; set; }
+}
+
+/// <summary>What changed on one drive since LocalGuard started tracking it.</summary>
+public sealed class DriveHealthTrend
+{
+    public string Name { get; set; } = string.Empty;
+    public HealthStatus Status { get; set; } = HealthStatus.Unknown;
+    public string Headline { get; set; } = string.Empty;
+    public string Details { get; set; } = string.Empty;
+    public int ReadingCount { get; set; }
+    public DateTimeOffset SinceUtc { get; set; }
 }
 
 public sealed class BatteryHealthInfo

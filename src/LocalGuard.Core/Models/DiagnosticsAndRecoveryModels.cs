@@ -8,7 +8,7 @@ public sealed class DiagnosticsReport
     public List<RunningLockProcess> RunningLockProcesses { get; set; } = [];
     public List<BrokenEnvVar> BrokenEnvVars { get; set; } = [];
     public List<CacheFootprintItem> CacheFootprints { get; set; } = [];
-    public double TotalReclaimableCacheMb => Math.Round(CacheFootprints.Where(c => c.IsSafeCache).Sum(c => c.SizeMb), 2);
+    public double TotalReclaimableCacheMb => Math.Round(CacheFootprints.Where(c => c.IsSafeCache).Sum(c => c.SizeMb ?? 0), 2);
 }
 
 public sealed class PathDuplicate
@@ -45,7 +45,9 @@ public sealed class CacheFootprintItem
     public string Category { get; set; } = string.Empty;
     public string Path { get; set; } = string.Empty;
     public bool Exists { get; set; }
-    public double SizeMb { get; set; }
+
+    /// <summary>Null when the size could not be measured.</summary>
+    public double? SizeMb { get; set; }
     public bool IsSafeCache { get; set; }
     public SafetyClassification RiskLevel { get; set; } = SafetyClassification.Routine;
     public bool IsSelectedForCleanup { get; set; } = true;
@@ -97,15 +99,17 @@ public sealed class RecoveryInfo
 {
     public bool? SystemRestoreEnabled { get; set; }
     public string SystemRestoreSummary { get; set; } = "Unknown";
-    public List<RestorePointInfo> RestorePoints { get; set; } = [];
-    public bool ScheduledScanEnabled { get; set; }
-    public string ScheduledScanSummary { get; set; } = "Not configured";
+
+    /// <summary>Null when Windows did not show them, which is not the same as having none.</summary>
+    public List<RestorePointInfo>? RestorePoints { get; set; }
+    public bool? ScheduledScanEnabled { get; set; }
+    public string ScheduledScanSummary { get; set; } = "Unknown";
 }
 
 public sealed class RestorePointInfo
 {
     public long SequenceNumber { get; set; }
-    public DateTimeOffset CreationTimeUtc { get; set; }
+    public DateTimeOffset? CreationTimeUtc { get; set; }
     public string Description { get; set; } = string.Empty;
     public string Type { get; set; } = string.Empty;
 }
@@ -162,6 +166,9 @@ public sealed class SnapshotDiff
     public List<VersionChange> UpdatedApplications { get; set; } = [];
     public List<DiagnosticFinding> NewFindings { get; set; } = [];
     public List<DiagnosticFinding> ResolvedFindings { get; set; } = [];
+
+    /// <summary>What cannot be compared, because a check failed in one of the two scans.</summary>
+    public List<string> NotComparable { get; set; } = [];
 }
 
 public sealed class VersionChange

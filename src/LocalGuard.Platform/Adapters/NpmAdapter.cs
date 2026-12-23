@@ -26,8 +26,7 @@ public sealed class NpmAdapter : BasePackageAdapter
         var res = await ProcessRunner.RunAsync(CliCommandName, ["ls", "-g", "--depth=0", "--json"], 20000, ct).ConfigureAwait(false);
         if (!res.Started || res.TimedOut || string.IsNullOrWhiteSpace(res.StdOut))
         {
-            result.Note = "npm global list did not return JSON output.";
-            return result;
+            return FailedDiscovery($"npm gave no list ({ProcessRunner.Describe(res)}).");
         }
         result.Applications = ParseNpmOrPnpmJson(res.StdOut, Id);
         return result;

@@ -95,47 +95,6 @@ public sealed class CoreUnitTests
     }
 
     [Fact]
-    public void LocalAdvisoryService_DetectsEolSoftwareAndCachedCisaKev()
-    {
-        var kevPath = Path.Combine(Path.GetTempPath(), $"lg-kev-{Guid.NewGuid():N}.json");
-        try
-        {
-            File.WriteAllText(kevPath, """
-                {
-                  "vulnerabilities": [
-                    {
-                      "cveID": "CVE-2026-99999",
-                      "vendorProject": "AcmeCorp",
-                      "product": "AcmeWidgetPro",
-                      "vulnerabilityName": "AcmeWidgetPro RCE",
-                      "requiredAction": "Update AcmeWidgetPro immediately."
-                    }
-                  ]
-                }
-                """);
-
-            var svc = new LocalAdvisoryService(kevPath);
-            var inv = new SoftwareInventory
-            {
-                Applications =
-                [
-                    new InstalledApplication { Name = "Python 3.9.18", Version = "3.9.18", Source = "WinGet", CanonicalId = "python" },
-                    new InstalledApplication { Name = "AcmeWidgetPro Desktop", Version = "1.2.0", Publisher = "AcmeCorp", Source = "WindowsRegistry" }
-                ]
-            };
-
-            var (matches, updated) = svc.EvaluateAdvisories(inv, new OsInfo { Platform = "Windows", LifecycleStatus = OsLifecycleStatus.Supported });
-            Assert.NotNull(updated);
-            Assert.Contains(matches, m => m.AdvisoryId == "EOL-PYTHON-PRE310" && m.Confidence == AdvisoryConfidence.High);
-            Assert.Contains(matches, m => m.AdvisoryId == "CVE-2026-99999" && m.Confidence == AdvisoryConfidence.Suspected);
-        }
-        finally
-        {
-            try { if (File.Exists(kevPath)) File.Delete(kevPath); } catch { }
-        }
-    }
-
-    [Fact]
     public void UpdatePlanner_PrioritizesPowerShellDefersLocksAndSkipsOverlaps()
     {
         var snapshot = new DeviceScanSnapshot

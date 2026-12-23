@@ -120,27 +120,27 @@ public sealed class StorageAndReportTests
                 ]
             };
 
-            var html = ReportExporter.ExportHtml(snapshot, []);
+            var html = ReportExporter.ExportHtml(ReportData.Create(snapshot, []));
             Assert.Contains("LocalGuard Device Health", html);
             Assert.DoesNotContain("http://", html);
             Assert.DoesNotContain("https://", html);
             Assert.DoesNotContain("superSecretToken123", html);
 
-            var csv = ReportExporter.ExportCsvInventory(snapshot);
+            var csv = ReportExporter.ExportCsvInventory(ReportData.Create(snapshot, []));
             Assert.Contains("\"App, Inc.\",app.inc,1.0,WinGet", csv);
 
-            var md = ReportExporter.ExportMarkdownSummary(snapshot, []);
-            Assert.Contains("# LocalGuard Device Report", md);
+            var md = ReportExporter.ExportMarkdownSummary(ReportData.Create(snapshot, []));
+            Assert.Contains("# LocalGuard report", md);
             Assert.DoesNotContain("superSecretToken123", md);
 
-            ReportExporter.ExportSupportBundleZip(zipPath, snapshot, []);
+            ReportExporter.ExportSupportBundleZip(zipPath, ReportData.Create(snapshot, []), [], snapshot.MachineName, "someone");
             Assert.True(File.Exists(zipPath));
             using var zip = ZipFile.OpenRead(zipPath);
             Assert.Contains(zip.Entries, e => e.Name == "report.html");
-            Assert.Contains(zip.Entries, e => e.Name == "scan.json");
-            Assert.Contains(zip.Entries, e => e.Name == "inventory.csv");
-            Assert.Contains(zip.Entries, e => e.Name == "summary.md");
-            Assert.Contains(zip.Entries, e => e.Name == "audit.json");
+            Assert.Contains(zip.Entries, e => e.Name == "report.json");
+            Assert.Contains(zip.Entries, e => e.Name == "apps.csv");
+            Assert.Contains(zip.Entries, e => e.Name == "short-report.md");
+            Assert.Contains(zip.Entries, e => e.Name == "log.jsonl");
         }
         finally
         {

@@ -37,6 +37,11 @@ public sealed class LivePlatformSmokeTests
             Assert.NotNull(snapshot.RecoveryInfo);
             Assert.False(snapshot.Updates.OnlineChecksPerformed);
 
+            // A check of the catalog that nobody runs any more would show up here
+            Assert.True(snapshot.Coverage.Checks.Count >= LocalGuard.Core.Coverage.ScanCheckCatalog.For(LocalGuard.Core.Coverage.ScanLedger.CurrentPlatform).Count());
+            Assert.Empty(snapshot.Coverage.Checks.Where(c => c.Outcome == LocalGuard.Core.Coverage.CheckOutcome.NotRun).Select(c => c.Id));
+            Assert.All(snapshot.Coverage.Gaps, g => Assert.False(string.IsNullOrWhiteSpace(g.Reason)));
+
             Assert.DoesNotContain(snapshot.SoftwareInventory.Applications,
                 a => a.Source == "dotnet-tool" && (a.Name == "The" || a.Name == "*" || a.Name == "No"));
         }

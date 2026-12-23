@@ -51,7 +51,7 @@ public sealed class UvAdapter : BasePackageAdapter
     {
         var installed = await DiscoverInstalledAsync(ct).ConfigureAwait(false);
         return await CheckAgainstRegistryAsync(
-            installed, 25, "uv tools", "PyPI",
+            installed, "uv tools", "PyPI",
             id => PackageRegistryHttpClient.GetPyPiLatestVersionAsync(id, Logger, ct),
             null, ct).ConfigureAwait(false);
     }

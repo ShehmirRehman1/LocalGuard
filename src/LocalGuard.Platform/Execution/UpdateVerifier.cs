@@ -39,6 +39,7 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger)
 
             Evaluate(result, confirmed);
             RecordRollback(result);
+            RememberOutcome(result);
         }
     }
 
@@ -84,6 +85,7 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger)
         else if (SameVersion(observed, result.Update.CurrentVersion))
         {
             problem = $"The package manager reported success, but version {observed} is still installed.";
+            result.ChangedNothing = true;
         }
         else
         {
@@ -92,6 +94,13 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger)
 
         result.Verified = problem is null;
         if (problem is not null) result.Details = $"{result.Details} {problem}".Trim();
+    }
+
+    /// <summary>Counts failed attempts, so that an update that never works is not retried forever.</summary>
+    private void RememberOutcome(UpdateItemResult result)
+    {
+        if (result.Outcome == UpdateOutcome.Failed || result.ChangedNothing) db.RecordUpdateFailure(result.Update, result.Details, DateTimeOffset.UtcNow);
+        else if (result.Verified) db.ClearUpdateFailures(result.Update.Source, result.Update.Id);
     }
 
     private void RecordRollback(UpdateItemResult result)

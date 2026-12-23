@@ -13,6 +13,9 @@ public sealed class CliInvocation
     public CliMode Mode { get; set; } = CliMode.Gui;
     public bool DryRun { get; set; }
     public bool Yes { get; set; }
+
+    /// <summary>Started by the schedule and not by a person, so it may be put off until a better moment.</summary>
+    public bool Unattended { get; set; }
     public bool Online { get; set; }
     public bool Notify { get; set; }
     public bool Cleanup { get; set; }
@@ -59,6 +62,7 @@ public static class CliCommandParser
                 if (arg.Equals("--headless-update", StringComparison.OrdinalIgnoreCase))
                 {
                     inv.Yes = true;
+                    inv.Unattended = true;
                     hasHeadlessUpdateDefault = true;
                 }
                 continue;

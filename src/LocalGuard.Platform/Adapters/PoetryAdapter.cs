@@ -48,7 +48,7 @@ public sealed partial class PoetryAdapter : BasePackageAdapter
     {
         var installed = await DiscoverInstalledAsync(ct).ConfigureAwait(false);
         return await CheckAgainstRegistryAsync(
-            installed, 25, "Poetry installs", "PyPI",
+            installed, "Poetry installs", "PyPI",
             id => PackageRegistryHttpClient.GetPyPiLatestVersionAsync(id, Logger, ct),
             null, ct).ConfigureAwait(false);
     }

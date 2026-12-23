@@ -1,4 +1,5 @@
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Planning;
 using LocalGuard.Core.Graph;
 
 namespace LocalGuard.Core.Rules;
@@ -46,7 +47,7 @@ public static class DiagnosticRuleEngine
                     TechnicalDetails = check.TechnicalDetails,
                     Recommendation = check.RecommendedActionText ?? "Review and re-enable this protection immediately.",
                     Safety = check.Safety,
-                    SuggestedBrokerAction = check.SuggestedBrokerAction
+                    SuggestedBrokerAction = check.ProtectionId is null ? check.SuggestedBrokerAction : null // changed on the Security page, which remembers the old value
                 });
             }
             else if (check.Status == HealthStatus.AttentionRequired)
@@ -61,12 +62,12 @@ public static class DiagnosticRuleEngine
                     TechnicalDetails = check.TechnicalDetails,
                     Recommendation = check.RecommendedActionText ?? "Review this security setting.",
                     Safety = check.Safety,
-                    SuggestedBrokerAction = check.SuggestedBrokerAction
+                    SuggestedBrokerAction = check.ProtectionId is null ? check.SuggestedBrokerAction : null // changed on the Security page, which remembers the old value
                 });
             }
         }
 
-        var unsignedStartup = posture.StartupEntries.Where(s => s.IsAuthenticodeSigned == false).ToList();
+        var unsignedStartup = posture.StartupEntries.Where(s => s is { IsAuthenticodeSigned: false, IsUnusual: false }).ToList();
         if (unsignedStartup.Count > 0)
         {
             findings.Add(new DiagnosticFinding
@@ -78,6 +79,22 @@ public static class DiagnosticRuleEngine
                 PlainSummary = "One or more programs configured to run at login do not have a valid digital publisher signature.",
                 TechnicalDetails = string.Join(Environment.NewLine, unsignedStartup.Select(u => $"{u.Name} [{u.Location}]: {u.Command}")),
                 Recommendation = "Confirm each unsigned startup program is software you intentionally installed.",
+                Safety = SafetyClassification.ReadOnly
+            });
+        }
+
+        var unusualStartup = posture.StartupEntries.Where(s => s.IsUnusual).ToList();
+        if (unusualStartup.Count > 0)
+        {
+            findings.Add(new DiagnosticFinding
+            {
+                RuleId = "security.startup.unusual",
+                Category = "Security",
+                Severity = unusualStartup.Exists(s => s.IsAuthenticodeSigned != true) ? FindingSeverity.High : FindingSeverity.Medium,
+                Title = $"{unusualStartup.Count} item(s) start from an unusual place",
+                PlainSummary = "These places are normally empty or hold only Windows files. Some trusted tools use them, but so does malware.",
+                TechnicalDetails = string.Join(Environment.NewLine, unusualStartup.Select(u => $"{u.Location} - {u.Name}: {u.Command}")),
+                Recommendation = "Open Security > Startup & Network and check that you know each one. If not, run a Microsoft Defender scan.",
                 Safety = SafetyClassification.ReadOnly
             });
         }
@@ -108,7 +125,7 @@ public static class DiagnosticRuleEngine
                 Severity = FindingSeverity.Info,
                 Title = $"{exposedListeners.Count} network service(s) listening on all interfaces",
                 PlainSummary = "Processes are listening on wildcard addresses (0.0.0.0 / ::) rather than localhost only; firewall rules govern external reachability.",
-                TechnicalDetails = string.Join(Environment.NewLine, exposedListeners.Take(15).Select(l => $"{l.Protocol} {l.LocalAddress}:{l.Port} -> {l.ProcessName}[{l.ProcessId}]")),
+                TechnicalDetails = string.Join(Environment.NewLine, exposedListeners.Select(l => $"{l.Protocol} {l.LocalAddress}:{l.Port} -> {l.ProcessName}[{l.ProcessId}]")),
                 Recommendation = "Review listening services in Security to confirm none are unintended background servers.",
                 Safety = SafetyClassification.ReadOnly
             });
@@ -123,7 +140,7 @@ public static class DiagnosticRuleEngine
                 Severity = FindingSeverity.Info,
                 Title = "Custom entries found in system hosts file",
                 PlainSummary = $"Your system hosts file contains {posture.CustomHostsEntriesCount} custom domain mapping(s).",
-                TechnicalDetails = string.Join(Environment.NewLine, posture.CustomHostsSample),
+                TechnicalDetails = string.Join(Environment.NewLine, posture.CustomHostsEntries.Select(e => $"address: {e}")),
                 Recommendation = "Verify these entries are intentional (for example, local development or ad blocking) and not left behind by unwanted software.",
                 Safety = SafetyClassification.ReadOnly
             });
@@ -138,7 +155,7 @@ public static class DiagnosticRuleEngine
             {
                 findings.Add(new DiagnosticFinding
                 {
-                    RuleId = $"advisory.{match.AdvisoryId}.{SanitizeId(match.ProductName)}",
+                    RuleId = $"advisory.{RuleGroup(match)}{match.AdvisoryId}.{SanitizeId(match.ProductName)}",
                     Category = "Security Advisory",
                     Severity = match.Severity,
                     Title = $"{match.AdvisoryId}: {match.ProductName} ({match.InstalledVersion})",
@@ -150,6 +167,10 @@ public static class DiagnosticRuleEngine
             }
         }
     }
+
+    // Tells which check of the scan the finding belongs to
+    private static string RuleGroup(VulnerabilityAdvisoryMatch match) =>
+        match.IsWindowsItself ? "windows." : match.Source.StartsWith("OSV", StringComparison.Ordinal) ? "osv." : string.Empty;
 
     private static void EvaluateOsAndReboot(OsInfo os, List<DiagnosticFinding> findings)
     {
@@ -182,7 +203,7 @@ public static class DiagnosticRuleEngine
             });
         }
 
-        if (os.PendingReboot)
+        if (os.PendingReboot == true)
         {
             findings.Add(new DiagnosticFinding
             {
@@ -198,10 +219,42 @@ public static class DiagnosticRuleEngine
                 Safety = SafetyClassification.ReadOnly
             });
         }
+
+        if (os.LeftoverFileOperations.Count > 0)
+        {
+            findings.Add(new DiagnosticFinding
+            {
+                RuleId = "os.leftover-files",
+                Category = "System",
+                Severity = FindingSeverity.Info,
+                Title = $"{os.LeftoverFileOperations.Count} leftover file(s) go away at the next restart",
+                PlainSummary = "Installers left temporary files behind that Windows removes when it starts. No restart is needed for them.",
+                TechnicalDetails = string.Join(Environment.NewLine, os.LeftoverFileOperations),
+                Recommendation = "Nothing to do. They disappear the next time you restart.",
+                Safety = SafetyClassification.ReadOnly
+            });
+        }
     }
 
     private static void EvaluateHardware(HardwareInfo hardware, string osPlatform, List<DiagnosticFinding> findings)
     {
+        foreach (var trend in hardware.DriveTrends.Where(t => t.Status is HealthStatus.Critical or HealthStatus.AttentionRequired))
+        {
+            findings.Add(new DiagnosticFinding
+            {
+                RuleId = $"hardware.disk.trend.{SanitizeId(trend.Name)}",
+                Category = "Hardware",
+                Severity = trend.Status == HealthStatus.Critical ? FindingSeverity.Critical : FindingSeverity.Medium,
+                Title = $"Storage drive '{trend.Name}' is changing for the worse",
+                PlainSummary = trend.Headline,
+                TechnicalDetails = trend.Details,
+                Recommendation = trend.Status == HealthStatus.Critical
+                    ? "Back up important files now, then plan to replace this drive."
+                    : "Keep a current backup and look at this drive again in a few days.",
+                Safety = SafetyClassification.ReadOnly
+            });
+        }
+
         foreach (var disk in hardware.Disks)
         {
             if (disk.Status == HealthStatus.Critical ||
@@ -276,19 +329,7 @@ public static class DiagnosticRuleEngine
 
         if (hardware.RecentCrashes.Count >= 3)
         {
-            findings.Add(new DiagnosticFinding
-            {
-                RuleId = "hardware.reliability.crashes",
-                Category = "Reliability",
-                Severity = FindingSeverity.Medium,
-                Title = $"{hardware.RecentCrashes.Count} application or system crashes in the last 7 days",
-                PlainSummary = "Repeated unexpected crashes were recorded in your local reliability history.",
-                TechnicalDetails = string.Join(Environment.NewLine,
-                    hardware.RecentCrashes.Take(5).Select(c => $"{c.TimestampUtc:u} | {c.ProductName}: {c.Summary}")),
-                Recommendation = "Check pending updates or run system file verification if OS components are involved.",
-                Safety = SafetyClassification.Elevated,
-                SuggestedBrokerAction = osPlatform.Equals("Windows", StringComparison.OrdinalIgnoreCase) ? BrokerActionId.SfcVerifyOnly : null
-            });
+            findings.Add(DescribeCrashes(hardware.RecentCrashes, osPlatform));
         }
 
         if (hardware.UnexpectedShutdowns30d >= 2)
@@ -298,10 +339,10 @@ public static class DiagnosticRuleEngine
                 RuleId = "hardware.reliability.unexpected-shutdowns",
                 Category = "Reliability",
                 Severity = FindingSeverity.Medium,
-                Title = $"{hardware.UnexpectedShutdowns30d} unexpected power loss / shutdown events in 30 days",
-                PlainSummary = "Windows logged multiple Kernel-Power Event 41 entries indicating sudden power loss or system freezes.",
+                Title = $"{hardware.UnexpectedShutdowns30d} unexpected shutdowns in 30 days",
+                PlainSummary = "The PC started again without having shut down properly. A power cut, a freeze or holding the power button all look like this.",
                 TechnicalDetails = string.Join(Environment.NewLine,
-                    hardware.UnexpectedShutdownEvents.Take(5).Select(e => $"{e.TimestampUtc:u} | {e.Summary}")),
+                    hardware.UnexpectedShutdownEvents.Select(e => $"{e.TimestampUtc.ToLocalTime():yyyy-MM-dd HH:mm} | {e.Summary}")),
                 Recommendation = "Check power supply/battery health, GPU/chipset drivers, and thermals.",
                 Safety = SafetyClassification.ReadOnly
             });
@@ -320,7 +361,7 @@ public static class DiagnosticRuleEngine
                 Title = $"{unsignedThirdPartyDrivers.Count} unsigned third-party device driver(s)",
                 PlainSummary = "Some installed device drivers report missing digital signature metadata.",
                 TechnicalDetails = string.Join(Environment.NewLine,
-                    unsignedThirdPartyDrivers.Take(10).Select(d => $"{d.DeviceName} ({d.Provider}) v{d.Version}")),
+                    unsignedThirdPartyDrivers.Select(d => $"{d.DeviceName} ({d.Provider}) v{d.Version}")),
                 Recommendation = "Review these drivers in Hardware and update from the device vendor if unexpected.",
                 Safety = SafetyClassification.ReadOnly
             });
@@ -350,6 +391,40 @@ public static class DiagnosticRuleEngine
         }
     }
 
+    private static DiagnosticFinding DescribeCrashes(List<ReliabilityEvent> crashes, string osPlatform)
+    {
+        var programs = crashes
+            .GroupBy(c => string.IsNullOrWhiteSpace(c.ProductName) ? "Unnamed program" : c.ProductName.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(g => (Name: g.Key, Count: g.Count()))
+            .OrderByDescending(p => p.Count).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var windowsParts = programs.Where(p => IsWindowsPart(p.Name)).Select(p => p.Name).ToList();
+        var isWindowsAffected = windowsParts.Count > 0 && osPlatform.Equals("Windows", StringComparison.OrdinalIgnoreCase);
+        return new DiagnosticFinding
+        {
+            RuleId = "hardware.reliability.crashes",
+            Category = "Reliability",
+            Severity = FindingSeverity.Medium,
+            Title = $"{crashes.Count} program crashes in the last 7 days, most often {programs[0].Name}",
+            PlainSummary = $"{programs.Count} program(s) stopped by themselves or stopped responding: {string.Join(", ", programs.Take(3).Select(p => $"{p.Name} ({p.Count})"))}{(programs.Count > 3 ? $" and {programs.Count - 3} more" : string.Empty)}.",
+            TechnicalDetails = string.Join(Environment.NewLine, programs.Select(p => $"{p.Count} x {p.Name}").Concat(crashes.Select(c => $"{c.TimestampUtc.ToLocalTime():yyyy-MM-dd HH:mm} | {c.ProductName}: {c.Summary}"))),
+            Recommendation = isWindowsAffected
+                ? $"Parts of Windows are among them ({string.Join(", ", windowsParts)}). Check the Windows system files, and update the other programs."
+                : $"Update {programs[0].Name} or reinstall it. The crashes come from single programs, not from Windows itself.",
+            Safety = isWindowsAffected ? SafetyClassification.Elevated : SafetyClassification.ReadOnly,
+            SuggestedBrokerAction = isWindowsAffected ? BrokerActionId.SfcVerifyOnly : null
+        };
+    }
+
+    // Only names that nothing else uses, so that somebody's own program is never blamed on Windows
+    private static readonly HashSet<string> WindowsPrograms = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Windows", "explorer.exe", "svchost.exe", "dwm.exe", "winlogon.exe", "csrss.exe", "lsass.exe", "services.exe", "spoolsv.exe", "taskhostw.exe",
+        "SearchHost.exe", "SearchIndexer.exe", "ShellExperienceHost.exe", "StartMenuExperienceHost.exe", "RuntimeBroker.exe", "sihost.exe", "ctfmon.exe", "SystemSettings.exe"
+    };
+
+    private static bool IsWindowsPart(string name) => WindowsPrograms.Contains(name);
+
     private static void EvaluateRecovery(RecoveryInfo recovery, List<DiagnosticFinding> findings)
     {
         if (recovery.SystemRestoreEnabled == false)
@@ -376,8 +451,8 @@ public static class DiagnosticRuleEngine
             {
                 RuleId = $"software.overlap.{SanitizeId(overlap.CanonicalId)}",
                 Category = "Applications",
-                Severity = FindingSeverity.High,
-                Title = $"Multiple managers or conflicting installs for {overlap.DisplayName}",
+                Severity = overlap.IsConflict ? FindingSeverity.Medium : FindingSeverity.Low,
+                Title = overlap.IsConflict ? $"Two versions of {overlap.DisplayName} get in each other's way" : $"{overlap.DisplayName} is listed by more than one package manager",
                 PlainSummary = overlap.Explanation,
                 TechnicalDetails = string.Join(Environment.NewLine,
                     overlap.Installations.Select(i => $"{i.Source}: {i.Name} ({i.PackageId ?? "no-id"}) v{i.Version}")),
@@ -399,7 +474,7 @@ public static class DiagnosticRuleEngine
                 Title = $"{diagnostics.CommandShadows.Count} command(s) shadowed across multiple PATH directories",
                 PlainSummary = "Multiple copies of the same command exist in your PATH; whichever appears first wins and updates to another copy may appear ignored.",
                 TechnicalDetails = string.Join(Environment.NewLine,
-                    diagnostics.CommandShadows.Take(10).Select(s => $"{s.Command}: winner={s.WinningPath} | shadowed={string.Join(", ", s.ShadowedPaths)}")),
+                    diagnostics.CommandShadows.Select(s => $"{s.Command}: winner={s.WinningPath} | shadowed={string.Join(", ", s.ShadowedPaths)}")),
                 Recommendation = "Review PATH order or remove obsolete duplicate tool installations.",
                 Safety = SafetyClassification.ReadOnly
             });
@@ -414,7 +489,7 @@ public static class DiagnosticRuleEngine
                 Severity = FindingSeverity.Low,
                 Title = $"{diagnostics.MissingPathDirectories.Count} missing directory entry(s) in PATH",
                 PlainSummary = "Your PATH references folder locations that no longer exist on disk.",
-                TechnicalDetails = string.Join(Environment.NewLine, diagnostics.MissingPathDirectories.Take(15)),
+                TechnicalDetails = string.Join(Environment.NewLine, diagnostics.MissingPathDirectories),
                 Recommendation = "Clean up stale PATH entries from uninstalled software.",
                 Safety = SafetyClassification.ReadOnly
             });
@@ -463,7 +538,7 @@ public static class DiagnosticRuleEngine
                 PlainSummary = "Package manager download caches have grown large and can be pruned safely without deleting your apps or configs.",
                 TechnicalDetails = string.Join(Environment.NewLine,
                     diagnostics.CacheFootprints.Where(c => c.IsSafeCache && c.Exists)
-                        .Select(c => $"{c.Category}: {c.SizeMb:F1} MB ({c.Path})")),
+                        .Select(c => $"{c.Category}: {(c.SizeMb is { } size ? $"{size:F1} MB" : "size unknown")} ({c.Path})")),
                 Recommendation = "Use 'Clean Safe Caches' in Diagnostics when disk space is needed.",
                 Safety = SafetyClassification.Routine
             });
@@ -472,26 +547,28 @@ public static class DiagnosticRuleEngine
 
     private static void EvaluateUpdates(UpdateSummary updates, List<DiagnosticFinding> findings)
     {
-        if (updates.PendingUpdates.Count == 0)
+        // A newer driver is an offer, not a problem: a working one rarely needs replacing
+        var pending = updates.PendingUpdates.Where(u => !u.Source.Equals(UpdateHoldRules.DriverSource, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (pending.Count == 0)
         {
             return;
         }
 
-        var blockedCount = updates.PendingUpdates.Count(u => u.IsBlockedByRunningProcess);
+        var blockedCount = pending.Count(u => u.IsBlockedByRunningProcess);
         findings.Add(new DiagnosticFinding
         {
             RuleId = "updates.pending",
             Category = "Updates",
-            Severity = updates.PendingUpdates.Any(u => u.Source.Equals("WindowsUpdate", StringComparison.OrdinalIgnoreCase) ||
+            Severity = pending.Any(u => u.Source.Equals("WindowsUpdate", StringComparison.OrdinalIgnoreCase) ||
                                                        u.Source.Equals("macOSSoftwareUpdate", StringComparison.OrdinalIgnoreCase))
                 ? FindingSeverity.Medium
                 : FindingSeverity.Low,
-            Title = $"{updates.PendingUpdates.Count} pending software or OS update(s) available",
+            Title = $"{pending.Count} pending software or OS update(s) available",
             PlainSummary = blockedCount > 0
-                ? $"{updates.PendingUpdates.Count} update(s) available ({blockedCount} deferred while apps are running)."
-                : $"{updates.PendingUpdates.Count} update(s) ready to review.",
+                ? $"{pending.Count} update(s) available ({blockedCount} deferred while apps are running)."
+                : $"{pending.Count} update(s) ready to review.",
             TechnicalDetails = string.Join(Environment.NewLine,
-                updates.PendingUpdates.Take(15).Select(u => $"[{u.Source}] {u.Name} ({u.Id}): {u.CurrentVersion} -> {u.AvailableVersion}")),
+                pending.Select(u => $"[{u.Source}] {u.Name} ({u.Id}): {u.CurrentVersion} -> {u.AvailableVersion}")),
             Recommendation = "Review the Update Plan in Updates before applying.",
             Safety = SafetyClassification.Elevated
         });
@@ -527,7 +604,7 @@ public static class DiagnosticRuleEngine
             return HealthStatus.AttentionRequired;
         }
 
-        if (posture.Checks.Count == 0)
+        if (posture.Checks.TrueForAll(c => c.Status == HealthStatus.Unknown)) // also when nothing was checked
         {
             return HealthStatus.Unknown;
         }

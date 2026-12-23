@@ -167,10 +167,11 @@ static async Task<int> RunBatchModeAsync(
                 writer.Flush();
             }
         }
-        catch
+        catch (Exception)
         {
-            // Pipe broken -> client vanished; cancel ongoing elevated steps promptly
-            try { cts.Cancel(); } catch { /* Already disposed */ }
+            // Quiet: LocalGuard is gone, so nobody is left to tell. The remaining steps stop and the result file says so.
+            try { cts.Cancel(); }
+            catch (ObjectDisposedException) { /* Quiet: the work has already ended */ }
         }
     }
 
@@ -211,11 +212,12 @@ static async Task<int> RunBatchModeAsync(
                 }
                 catch (OperationCanceledException)
                 {
+                    // Quiet: the work has ended, so nothing is left to stop
                     break;
                 }
-                catch
+                catch (Exception)
                 {
-                    // Pipe fault: treat as disconnect/cancel
+                    // Quiet: a broken connection counts as "stop", which the result reports
                     await cts.CancelAsync().ConfigureAwait(false);
                     break;
                 }
@@ -239,13 +241,15 @@ static async Task<int> RunBatchModeAsync(
         BrokerProgramHelpers.SafeWriteResultJson(canonicalResFile, JsonSerializer.Serialize(batchResult, jsonOptions));
         return batchResult.Succeeded ? 0 : 1;
     }
-    catch
+    catch (Exception ex)
     {
-        // If pipe connection or auth handshake fails, abort safely rather than running unmonitored
+        // Without a connection the steps would run unwatched, so none of them runs
+        var reason = $"Not started or not finished, because the connection to LocalGuard failed: {ex.Message}";
         BrokerProgramHelpers.SafeWriteResultJson(canonicalResFile, JsonSerializer.Serialize(new BrokerBatchResult
         {
             Succeeded = false,
-            FailedCount = batchReq.Steps.Count
+            FailedCount = batchReq.Steps.Count,
+            StepResults = [.. batchReq.Steps.Select(s => new BrokerStepResult { StepId = s.StepId, Action = s.Action, TargetId = s.TargetId, ExitCode = 4, Summary = reason, RedactedOutput = reason })]
         }, jsonOptions));
         return 4;
     }
@@ -254,8 +258,13 @@ static async Task<int> RunBatchModeAsync(
         await cts.CancelAsync().ConfigureAwait(false);
         if (cancelListener is not null)
         {
-            try { await cancelListener.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false); } catch { /* Bounded shutdown wait */ }
+            try { await cancelListener.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false); }
+            catch (TimeoutException) { /* Quiet: the program ends right after this */ }
         }
-        if (pipeClient is not null) { try { await pipeClient.DisposeAsync().ConfigureAwait(false); } catch { /* Cleanup */ } }
+        if (pipeClient is not null)
+        {
+            try { await pipeClient.DisposeAsync().ConfigureAwait(false); }
+            catch (IOException) { /* Quiet: the connection was already gone */ }
+        }
     }
 }

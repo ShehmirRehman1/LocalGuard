@@ -24,14 +24,12 @@ public sealed class AptAdapter : BasePackageAdapter
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
         var res = await ProcessRunner.RunAsync("dpkg-query", ["-W", "-f=${Package}\t${Version}\n"], 15000, ct).ConfigureAwait(false);
-        if (res.ExitCode == 0)
+        if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
+        foreach (var raw in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
-            foreach (var raw in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var parts = raw.Split('\t');
-                if (parts.Length >= 2)
-                    result.Applications.Add(new InstalledApplication { Name = parts[0], PackageId = parts[0], Version = parts[1].Trim(), Source = Id });
-            }
+            var parts = raw.Split('\t');
+            if (parts.Length >= 2)
+                result.Applications.Add(new InstalledApplication { Name = parts[0], PackageId = parts[0], Version = parts[1].Trim(), Source = Id });
         }
         return result;
     }

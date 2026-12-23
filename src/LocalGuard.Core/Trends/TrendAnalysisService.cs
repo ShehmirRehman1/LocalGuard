@@ -67,14 +67,7 @@ public static class TrendAnalysisService
         }
 
         // 4. Crash count trend
-        var crashDelta = latest.HardwareInfo.RecentCrashes.Count - oldest.HardwareInfo.RecentCrashes.Count;
-        report.Indicators.Add(new TrendIndicator
-        {
-            Metric = "7-Day Crash Events",
-            Direction = crashDelta > 0 ? "Degrading" : (crashDelta < 0 ? "Improving" : "Stable"),
-            Status = latest.HardwareInfo.RecentCrashes.Count >= 3 ? HealthStatus.AttentionRequired : HealthStatus.Healthy,
-            Detail = $"{oldest.HardwareInfo.RecentCrashes.Count} -> {latest.HardwareInfo.RecentCrashes.Count} events"
-        });
+        if (latest.Coverage.WhyUnknown("HardwareInfo.RecentCrashes") is null && oldest.Coverage.WhyUnknown("HardwareInfo.RecentCrashes") is null) AddCrashes(report, latest, oldest);
 
         // 5. Findings trend
         var findingDelta = latest.Findings.Count - oldest.Findings.Count;
@@ -92,5 +85,17 @@ public static class TrendAnalysisService
             : $"Device health trends look stable or improving across {ordered.Count} scans.";
 
         return report;
+    }
+
+    private static void AddCrashes(TrendReport report, DeviceScanSnapshot latest, DeviceScanSnapshot oldest)
+    {
+        var crashDelta = latest.HardwareInfo.RecentCrashes.Count - oldest.HardwareInfo.RecentCrashes.Count;
+        report.Indicators.Add(new TrendIndicator
+        {
+            Metric = "7-Day Crash Events",
+            Direction = crashDelta > 0 ? "Degrading" : (crashDelta < 0 ? "Improving" : "Stable"),
+            Status = latest.HardwareInfo.RecentCrashes.Count >= 3 ? HealthStatus.AttentionRequired : HealthStatus.Healthy,
+            Detail = $"{oldest.HardwareInfo.RecentCrashes.Count} -> {latest.HardwareInfo.RecentCrashes.Count} events"
+        });
     }
 }

@@ -32,7 +32,7 @@ public partial class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         var collection = new ServiceCollection();
-        collection.AddSingleton<ILocalGuardLogger>(_ => new RotatingFileLogger());
+        collection.AddSingleton<ILocalGuardLogger>(_ => RunContext.Log);
         collection.AddSingleton(_ =>
         {
             var db = new LocalGuardDb();
@@ -141,7 +141,7 @@ public partial class App : Application
 
             var tray = new TrayIcon
             {
-                ToolTipText = "LocalGuard — 100% Local Device Health & Freshness",
+                ToolTipText = "LocalGuard — PC health, security and updates",
                 Icon = CreateEmbeddedShieldIcon(),
                 Menu = trayMenu,
                 IsVisible = true

@@ -1,6 +1,8 @@
 using System.Buffers;
 using System.Diagnostics;
 using System.Text;
+using LocalGuard.Core.Logging;
+using LocalGuard.Core.Security;
 
 namespace LocalGuard.Platform.Universal;
 
@@ -11,16 +13,64 @@ public static class ProcessRunner
     private const int MaxRetainedOutputChars = 2_097_152;
     private static readonly SearchValues<char> CmdMetacharacters = SearchValues.Create("&|<>^%!\"\r\n");
 
+    /// <summary>Says in a few words how a command ended, with the last line it printed as an error.</summary>
+    public static string Describe(ProcessRunResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        if (!result.Started) return result.StdErr.Trim();
+        if (result.TimedOut) return "it did not answer in time";
+        var lastLine = result.StdErr.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault();
+        return lastLine is null ? $"exit code {result.ExitCode}" : $"exit code {result.ExitCode}: {SecretRedactor.Redact(lastLine)}";
+    }
+
     public static bool CommandExists(string command) => ResolveExecutable(command) is not null;
 
     public static bool ContainsCmdMetacharacters(string? value) =>
         !string.IsNullOrEmpty(value) && value.AsSpan().IndexOfAny(CmdMetacharacters) >= 0;
 
+    /// <summary>Runs a program and records in the log what was run, how it ended and how long it took.</summary>
     public static async Task<ProcessRunResult> RunAsync(
         string fileName,
         IEnumerable<string> arguments,
         int timeoutMs = 20000,
         CancellationToken cancellationToken = default)
+    {
+        var list = arguments as IReadOnlyList<string> ?? [.. arguments];
+        var clock = Stopwatch.StartNew();
+        try
+        {
+            var result = await RunCoreAsync(fileName, list, timeoutMs, cancellationToken).ConfigureAwait(false);
+            Record(fileName, list, clock.ElapsedMilliseconds, result);
+            return result;
+        }
+        catch (OperationCanceledException)
+        {
+            RunContext.Log.Log(new LogEvent(LogLevel.Warn, "command", "Command", $"{Name(fileName, list)}: stopped by the user") { Outcome = "Cancelled", DurationMs = clock.ElapsedMilliseconds });
+            throw;
+        }
+    }
+
+    private static void Record(string fileName, IReadOnlyList<string> arguments, long elapsedMs, ProcessRunResult result)
+    {
+        var succeeded = result is { Started: true, TimedOut: false, ExitCode: 0 };
+        RunContext.Log.Log(new LogEvent(succeeded ? LogLevel.Info : LogLevel.Warn, "command", "Command", $"{Name(fileName, arguments)}: {(succeeded ? "exit code 0" : Describe(result))}")
+        {
+            Outcome = !result.Started ? "NotStarted" : result.TimedOut ? "TimedOut" : $"Exit{result.ExitCode}",
+            DurationMs = elapsedMs
+        });
+    }
+
+    private static string Name(string fileName, IReadOnlyList<string> arguments)
+    {
+        var text = $"{Path.GetFileName(fileName)} {string.Join(' ', arguments)}".Trim();
+        return text.Length <= 400 ? text : $"{text[..400]}… ({text.Length} characters)";
+    }
+
+    private static async Task<ProcessRunResult> RunCoreAsync(
+        string fileName,
+        IReadOnlyList<string> argList,
+        int timeoutMs,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(fileName))
         {
@@ -37,8 +87,6 @@ public static class ProcessRunner
         {
             return new ProcessRunResult(false, -1, string.Empty, $"{fileName} not found.", false);
         }
-
-        var argList = arguments.ToList();
 
         // Mitigate Windows "BatBadBut" (CVE-2024-24576 / CWE-78): .cmd/.bat spawns cmd.exe implicitly under CreateProcess
         if (OperatingSystem.IsWindows() &&
@@ -139,7 +187,8 @@ public static class ProcessRunner
                 return new ProcessRunResult(false, -1, string.Empty, "Failed to start process.", false);
             }
 
-            try { process.StandardInput.Close(); } catch { /* Non-fatal if stream already closed */ }
+            try { process.StandardInput.Close(); }
+            catch (IOException) { /* Quiet: the program already closed it */ }
 
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
@@ -185,6 +234,7 @@ public static class ProcessRunner
         }
         catch (Exception ex)
         {
+            // Quiet: the caller writes the failed command to the log
             if (started) TryKillTreeAndDrain(process);
             return new ProcessRunResult(false, -1, string.Empty, ex.Message, false);
         }
@@ -199,14 +249,21 @@ public static class ProcessRunner
                 process.Kill(entireProcessTree: true);
             }
         }
-        catch
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or AggregateException)
         {
-            // Process may have exited concurrently
+            RunContext.Log.Info("Command", $"A stopped program may still be running: {ex.Message}");
         }
 
-        try { process.WaitForExit(2000); } catch { /* Bounded cleanup wait */ }
-        try { process.CancelOutputRead(); } catch { /* Cleanup */ }
-        try { process.CancelErrorRead(); } catch { /* Cleanup */ }
+        try
+        {
+            process.WaitForExit(2000);
+            process.CancelOutputRead();
+            process.CancelErrorRead();
+        }
+        catch (InvalidOperationException)
+        {
+            // Quiet: its output was not being read any more
+        }
     }
 
     public static string? ResolveExecutable(string fileName)
@@ -263,8 +320,9 @@ public static class ProcessRunner
                 var mode = File.GetUnixFileMode(path);
                 return (mode & (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) != UnixFileMode.None;
             }
-            catch
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
+                RunContext.Log.Info("Command", $"{path} cannot be run: {ex.Message}");
                 return false;
             }
         }

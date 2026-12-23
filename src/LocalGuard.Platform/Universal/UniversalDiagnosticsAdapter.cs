@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using LocalGuard.Core.Abstractions;
+using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Security;
@@ -26,10 +27,10 @@ public sealed class UniversalDiagnosticsAdapter(ILocalGuardLogger? logger = null
         return Task.Run(() =>
         {
             var report = new DiagnosticsReport();
-            AnalyzePath(report);
-            DetectRunningLocks(report);
-            DetectBrokenEnvVars(report);
-            MeasureCaches(report, cancellationToken);
+            Checks.Run("environment.path", _ => AnalyzePath(report));
+            Checks.Run("environment.running-tools", check => DetectRunningLocks(report, check));
+            Checks.Run("environment.variables", _ => DetectBrokenEnvVars(report));
+            Checks.Run("environment.caches", check => MeasureCaches(report, check, cancellationToken));
             return report;
         }, cancellationToken);
     }
@@ -137,10 +138,10 @@ public sealed class UniversalDiagnosticsAdapter(ILocalGuardLogger? logger = null
     private static string NormalizeCandidatePath(string path)
     {
         try { return Path.GetFullPath(path); }
-        catch { return path; }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { return path; /* Quiet: the path is shown as it was written */ }
     }
 
-    private void DetectRunningLocks(DiagnosticsReport report)
+    private void DetectRunningLocks(DiagnosticsReport report, CheckScope check)
     {
         try
         {
@@ -152,7 +153,7 @@ public sealed class UniversalDiagnosticsAdapter(ILocalGuardLogger? logger = null
                     {
                         string? path = null;
                         try { path = proc.MainModule?.FileName; }
-                        catch (Exception modEx) { _logger.Warn("Diagnostics", $"MainModule unavailable for PID {proc.Id}", modEx); }
+                        catch (Exception modEx) { _logger.Info("Diagnostics", $"Program file of {proc.ProcessName} ({proc.Id}) not shown: {modEx.Message}"); }
 
                         report.RunningLockProcesses.Add(new RunningLockProcess
                         {
@@ -162,6 +163,10 @@ public sealed class UniversalDiagnosticsAdapter(ILocalGuardLogger? logger = null
                             ImpactNote = $"Running {proc.ProcessName} process may lock binaries during upgrades."
                         });
                     }
+                }
+                catch (InvalidOperationException)
+                {
+                    // Quiet: the program ended while it was looked at, so it blocks nothing
                 }
                 catch (Exception procEx)
                 {
@@ -177,6 +182,8 @@ public sealed class UniversalDiagnosticsAdapter(ILocalGuardLogger? logger = null
         {
             _logger.Warn("Diagnostics", "Failed enumerating running processes", ex);
         }
+
+        check.Found(report.RunningLockProcesses.Count);
     }
 
     private static void DetectBrokenEnvVars(DiagnosticsReport report)
@@ -212,7 +219,7 @@ public sealed class UniversalDiagnosticsAdapter(ILocalGuardLogger? logger = null
         }
     }
 
-    private void MeasureCaches(DiagnosticsReport report, CancellationToken ct)
+    private void MeasureCaches(DiagnosticsReport report, CheckScope check, CancellationToken ct)
     {
         var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -254,9 +261,9 @@ public sealed class UniversalDiagnosticsAdapter(ILocalGuardLogger? logger = null
 
         foreach (var (id, cat, path, isSafe, risk, defaultSelected, minAge) in candidates)
         {
-            if (ct.IsCancellationRequested) break;
+            ct.ThrowIfCancellationRequested();
             var exists = Directory.Exists(path);
-            var sizeMb = exists ? GetDirectorySizeMbBounded(path, minAge, maxFiles: 25000, ct) : 0;
+            var sizeMb = exists ? MeasureFolderMb(path, minAge, ct) : 0;
             report.CacheFootprints.Add(new CacheFootprintItem
             {
                 CategoryId = id,
@@ -268,62 +275,37 @@ public sealed class UniversalDiagnosticsAdapter(ILocalGuardLogger? logger = null
                 RiskLevel = risk,
                 IsSelectedForCleanup = isSafe && defaultSelected
             });
+            check.Found(1);
         }
     }
 
-    private double GetDirectorySizeMbBounded(string rootPath, TimeSpan? minAge, int maxFiles, CancellationToken ct)
+    private double? MeasureFolderMb(string folder, TimeSpan? minAge, CancellationToken ct)
     {
-        if (!Directory.Exists(rootPath)) return 0;
         try
         {
-            if ((File.GetAttributes(rootPath) & FileAttributes.ReparsePoint) != 0)
+            var root = new DirectoryInfo(folder);
+            if (root.Attributes.HasFlag(FileAttributes.ReparsePoint))
             {
-                _logger.Warn("Diagnostics", $"Skipped reparse-point cache directory '{rootPath}'.");
-                return 0;
+                // Cleaning never follows a link either, so its target is not measured
+                _logger.Warn("Diagnostics", $"The folder {folder} was not measured", new IOException("It is a link to another place."));
+                return null;
             }
-        }
-        catch (Exception ex)
-        {
-            _logger.Warn("Diagnostics", $"Could not inspect attributes for '{rootPath}'", ex);
-            return 0;
-        }
 
-        long totalBytes = 0;
-        var count = 0;
-        var cutoffUtc = minAge.HasValue ? DateTime.UtcNow.Subtract(minAge.Value) : DateTime.MaxValue;
-        try
-        {
-            var opts = new EnumerationOptions
+            var cutoff = minAge.HasValue ? DateTime.UtcNow - minAge.Value : DateTime.MaxValue;
+            var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
+            long bytes = 0;
+            foreach (var file in root.EnumerateFiles("*", options)) // size and date come with the listing, so no file is opened
             {
-                RecurseSubdirectories = true,
-                IgnoreInaccessible = true,
-                AttributesToSkip = FileAttributes.ReparsePoint
-            };
-
-            foreach (var file in Directory.EnumerateFiles(rootPath, "*", opts))
-            {
-                if (ct.IsCancellationRequested || count >= maxFiles) break;
-                count++;
-                try
-                {
-                    var fi = new FileInfo(file);
-                    if (minAge.HasValue && fi.LastWriteTimeUtc >= cutoffUtc)
-                    {
-                        continue;
-                    }
-                    totalBytes += fi.Length;
-                }
-                catch (Exception fex)
-                {
-                    _logger.Warn("Diagnostics", $"Could not stat cache file '{file}'", fex);
-                }
+                ct.ThrowIfCancellationRequested();
+                if (file.LastWriteTimeUtc < cutoff) bytes += file.Length;
             }
-        }
-        catch (Exception ex)
-        {
-            _logger.Warn("Diagnostics", $"Could not measure directory '{rootPath}'", ex);
-        }
 
-        return Math.Round(totalBytes / (1024.0 * 1024.0), 2);
+            return Math.Round(bytes / (1024.0 * 1024.0), 2);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.Warn("Diagnostics", $"Could not measure the folder {folder}", ex);
+            return null;
+        }
     }
 }

@@ -33,9 +33,11 @@ public static class UpdatePlanner
         IReadOnlyCollection<string>? excludedPackageIds = null,
         IReadOnlyCollection<PinnedPackageRecord>? pinnedPackages = null,
         IReadOnlyCollection<SkippedVersionRecord>? skippedVersions = null,
-        IReadOnlyCollection<string>? onlySources = null)
+        IReadOnlyCollection<string>? onlySources = null,
+        UpdateHoldRules? holds = null)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
+        holds ??= new UpdateHoldRules();
 
         var excluded = new HashSet<string>(excludedPackageIds ?? [], StringComparer.OrdinalIgnoreCase);
         var onlySet = onlySources is { Count: > 0 }
@@ -61,7 +63,8 @@ public static class UpdatePlanner
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
         var advisoryMatchedProducts = (snapshot.SecurityPosture.AdvisoryMatches ?? [])
-            .SelectMany(m => new[] { m.ProductName })
+            .SelectMany(m => new[] { m.ProductName, m.PackageId })
+            .OfType<string>()
             .Where(s => !string.IsNullOrWhiteSpace(s))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -162,6 +165,10 @@ public static class UpdatePlanner
                 planItem.Disposition = PlanItemDisposition.SkippedByPolicy;
                 planItem.Reason = "SecurityFirst profile defers non-security feature updates.";
             }
+            else if (holds.Check(item, snapshot.SecurityPosture.AdvisoryMatches ?? []) is { } hold)
+            {
+                (planItem.Disposition, planItem.Reason) = hold;
+            }
             else if (item.IsBlockedByRunningProcess)
             {
                 planItem.Disposition = PlanItemDisposition.DeferredByLock;
@@ -236,13 +243,13 @@ public static class UpdatePlanner
         return installations
             .Where(i => IsFrom(i, manager))
             .Aggregate((best, next) =>
-                LocalAdvisoryService.TryCompareLooseVersions(next.Version, best.Version, out var order) && order > 0 ? next : best);
+                LooseVersion.TryCompare(next.Version, best.Version, out var order) && order > 0 ? next : best);
     }
 
     private static bool IsFrom(InstalledApplication app, string manager) =>
         NormalizeSourcePrefix(app.Source).Equals(manager, StringComparison.OrdinalIgnoreCase);
 
-    private static string NormalizeSourcePrefix(string? source)
+    internal static string NormalizeSourcePrefix(string? source)
     {
         if (string.IsNullOrWhiteSpace(source)) return string.Empty;
         var colon = source.IndexOf(':');
