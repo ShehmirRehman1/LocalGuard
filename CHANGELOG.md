@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- **What's New:** each WinGet and Chocolatey update can show the maker's own release notes before you install it, in all languages WinGet speaks. The old *Release Notes* button opened a general page about the package, so it is now called *Web Page*.
+- **Setup lists for a new PC:** *Recovery > Setup Lists* saves the apps of this PC to a file. On another PC, *Install Ticked Apps* installs the missing ones, and Windows asks for permission once. A new scan checks that each one is there. Apps no source can install are named too, so none is forgotten.
+- **Big files:** *Cleanup & Repair > Big Files* shows the biggest files and folders of your account or a whole drive. It deletes nothing.
 - **Browser extensions:** *Security > Startup & Network* lists the extensions of every profile of Chrome, Edge, Brave, Opera, Vivaldi, Chromium, Yandex, Comet and Firefox, with where each came from and what it may do, such as reading all websites or your cookies. One that is on and did not come from a store is a finding.
 - **Deeper cleaning:** caches of seven browsers and mail programs, of apps such as Discord or VS Code, prepared graphics of games, and old Windows error reports. None of these is ticked for you, except old error reports. An app that is open keeps its cache. Cookies, sign-ins, passwords and history are never touched.
 - **Remove the previous Windows:** when `C:\Windows.old` exists, *Cleanup & Repair* offers to remove it through Windows' own Disk Cleanup, and checks afterwards that it is gone.
@@ -60,6 +63,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Database upgrade steps:** there is one schema. A file with another layout, or a damaged one, is deleted and a new one is started. No copy is kept.
 
 ### Fixed
+- **Installing from a list:** installs were stopped after two minutes, too early for tools that are built from source. Success was recorded from the installer's word alone; now a new scan has to find the app. After an install the page no longer jumps to a different list.
 - **Cleaning says when it was only partly done:** files in use, open apps, missing tools and places that could not be measured are named. Before, the page always showed success.
 - **Safer cleaning as administrator:** each old file is opened first and deleted only if it is really where it was found, so a folder swapped for a link cannot lead elsewhere. Empty folders younger than 7 days stay, because an installer may be about to use them.
 - **A test cleaned the real npm cache:** the cleaner now needs its list of places from the caller, so tests cannot reach the real ones.

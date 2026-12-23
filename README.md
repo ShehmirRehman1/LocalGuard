@@ -112,7 +112,7 @@ Full list, including what is not yet proven on a real machine: **[docs/FEATURES.
 | **Applications** | Unified inventory with click-to-inspect details, active-first package manager health, duplicate installation detection, and **WSL & AI** CLI/workspace monitoring. |
 | **Hardware** | CPU load, RAM breakdown, drive capacity bars, optional elevated SMART & thermal probe, connected-first network adapters, driver backups, and reliability events. |
 | **Cleanup & Repair** | Reactive **Cache Cleanup** with live MB totals and optional single-UAC Windows Temp/DISM cleanup, safe **User PATH** cleanup with automatic backup & restore, and **System Repair** (SFC, DISM, TRIM) with live status/output. |
-| **Recovery** | Windows System Restore points, scheduled background tasks (clearly separated from in-app tray refresh), configuration baselines & drift checks, and rollback history. |
+| **Recovery** | Windows System Restore points, scheduled background tasks (clearly separated from in-app tray refresh), setup lists that install your apps on a new PC, and rollback history. |
 | **Activity** | Changes since last scan, local audit trail, clickable scan history snapshots with comparison, and canonical **Copy AI Brief** / HTML / JSON exports (privacy-scrubbed by default). |
 | **Settings** | Default update policy, scan retention, tray behavior, privacy scrubbing toggle, technical-details default, update exclusions picker, opt-in **About & App Updates** (with SHA-256 verification), and local data folder access. |
 

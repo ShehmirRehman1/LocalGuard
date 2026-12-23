@@ -179,7 +179,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             () => RunScanCoreAsync(IncludeOnlineChecks),
             msg => SetStatusWithAutoToast(msg),
             () => Activity.ReloadHistoryAndAudit(),
-            executeBrokerBatch: ExecuteBrokerBatchCoreAsync,
+            executeBrokerBatch: (request, onProgress) => ExecuteBrokerBatchCoreAsync(request, onProgress, CancellationToken.None),
             executeBrokerWithResult: ExecuteBrokerWithResultAsync,
             onConfirmSpec: ConfirmActionSpecOrDefaultAsync,
             onNotify: (msg, sev) => NotifyToast(msg, sev));
@@ -243,7 +243,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             pipeline,
             notifications,
             ExecuteBrokerAndRescanAsync,
-            ExecuteBrokerWithVersionAndRescanAsync,
+            new SetupInstaller(ExecuteBrokerBatchCoreAsync, RunInstallerAsync, ProcessRunner.PickUpNewPathFolders),
+            ConfirmActionSpecOrDefaultAsync,
             ConfirmActionOrDefaultAsync,
             TryAcquireBusy,
             ReleaseBusy,
@@ -297,7 +298,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             "Applications" => "Installed software, duplicates, and AI tools",
             "Hardware" => "Storage drives, memory, network, and drivers",
             "Diagnostics" => "Reclaim space, clean PATH, and verify Windows files",
-            "Recovery" => "Restore points, automated schedules, and baselines",
+            "Recovery" => "Restore points, automated schedules, and setup lists",
             "Activity" => "Change history, reports, and local audit trail",
             "Settings" => "Preferences, privacy, and offline license",
             _ => string.Empty
@@ -808,17 +809,30 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    private async Task<BrokerBatchResult> ExecuteBrokerBatchCoreAsync(BrokerBatchRequest batchRequest, Action<BrokerStreamEvent>? onProgress)
+    private async Task<ProcessRunResult> RunInstallerAsync(string file, IReadOnlyList<string> arguments, int timeoutMs, CancellationToken ct)
+    {
+        if (!TryAcquireBusy()) return new ProcessRunResult(false, -1, string.Empty, "Another operation is currently running.", false);
+        try
+        {
+            return await ProcessRunner.RunAsync(file, arguments, timeoutMs, ct);
+        }
+        finally
+        {
+            ReleaseBusy();
+        }
+    }
+
+    private async Task<BrokerBatchResult> ExecuteBrokerBatchCoreAsync(BrokerBatchRequest batchRequest, Action<BrokerStreamEvent>? onProgress, CancellationToken ct)
     {
         if (!TryAcquireBusy())
         {
             return new BrokerBatchResult { Succeeded = false, FailedCount = batchRequest.Steps.Count };
         }
 
-        ActiveOperationText = $"Running {batchRequest.Steps.Count} elevated cleanup step(s)…";
+        ActiveOperationText = $"Running {batchRequest.Steps.Count} step(s) as administrator…";
         try
         {
-            var result = await _broker.ExecuteBatchAsync(batchRequest, onProgress, CancellationToken.None);
+            var result = await _broker.ExecuteBatchAsync(batchRequest, onProgress, ct);
             Activity.ReloadHistoryAndAudit();
             return result;
         }

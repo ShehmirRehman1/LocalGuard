@@ -354,7 +354,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
                 Target = release.InstallerFileName ?? $"LocalGuard v{release.LatestVersion}",
                 Safety = SafetyClassification.Elevated,
                 WhatChanges = "Replaces the LocalGuard program files inside Program Files with the SHA-256 verified release installer.",
-                WhatStaysUntouched = "Your scan history, exclusions, baselines, audit trail, and settings in %LOCALAPPDATA%\\LocalGuard\\ remain untouched.",
+                WhatStaysUntouched = "Your scan history, exclusions, setup lists, audit trail, and settings in %LOCALAPPDATA%\\LocalGuard\\ remain untouched.",
                 ElevationNote = "Administrator (UAC) prompt · ~30 seconds",
                 AdminPromptNote = AdminPrompt.ForFile(download.VerifiedFilePath),
                 UndoNote = "Previous installers remain available on GitHub Releases.",

@@ -107,7 +107,7 @@ public sealed class PackageAdapterRegistry
         foreach (var update in updates)
         {
             update.IsPreRelease = update.IsPreRelease || VersionStabilityFilter.IsPreReleaseVersion(update.AvailableVersion, update.Source);
-            update.ReleaseNotesUrl ??= VersionStabilityFilter.BuildPackageInfoUrl(update.Source, update.Id);
+            update.PageUrl ??= VersionStabilityFilter.BuildPackageInfoUrl(update.Source, update.Id);
         }
 
         return (updates, [.. completed.Select(c => c.Health)]);

@@ -88,6 +88,8 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
     public ObservableCollection<CleanupHistoryRecord> CleanupHistory { get; } = [];
     public ObservableCollection<AdapterHealthRecord> AdapterDiagnostics { get; } = [];
 
+    public SpaceFinderViewModel Space { get; }
+
     public DiagnosticsViewModel(
         SafeCacheCleaner cacheCleaner,
         PathRepairService pathRepair,
@@ -118,6 +120,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         _executeBrokerWithResult = executeBrokerWithResult;
         _onConfirmSpec = onConfirmSpec;
         _onNotify = onNotify;
+        Space = new SpaceFinderViewModel(setShellStatus);
 
         RefreshUserPathPreviewInternal();
         ReloadCleanupHistory();

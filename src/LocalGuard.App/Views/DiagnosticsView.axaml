@@ -3,6 +3,7 @@
              xmlns:vm="using:LocalGuard.App.ViewModels"
              xmlns:models="using:LocalGuard.Core.Models"
              xmlns:conv="using:LocalGuard.App.Converters"
+             xmlns:views="using:LocalGuard.App.Views"
              x:Class="LocalGuard.App.Views.DiagnosticsView"
              x:DataType="vm:DiagnosticsViewModel">
 
@@ -15,6 +16,10 @@
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Cache}"
                   Content="Cache Cleanup"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Cache" />
+          <Button Classes="lg-segment"
+                  Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Space}"
+                  Content="Big Files"
+                  Command="{Binding SelectSubViewCommand}" CommandParameter="Space" />
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Path}"
                   Content="PATH &amp; Environment"
@@ -33,6 +38,9 @@
               Content="{Binding CleanPrimaryButtonLabel}"
               Command="{Binding CleanSafeCachesCommand}" />
     </WrapPanel>
+
+    <views:SpaceFinderView DataContext="{Binding Space}"
+                           IsVisible="{Binding $parent[UserControl].((vm:DiagnosticsViewModel)DataContext).ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Space}" />
 
     <!-- Sub-View 1: Reactive Largest-First Cache Cleanup + Single-UAC System Opt-In -->
     <StackPanel Spacing="16"

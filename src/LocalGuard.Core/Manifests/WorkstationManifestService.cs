@@ -1,6 +1,6 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Planning;
 using LocalGuard.Core.Security;
 
 namespace LocalGuard.Core.Manifests;
@@ -17,16 +17,6 @@ public static partial class WorkstationManifestService
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true
     };
-
-    [GeneratedRegex(@"^[A-Za-z0-9@][A-Za-z0-9._/@+-]*$", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
-    private static partial Regex SafeManifestIdRegex();
-
-    public static bool IsSafePackageIdForAutoInstall(string? id) =>
-        !string.IsNullOrWhiteSpace(id) &&
-        id.Length <= 128 &&
-        !id.Contains("..", StringComparison.Ordinal) &&
-        !id.Contains('\\') &&
-        SafeManifestIdRegex().IsMatch(id.Trim());
 
     public static WorkstationManifest CreateFromSnapshot(DeviceScanSnapshot snapshot)
     {
@@ -45,7 +35,7 @@ public static partial class WorkstationManifestService
                     Name = a.Name,
                     Version = a.Version,
                     CanonicalId = a.CanonicalId,
-                    CanAutoInstall = SupportsAutoInstall(a.Source) && IsSafePackageIdForAutoInstall(id)
+                    CanAutoInstall = CanInstall(a.Source, id)
                 };
             })
             .OrderBy(p => p.Source, StringComparer.OrdinalIgnoreCase)
@@ -61,9 +51,14 @@ public static partial class WorkstationManifestService
             Architecture = snapshot.OsInfo.Architecture,
             DetectedManagers = [.. snapshot.SoftwareInventory.DetectedManagers],
             WslDistros = snapshot.SoftwareInventory.WslDistros.Select(w => w.Name).ToList(),
-            Packages = packages
+            Packages = packages,
+            ManualApps = [.. ManualAppsOf(snapshot.SoftwareInventory).Select(a => new ManualApp { Name = UncoveredApps.CleanName(a.Name), Version = a.Version, Publisher = a.Publisher ?? string.Empty }).DistinctBy(a => a.Name, StringComparer.OrdinalIgnoreCase).OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase)]
         };
     }
+
+    /// <summary>Apps only Windows itself lists. No source can install them, so on a new PC the person must get them from their makers.</summary>
+    private static IEnumerable<InstalledApplication> ManualAppsOf(SoftwareInventory inventory) => inventory.Applications.Where(a =>
+        a.Source.Equals("WindowsRegistry", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(a.Name) && !UncoveredApps.IsCoveredElsewhere(a, inventory.Applications));
 
     public static string SerializeManifest(WorkstationManifest manifest)
     {
@@ -86,6 +81,7 @@ public static partial class WorkstationManifestService
             manifest.DetectedManagers ??= [];
             manifest.WslDistros ??= [];
             manifest.Packages ??= [];
+            manifest.ManualApps = [.. (manifest.ManualApps ?? []).Where(a => !string.IsNullOrWhiteSpace(a?.Name))];
 
             var validPackages = new List<ManifestPackageEntry>();
             foreach (var pkg in manifest.Packages)
@@ -97,7 +93,7 @@ public static partial class WorkstationManifestService
                 pkg.Id = pkg.Id.Trim();
                 pkg.Name = string.IsNullOrWhiteSpace(pkg.Name) ? pkg.Id : pkg.Name.Trim();
                 pkg.Version ??= string.Empty;
-                pkg.CanAutoInstall = SupportsAutoInstall(pkg.Source) && IsSafePackageIdForAutoInstall(pkg.Id);
+                pkg.CanAutoInstall = CanInstall(pkg.Source, pkg.Id);
                 validPackages.Add(pkg);
             }
             manifest.Packages = validPackages;
@@ -144,7 +140,7 @@ public static partial class WorkstationManifestService
                     Name = basePkg.Name,
                     Version = basePkg.Version,
                     CanonicalId = basePkg.CanonicalId,
-                    CanAutoInstall = SupportsAutoInstall(basePkg.Source) && IsSafePackageIdForAutoInstall(basePkg.Id)
+                    CanAutoInstall = CanInstall(basePkg.Source, basePkg.Id)
                 });
                 continue;
             }
@@ -181,26 +177,14 @@ public static partial class WorkstationManifestService
                 Name = extra.Name,
                 Version = extra.Version,
                 CanonicalId = extra.CanonicalId,
-                CanAutoInstall = SupportsAutoInstall(extra.Source) && IsSafePackageIdForAutoInstall(extraId)
+                CanAutoInstall = CanInstall(extra.Source, extraId)
             });
         }
 
+        var namesHere = currentInventory.Applications.Select(a => UncoveredApps.CleanName(a.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        report.MissingManualApps.AddRange(baseline.ManualApps.Where(a => !namesHere.Contains(UncoveredApps.CleanName(a.Name))));
         return report;
     }
-
-    public static bool SupportsAutoInstall(string? source) =>
-        !string.IsNullOrWhiteSpace(source) &&
-        (source.StartsWith("WinGet", StringComparison.OrdinalIgnoreCase) ||
-         source.Equals("Chocolatey", StringComparison.OrdinalIgnoreCase) ||
-         source.Equals("npm", StringComparison.OrdinalIgnoreCase) ||
-         source.Equals("pnpm", StringComparison.OrdinalIgnoreCase) ||
-         source.Equals("Scoop", StringComparison.OrdinalIgnoreCase) ||
-         source.Equals("pip", StringComparison.OrdinalIgnoreCase) ||
-         source.Equals("pipx", StringComparison.OrdinalIgnoreCase) ||
-         source.Equals("uv", StringComparison.OrdinalIgnoreCase) ||
-         source.Equals("dotnet-tool", StringComparison.OrdinalIgnoreCase) ||
-         source.Equals("cargo", StringComparison.OrdinalIgnoreCase) ||
-         source.Equals("Homebrew", StringComparison.OrdinalIgnoreCase));
 
     private static int FindMatchingInstalledIndex(
         ManifestPackageEntry basePkg,

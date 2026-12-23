@@ -16,7 +16,7 @@
                 Command="{Binding SelectSubViewCommand}" CommandParameter="Restore" />
         <Button Classes="lg-segment"
                 Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Baselines}"
-                Content="Baselines &amp; Drift"
+                Content="Setup Lists"
                 Command="{Binding SelectSubViewCommand}" CommandParameter="Baselines" />
         <Button Classes="lg-segment"
                 Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Rollback}"
@@ -250,26 +250,24 @@
     <StackPanel Spacing="18"
                 IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Baselines}">
       <StackPanel Spacing="0">
-        <TextBlock Text="KNOWN-GOOD BASELINES" Classes="lg-group-label" />
+        <TextBlock Text="SETUP LISTS" Classes="lg-group-label" />
         <Border Classes="lg-inset-group">
           <StackPanel Spacing="0">
             <Border Classes="lg-inset-row">
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                  <TextBlock Text="Snapshot &amp; Drift Tracking" Classes="lg-body" FontWeight="Medium" />
-                  <TextBlock Text="{Binding DriftSummaryText}" Classes="lg-caption" TextWrapping="Wrap" />
-                </StackPanel>
-                <WrapPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                  <Button Classes="lg-btn-primary lg-btn-compact" Content="Save Baseline" Command="{Binding SaveCurrentAsBaselineCommand}" Margin="0,0,6,0" />
-                  <Button Classes="lg-btn-subtle lg-btn-compact" Content="Compare Latest" Command="{Binding CompareAgainstLatestBaselineCommand}" Margin="0,0,6,0" />
-                  <Button Classes="lg-btn-subtle lg-btn-compact" Content="Import…" Click="OnImportManifestClick" />
+              <StackPanel Spacing="10">
+                <TextBlock Text="{Binding DriftSummaryText}" Classes="lg-caption" TextWrapping="Wrap" />
+                <WrapPanel Orientation="Horizontal">
+                  <Button Classes="lg-btn-primary lg-btn-compact" Content="Save List of This PC" Command="{Binding SaveCurrentAsBaselineCommand}" Margin="0,0,6,0" />
+                  <Button Classes="lg-btn-subtle lg-btn-compact" Content="Save to a File…" Click="OnSaveSetupListClick" Margin="0,0,6,0" />
+                  <Button Classes="lg-btn-subtle lg-btn-compact" Content="Open a File…" Click="OnImportManifestClick" Margin="0,0,6,0" />
+                  <Button Classes="lg-btn-subtle lg-btn-compact" Content="Compare With Latest" Command="{Binding CompareAgainstLatestBaselineCommand}" />
                 </WrapPanel>
-              </Grid>
+              </StackPanel>
             </Border>
 
             <Border Classes="lg-inset-row-last"
                     IsVisible="{Binding SavedBaselines.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
-              <TextBlock Text="No baselines saved yet. Save a baseline to track changes or restore missing apps on another PC." Classes="lg-muted" TextWrapping="Wrap" />
+              <TextBlock Text="No list saved yet." Classes="lg-muted" TextWrapping="Wrap" />
             </Border>
 
             <ItemsControl ItemsSource="{Binding SavedBaselines}">
@@ -297,28 +295,53 @@
       </StackPanel>
 
       <StackPanel Spacing="0">
-        <TextBlock Text="DRIFT ANALYSIS" Classes="lg-group-label" />
+        <TextBlock Text="COMPARED WITH THIS PC" Classes="lg-group-label" />
         <Border Classes="lg-inset-group">
           <StackPanel Spacing="0">
             <Border Classes="lg-inset-row"
-                    IsVisible="{Binding MissingBaselinePackages.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
-              <TextBlock Text="No missing baseline packages." Classes="lg-muted" />
+                    IsVisible="{Binding MissingApps.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <TextBlock Text="No app of a list is missing here." Classes="lg-muted" />
             </Border>
-            <ItemsControl ItemsSource="{Binding MissingBaselinePackages}">
+            <Border Classes="lg-inset-row" IsVisible="{Binding HasInstallableApps}">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <TextBlock Text="Missing here. Ticked apps are installed in their newest version." Classes="lg-muted" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="lg-btn-subtle lg-btn-compact" Content="Stop" Command="{Binding StopSetupCommand}" IsVisible="{Binding IsInstallingSetup}" />
+                <Button Grid.Column="2" Classes="lg-btn-primary lg-btn-compact" Content="Install Ticked Apps" Command="{Binding InstallTickedAppsCommand}" IsEnabled="{Binding !IsInstallingSetup}" />
+              </Grid>
+            </Border>
+            <ItemsControl ItemsSource="{Binding MissingApps}">
               <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="models:ManifestPackageEntry">
+                <DataTemplate x:DataType="vm:SetupAppRow">
                   <Border Classes="lg-inset-row">
-                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
-                      <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Id}" Classes="lg-body" FontWeight="Medium" />
-                        <TextBlock Text="{Binding Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-caption" />
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                      <CheckBox IsChecked="{Binding IsTicked}" IsEnabled="{Binding App.CanAutoInstall}" AutomationProperties.Name="{Binding App.Id}" VerticalAlignment="Center" />
+                      <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding App.Id}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding App.Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-caption" />
+                        <TextBlock Text="{Binding Note}" Classes="lg-caption lg-text-warning" TextWrapping="Wrap" IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                       </StackPanel>
-                      <TextBlock Grid.Column="1" Text="{Binding Version, StringFormat='Base {0}'}" Classes="lg-mono" VerticalAlignment="Center" />
-                      <Button Grid.Column="2" Classes="lg-btn-primary lg-btn-compact"
+                      <TextBlock Grid.Column="2" Text="{Binding App.Version, StringFormat='was {0}'}" Classes="lg-mono" VerticalAlignment="Center" />
+                      <Button Grid.Column="3" Classes="lg-btn-subtle lg-btn-compact"
                               Content="Install"
-                              IsVisible="{Binding CanAutoInstall}"
+                              IsVisible="{Binding App.CanAutoInstall}"
                               Command="{Binding $parent[UserControl].((vm:RecoveryViewModel)DataContext).InstallMissingPackageCommand}"
-                              CommandParameter="{Binding}" />
+                              CommandParameter="{Binding App}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <ItemsControl ItemsSource="{Binding MissingManualApps}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:ManualApp">
+                  <Border Classes="lg-inset-row">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                      <StackPanel Spacing="1">
+                        <TextBlock Text="{Binding Name}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Publisher, StringFormat='No source has this one. Get it from its maker: {0}'}" Classes="lg-caption" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding Version, StringFormat='was {0}'}" Classes="lg-mono" VerticalAlignment="Center" />
                     </Grid>
                   </Border>
                 </DataTemplate>
@@ -327,7 +350,7 @@
 
             <Border Classes="lg-inset-row"
                     IsVisible="{Binding VersionDriftPackages.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
-              <TextBlock Text="No version drift detected." Classes="lg-muted" />
+              <TextBlock Text="No app has another version than in the list." Classes="lg-muted" />
             </Border>
             <ItemsControl ItemsSource="{Binding VersionDriftPackages}">
               <ItemsControl.ItemTemplate>
@@ -338,8 +361,8 @@
                         <TextBlock Text="{Binding Id}" Classes="lg-body" FontWeight="Medium" />
                         <TextBlock Text="{Binding Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-caption" />
                       </StackPanel>
-                      <TextBlock Grid.Column="1" Text="{Binding BaselineVersion, StringFormat='Base: {0}'}" Classes="lg-mono" VerticalAlignment="Center" />
-                      <TextBlock Grid.Column="2" Text="{Binding CurrentVersion, StringFormat='Now: {0}'}" Classes="lg-mono lg-text-warning" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding BaselineVersion, StringFormat='List: {0}'}" Classes="lg-mono" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding CurrentVersion, StringFormat='Here: {0}'}" Classes="lg-mono lg-text-warning" VerticalAlignment="Center" />
                     </Grid>
                   </Border>
                 </DataTemplate>
@@ -348,7 +371,11 @@
 
             <Border Classes="lg-inset-row-last"
                     IsVisible="{Binding ExtraBaselinePackages.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
-              <TextBlock Text="No extra packages installed beyond baseline." Classes="lg-muted" />
+              <TextBlock Text="No app is here that is not in the list." Classes="lg-muted" />
+            </Border>
+            <Border Classes="lg-inset-row"
+                    IsVisible="{Binding ExtraBaselinePackages.Count, Converter={x:Static conv:IntGreaterThanZeroToBoolConverter.Instance}}">
+              <TextBlock Text="Only here, not in the list:" Classes="lg-muted" />
             </Border>
             <ItemsControl ItemsSource="{Binding ExtraBaselinePackages}">
               <ItemsControl.ItemTemplate>

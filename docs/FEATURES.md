@@ -15,8 +15,7 @@ Windows 10 and 11 are supported. macOS and Linux build and pass tests, but are e
 | Find the same program installed more than once | Tested |
 | Show which package managers work and which could not be read | Tested |
 | Show command-line AI tools, their add-on servers and disk use, and turn an add-on server off with a backup | Tested |
-| Save the software list as a baseline, compare later, and import a list from another PC | Tested |
-| Install packages missing from a baseline | Not proven live |
+| Save the apps of this PC as a setup list, open it on another PC, see what is missing and install it with one permission prompt | List and comparison tested, installing tested with an invented installer, not proven live |
 
 Programs that no package manager owns are listed, and can be uninstalled with their own uninstaller. For apps in the makers' part of the daily list, LocalGuard can fetch the maker's installer. After an online scan, the Updates page names them.
 
@@ -97,9 +96,11 @@ Release dates come from each package source, so a publisher could state a wrong 
 | Empty prepared graphics of games, and old Windows error reports | Tested with test folders, sizes measured live |
 | Clean Windows temporary files, crash images, error reports and update leftovers, with administrator permission | Deleting tested with test folders, the whole action is not proven live |
 | Remove the previous Windows after a big update, through Windows' own Disk Cleanup, and check that it is gone | Not proven live |
+| Find the biggest files and folders of an account or a drive. Nothing is deleted | Tested, works live |
 | Check after an update whether the app still starts, and put the old version back if not | Tested with invented apps, a real broken update is not proven live |
 | Name apps that crash since their update, from Windows' crash records | Tested, reading the records works live |
 | Updates from the maker's own server for 282 apps, with a check of content and signer | Tested with an invented server, a real installation is not proven live |
+| Show the maker's release notes for WinGet and Chocolatey updates before installing | Tested, works live with WinGet |
 | Uninstall, for 19 of 26 Windows sources | Not proven live |
 | Uninstall of any other desktop app with its own uninstaller, and a check that it is gone | Not proven live |
 | Leftovers of an uninstalled app: find, move aside, put back, delete for good. Not covered: registry entries for all users, services, tasks, shortcuts for all users, things on other drives, and folders with another name than the app | Tested with test folders, administrator part not proven live |

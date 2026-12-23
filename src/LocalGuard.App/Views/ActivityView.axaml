@@ -63,7 +63,7 @@
               <MenuItem Header="Export Markdown" Command="{Binding ExportMarkdownReportCommand}" />
               <MenuItem Header="Export Plain Text" Command="{Binding ExportPlainTextReportCommand}" />
               <MenuItem Header="Export CSV Inventory" Command="{Binding ExportCsvInventoryCommand}" />
-              <MenuItem Header="Export Baseline Manifest (.json)" Command="{Binding ExportManifestCommand}" />
+              <MenuItem Header="Export Setup List (.json)" Command="{Binding ExportManifestCommand}" />
               <MenuItem Header="Export Support Bundle (.zip)" Command="{Binding ExportSupportBundleCommand}" />
             </MenuFlyout>
           </SplitButton.Flyout>

@@ -3,6 +3,7 @@ using Avalonia.Data.Converters;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Models;
+using LocalGuard.Platform.Universal;
 
 namespace LocalGuard.App.Converters;
 
@@ -14,6 +15,7 @@ public static class Details
     public static readonly IValueConverter NetworkAdapter = Line<NetworkAdapterInfo>(a => Join(a.Type, a.MacAddress));
     public static readonly IValueConverter Crash = Line<ReliabilityEvent>(e => Join(When(e.TimestampUtc), e.Source));
     public static readonly IValueConverter Startup = Line<StartupEntry>(s => Join(s.Location, s.ResolvedTargetPath is { Length: > 0 } file && !s.Command.Contains(file, StringComparison.OrdinalIgnoreCase) ? $"starts {file}" : null));
+    public static readonly IValueConverter LastChanged = Line<SpaceItem>(i => $"changed {i.LastChangedUtc.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.CurrentCulture)}");
     public static readonly IValueConverter Extension = Line<BrowserExtension>(e => Join(e.Browser, e.Profile, e.Version.Length > 0 ? $"version {e.Version}" : null, e.DescribeOrigin(), e.DescribeState()));
     public static readonly IValueConverter ExtensionAbilities = Line<BrowserExtension>(e => e.Abilities.Count == 0 ? "No far-reaching permission" : $"May {string.Join(", ", e.Abilities)}");
     public static readonly IValueConverter Service = Line<ServiceSecurityEntry>(s => Join(s.ServiceName, s.StartType));

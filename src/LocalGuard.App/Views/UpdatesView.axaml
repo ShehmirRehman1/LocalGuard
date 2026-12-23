@@ -322,6 +322,23 @@
               <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding Update.InstallFolder, TargetNullValue='Not known, so LocalGuard cannot tell whether it is open'}" Classes="lg-muted" TextWrapping="Wrap" />
             </Grid>
 
+            <StackPanel Spacing="6" DataContext="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext)}" x:DataType="vm:UpdatesViewModel">
+              <Button Classes="lg-btn-subtle"
+                      Content="Show What's New"
+                      HorizontalAlignment="Stretch"
+                      IsVisible="{Binding CanReadWhatsNew}"
+                      Command="{Binding ShowWhatsNewCommand}"
+                      CommandParameter="{Binding SelectedPlanItem.Update}" />
+              <ScrollViewer MaxHeight="260" HorizontalScrollBarVisibility="Disabled"
+                            IsVisible="{Binding WhatsNewText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding WhatsNewText}" Classes="lg-muted" TextWrapping="Wrap" />
+              </ScrollViewer>
+              <Button Classes="lg-btn-ghost"
+                      Content="Open the Maker's Page"
+                      IsVisible="{Binding WhatsNewPage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                      Command="{Binding OpenWhatsNewPageCommand}" />
+            </StackPanel>
+
             <TextBlock Text="{Binding Update.BlockingReason}"
                        Classes="lg-caption lg-text-warning"
                        IsVisible="{Binding Update.IsBlockedByRunningProcess}"
@@ -357,12 +374,12 @@
                       Command="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext).ExcludeFromPlanCommand}"
                       CommandParameter="{Binding Update.Id}" />
               <Button Classes="lg-btn-ghost"
-                      AutomationProperties.Name="Open release notes"
-                      IsVisible="{Binding Update.ReleaseNotesUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                      Command="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext).OpenReleaseNotesCommand}"
+                      AutomationProperties.Name="Open web page of this package"
+                      IsVisible="{Binding Update.PageUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                      Command="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext).OpenPackagePageCommand}"
                       CommandParameter="{Binding Update}">
                 <StackPanel Orientation="Horizontal" Spacing="4">
-                  <TextBlock Text="Release Notes" VerticalAlignment="Center" />
+                  <TextBlock Text="Web Page" VerticalAlignment="Center" />
                   <LucideIcon Kind="ArrowUpRight" Size="12" />
                 </StackPanel>
               </Button>

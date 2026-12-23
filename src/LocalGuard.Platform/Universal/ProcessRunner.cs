@@ -25,6 +25,18 @@ public static class ProcessRunner
 
     public static bool CommandExists(string command) => ResolveExecutable(command) is not null;
 
+    /// <summary>A program sees the search path from the moment it started. This adds the folders that installers have entered since then.</summary>
+    public static void PickUpNewPathFolders()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var known = (Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        var added = new[] { EnvironmentVariableTarget.Machine, EnvironmentVariableTarget.User }
+            .SelectMany(t => (Environment.GetEnvironmentVariable("PATH", t) ?? string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .Except(known, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (added.Count > 0) Environment.SetEnvironmentVariable("PATH", string.Join(';', known.Concat(added)));
+    }
+
     public static bool ContainsCmdMetacharacters(string? value) =>
         !string.IsNullOrEmpty(value) && value.AsSpan().IndexOfAny(CmdMetacharacters) >= 0;
 

@@ -375,11 +375,11 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private void OpenReleaseNotes(PendingUpdateItem? item)
+    private void OpenPackagePage(PendingUpdateItem? item)
     {
-        if (!ShellLauncher.OpenHttpsUrl(item?.ReleaseNotesUrl, out var error))
+        if (!ShellLauncher.OpenHttpsUrl(item?.PageUrl, out var error))
         {
-            Notify(error ?? "No release notes link is available for this package.", ToastSeverity.Info);
+            Notify(error ?? "No web page is known for this package.", ToastSeverity.Info);
         }
     }
 

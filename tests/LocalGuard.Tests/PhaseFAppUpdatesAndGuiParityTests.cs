@@ -258,7 +258,8 @@ public sealed class PhaseFAppUpdatesAndGuiParityTests
             var vm = new RecoveryViewModel(
                 db, pipeline, new LocalNotificationService(),
                 (_, _, _) => Task.CompletedTask,
-                (_, _, _, _) => Task.CompletedTask,
+                new SetupInstaller((_, _, _) => Task.FromResult(new BrokerBatchResult()), (_, _, _, _) => Task.FromResult(new ProcessRunResult(false, -1, "", "", false)), () => { }),
+                _ => Task.FromResult(false),
                 (_, _, _, _) => Task.FromResult(false),
                 () => true,
                 () => { },

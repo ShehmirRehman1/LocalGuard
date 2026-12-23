@@ -150,7 +150,7 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         string packageId,
         bool expected)
     {
-        Assert.Equal(expected, RecoveryViewModel.IsSafeManifestPackageId(source, packageId));
+        Assert.Equal(expected, LocalGuard.Core.Manifests.WorkstationManifestService.CanInstall(source, packageId));
     }
 
     [Fact]
@@ -171,7 +171,7 @@ public sealed class Phase3DAppAndViewModelSecurityTests
             Name = "Malicious"
         });
         Assert.Equal(0, confirmCalls);
-        Assert.Contains("failed strict validation", env.Main.StatusMessage);
+        Assert.Contains("is not a valid name", env.Main.StatusMessage);
 
         // Even safe WinGet ID requires confirmation and is blocked when declined
         await env.Main.Recovery.InstallMissingPackageCommand.ExecuteAsync(new ManifestPackageEntry

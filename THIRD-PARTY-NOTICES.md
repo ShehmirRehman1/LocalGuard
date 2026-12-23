@@ -72,6 +72,9 @@ LocalGuard performs **no** background telemetry. When a user explicitly refreshe
 | **[HardeningKitty](https://github.com/scipag/HardeningKitty)** | MIT | Registry paths and safe values of Windows protections (`ProtectionCatalog.*.cs`). Chosen for home PCs and described anew |
 | **[Harden Windows Security](https://github.com/HotCakeX/Harden-Windows-Security)** | MIT | Second source for the same values, and the numbers of the Defender attack rules |
 | **[osquery](https://github.com/osquery/osquery)** | Apache-2.0 (chosen of its two licenses) | Where browsers keep their extensions and how on and off are decided (`BrowserExtensions.cs`) |
+| **[UniGetUI](https://github.com/Devolutions/UniGetUI)** | MIT | A list of apps may name apps but never carry commands, and apps that cannot be installed are listed too (`SetupInstaller.cs`) |
+| **[czkawka](https://github.com/qarmin/czkawka)** (`czkawka_core`) | MIT | Finding the biggest files (`SpaceFinder.cs`) |
+| **[WinGet CLI](https://github.com/microsoft/winget-cli)** | MIT | The translated words for *Release Notes* (`WhatsNewReader.cs`) |
 | **[Sifty](https://github.com/avatGit/sifty)** | MIT | Which folders of browsers and apps are only caches (`CachePlaces.cs`) |
 | **[Sophia Script](https://github.com/farag2/Sophia-Script-for-Windows)** | MIT | How Windows' Disk Cleanup is given one job (`WindowsCleanup.cs`) |
 

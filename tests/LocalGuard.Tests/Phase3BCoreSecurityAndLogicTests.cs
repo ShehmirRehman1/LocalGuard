@@ -422,10 +422,10 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
     [Fact]
     public void WorkstationManifestService_BlocksUnsafeIdsAndPreventsDoubleMatching()
     {
-        Assert.False(WorkstationManifestService.IsSafePackageIdForAutoInstall("-evil"));
-        Assert.False(WorkstationManifestService.IsSafePackageIdForAutoInstall("foo/../bar"));
-        Assert.False(WorkstationManifestService.IsSafePackageIdForAutoInstall(@"foo\bar"));
-        Assert.True(WorkstationManifestService.IsSafePackageIdForAutoInstall("@openai/codex"));
+        Assert.False(WorkstationManifestService.CanInstall("npm", "-evil"));
+        Assert.False(WorkstationManifestService.CanInstall("npm", "foo/../bar"));
+        Assert.False(WorkstationManifestService.CanInstall("npm", @"foo\bar"));
+        Assert.True(WorkstationManifestService.CanInstall("npm", "@openai/codex"));
 
         var baseline = new WorkstationManifest
         {

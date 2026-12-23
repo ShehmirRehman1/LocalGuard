@@ -171,7 +171,8 @@ public sealed class PendingUpdateItem
     public BrokerActionId? SuggestedBrokerAction { get; set; }
     public bool IsTruncated { get; set; }
     public bool IsPreRelease { get; set; }
-    public string? ReleaseNotesUrl { get; set; }
+    /// <summary>The page of this package at its source. It describes the package, not one version.</summary>
+    public string? PageUrl { get; set; }
 
     /// <summary>The folder this app has for itself, or null when that is not certain. Used to see whether the app is open.</summary>
     public string? InstallFolder { get; set; }
@@ -273,6 +274,7 @@ public sealed class WorkstationManifest
     public List<string> DetectedManagers { get; set; } = [];
     public List<string> WslDistros { get; set; } = [];
     public List<ManifestPackageEntry> Packages { get; set; } = [];
+    public List<ManualApp> ManualApps { get; set; } = [];
 }
 
 public sealed class ManifestPackageEntry
@@ -300,6 +302,7 @@ public sealed class ManifestDriftReport
     public DateTimeOffset BaselineCreatedUtc { get; set; }
     public int MatchingCount { get; set; }
     public List<ManifestPackageEntry> MissingPackages { get; set; } = [];
+    public List<ManualApp> MissingManualApps { get; set; } = [];
     public List<ManifestVersionDrift> VersionDrifts { get; set; } = [];
     public List<ManifestPackageEntry> ExtraPackages { get; set; } = [];
 }

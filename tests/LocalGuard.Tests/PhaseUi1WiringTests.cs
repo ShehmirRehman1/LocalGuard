@@ -282,8 +282,7 @@ public sealed class PhaseUi1WiringTests
         string packageId,
         bool expected)
     {
-        Assert.True(WorkstationManifestService.SupportsAutoInstall(source));
-        Assert.Equal(expected, RecoveryViewModel.IsSafeManifestPackageId(source, packageId));
+        Assert.Equal(expected, LocalGuard.Core.Manifests.WorkstationManifestService.CanInstall(source, packageId));
     }
 
     private sealed class SingleUpgradeStubAdapter(string id, string displayName) : IPackageManagerAdapter
