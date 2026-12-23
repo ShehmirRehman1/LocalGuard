@@ -88,7 +88,7 @@ public sealed class MicrosoftStoreAdapter : BasePackageAdapter
         CancellationToken ct)
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
-        var res = await ProcessRunner.RunAsync("winget", ["upgrade", "--source", "msstore", "--accept-source-agreements"], 25000, ct).ConfigureAwait(false);
+        var res = await WinGetCommand.RunAsync(["upgrade", "--source", "msstore", "--accept-source-agreements"], 25000, ct).ConfigureAwait(false);
         if (WinGetAdapter.DescribeUpgradeListFailure(res) is { } failure) return FailedCheck(failure);
 
         foreach (var item in WinGetAdapter.ParseUpgradeTable(res.StdOut, includeTruncatedIds: false, skipMsStore: false))
@@ -144,7 +144,7 @@ public sealed class MicrosoftStoreAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafePackageId(packageId)) return false;
-        var res = await ProcessRunner.RunAsync("winget", ["list", "--id", packageId.Trim(), "--exact", "--source", "msstore", "--accept-source-agreements"], 10000, ct).ConfigureAwait(false);
+        var res = await WinGetCommand.RunAsync(["list", "--id", packageId.Trim(), "--exact", "--source", "msstore", "--accept-source-agreements"], 10000, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }
 }

@@ -44,7 +44,7 @@ public static partial class WhatsNewReader
 
         var isWinGet = SourceOf(update.Source) == "winget";
         var shown = isWinGet
-            ? await ProcessRunner.RunAsync("winget", ["show", "--id", id, "--exact", "--source", "winget", "--version", version, "--accept-source-agreements", "--disable-interactivity"], 30_000, ct).ConfigureAwait(false)
+            ? await WinGetCommand.RunAsync(["show", "--id", id, "--exact", "--source", "winget", "--version", version, "--accept-source-agreements", "--disable-interactivity"], 30_000, ct).ConfigureAwait(false)
             : await ProcessRunner.RunAsync("choco", ["info", id, "--version", version], 30_000, ct).ConfigureAwait(false);
         if (shown is not { Started: true, TimedOut: false, ExitCode: 0 }) return new WhatsNew(null, null, $"{(isWinGet ? "WinGet" : "Chocolatey")} did not answer: {ProcessRunner.Describe(shown)}.");
         return isWinGet ? ParseWinGet(shown.StdOut) : ParseChocolatey(shown.StdOut);

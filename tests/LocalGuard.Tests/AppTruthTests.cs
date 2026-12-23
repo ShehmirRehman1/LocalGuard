@@ -57,8 +57,14 @@ public sealed class AppTruthTests : IDisposable
     }
 
     [Fact]
-    public void RefusedPermission_IsCalledCancelled() =>
-        Assert.Contains("canceled", BrokerErrorTranslator.ToUserMessage(BrokerActionId.DefenderQuickScan, BrokerClient.PermissionRefused), StringComparison.Ordinal);
+    public void MissingPermission_IsNotCalledADecisionOfTheUser()
+    {
+        // Windows gives the same answer for "No" and for a prompt that nobody saw
+        var message = BrokerErrorTranslator.ToUserMessage(BrokerActionId.DefenderQuickScan, BrokerClient.PermissionRefused);
+        Assert.Contains("did not get administrator permission", message, StringComparison.Ordinal);
+        Assert.DoesNotContain("cancel", message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(ToastSeverity.Warning, BrokerErrorTranslator.ClassifyStatusMessage(message));
+    }
 
     [Theory]
     [InlineData("report.html", true)]

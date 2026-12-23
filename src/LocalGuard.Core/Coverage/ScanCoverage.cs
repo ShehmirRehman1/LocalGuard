@@ -56,6 +56,12 @@ public sealed class ScanCoverage
     public List<CheckRecord> Checks { get; set; } = [];
     public List<NetworkContact> NetworkContacts { get; set; } = [];
 
+    /// <summary>The package managers that were asked for updates but gave no answer.</summary>
+    /// <param name="only">Limits this to some managers; empty means all.</param>
+    public List<CheckRecord> UpdateSourcesWithoutAnswer(IReadOnlyCollection<string> only) =>
+        Checks.FindAll(c => c.Outcome == CheckOutcome.CouldNotCheck && c.Id.StartsWith(ScanCheckCatalog.UpdatePrefix, StringComparison.Ordinal) &&
+                            (only.Count == 0 || only.Contains(c.Id[ScanCheckCatalog.UpdatePrefix.Length..], StringComparer.OrdinalIgnoreCase)));
+
     [JsonIgnore] public IEnumerable<CheckRecord> Gaps => Checks.Where(c => c.IsGap);
     [JsonIgnore] public int Answered => Checks.Count(c => c.IsAnswered);
 

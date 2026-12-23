@@ -19,7 +19,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
 
     public WinGetAdapter(ILocalGuardLogger logger) : this(
         logger,
-        (args, timeoutMs, ct) => ProcessRunner.RunAsync("winget", args, timeoutMs, ct),
+        WinGetCommand.RunAsync,
         () => OperatingSystem.IsWindows() ? InstalledPrograms.Read(new WindowsRegistryReader(logger)) : []) { }
 
     internal WinGetAdapter(ILocalGuardLogger logger, Func<IReadOnlyList<string>, int, CancellationToken, Task<ProcessRunResult>> winget, Func<IReadOnlyList<RemovableApp>>? installedPrograms = null) : base(logger) =>
@@ -44,9 +44,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
         var tempFile = Path.Combine(tempDir, $"localguard-winget-{Guid.NewGuid():N}.json");
         try
         {
-            var res = await ProcessRunner.RunAsync(
-                "winget",
-                ["export", "-o", tempFile, "--include-versions", "--accept-source-agreements"],
+            var res = await WinGetCommand.RunAsync(["export", "-o", tempFile, "--include-versions", "--accept-source-agreements"],
                 35000,
                 ct).ConfigureAwait(false);
 
@@ -121,7 +119,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
         }
         else
         {
-            var res = await ProcessRunner.RunAsync("winget", ["upgrade", "--source", "winget", "--include-unknown", "--accept-source-agreements"], 35000, ct).ConfigureAwait(false);
+            var res = await WinGetCommand.RunAsync(["upgrade", "--source", "winget", "--include-unknown", "--accept-source-agreements"], 35000, ct).ConfigureAwait(false);
             if (DescribeUpgradeListFailure(res) is { } failure) return FailedCheck(failure);
 
             parsed = ParseUpgradeTable(res.StdOut, includeTruncatedIds: true);
@@ -183,9 +181,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
                         var prefix = cleanId.Replace("…", string.Empty).Replace("...", string.Empty).Trim();
                         if (prefix.Length >= 4)
                         {
-                            var searchRes = await ProcessRunner.RunAsync(
-                                "winget",
-                                ["list", "--id", prefix, "--source", "winget", "--accept-source-agreements"],
+                            var searchRes = await WinGetCommand.RunAsync(["list", "--id", prefix, "--source", "winget", "--accept-source-agreements"],
                                 12000,
                                 ct).ConfigureAwait(false);
                             var resolvedId = ExtractMatchingIdFromList(searchRes.StdOut, prefix);
@@ -199,9 +195,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
 
                     if (!HasTruncation(cleanId) && HasTruncation(item.AvailableVersion))
                     {
-                        var showRes = await ProcessRunner.RunAsync(
-                            "winget",
-                            ["show", "--id", cleanId, "--exact", "--source", "winget", "--accept-source-agreements"],
+                        var showRes = await WinGetCommand.RunAsync(["show", "--id", cleanId, "--exact", "--source", "winget", "--accept-source-agreements"],
                             12000,
                             ct).ConfigureAwait(false);
                         var fullVer = ParseWinGetShowVersion(showRes.StdOut);
@@ -213,9 +207,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
 
                     if (!HasTruncation(cleanId) && HasTruncation(item.CurrentVersion))
                     {
-                        var listRes = await ProcessRunner.RunAsync(
-                            "winget",
-                            ["list", "--id", cleanId, "--exact", "--source", "winget", "--accept-source-agreements"],
+                        var listRes = await WinGetCommand.RunAsync(["list", "--id", cleanId, "--exact", "--source", "winget", "--accept-source-agreements"],
                             12000,
                             ct).ConfigureAwait(false);
                         var exactVer = ParseExactInstalledVersion(listRes.StdOut, cleanId);

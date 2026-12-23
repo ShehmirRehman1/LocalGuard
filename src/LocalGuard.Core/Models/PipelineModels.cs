@@ -1,3 +1,5 @@
+using LocalGuard.Core.Coverage;
+
 namespace LocalGuard.Core.Models;
 
 public sealed class BrokerBatchStep
@@ -111,6 +113,9 @@ public sealed class PipelineRunResult
     public DeviceScanSnapshot PreScanSnapshot { get; set; } = new();
     public DeviceScanSnapshot? PostScanSnapshot { get; set; }
     public MaintenancePlan Plan { get; set; } = new();
+
+    /// <summary>Package managers that gave no answer, so their updates are missing from the plan.</summary>
+    public List<CheckRecord> SourcesWithoutAnswer { get; set; } = [];
     public bool SafetyGuardPassed { get; set; } = true;
     public List<string> SafetyWarnings { get; set; } = [];
     public List<PipelineVerificationItem> VerificationItems { get; set; } = [];

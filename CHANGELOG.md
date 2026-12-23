@@ -65,6 +65,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 - **Updates failed on a new Windows:** found by the first real run on a clean Windows 11. WinGet was not told where an app comes from, so it also asked the Microsoft Store, and when the Store did not answer it installed nothing at all. Every WinGet command now names its source. That also keeps another source from handing out an app under the same id.
 - **Going back to an old version could install it twice:** WinGet sometimes picked another kind of installer, which put the old version next to the new one, and LocalGuard said the old version was back. It now names the kind of installer the app came from, and changes nothing when no fitting one exists. For every source it then reads which version is really installed before it says that going back worked.
+- **A package manager without an answer looked like "no updates":** the update run now names it, and the command line ends with exit code 1. When WinGet itself crashes while it only reads, LocalGuard asks once more. A change is never run twice.
+- **Windows without Python was "partly checked":** Windows has a python.exe that only advertises the Microsoft Store. LocalGuard no longer takes it for Python.
+- **An unanswered permission prompt was called "cancelled by the user":** Windows gives the same answer for No and for a prompt that nobody saw, and the text now says only what is known.
 - **WinGet updates itself last:** it cannot be started for a moment while it replaces itself, and the next app in the list failed with "Access is denied".
 - **An update that another one brought along is no longer called failed:** what is installed afterwards decides.
 - **The command line reports failed updates:** the exit code was 0 even when updates had failed.

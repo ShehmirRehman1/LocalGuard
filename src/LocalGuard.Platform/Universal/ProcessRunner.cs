@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Text;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Security;
+using LocalGuard.Platform.Windows;
 
 namespace LocalGuard.Platform.Universal;
 
@@ -340,6 +341,6 @@ public static class ProcessRunner
             }
         }
 
-        return true;
+        return !StorePlaceholder.Is(path);
     }
 }

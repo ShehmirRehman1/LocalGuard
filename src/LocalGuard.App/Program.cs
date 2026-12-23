@@ -100,6 +100,7 @@ internal static class Program
         if (res.Cancelled) return 130;
         if (!res.SafetyGuardPassed ||
             res.OverallStatus == HealthStatus.Critical ||
+            res.SourcesWithoutAnswer.Count > 0 ||
             res.VerificationItems.Any(v => v.ExecutionOutcome == nameof(UpdateOutcome.Failed)) ||
             res.Stages.Any(s => s.Status == PipelineStageStatus.Failed))
         {

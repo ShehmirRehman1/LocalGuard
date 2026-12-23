@@ -235,13 +235,6 @@ public static partial class BrokerErrorTranslator
             return "The elevated action did not finish. Check Activity → Audit Trail for details.";
         }
 
-        if (raw.Contains("canceled by the user", StringComparison.OrdinalIgnoreCase) ||
-            raw.Contains("cancelled by the user", StringComparison.OrdinalIgnoreCase) ||
-            raw.Contains("prompt was cancelled", StringComparison.OrdinalIgnoreCase))
-        {
-            return "Administrator prompt was canceled. No changes were made.";
-        }
-
         if (raw.Contains("not found alongside the application", StringComparison.OrdinalIgnoreCase))
         {
             return "The security helper (LocalGuard.Broker) is missing from the app folder. Reinstall or rebuild LocalGuard to restore elevated actions.";
@@ -286,6 +279,7 @@ public static partial class BrokerErrorTranslator
         }
 
         if (value.Contains("rejected", StringComparison.OrdinalIgnoreCase) ||
+            value.Contains("did not get administrator permission", StringComparison.OrdinalIgnoreCase) ||
             value.Contains("cancelled", StringComparison.OrdinalIgnoreCase) ||
             value.Contains("canceled", StringComparison.OrdinalIgnoreCase) ||
             value.Contains("unable", StringComparison.OrdinalIgnoreCase) ||

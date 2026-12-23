@@ -2,6 +2,7 @@ using System.Globalization;
 using LocalGuard.App;
 using LocalGuard.App.Converters;
 using LocalGuard.App.ViewModels;
+using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Advisories;
 using LocalGuard.Core.Licensing;
@@ -333,6 +334,7 @@ public sealed class Phase3DAppAndViewModelSecurityTests
             OverallStatus = HealthStatus.AttentionRequired,
             VerificationItems = [new PipelineVerificationItem { ExecutionOutcome = "Succeeded" }, new PipelineVerificationItem { ExecutionOutcome = "Failed" }]
         }));
+        Assert.Equal(1, LocalGuard.App.Program.EvaluateCliUpdateExitCode(new PipelineRunResult { OverallStatus = HealthStatus.Healthy, SourcesWithoutAnswer = [new CheckRecord()] }));
         Assert.Equal(0, LocalGuard.App.Program.EvaluateCliUpdateExitCode(new PipelineRunResult
         {
             SafetyGuardPassed = true,

@@ -18,7 +18,8 @@ namespace LocalGuard.Platform;
 
 public sealed partial class BrokerClient : IBrokerClient
 {
-    public const string PermissionRefused = "Administrator permission was cancelled by the user, so nothing was changed.";
+    /// <summary>Windows gives the same answer when someone chooses No and when nobody answers for two minutes.</summary>
+    public const string PermissionRefused = "Windows did not get administrator permission, so nothing that needs it was changed.";
     private const int PromptRefusedCode = 1223;
     private const int MaxPipeLineChars = 262_144;
     private static readonly TimeSpan LastWordsAfterStop = TimeSpan.FromSeconds(20);

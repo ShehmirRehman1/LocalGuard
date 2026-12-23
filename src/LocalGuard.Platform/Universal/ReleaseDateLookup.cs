@@ -54,7 +54,7 @@ public sealed partial class ReleaseDateLookup(ILocalGuardLogger logger)
         if (source.Equals("WinGet", StringComparison.OrdinalIgnoreCase))
         {
             if (!BasePackageAdapter.IsSafePackageId(id) || !BasePackageAdapter.IsSafeVersion(version)) return null;
-            var shown = await ProcessRunner.RunAsync("winget", ["show", "--id", id, "--exact", "--source", "winget", "--version", version, "--accept-source-agreements"], 12000, ct).ConfigureAwait(false);
+            var shown = await WinGetCommand.RunAsync(["show", "--id", id, "--exact", "--source", "winget", "--version", version, "--accept-source-agreements"], 12000, ct).ConfigureAwait(false);
             return shown.ExitCode == 0 ? ParseWinGetReleaseDate(shown.StdOut) : null;
         }
 

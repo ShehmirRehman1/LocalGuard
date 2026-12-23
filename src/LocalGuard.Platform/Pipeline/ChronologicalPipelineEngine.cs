@@ -151,6 +151,8 @@ public sealed class ChronologicalPipelineEngine
             $"Plan ready: {plan.ApprovedCount} approved, {plan.DeferredCount} deferred, {plan.SkippedCount} skipped.");
         EmitLog(PipelineStageId.Plan, "Info",
             $"Plan built ({plan.Profile}): {plan.ApprovedCount} will update, {plan.DeferredCount} deferred, {plan.SkippedCount} skipped.");
+        result.SourcesWithoutAnswer = preScan.Coverage.UpdateSourcesWithoutAnswer(options.OnlySources);
+        foreach (var source in result.SourcesWithoutAnswer) EmitLog(PipelineStageId.Plan, "Warn", $"{source.Title} could not be checked, so they are missing here. {source.Reason}");
 
         // 4. SAFEGUARD
         UpdateStage(PipelineStageId.Safeguard, PipelineStageStatus.Running, "Running safety guards (disk space, pending reboot, process locks)...");
