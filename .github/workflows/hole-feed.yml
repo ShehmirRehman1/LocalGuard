@@ -63,7 +63,7 @@ jobs:
           LOCALGUARD_FEED_KEY: ${{ secrets.LOCALGUARD_FEED_KEY }}
         run: |
           previous=(); [ -f previous.lghf ] && previous=(previous.lghf)
-          dotnet src/LocalGuard.FeedBuilder/bin/Release/net10.0/LocalGuard.FeedBuilder.dll data/advisories/products.json feed-input hole-feed.lghf "${previous[@]}"
+          dotnet src/LocalGuard.FeedBuilder/bin/Release/net10.0/LocalGuard.FeedBuilder.dll data/advisories feed-input hole-feed.lghf "${previous[@]}"
 
       - name: Publish
         env:

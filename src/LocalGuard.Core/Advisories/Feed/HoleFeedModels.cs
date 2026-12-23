@@ -47,6 +47,13 @@ public sealed class HoleProduct
     /// <summary>Exact package ids; a trailing <c>*</c> matches any ending.</summary>
     public List<string> PackageIds { get; set; } = [];
     public List<string> NamePrefixes { get; set; } = [];
+
+    /// <summary>Full names that count only when the maker, one of <see cref="Makers"/>, fits too.</summary>
+    public List<string> ExactNames { get; set; } = [];
+    public List<string> Makers { get; set; } = [];
+
+    /// <summary>True when a program connected this app with its holes by maker and name, not a person.</summary>
+    public bool IsFound { get; set; }
     public List<string> RequiredNameWords { get; set; } = [];
     public List<string> ExcludedNameWords { get; set; } = [];
     public string? VersionScheme { get; set; }

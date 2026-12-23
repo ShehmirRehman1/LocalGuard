@@ -3,7 +3,7 @@ using LocalGuard.Core.Advisories.Feed;
 
 namespace LocalGuard.FeedBuilder;
 
-/// <summary>One entry of <c>data/advisories/products.json</c>: how to recognise an app and what NVD calls it.</summary>
+/// <summary>One entry of <c>data/advisories/products.json</c> (written by hand) or <c>products-found.json</c> (from <see cref="AppFinder"/>): how to recognise an app and what NVD calls it.</summary>
 public sealed class ProductSource
 {
     public string Id { get; set; } = string.Empty;
@@ -11,6 +11,13 @@ public sealed class ProductSource
     public List<string> CanonicalIds { get; set; } = [];
     public List<string> PackageIds { get; set; } = [];
     public List<string> NamePrefixes { get; set; } = [];
+
+    /// <summary>Full names that count only together with one of <see cref="Makers"/>.</summary>
+    public List<string> ExactNames { get; set; } = [];
+    public List<string> Makers { get; set; } = [];
+
+    /// <summary>True when a program connected this app with its records, not a person.</summary>
+    public bool IsFound { get; set; }
     public List<string> RequiredNameWords { get; set; } = [];
     public List<string> ExcludedNameWords { get; set; } = [];
     public string? VersionScheme { get; set; }
@@ -45,9 +52,19 @@ public sealed class ProductSource
         NamePrefixes = NamePrefixes,
         RequiredNameWords = RequiredNameWords,
         ExcludedNameWords = ExcludedNameWords,
+        ExactNames = ExactNames,
+        Makers = Makers,
+        IsFound = IsFound,
         VersionScheme = VersionScheme,
         OsBuild = OsBuild
     };
+}
+
+/// <summary>One entry of <c>data/advisories/products-rejected.json</c>: a catalog app that a person found to be connected with the wrong records.</summary>
+public sealed class RejectedApp
+{
+    public string Id { get; set; } = string.Empty;
+    public string Reason { get; set; } = string.Empty;
 }
 
 public sealed class NvdFile

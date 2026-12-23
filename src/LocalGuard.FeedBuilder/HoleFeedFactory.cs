@@ -37,6 +37,16 @@ public sealed partial class HoleFeedFactory
         }
     }
 
+    /// <summary>The names, as <c>maker:app</c>, of the Windows apps in an NVD record.</summary>
+    public static IEnumerable<string> ReadAppNames(NvdCve cve)
+    {
+        ArgumentNullException.ThrowIfNull(cve);
+        return cve.Configurations.Where(CanRunOnWindows).SelectMany(c => c.Nodes).SelectMany(n => n.CpeMatch).Where(m => m.Vulnerable)
+            .Select(m => CpeSeparator().Split(m.Criteria))
+            .Where(c => c.Length == 13 && c[2] == "a" && IsWindowsTarget(c[10]))
+            .Select(c => $"{c[3]}:{c[4]}");
+    }
+
     [GeneratedRegex(@"(?<!\\):", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex CpeSeparator();
 

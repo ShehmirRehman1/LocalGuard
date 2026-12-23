@@ -8,8 +8,9 @@ namespace LocalGuard.FeedBuilder;
 
 /// <summary>
 /// Builds and signs the daily security list.
-/// Usage: LocalGuard.FeedBuilder &lt;products.json&gt; &lt;folder with nvdcve-2.0-*.json.gz, kev.json, epss.csv.gz, cves.zip, loldrivers.json&gt; &lt;output file&gt; [previous list]
+/// Usage: LocalGuard.FeedBuilder &lt;data/advisories folder&gt; &lt;folder with nvdcve-2.0-*.json.gz, kev.json, epss.csv.gz, cves.zip, loldrivers.json&gt; &lt;output file&gt; [previous list]
 /// The private signing key (PEM) comes from the LOCALGUARD_FEED_KEY environment variable.
+/// To look for more apps: LocalGuard.FeedBuilder find-apps &lt;data/advisories folder&gt; &lt;same input folder&gt; &lt;WinGet's index.db&gt;. Read the result before committing it.
 /// </summary>
 internal static class Program
 {
@@ -17,10 +18,16 @@ internal static class Program
 
     private static async Task<int> Main(string[] args)
     {
+        if (args is ["find-apps", var folder, var input, var index])
+        {
+            await FindAppsCommand.RunAsync(folder, input, index).ConfigureAwait(false);
+            return 0;
+        }
+
         var keyPem = Environment.GetEnvironmentVariable("LOCALGUARD_FEED_KEY");
         if (args.Length is not (3 or 4) || string.IsNullOrWhiteSpace(keyPem))
         {
-            await Console.Error.WriteLineAsync("Usage: LocalGuard.FeedBuilder <products.json> <input folder> <output file> [previous list], with LOCALGUARD_FEED_KEY set.").ConfigureAwait(false);
+            await Console.Error.WriteLineAsync("Usage: LocalGuard.FeedBuilder <data/advisories folder> <input folder> <output file> [previous list], with LOCALGUARD_FEED_KEY set.").ConfigureAwait(false);
             return 2;
         }
 
@@ -39,7 +46,8 @@ internal static class Program
             return 1;
         }
 
-        var products = await ReadAsync<List<ProductSource>>(args[0]).ConfigureAwait(false);
+        var products = await ReadAsync<List<ProductSource>>(Path.Combine(args[0], "products.json")).ConfigureAwait(false);
+        products.AddRange(await ReadAsync<List<ProductSource>>(Path.Combine(args[0], FindAppsCommand.FileName)).ConfigureAwait(false));
         var factory = new HoleFeedFactory(products);
         var withoutVersions = new Dictionary<string, NvdCve>(StringComparer.OrdinalIgnoreCase);
         var newestSource = DateTimeOffset.MinValue;
@@ -52,7 +60,6 @@ internal static class Program
             {
                 if (!factory.Add(cve)) withoutVersions[cve.Id] = cve;
             }
-
 
             var timestamp = new DateTimeOffset(DateTime.SpecifyKind(nvd.Timestamp, DateTimeKind.Utc));
             if (timestamp > newestSource) newestSource = timestamp;
@@ -91,20 +98,31 @@ internal static class Program
     private static async Task<int> AddMakerRecordsAsync(string path, Dictionary<string, NvdCve> wanted, HoleFeedFactory factory)
     {
         var found = 0;
-        await using var zip = await ZipFile.OpenReadAsync(path).ConfigureAwait(false);
-        foreach (var entry in zip.Entries)
+        await foreach (var (id, record) in ReadRecordsAsync(path, wanted.Keys).ConfigureAwait(false))
         {
-            if (!entry.Name.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || !wanted.TryGetValue(Path.GetFileNameWithoutExtension(entry.Name), out var cve)) continue;
-            await using var stream = await entry.OpenAsync().ConfigureAwait(false);
-            using var record = await JsonDocument.ParseAsync(stream).ConfigureAwait(false);
-            factory.AddMakerRecord(cve, record.RootElement);
+            factory.AddMakerRecord(wanted[id], record);
             found++;
         }
 
         return found;
     }
 
-    private static async Task<T> ReadAsync<T>(string path)
+    /// <summary>Reads only the wanted records. Each one is valid until the next is read.</summary>
+    internal static async IAsyncEnumerable<(string Id, JsonElement Record)> ReadRecordsAsync(string path, IReadOnlyCollection<string> wanted)
+    {
+        var ids = wanted.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        await using var zip = await ZipFile.OpenReadAsync(path).ConfigureAwait(false);
+        foreach (var entry in zip.Entries)
+        {
+            var id = Path.GetFileNameWithoutExtension(entry.Name);
+            if (!entry.Name.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || !ids.Contains(id)) continue;
+            await using var stream = await entry.OpenAsync().ConfigureAwait(false);
+            using var record = await JsonDocument.ParseAsync(stream).ConfigureAwait(false);
+            yield return (id, record.RootElement);
+        }
+    }
+
+    internal static async Task<T> ReadAsync<T>(string path)
     {
         await using var file = File.OpenRead(path);
         await using Stream input = path.EndsWith(".gz", StringComparison.OrdinalIgnoreCase) ? new GZipStream(file, CompressionMode.Decompress) : file;

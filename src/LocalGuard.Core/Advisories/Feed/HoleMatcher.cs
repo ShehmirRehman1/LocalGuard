@@ -1,3 +1,4 @@
+using LocalGuard.Core.Identity;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Planning;
 
@@ -7,6 +8,7 @@ namespace LocalGuard.Core.Advisories.Feed;
 public static class HoleMatcher
 {
     public const string SourceName = "LocalGuard security list";
+    public const string FoundSourceName = "LocalGuard security list, app recognised by name and maker";
 
     // Language and editor packages reuse the names of apps ("Python", "Docker"), so only app sources count here.
     private static readonly string[] AppSources = ["WinGet", "Chocolatey", "Scoop", "WindowsRegistry", "MicrosoftStore"];
@@ -104,7 +106,16 @@ public static class HoleMatcher
         return feed.Products.FirstOrDefault(p => p.PackageIds.Exists(id => IdMatches(app.PackageId, id)))
             ?? feed.Products.FirstOrDefault(p => NameWordsFit(app.Name, p) &&
                 ((!string.IsNullOrWhiteSpace(app.CanonicalId) && p.CanonicalIds.Contains(app.CanonicalId, StringComparer.OrdinalIgnoreCase)) ||
-                 p.NamePrefixes.Exists(prefix => StartsWithWord(app.Name, prefix))));
+                 p.NamePrefixes.Exists(prefix => StartsWithWord(app.Name, prefix))))
+            ?? FindByNameAndMaker(app, feed);
+    }
+
+    private static HoleProduct? FindByNameAndMaker(InstalledApplication app, HoleFeed feed)
+    {
+        var maker = AppNameKey.OfMaker(app.Publisher);
+        if (maker.Length == 0) return null;
+        var name = UncoveredApps.CleanName(app.Name);
+        return feed.Products.Find(p => p.Makers.Contains(maker, StringComparer.Ordinal) && p.ExactNames.Contains(name, StringComparer.OrdinalIgnoreCase));
     }
 
     private static bool IsApp(InstalledApplication app) =>
@@ -158,7 +169,13 @@ public static class HoleMatcher
     private static (List<HoleRange> Open, bool Unclear) FindOpen(HoleProduct product, string lowest, string highest)
     {
         var open = FindOpen(product, lowest);
-        if (lowest == highest) return (open, false);
+        if (lowest == highest)
+        {
+            // Windows often shows a shorter number: 2026.2 can be 2026.2.3.7, the version with the fix.
+            // For apps checked by hand it is known that this does not happen.
+            var certain = product.IsFound ? open.Where(h => h.Before?.StartsWith($"{highest}.", StringComparison.Ordinal) != true).ToList() : open;
+            return (certain, certain.Count < open.Count);
+        }
 
         var ids = open.SelectMany(h => h.Ids).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var idsInHighest = FindOpen(product, highest).SelectMany(h => h.Ids).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -266,7 +283,7 @@ public static class HoleMatcher
         return new VulnerabilityAdvisoryMatch
         {
             AdvisoryId = ids[0],
-            Source = SourceName,
+            Source = product.IsFound ? FoundSourceName : SourceName,
             ProductName = DisplayName(app, product),
             PackageId = app.PackageId,
             ListProductId = product.Id,

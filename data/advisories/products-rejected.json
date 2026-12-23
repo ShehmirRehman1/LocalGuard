@@ -1,0 +1,23 @@
+[
+  {"id": "Atlassian.Confluence", "reason": "A small desktop helper. The records are about the server."},
+  {"id": "Automattic.Wordpress", "reason": "A desktop app. The records are about the website software."},
+  {"id": "Canonical.Ubuntu", "reason": "Linux inside Windows. It updates its own packages."},
+  {"id": "Comfy.ComfyUI-Desktop", "reason": "The desktop app is numbered differently from the ComfyUI inside it."},
+  {"id": "Curiosity.Curiosity", "reason": "The records are about another program of this name."},
+  {"id": "Devolutions.Launcher", "reason": "The records are about Remote Desktop Manager."},
+  {"id": "FastTube.FastTube", "reason": "The records are about another program of this name."},
+  {"id": "Fathom.Fathom", "reason": "The records are about another program of this name."},
+  {"id": "Huawei.AppGallery", "reason": "The records are about the phone app."},
+  {"id": "Jitsi.Meet", "reason": "A desktop app. The records are about the web app."},
+  {"id": "Lima.Lima", "reason": "The only record is about running it on a Mac or Linux."},
+  {"id": "Microsoft.OneDrive", "reason": "The only record is about the Android app."},
+  {"id": "Microsoft.SymCryptUnitTest", "reason": "A test program, not the library in the records."},
+  {"id": "nekename.OpenDeck", "reason": "The only record is about Linux."},
+  {"id": "RaspberryPiFoundation.RaspberryPiImager", "reason": "The only record is about Linux."},
+  {"id": "reMarkable.reMarkableCompanionApp", "reason": "The records are about a text editor for Linux."},
+  {"id": "Samsung.SmartSwitch", "reason": "The records are about the phone app."},
+  {"id": "Shadow.Shadow", "reason": "The records are about the Linux password tools."},
+  {"id": "SUSE.openSUSE.Tumbleweed", "reason": "Linux inside Windows. It updates its own packages."},
+  {"id": "Symphony.Symphony", "reason": "The records are about another program of this name."},
+  {"id": "WavesAudio.WavesCentral", "reason": "The only record is about macOS."}
+]
