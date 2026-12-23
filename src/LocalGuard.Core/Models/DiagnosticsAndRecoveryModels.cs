@@ -98,7 +98,9 @@ public sealed class DriverBackupRecord
     public string Id { get; set; } = string.Empty;
     public DateTimeOffset CreatedUtc { get; set; } = DateTimeOffset.UtcNow;
     public string BackupPath { get; set; } = string.Empty;
-    public int DriverCount { get; set; }
+
+    /// <summary>Null when the files of the backup could not be counted.</summary>
+    public int? DriverCount { get; set; }
     public string Notes { get; set; } = string.Empty;
 }
 

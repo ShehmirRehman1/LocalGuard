@@ -369,7 +369,7 @@
                         <TextBlock Text="{Binding BackupPath}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding CreatedUtc, Converter={x:Static conv:UtcToLocalDisplayConverter.Instance}}" Classes="lg-caption" />
                       </StackPanel>
-                      <TextBlock Grid.Column="1" Text="{Binding DriverCount, StringFormat='{}{0} packages'}" Classes="lg-body" FontWeight="SemiBold" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding DriverCount, StringFormat='{}{0} packages', TargetNullValue='Not counted'}" Classes="lg-body" FontWeight="SemiBold" VerticalAlignment="Center" />
                       <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact"
                               Content="Open Folder"
                               Command="{Binding $parent[UserControl].((vm:HardwareViewModel)DataContext).OpenDriverBackupFolderCommand}"

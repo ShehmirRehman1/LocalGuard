@@ -206,7 +206,7 @@ public sealed partial class HardwareViewModel : ObservableObject
                 Id = slug,
                 CreatedUtc = DateTimeOffset.UtcNow,
                 BackupPath = destDir,
-                DriverCount = infCount ?? 0,
+                DriverCount = infCount,
                 Notes = infCount switch
                 {
                     null => "The backup was made, but its files could not be counted.",

@@ -63,6 +63,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Database upgrade steps:** there is one schema. A file with another layout, or a damaged one, is deleted and a new one is started. No copy is kept.
 
 ### Fixed
+- **Updating one app:** when you refuse the permission window, or the old version was put back, LocalGuard says that instead of *Could not update*.
+- **Clicking while LocalGuard is busy** says so. Before, the click seemed to do nothing.
+- **A driver backup whose files could not be counted** shows *Not counted* instead of *0 packages*.
 - **The check in the background** counts from the last online check, not from the start of the program. On a PC that is switched off every day it hardly ever ran.
 - **Starting LocalGuard a second time** brings the window that is already running to the front, also when it was hidden in the notification area.
 - **"10 failed" was shown as success** because only the last digit was read. Real error texts are also no longer replaced by a guess about the cause.

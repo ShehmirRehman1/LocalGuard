@@ -590,6 +590,26 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
 
     private UpdateSafeguards CurrentSafeguards() => new(SystemRestoreEnabled: _snapshot?.RecoveryInfo.SystemRestoreEnabled, CloseOpenApps: CloseOpenApps, OpenToTest: OpenToTest, GoBackWhenBroken: GoBackWhenBroken);
 
+    private static bool IsSucceeded(BatchExecutionItem result) => string.Equals(result.Outcome, "Succeeded", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>What the page says after one app was updated.</summary>
+    internal static (string Headline, string Message, ToastSeverity Severity) DescribeResult(PendingUpdateItem item, BatchExecutionItem result)
+    {
+        if (result.WentBack) return ($"{item.Name} did not start and got the old version back", result.Details, ToastSeverity.Warning);
+        if (string.Equals(result.Outcome, "Failed", StringComparison.OrdinalIgnoreCase)) return ($"Could not update {item.Name}", $"Could not update {item.Name}: {result.Details}", ToastSeverity.Error);
+        if (!IsSucceeded(result))
+        {
+            var isOwnChoice = string.Equals(result.Outcome, "Cancelled", StringComparison.OrdinalIgnoreCase);
+            return ($"{item.Name} was not updated", $"{item.Name} was not updated: {result.Details}", isOwnChoice ? ToastSeverity.Info : ToastSeverity.Warning);
+        }
+
+        if (result.NeedsRestart) return ($"Restart the PC to finish the update of {item.Name}", $"{item.Name} is updated. Restart the PC to finish it.", ToastSeverity.Warning);
+        if (!result.Verified) return ($"Could not confirm the update of {item.Name}", $"{item.Name}: {result.Details}", ToastSeverity.Warning);
+        return result.NeedsReopen
+            ? ($"Updated {item.Name} to {item.AvailableVersion}", $"Updated {item.Name} to {item.AvailableVersion}. The old version is still running: close it and open it again.", ToastSeverity.Warning)
+            : ($"Updated {item.Name} to {item.AvailableVersion}", $"Updated {item.Name} to {item.AvailableVersion}.", ToastSeverity.Success);
+    }
+
     internal static string BuildBatchSummary(BatchExecutionReport report, int unconfirmed)
     {
         var parts = new List<string> { $"{report.SucceededCount} updated" };
@@ -675,23 +695,11 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
                 Detail = execItem.Details
             });
 
-            if (string.Equals(execItem.Outcome, "Succeeded", StringComparison.OrdinalIgnoreCase))
-            {
-                LiveProgressHeadline = execItem.NeedsRestart ? $"Restart the PC to finish the update of {item.Name}" : execItem.Verified ? $"Updated {item.Name} to {item.AvailableVersion}" : $"Could not confirm the update of {item.Name}";
-                await _refreshScan();
-                Notify(
-                    execItem.NeedsRestart ? $"{item.Name} is updated. Restart the PC to finish it."
-                        : execItem.NeedsReopen ? $"Updated {item.Name} to {item.AvailableVersion}. The old version is still running: close it and open it again."
-                        : execItem.Verified ? $"Updated {item.Name} to {item.AvailableVersion}."
-                        : $"{item.Name}: {execItem.Details}",
-                    execItem is { Verified: true, NeedsReopen: false, NeedsRestart: false } ? ToastSeverity.Success : ToastSeverity.Warning);
-            }
-            else
-            {
-                RebuildPlan(); // a third failure in a row moves it out of the ready list
-                LiveProgressHeadline = $"Could not update {item.Name}";
-                Notify($"Could not update {item.Name}: {execItem.Details}", ToastSeverity.Error);
-            }
+            var (headline, message, severity) = DescribeResult(item, execItem);
+            LiveProgressHeadline = headline;
+            if (IsSucceeded(execItem)) await _refreshScan();
+            else RebuildPlan(); // a third failure in a row moves it out of the ready list
+            Notify(message, severity);
         }
         catch (Exception ex)
         {

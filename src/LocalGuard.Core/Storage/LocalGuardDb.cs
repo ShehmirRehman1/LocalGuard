@@ -706,7 +706,7 @@ public sealed partial class LocalGuardDb
         cmd.Parameters.AddWithValue("$id", record.Id);
         cmd.Parameters.AddWithValue("$ts", record.CreatedUtc.ToString("O", CultureInfo.InvariantCulture));
         cmd.Parameters.AddWithValue("$path", SecretRedactor.Redact(record.BackupPath));
-        cmd.Parameters.AddWithValue("$count", record.DriverCount);
+        cmd.Parameters.AddWithValue("$count", record.DriverCount is { } count ? count : DBNull.Value);
         cmd.Parameters.AddWithValue("$notes", SecretRedactor.Redact(record.Notes));
         cmd.ExecuteNonQuery();
     }
@@ -732,7 +732,7 @@ public sealed partial class LocalGuardDb
                 Id = reader.GetString(0),
                 CreatedUtc = ParseTimestampSafe(reader.GetString(1)),
                 BackupPath = reader.GetString(2),
-                DriverCount = reader.GetInt32(3),
+                DriverCount = reader.IsDBNull(3) ? null : reader.GetInt32(3),
                 Notes = reader.GetString(4)
             });
         }

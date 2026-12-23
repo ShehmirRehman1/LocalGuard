@@ -512,12 +512,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     internal bool TryAcquireBusy()
     {
-        if (Interlocked.CompareExchange(ref _busyGate, 1, 0) != 0) return false;
+        const string IsBusy = "Another LocalGuard task is currently running. Please wait a moment.";
+        if (Interlocked.CompareExchange(ref _busyGate, 1, 0) != 0)
+        {
+            NotifyToast(IsBusy, ToastSeverity.Info);
+            return false;
+        }
+
         var procLock = LocalGuardProcessLocks.TryAcquire(_maintenanceLockName, TimeSpan.Zero);
         if (procLock is null)
         {
             Interlocked.Exchange(ref _busyGate, 0);
-            SetStatusWithAutoToast("Another LocalGuard task is currently running. Please wait a moment.");
+            NotifyToast(IsBusy, ToastSeverity.Info);
             return false;
         }
         _activeMaintenanceLock = procLock;

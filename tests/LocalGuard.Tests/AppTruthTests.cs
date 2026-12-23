@@ -31,6 +31,31 @@ public sealed class AppTruthTests : IDisposable
     public void WhatTheActionSaid_IsNotReplacedByAGuess(string summary) =>
         Assert.Equal(summary, BrokerErrorTranslator.ToUserMessage(BrokerActionId.DefenderQuickScan, summary));
 
+    [Theory]
+    [InlineData("Cancelled", false, "Notes was not updated", ToastSeverity.Info)]
+    [InlineData("Skipped", false, "Notes was not updated", ToastSeverity.Warning)]
+    [InlineData("Deferred", false, "Notes was not updated", ToastSeverity.Warning)]
+    [InlineData("Blocked", false, "Notes was not updated", ToastSeverity.Warning)]
+    [InlineData("Failed", true, "Notes did not start and got the old version back", ToastSeverity.Warning)]
+    [InlineData("Failed", false, "Could not update Notes", ToastSeverity.Error)]
+    public void AnUpdateThatDidNotHappen_SaysWhatHappenedInstead(string outcome, bool wentBack, string headline, ToastSeverity severity)
+    {
+        var said = UpdatesViewModel.DescribeResult(
+            new PendingUpdateItem { Name = "Notes", CurrentVersion = "1.0", AvailableVersion = "2.0" },
+            new BatchExecutionItem { Name = "Notes", Outcome = outcome, WentBack = wentBack, Details = "The reason." });
+
+        Assert.Equal((headline, severity), (said.Headline, said.Severity));
+        Assert.EndsWith("The reason.", said.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ABackupWhoseDriversCouldNotBeCounted_IsNotSavedAsZero()
+    {
+        var db = new LocalGuardDb(Path.Combine(_folder, "drivers.db"));
+        db.SaveDriverBackupRecord(new DriverBackupRecord { Id = "drivers-1", BackupPath = "x" });
+        Assert.NotEqual(0, Assert.Single(db.GetDriverBackups()).DriverCount);
+    }
+
     [Fact]
     public void RefusedPermission_IsCalledCancelled() =>
         Assert.Contains("canceled", BrokerErrorTranslator.ToUserMessage(BrokerActionId.DefenderQuickScan, BrokerClient.PermissionRefused), StringComparison.Ordinal);

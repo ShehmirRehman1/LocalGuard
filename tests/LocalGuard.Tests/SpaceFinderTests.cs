@@ -46,6 +46,10 @@ public sealed class SpaceFinderTests : IDisposable
     }
 
     [Fact]
+    public void AFolderThatCannotBeOpened_IsAnErrorAndNotAnEmptyResult() =>
+        Assert.ThrowsAny<IOException>(() => SpaceFinder.Find(Path.Combine(_root, "not-there"), 10, null, CancellationToken.None));
+
+    [Fact]
     public void AStoppedSearchSaysThatItIsOnlyAPart()
     {
         Write("a/file.bin", 1000);

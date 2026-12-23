@@ -6,7 +6,7 @@ For a desktop utility that inspects your PC and requests administrator permissio
 
 ## 1. How to Audit LocalGuard in 5 Minutes
 
-Whether you are a developer or asking an AI agent to review this repository before running it, start with these eight files — they contain **100%** of LocalGuard's elevation and direct outbound HTTP logic:
+Whether you are a developer or asking an AI agent to review this repository before running it, start with these eight files. They hold the only place that asks Windows for administrator rights, the gate every administrator action passes, and all direct outbound HTTP logic. The actions themselves are in the other files of [`src/LocalGuard.Broker/`](../src/LocalGuard.Broker), the only program that runs as administrator:
 
 | File | Responsibility |
 | :--- | :--- |
@@ -52,7 +52,7 @@ Every build runs with `TreatWarningsAsErrors=true`, `Deterministic=true`, `Analy
 
 ## 3. Automated Test & Design-System Gates
 
-Continuous integration ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) compiles Release with **zero warnings** and runs **more than 300 hermetic tests** (`Category!=Integration`) on **`windows-latest`**, **`ubuntu-latest`**, and **`macos-latest`** (plus **`1` live-machine smoke test** tagged `Category=Integration` for local hardware verification):
+Continuous integration ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) compiles Release with **zero warnings** and runs **more than 1,000 hermetic tests** (`Category!=Integration`) on **`windows-latest`**, **`ubuntu-latest`**, and **`macos-latest`** (plus **`1` live-machine smoke test** tagged `Category=Integration` for local hardware verification):
 
 | Test Suite Layer | What It Verifies |
 | :--- | :--- |
@@ -92,7 +92,7 @@ Every tagged release ([`.github/workflows/release.yml`](../.github/workflows/rel
 
 ## 5. Exact Network & Privacy Disclosure
 
-LocalGuard operates **offline by default**. It makes **zero** background telemetry calls, has no user accounts, and sends no device identifiers. Outbound HTTPS calls occur **only** when explicitly initiated by the user.
+LocalGuard operates **offline by default**. It makes **zero** background telemetry calls, has no user accounts, and sends no device identifiers. Outbound HTTPS calls occur **only** when the user starts them, or through a background check or schedule the user has turned on. Both are off by default.
 
 ### Direct HTTPS Endpoints in Source Code (`src/`)
 

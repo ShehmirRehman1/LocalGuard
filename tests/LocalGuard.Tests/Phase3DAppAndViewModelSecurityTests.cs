@@ -87,7 +87,16 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         env.Main.ConfirmActionAsync = (_, _, _, _) => Task.FromResult(true);
 
         Assert.True(env.Main.TryAcquireBusy());
-        Assert.False(env.Main.TryAcquireBusy());
+        var said = new List<string>();
+        env.Main.ShowTypedToast = toast => said.Add(toast.Message);
+        for (var click = 0; click < 2; click++)
+        {
+            said.Clear();
+            Assert.False(env.Main.TryAcquireBusy());
+            Assert.Contains("Another LocalGuard task", Assert.Single(said), StringComparison.Ordinal);
+        }
+
+        env.Main.ShowTypedToast = null;
         env.Main.ReleaseBusy();
 
         Assert.Equal(0, env.OsHw.CallCount);

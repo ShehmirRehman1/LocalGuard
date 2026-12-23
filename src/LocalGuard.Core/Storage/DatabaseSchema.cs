@@ -9,7 +9,7 @@ namespace LocalGuard.Core.Storage;
 /// </summary>
 public static class DatabaseSchema
 {
-    public const int Version = 10;
+    public const int Version = 11;
 
     private const string Tables = """
         CREATE TABLE scan_snapshots (
@@ -90,7 +90,7 @@ public static class DatabaseSchema
             id TEXT PRIMARY KEY,
             created_utc TEXT NOT NULL,
             backup_path TEXT NOT NULL,
-            driver_count INTEGER NOT NULL,
+            driver_count INTEGER,
             notes TEXT NOT NULL
         );
 
