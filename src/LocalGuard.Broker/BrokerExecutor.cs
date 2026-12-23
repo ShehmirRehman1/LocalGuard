@@ -150,6 +150,8 @@ public static partial class BrokerExecutor
             if (ProtectionCatalog.ValidateChange(targetId, targetVersion) is { } problem) return (false, problem);
         }
 
+        if (ProgramFolderActions.Handles(action) && ProgramFolderActions.FindProblem(action, targetId, targetVersion) is { } folderProblem) return (false, folderProblem);
+
         if (action == BrokerActionId.MacSoftwareUpdateInstall && targetId is not null &&
             (targetId.Length > 160 || targetId.Contains("..", StringComparison.Ordinal) || !SafeMacUpdateLabelRegex().IsMatch(targetId)))
         {
@@ -227,6 +229,8 @@ public static partial class BrokerExecutor
             return await ExecuteWindowsTempAndDeliveryOptAsync(null, ct).ConfigureAwait(false);
         }
 
+        if (ProgramFolderActions.Handles(request.Action)) return ProgramFolderActions.Run(request.Action, request.TargetId!);
+
         var (file, args, extraEnv, osSupported, err) = ResolveCommand(request.Action, request.TargetId, request.TargetVersion);
         if (!osSupported || file is null)
         {
@@ -301,6 +305,10 @@ public static partial class BrokerExecutor
                         Message = line
                     }),
                     ct).ConfigureAwait(false);
+            }
+            else if (ProgramFolderActions.Handles(step.Action))
+            {
+                stepRes = ProgramFolderActions.Run(step.Action, step.TargetId!);
             }
             else
             {

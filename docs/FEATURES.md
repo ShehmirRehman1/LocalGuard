@@ -18,7 +18,7 @@ Windows 10 and 11 are supported. macOS and Linux build and pass tests, but are e
 | Save the software list as a baseline, compare later, and import a list from another PC | Tested |
 | Install packages missing from a baseline | Not proven live |
 
-Programs that no package manager owns are listed only. LocalGuard cannot update or uninstall them. After an online scan, the Updates page names them.
+Programs that no package manager owns are listed, and can be uninstalled with their own uninstaller. LocalGuard cannot update them. After an online scan, the Updates page names them.
 
 ## Find security holes
 
@@ -93,7 +93,9 @@ Release dates come from each package source, so a publisher could state a wrong 
 | :--- | :--- |
 | Clean developer caches, temporary files over 7 days old and crash dumps over 14 days old, with sizes first | Tested |
 | Clean Windows temporary files and update leftovers | Not proven live |
-| Uninstall, for 19 of 26 Windows sources. Leftover files are not removed | Not proven live |
+| Uninstall, for 19 of 26 Windows sources | Not proven live |
+| Uninstall of any other desktop app with its own uninstaller, and a check that it is gone | Not proven live |
+| Leftovers of an uninstalled app: find, move aside, put back, delete for good. Not covered: registry entries for all users, services, tasks, shortcuts for all users, things on other drives, and folders with another name than the app | Tested with test folders, administrator part not proven live |
 | Repair Windows files (SFC, DISM) and optimize the system drive | Not proven live |
 | Find and clean broken entries in the user PATH | Tested |
 

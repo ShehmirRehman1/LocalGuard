@@ -17,6 +17,7 @@ using LocalGuard.Core.Updates;
 using LocalGuard.Platform;
 using LocalGuard.Platform.Adapters;
 using LocalGuard.Platform.Pipeline;
+using LocalGuard.Platform.Uninstall;
 using LocalGuard.Platform.Universal;
 using Lucide.Avalonia;
 
@@ -103,7 +104,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IBrokerClient broker,
         ILocalGuardLogger logger,
         string? maintenanceLockName = null,
-        AppUpdateService? appUpdateService = null)
+        AppUpdateService? appUpdateService = null,
+        UninstallService? uninstaller = null)
     {
         _orchestrator = orchestrator;
         _db = db;
@@ -229,7 +231,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             () => Updates.RebuildPlan(),
             onCopyText: CopyTextAsync,
             onConfirmSpec: ConfirmActionSpecOrDefaultAsync,
-            onNotify: (msg, sev) => NotifyToast(msg, sev));
+            onNotify: (msg, sev) => NotifyToast(msg, sev),
+            uninstaller: uninstaller,
+            onHistoryChanged: () => Activity.ReloadHistoryAndAudit());
 
         Recovery = new RecoveryViewModel(
             _db,

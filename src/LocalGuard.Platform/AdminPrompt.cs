@@ -25,6 +25,17 @@ public static class AdminPrompt
         return Describe(Path.GetFileNameWithoutExtension(path), "the file LocalGuard downloaded and checked", isSigned, publisher, onlyIfNeeded: false);
     }
 
+    /// <summary>For the uninstaller that came with an app.</summary>
+    public static string? ForUninstaller(string path)
+    {
+        if (!OperatingSystem.IsWindows() || !File.Exists(path)) return null;
+        if (Path.GetFileName(path).Equals("msiexec.exe", StringComparison.OrdinalIgnoreCase)) return "If Windows asks, it names the app or Windows Installer. Choose No if it names something else.";
+        var (isSigned, publisher) = WindowsAuthenticodeVerifier.VerifyFile(path);
+        return isSigned == true
+            ? $"If Windows asks, it names {publisher}, who signed this uninstaller. Choose No if it names someone else."
+            : "If Windows asks, it shows an unknown publisher, because the maker did not sign this uninstaller. Choose No if you do not trust the app's maker.";
+    }
+
     internal static string Describe(string program, string whatItIs, bool? isSigned, string? publisher, bool onlyIfNeeded)
     {
         var start = onlyIfNeeded ? "If this needs administrator permission, Windows" : "Windows";

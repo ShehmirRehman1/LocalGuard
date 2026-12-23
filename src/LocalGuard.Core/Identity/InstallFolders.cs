@@ -40,15 +40,18 @@ public static class InstallFolders
         ? offered.Length > 5 && installed.StartsWith(offered[..^Cut.Length].TrimEnd(), StringComparison.OrdinalIgnoreCase)
         : installed.Equals(offered.Trim(), StringComparison.OrdinalIgnoreCase);
 
-    private static string? Clean(string? folder)
+    /// <summary>A usable form of the folder an installer wrote down, or null when it is not a full local path.</summary>
+    public static string? Clean(string? folder)
     {
         var path = folder?.Trim().Trim('"').Trim();
         if (string.IsNullOrEmpty(path) || !Path.IsPathFullyQualified(path) || path.StartsWith(@"\\", StringComparison.Ordinal)) return null;
         return Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
     }
 
-    private static bool IsShared(string folder)
+    /// <summary>True for a folder of Windows, or one that holds a common place such as a user profile.</summary>
+    public static bool IsShared(string folder)
     {
+        ArgumentNullException.ThrowIfNull(folder);
         var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         if (folder.Equals(windows, StringComparison.OrdinalIgnoreCase) || (windows.Length > 0 && IsInside(folder, windows))) return true;
 

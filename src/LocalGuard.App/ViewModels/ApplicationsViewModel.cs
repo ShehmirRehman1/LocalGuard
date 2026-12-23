@@ -9,6 +9,7 @@ using LocalGuard.Core.Planning;
 using LocalGuard.Core.Storage;
 using LocalGuard.Platform;
 using LocalGuard.Platform.Adapters;
+using LocalGuard.Platform.Uninstall;
 using LocalGuard.Platform.Universal;
 
 namespace LocalGuard.App.ViewModels;
@@ -97,7 +98,9 @@ public sealed partial class ApplicationsViewModel : ObservableObject
         Action rebuildUpdatePlan,
         Func<string?, Task>? onCopyText = null,
         Func<ActionConfirmationSpec, Task<bool>>? onConfirmSpec = null,
-        Action<string, ToastSeverity>? onNotify = null)
+        Action<string, ToastSeverity>? onNotify = null,
+        UninstallService? uninstaller = null,
+        Action? onHistoryChanged = null)
     {
         _registry = registry;
         _runBroker = runBroker;
@@ -112,6 +115,8 @@ public sealed partial class ApplicationsViewModel : ObservableObject
         _onCopyText = onCopyText;
         _onConfirmSpec = onConfirmSpec;
         _onNotify = onNotify;
+        _uninstaller = uninstaller;
+        if (uninstaller is not null) Leftovers = new LeftoversViewModel(uninstaller, ConfirmAsync, tryAcquireBusy, releaseBusy, Notify, () => onHistoryChanged?.Invoke());
         ReloadPinnedPackages();
         RefreshAdapterStatuses(null);
     }
@@ -128,7 +133,11 @@ public sealed partial class ApplicationsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void SelectSubView(string view) => ActiveSubView = view;
+    private async Task SelectSubViewAsync(string view)
+    {
+        ActiveSubView = view;
+        if (view == "Leftovers" && Leftovers is not null) await Leftovers.LoadSetAsideAsync();
+    }
 
     [RelayCommand]
     private void ClearAppSearch() => AppSearchQuery = string.Empty;
@@ -295,53 +304,6 @@ public sealed partial class ApplicationsViewModel : ObservableObject
         ReloadPinnedPackages();
         _rebuildUpdatePlan();
         Notify($"Unpinned {pin.PackageId}.", ToastSeverity.Info);
-    }
-
-    [RelayCommand]
-    private async Task UninstallApplicationAsync(InstalledApplication? app)
-    {
-        if (app is null) return;
-        var id = string.IsNullOrWhiteSpace(app.PackageId) ? app.Name : app.PackageId;
-        var spec = new ActionConfirmationSpec
-        {
-            Title = $"Uninstall {app.Name}",
-            Target = $"{Converters.SourceIdToDisplayNameConverter.Format(app.Source)} · {id}",
-            Safety = SafetyClassification.Destructive,
-            WhatChanges = $"Removes {app.Name} using its owning package manager.",
-            WhatStaysUntouched = "Your personal files and other installed apps stay untouched.",
-            ElevationNote = "May ask for Windows Admin permission depending on the app.",
-            AdminPromptNote = AdminPrompt.ForHelper(onlyIfNeeded: true),
-            UndoNote = "Can be reinstalled later through its package manager.",
-            ConfirmVerb = "Uninstall",
-            IsDestructive = true
-        };
-
-        var confirmed = _onConfirmSpec is not null
-            ? await _onConfirmSpec(spec)
-            : await _confirmAction("Uninstall Package", $"[{app.Source}] {app.Name} ({id})", SafetyClassification.PotentiallyDisruptive, spec.WhatChanges);
-
-        if (!confirmed)
-        {
-            Notify($"Canceled uninstall for {app.Name}.", ToastSeverity.Info);
-            return;
-        }
-
-        if (!_tryAcquireBusy()) return;
-        try
-        {
-            var res = await _executor.UninstallPackageAsync(app.Source, id);
-            Notify(res.Summary, res.Succeeded ? ToastSeverity.Success : ToastSeverity.Error);
-            if (res.Succeeded) await _refreshScan();
-        }
-        catch (Exception ex)
-        {
-            RunContext.Log.Error("Applications", "An app could not be uninstalled", ex);
-            Notify($"Uninstall failed for {app.Name}: {ex.Message}", ToastSeverity.Error);
-        }
-        finally
-        {
-            _releaseBusy();
-        }
     }
 
     [RelayCommand]

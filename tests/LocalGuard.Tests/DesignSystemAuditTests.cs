@@ -37,7 +37,7 @@ public sealed partial class DesignSystemAuditTests
             .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        Assert.Equal(14, axamlFiles.Count);
+        Assert.Equal(15, axamlFiles.Count);
 
         var forbiddenLegacyTokens = new[]
         {

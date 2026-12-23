@@ -80,7 +80,10 @@ public enum BrokerActionId
     CollectPrivilegedHardwareProbe,
     WindowsDriverInstall,
     ProtectionTurnOn,
-    ProtectionUndo
+    ProtectionUndo,
+    SetAsideProgramFolder,
+    PutBackProgramFolder,
+    DeleteSetAsideFolder
 }
 
 public enum PipelineStageId

@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- **Uninstall any desktop app:** apps that no package manager owns can now be removed too. LocalGuard opens the uninstaller that came with the app, waits for it, and checks in the Windows list that the app is really gone. An uninstaller that is a script, or that LocalGuard cannot read, is not started; the Windows list of apps opens instead.
+- **Leftovers, with undo:** after an uninstall LocalGuard lists the program folder, dead shortcuts and settings the app left behind. Only exactly the same name counts, and nothing that another installed app may use. You choose what moves aside, can put it back, and only *Delete for Good* deletes it.
 - **Apps that no longer get security fixes:** LocalGuard warns when the maker stopped an app, such as Flash, Skype or Office 2016, or a version line, such as Python 3.9. It gives the date and says what to use instead. The dates come with the daily security list.
 - **Security list covers 854 apps instead of 65:** a program connects WinGet's public app list with the public hole records. An app counts only when its maker, its name and its version numbering all fit. Findings for these apps say that the app was recognised by name and maker. When Windows shows a shortened version, the app is listed as not checked, not as vulnerable.
 - **Holes that are gone:** Security > Vulnerabilities shows since when a hole is on this PC, and lists the holes that went away in the last year with both dates, both versions and the reason: the app changed version, was removed, or the list was corrected. If an app list or version could not be read, nothing is called gone.

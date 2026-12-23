@@ -12,6 +12,7 @@ using LocalGuard.Core.Storage;
 using LocalGuard.Core.Updates;
 using LocalGuard.Platform;
 using LocalGuard.Platform.Pipeline;
+using LocalGuard.Platform.Uninstall;
 using LocalGuard.Platform.Universal;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -52,6 +53,7 @@ public partial class App : Application
         collection.AddSingleton<PathRepairService>();
         collection.AddSingleton<LocalNotificationService>();
         collection.AddSingleton<MaintenanceExecutionService>();
+        if (OperatingSystem.IsWindows()) collection.AddSingleton<UninstallService>();
         collection.AddSingleton(sp =>
         {
             var db = sp.GetRequiredService<LocalGuardDb>();

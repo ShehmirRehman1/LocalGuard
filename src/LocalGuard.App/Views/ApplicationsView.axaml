@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:LocalGuard.App.ViewModels"
              xmlns:models="using:LocalGuard.Core.Models"
+             xmlns:views="using:LocalGuard.App.Views"
              xmlns:conv="using:LocalGuard.App.Converters"
              x:Class="LocalGuard.App.Views.ApplicationsView"
              x:DataType="vm:ApplicationsViewModel">
@@ -23,6 +24,11 @@
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Overlaps}"
                   Content="{Binding OverlapsTabLabel}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Overlaps" />
+          <Button Classes="lg-segment"
+                  Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Leftovers}"
+                  IsVisible="{Binding Leftovers, Converter={x:Static conv:NullToBoolConverter.Instance}}"
+                  Content="{Binding Leftovers.TabLabel}"
+                  Command="{Binding SelectSubViewCommand}" CommandParameter="Leftovers" />
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Workspace}"
                   Content="WSL &amp; AI"
@@ -162,6 +168,9 @@
         </Grid>
       </Border>
     </StackPanel>
+
+    <views:LeftoversView DataContext="{Binding Leftovers}"
+                         IsVisible="{Binding $parent[UserControl].((vm:ApplicationsViewModel)DataContext).ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Leftovers}" />
 
     <!-- Sub-View 2: Active-First Managers + Collapsible Adapter Diagnostics -->
     <StackPanel Spacing="16"

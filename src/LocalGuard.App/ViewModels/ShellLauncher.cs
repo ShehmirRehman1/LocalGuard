@@ -74,6 +74,23 @@ internal static class ShellLauncher
         }
     }
 
+    /// <summary>Opens the Windows page with the installed apps. The address is fixed.</summary>
+    internal static bool OpenInstalledApps(out string? error)
+    {
+        try
+        {
+            using var proc = Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), "ms-settings:appsfeatures") { UseShellExecute = false });
+            error = null;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            RunContext.Log.Error("ShellLauncher", "Windows Settings could not be opened", ex);
+            error = ex.Message;
+            return false;
+        }
+    }
+
     internal static bool TryValidateLocalPath(
         string? path,
         string allowedRootDir,
