@@ -232,19 +232,64 @@ public static class PackageRegistryHttpClient
         CancellationToken ct)
     {
         var results = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        if (extensionIds.Count == 0) return results;
+        foreach (var chunk in extensionIds.Chunk(40))
+        {
+            await AddVsCodeExtensionVersionsAsync(chunk, results, logger, ct).ConfigureAwait(false);
+        }
+        return results;
+    }
 
+    /// <summary>Reads the newest stable version per extension, or the newest pre-release when nothing stable exists.</summary>
+    internal static Dictionary<string, string> ParseVsCodeExtensionVersions(string json)
+    {
+        var results = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        using var doc = JsonDocument.Parse(json);
+        foreach (var ext in Items(doc.RootElement, "results").SelectMany(r => Items(r, "extensions")))
+        {
+            var publisher = ext.TryGetProperty("publisher", out var pub) ? Text(pub, "publisherName") : null;
+            var name = Text(ext, "extensionName");
+            if (string.IsNullOrWhiteSpace(publisher) || string.IsNullOrWhiteSpace(name)) continue;
+
+            var best = Items(ext, "versions")
+                .Select(v => (Version: Text(v, "version"), IsPreRelease: Items(v, "properties").Any(p =>
+                    Text(p, "key") == "Microsoft.VisualStudio.Code.PreRelease" && Text(p, "value") == "true")))
+                .Where(v => !string.IsNullOrWhiteSpace(v.Version))
+                .OrderBy(v => v.IsPreRelease)
+                .ThenByDescending(v => v.Version!, Comparer<string>.Create(CompareVersions))
+                .FirstOrDefault();
+            if (best.Version is not null) results[$"{publisher}.{name}"] = best.Version;
+        }
+        return results;
+
+        static IEnumerable<JsonElement> Items(JsonElement parent, string property) =>
+            parent.ValueKind == JsonValueKind.Object && parent.TryGetProperty(property, out var array) && array.ValueKind == JsonValueKind.Array
+                ? array.EnumerateArray().Where(i => i.ValueKind == JsonValueKind.Object)
+                : [];
+
+        static string? Text(JsonElement parent, string property) =>
+            parent.ValueKind == JsonValueKind.Object && parent.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String
+                ? value.GetString()
+                : null;
+    }
+
+    private static async Task AddVsCodeExtensionVersionsAsync(
+        string[] extensionIds,
+        Dictionary<string, string> results,
+        ILocalGuardLogger logger,
+        CancellationToken ct)
+    {
         try
         {
             var criteria = extensionIds
-                .Take(40)
                 .Select(id => new { filterType = 7, value = id })
                 .ToArray();
 
             var bodyObj = new
             {
                 filters = new[] { new { criteria } },
-                flags = 0x2 | 0x10 // LatestVersionOnly + IncludeVersionProperties
+                // IncludeVersions + IncludeVersionProperties + IncludeLatestPrereleaseAndStableVersionOnly.
+                // Without the last one the reply lists every release ever made and exceeds the response size limit.
+                flags = 0x1 | 0x10 | 0x10000
             };
 
             using var content = new StringContent(JsonSerializer.Serialize(bodyObj), Encoding.UTF8, "application/json");
@@ -258,56 +303,16 @@ public static class PackageRegistryHttpClient
             req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
             using var resp = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-            if (!resp.IsSuccessStatusCode) return results;
+            if (!resp.IsSuccessStatusCode) return;
 
             var json = await ReadBoundedStringAsync(resp, ct).ConfigureAwait(false);
-            if (string.IsNullOrWhiteSpace(json)) return results;
-            using var doc = JsonDocument.Parse(json);
-            if (!doc.RootElement.TryGetProperty("results", out var resArr) || resArr.ValueKind != JsonValueKind.Array)
-                return results;
-
-            foreach (var resItem in resArr.EnumerateArray())
-            {
-                if (resItem.ValueKind != JsonValueKind.Object ||
-                    !resItem.TryGetProperty("extensions", out var exts) ||
-                    exts.ValueKind != JsonValueKind.Array)
-                    continue;
-                foreach (var ext in exts.EnumerateArray())
-                {
-                    if (ext.ValueKind != JsonValueKind.Object) continue;
-                    var pubName = ext.TryGetProperty("publisher", out var pub) &&
-                                  pub.ValueKind == JsonValueKind.Object &&
-                                  pub.TryGetProperty("publisherName", out var pn) &&
-                                  pn.ValueKind == JsonValueKind.String
-                        ? pn.GetString()
-                        : null;
-                    var extName = ext.TryGetProperty("extensionName", out var en) && en.ValueKind == JsonValueKind.String
-                        ? en.GetString()
-                        : null;
-                    if (string.IsNullOrWhiteSpace(pubName) || string.IsNullOrWhiteSpace(extName)) continue;
-
-                    if (ext.TryGetProperty("versions", out var vers) &&
-                        vers.ValueKind == JsonValueKind.Array &&
-                        vers.GetArrayLength() > 0 &&
-                        vers[0].ValueKind == JsonValueKind.Object &&
-                        vers[0].TryGetProperty("version", out var vEl) &&
-                        vEl.ValueKind == JsonValueKind.String)
-                    {
-                        var latestVer = vEl.GetString();
-                        if (!string.IsNullOrWhiteSpace(latestVer))
-                        {
-                            results[$"{pubName}.{extName}"] = latestVer;
-                        }
-                    }
-                }
-            }
+            if (string.IsNullOrWhiteSpace(json)) return;
+            foreach (var (id, version) in ParseVsCodeExtensionVersions(json)) results[id] = version;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
             logger.Info("PackageRegistry", $"VS Marketplace lookup skipped: {ex.Message}");
         }
-
-        return results;
     }
 
     public static async Task<string?> GetGoProxyLatestVersionAsync(string modulePath, ILocalGuardLogger logger, CancellationToken ct)

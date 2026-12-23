@@ -32,6 +32,11 @@ public sealed class RegistryUpdateProvider : IUpdateProvider
         _lastAdapterDiagnostics = diagnostics.ToArray();
         summary.PendingUpdates = updates;
         summary.Notes.AddRange(notes);
+        summary.FailedChecks = diagnostics
+            .Where(d => !d.Succeeded)
+            .Select(d => _registry.FindAdapter(d.AdapterId)?.DisplayName ?? d.AdapterId)
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToList();
         return summary;
     }
 }

@@ -1,3 +1,4 @@
+using LocalGuard.Core.Advisories;
 using System.Globalization;
 using LocalGuard.Core.Models;
 
@@ -125,7 +126,7 @@ public static class UpdatePlanner
                 planItem.Disposition = PlanItemDisposition.SkippedByPolicy;
                 planItem.Reason = $"Version {skipMatch.SkippedVersion} skipped by user; updates resume automatically on the next newer stable release.";
             }
-            else if ((item.IsPreRelease || VersionStabilityFilter.IsPreReleaseVersion(item.AvailableVersion)) &&
+            else if ((item.IsPreRelease || VersionStabilityFilter.IsPreReleaseVersion(item.AvailableVersion, item.Source)) &&
                      profile != MaintenanceProfile.BleedingEdge)
             {
                 planItem.Disposition = PlanItemDisposition.SkippedByPolicy;
@@ -223,16 +224,23 @@ public static class UpdatePlanner
         return map;
     }
 
-    private static InstalledApplication? SelectPreferredInstallation(List<InstalledApplication> installations)
+    /// <summary>The copy LocalGuard keeps updating when the same app is installed more than once.</summary>
+    public static InstalledApplication? SelectPreferredInstallation(IReadOnlyList<InstalledApplication> installations)
     {
+        ArgumentNullException.ThrowIfNull(installations);
         string[] rankOrder = ["WinGet", "MicrosoftStore", "Scoop", "Chocolatey", "Homebrew", "npm", "pnpm", "bun", "pipx", "uv"];
-        foreach (var mgr in rankOrder)
-        {
-            var hit = installations.FirstOrDefault(i => NormalizeSourcePrefix(i.Source).Equals(mgr, StringComparison.OrdinalIgnoreCase));
-            if (hit is not null) return hit;
-        }
-        return installations.FirstOrDefault(i => !NormalizeSourcePrefix(i.Source).Equals("WindowsRegistry", StringComparison.OrdinalIgnoreCase));
+        var manager = rankOrder.FirstOrDefault(m => installations.Any(i => IsFrom(i, m)))
+            ?? installations.Select(i => NormalizeSourcePrefix(i.Source)).FirstOrDefault(m => !m.Equals("WindowsRegistry", StringComparison.OrdinalIgnoreCase));
+        if (manager is null) return null;
+
+        return installations
+            .Where(i => IsFrom(i, manager))
+            .Aggregate((best, next) =>
+                LocalAdvisoryService.TryCompareLooseVersions(next.Version, best.Version, out var order) && order > 0 ? next : best);
     }
+
+    private static bool IsFrom(InstalledApplication app, string manager) =>
+        NormalizeSourcePrefix(app.Source).Equals(manager, StringComparison.OrdinalIgnoreCase);
 
     private static string NormalizeSourcePrefix(string? source)
     {

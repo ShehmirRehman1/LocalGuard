@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
 namespace LocalGuard.Core.Security;
@@ -62,6 +64,25 @@ public static partial class PrivacyScrubber
         }
 
         return result;
+    }
+
+    /// <summary>Scrubs every string inside a JSON document, after decoding, so escaped characters cannot hide a name.</summary>
+    public static JsonNode? ScrubJson(JsonNode? node, string? machineName, bool anonymizePersonalInfo = true, string? propertyName = null)
+    {
+        switch (node)
+        {
+            case JsonObject obj:
+                return new JsonObject(obj.Select(p => KeyValuePair.Create(p.Key, ScrubJson(p.Value, machineName, anonymizePersonalInfo, p.Key))));
+            case JsonArray array:
+                return new JsonArray(array.Select(item => ScrubJson(item, machineName, anonymizePersonalInfo, propertyName)).ToArray());
+            case JsonValue value when value.GetValueKind() == JsonValueKind.String:
+                var text = value.GetValue<string>();
+                return propertyName?.EndsWith("Address", StringComparison.OrdinalIgnoreCase) == true
+                    ? ScrubNetworkValue(text, anonymizePersonalInfo)
+                    : Scrub(text, machineName, anonymizePersonalInfo);
+            default:
+                return node?.DeepClone();
+        }
     }
 
     public static string ScrubNetworkValue(string? value, bool anonymizePersonalInfo = true)

@@ -48,7 +48,8 @@ public sealed class RustupAdapter : BasePackageAdapter
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
         var res = await ProcessRunner.RunAsync("rustup", ["check"], 15000, ct).ConfigureAwait(false);
-        if (res.ExitCode != 0) return result;
+        // Newer rustup versions exit 100 when updates are available
+        if (DescribeCheckFailure("rustup", res, 0, 100) is { } failure) return FailedCheck(failure);
 
         foreach (var raw in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {

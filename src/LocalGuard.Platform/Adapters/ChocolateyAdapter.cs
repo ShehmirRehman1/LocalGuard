@@ -49,7 +49,8 @@ public sealed class ChocolateyAdapter : BasePackageAdapter
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
         var res = await ProcessRunner.RunAsync("choco", ["outdated", "--limit-output"], 25000, ct).ConfigureAwait(false);
-        if (!res.Started || res.ExitCode != 0) return result;
+        // choco exits 2 when outdated packages exist and enhanced exit codes are enabled
+        if (DescribeCheckFailure("Chocolatey", res, 0, 2) is { } failure) return FailedCheck(failure);
 
         result.PendingUpdates.AddRange(ParseOutdatedOutput(res.StdOut));
         return result;

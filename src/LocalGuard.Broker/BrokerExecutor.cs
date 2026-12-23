@@ -25,6 +25,10 @@ public static partial class BrokerExecutor
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._+-]*$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafeVersionRegex();
 
+    // softwareupdate labels contain spaces; they are passed as one argument and may never start with '-'
+    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._ /\-()+:]*$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    private static partial Regex SafeMacUpdateLabelRegex();
+
     [GeneratedRegex(@"^(?:DAILY|WEEKLY:(?:MON|TUE|WED|THU|FRI|SAT|SUN))@(?:[01]\d|2[0-3]):[0-5]\d(?:\|[A-Z0-9:,+_-]{1,220})?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafeScheduleSpecRegex();
 
@@ -142,6 +146,18 @@ public static partial class BrokerExecutor
             {
                 return (false, $"{action} requires a simple alphanumeric/._- TargetId without leading hyphens.");
             }
+        }
+
+        // A missing target means "install everything pending", which only the explicit Install Windows Updates action requests.
+        if (action == BrokerActionId.WindowsUpdateInstall && targetId is not null && !Guid.TryParseExact(targetId, "D", out _))
+        {
+            return (false, "WindowsUpdateInstall TargetId must be a Windows Update identifier (GUID).");
+        }
+
+        if (action == BrokerActionId.MacSoftwareUpdateInstall && targetId is not null &&
+            (targetId.Length > 160 || targetId.Contains("..", StringComparison.Ordinal) || !SafeMacUpdateLabelRegex().IsMatch(targetId)))
+        {
+            return (false, "MacSoftwareUpdateInstall TargetId contains disallowed characters.");
         }
 
         if (action == BrokerActionId.ExportDriversBackup && !string.IsNullOrWhiteSpace(targetId))
@@ -396,17 +412,7 @@ public static partial class BrokerExecutor
                 case BrokerActionId.EnableFirewallAllProfiles:
                     return (netshExe, ["advfirewall", "set", "allprofiles", "state", "on"], null, true, null);
                 case BrokerActionId.WindowsUpdateInstall:
-                {
-                    const string wuScript =
-                        "$s = New-Object -ComObject Microsoft.Update.Session; " +
-                        "$u = $s.CreateUpdateSearcher().Search(\"IsInstalled=0 and Type='Software' and IsHidden=0\").Updates; " +
-                        "if ($u.Count -eq 0) { Write-Output 'No pending Windows Updates.'; exit 0 }; " +
-                        "$dl = $s.CreateUpdateDownloader(); $dl.Updates = $u; $dl.Download() | Out-Null; " +
-                        "$inst = $s.CreateUpdateInstaller(); $inst.Updates = $u; $res = $inst.Install(); " +
-                        "Write-Output \"ResultCode=$($res.ResultCode) RebootRequired=$($res.RebootRequired)\"; " +
-                        "if ($res.ResultCode -le 3) { exit 0 } else { exit 1 }";
-                    return (powershellExe, ["-NoProfile", "-Command", wuScript], null, true, null);
-                }
+                    return (powershellExe, ["-NoProfile", "-Command", BrokerScripts.BuildWindowsUpdateInstall(targetId)], null, true, null);
                 case BrokerActionId.DismCheckHealth:
                     return (dismExe, ["/Online", "/Cleanup-Image", "/CheckHealth"], null, true, null);
                 case BrokerActionId.DismScanHealth:
@@ -440,11 +446,11 @@ public static partial class BrokerExecutor
                     return (sfcExe, ["/scannow"], null, true, null);
                 case BrokerActionId.CreateRestorePoint:
                     return (powershellExe,
-                        ["-NoProfile", "-Command", $"Checkpoint-Computer -Description 'LocalGuard {DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}' -RestorePointType MODIFY_SETTINGS"],
+                        ["-NoProfile", "-Command", BrokerScripts.BuildCreateRestorePoint(DateTime.Now)],
                         null, true, null);
                 case BrokerActionId.WingetInstallPackage:
                 {
-                    var wingetExe = ResolveTrustedWinget();
+                    var wingetExe = TrustedWingetLocator.Find();
                     if (wingetExe is null) return (null, [], null, false, "Trusted winget.exe installation was not found.");
                     return string.IsNullOrWhiteSpace(targetVersion)
                         ? (wingetExe, ["install", "--id", targetId!, "--exact", "--accept-source-agreements", "--accept-package-agreements"], null, true, null)
@@ -452,19 +458,19 @@ public static partial class BrokerExecutor
                 }
                 case BrokerActionId.WingetUpgradePackage:
                 {
-                    var wingetExe = ResolveTrustedWinget();
+                    var wingetExe = TrustedWingetLocator.Find();
                     if (wingetExe is null) return (null, [], null, false, "Trusted winget.exe installation was not found.");
                     return (wingetExe, ["upgrade", "--id", targetId!, "--exact", "--accept-source-agreements", "--accept-package-agreements"], null, true, null);
                 }
                 case BrokerActionId.WingetRollbackPackage:
                 {
-                    var wingetExe = ResolveTrustedWinget();
+                    var wingetExe = TrustedWingetLocator.Find();
                     if (wingetExe is null) return (null, [], null, false, "Trusted winget.exe installation was not found.");
                     return (wingetExe, ["install", "--id", targetId!, "--version", targetVersion!, "--exact", "--force", "--accept-source-agreements", "--accept-package-agreements"], null, true, null);
                 }
                 case BrokerActionId.WingetUninstallPackage:
                 {
-                    var wingetExe = ResolveTrustedWinget();
+                    var wingetExe = TrustedWingetLocator.Find();
                     if (wingetExe is null) return (null, [], null, false, "Trusted winget.exe installation was not found.");
                     return (wingetExe, ["uninstall", "--id", targetId!, "--exact", "--accept-source-agreements"], null, true, null);
                 }
@@ -552,7 +558,7 @@ public static partial class BrokerExecutor
                     const string privProbeScript =
                         "$disks = @(); try { Get-PhysicalDisk | ForEach-Object { " +
                         "$rc = $_ | Get-StorageReliabilityCounter -ErrorAction SilentlyContinue; " +
-                        "$disks += [pscustomobject]@{ FriendlyName=$_.FriendlyName; DeviceId=$_.DeviceId; Wear=$rc.Wear; Temperature=$rc.Temperature; PowerOnHours=$rc.PowerOnHours; ReadErrorsTotal=$rc.ReadErrorsTotal; WriteErrorsTotal=$rc.WriteErrorsTotal } } } catch {}; " +
+                        "$disks += [pscustomobject]@{ FriendlyName=$_.FriendlyName; DeviceId=$_.DeviceId; Wear=$rc.Wear; Temperature=$rc.Temperature; PowerOnHours=$rc.PowerOnHours; ReadErrorsUncorrected=$rc.ReadErrorsUncorrected; WriteErrorsUncorrected=$rc.WriteErrorsUncorrected } } } catch {}; " +
                         "$tpm = $null; try { $t = Get-CimInstance -Namespace root/CIMV2/Security/MicrosoftTpm -ClassName Win32_Tpm -ErrorAction Stop | Select-Object -First 1; " +
                         "if ($t) { $tpm = [pscustomobject]@{ SpecVersion=$t.SpecVersion; IsEnabled=$t.IsEnabled_InitialValue; IsActivated=$t.IsActivated_InitialValue; IsOwned=$t.IsOwned_InitialValue } } } catch {}; " +
                         "$mit = $null; try { $m = Get-ProcessMitigation -System -ErrorAction Stop; " +
@@ -571,7 +577,7 @@ public static partial class BrokerExecutor
             return action switch
             {
                 BrokerActionId.HomebrewUpgradePackage => (ResolveFirstExisting(["/opt/homebrew/bin/brew", "/usr/local/bin/brew"]), ["upgrade", "--", targetId!], null, true, null),
-                BrokerActionId.MacSoftwareUpdateInstall => ("/usr/sbin/softwareupdate", ["--install", "--all"], null, true, null),
+                BrokerActionId.MacSoftwareUpdateInstall => ("/usr/sbin/softwareupdate", targetId is null ? ["--install", "--all"] : ["--install", targetId], null, true, null),
                 _ => (null, [], null, false, null)
             };
         }
@@ -779,35 +785,6 @@ public static partial class BrokerExecutor
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
             "chocolatey", "bin", "choco.exe");
         return File.Exists(candidate) ? candidate : null;
-    }
-
-    private static string? ResolveTrustedWinget()
-    {
-        var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-        var windowsAppsDir = Path.Combine(programFiles, "WindowsApps");
-        try
-        {
-            if (Directory.Exists(windowsAppsDir))
-            {
-                var latestDir = Directory.EnumerateDirectories(windowsAppsDir, "Microsoft.DesktopAppInstaller_*")
-                    .OrderByDescending(d => d, StringComparer.OrdinalIgnoreCase)
-                    .FirstOrDefault();
-                if (latestDir is not null)
-                {
-                    var exe = Path.Combine(latestDir, "winget.exe");
-                    if (File.Exists(exe)) return exe;
-                }
-            }
-        }
-        catch
-        {
-            // ProgramFiles\WindowsApps ACL may restrict directory enumeration outside MSIX token
-        }
-
-        var localAlias = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Microsoft", "WindowsApps", "winget.exe");
-        return File.Exists(localAlias) ? localAlias : null;
     }
 
     private static string? ResolveFirstExisting(IEnumerable<string> candidates)

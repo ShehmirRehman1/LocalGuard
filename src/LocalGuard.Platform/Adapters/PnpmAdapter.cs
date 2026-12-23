@@ -48,7 +48,12 @@ public sealed class PnpmAdapter : BasePackageAdapter
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
         var res = await ProcessRunner.RunAsync(CliCommandName, ["outdated", "-g", "--json"], 20000, ct).ConfigureAwait(false);
-        if (!res.Started || string.IsNullOrWhiteSpace(res.StdOut)) return result;
+        // pnpm exits 1 when outdated packages exist
+        if (DescribeJsonCheckFailure("pnpm", res, 0, 1) is { } failure) return FailedCheck(failure);
+        if (string.IsNullOrWhiteSpace(res.StdOut))
+        {
+            return res.ExitCode == 0 ? result : FailedCheck("pnpm reported an error (exit code 1).");
+        }
 
         var trimmed = res.StdOut.TrimStart();
         if (!trimmed.StartsWith('{')) return result;

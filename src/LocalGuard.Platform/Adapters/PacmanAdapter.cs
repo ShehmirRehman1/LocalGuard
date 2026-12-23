@@ -40,7 +40,10 @@ public sealed class PacmanAdapter : BasePackageAdapter
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
         var res = await ProcessRunner.RunAsync("pacman", ["-Qu"], 20000, ct).ConfigureAwait(false);
-        if (!res.Started || string.IsNullOrWhiteSpace(res.StdOut)) return result;
+        // pacman exits 1 with no output when nothing is outdated
+        if (res is { Started: true, TimedOut: false, ExitCode: 1 } && string.IsNullOrWhiteSpace(res.StdOut + res.StdErr)) return result;
+        if (DescribeCheckFailure("pacman", res) is { } failure) return FailedCheck(failure);
+        if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
         result.PendingUpdates.AddRange(ParsePacmanQu(res.StdOut));
         return result;

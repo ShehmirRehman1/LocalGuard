@@ -45,7 +45,8 @@ public sealed class ScoopAdapter : BasePackageAdapter
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
         var res = await ProcessRunner.RunAsync("scoop", ["status"], 20000, ct).ConfigureAwait(false);
-        if (!res.Started || string.IsNullOrWhiteSpace(res.StdOut)) return result;
+        if (DescribeCheckFailure("Scoop", res) is { } failure) return FailedCheck(failure);
+        if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
         var pastHeader = false;
         foreach (var raw in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))

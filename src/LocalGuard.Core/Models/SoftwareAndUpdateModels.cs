@@ -81,6 +81,9 @@ public sealed class UpdateSummary
     public bool OnlineChecksPerformed { get; set; }
     public List<PendingUpdateItem> PendingUpdates { get; set; } = [];
     public List<string> Notes { get; set; } = [];
+
+    /// <summary>Display names of package managers that could not answer, so their updates are unknown.</summary>
+    public List<string> FailedChecks { get; set; } = [];
 }
 
 public sealed class PendingUpdateItem
@@ -143,6 +146,11 @@ public sealed class BatchExecutionReport
     public int FailedCount { get; set; }
     public int DeferredCount { get; set; }
     public int SkippedCount { get; set; }
+    public int CancelledCount { get; set; }
+
+    /// <summary>Set when a safety guard stopped the batch before anything changed.</summary>
+    public string? SafetyBlockedReason { get; set; }
+    public List<string> SafetyWarnings { get; set; } = [];
     public List<BatchExecutionItem> Items { get; set; } = [];
 }
 

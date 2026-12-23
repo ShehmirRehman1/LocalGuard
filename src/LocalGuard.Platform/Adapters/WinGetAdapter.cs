@@ -7,7 +7,7 @@ using LocalGuard.Platform.Universal;
 
 namespace LocalGuard.Platform.Adapters;
 
-public sealed class WinGetAdapter : BasePackageAdapter
+public sealed partial class WinGetAdapter : BasePackageAdapter
 {
     public WinGetAdapter(ILocalGuardLogger logger) : base(logger) { }
 
@@ -108,7 +108,7 @@ public sealed class WinGetAdapter : BasePackageAdapter
         else
         {
             var res = await ProcessRunner.RunAsync("winget", ["upgrade", "--accept-source-agreements"], 35000, ct).ConfigureAwait(false);
-            if (!res.Started || string.IsNullOrWhiteSpace(res.StdOut)) return result;
+            if (DescribeUpgradeListFailure(res) is { } failure) return FailedCheck(failure);
 
             parsed = ParseUpgradeTable(res.StdOut, includeTruncatedIds: true);
             await ResolveTruncatedRowsAsync(parsed, ct).ConfigureAwait(false);
@@ -322,65 +322,6 @@ public sealed class WinGetAdapter : BasePackageAdapter
         });
     }
 
-    public static List<PendingUpdateItem> ParseUpgradeTable(string output, bool includeTruncatedIds = false, bool skipMsStore = true)
-    {
-        var items = new List<PendingUpdateItem>();
-        var lines = output.Split('\n').Select(l => l.TrimEnd('\r')).ToList();
-
-        var headerIndex = lines.FindIndex(l =>
-            l.Contains("Name", StringComparison.Ordinal) &&
-            l.Contains("Id", StringComparison.Ordinal) &&
-            l.Contains("Version", StringComparison.Ordinal) &&
-            l.Contains("Available", StringComparison.Ordinal));
-
-        if (headerIndex < 0) return items;
-
-        var header = lines[headerIndex];
-        var colId = header.IndexOf("Id", StringComparison.Ordinal);
-        var colVer = header.IndexOf("Version", StringComparison.Ordinal);
-        var colAvail = header.IndexOf("Available", StringComparison.Ordinal);
-        var colSource = header.IndexOf("Source", StringComparison.Ordinal);
-
-        if (colId <= 0 || colVer <= colId || colAvail <= colVer) return items;
-
-        for (var i = headerIndex + 1; i < lines.Count; i++)
-        {
-            var line = lines[i];
-            if (string.IsNullOrWhiteSpace(line) || line.StartsWith("---", StringComparison.Ordinal)) continue;
-            if (line.Length < colAvail) continue;
-            if (line.Contains("upgrades available", StringComparison.OrdinalIgnoreCase) ||
-                line.Contains("package(s) have version numbers", StringComparison.OrdinalIgnoreCase))
-            {
-                break;
-            }
-
-            var name = SafeSlice(line, 0, colId).Trim();
-            var id = SafeSlice(line, colId, colVer).Trim();
-            var ver = SafeSlice(line, colVer, colAvail).Trim();
-            var avail = colSource > colAvail ? SafeSlice(line, colAvail, colSource).Trim() : line[colAvail..].Trim();
-            var rowSource = colSource > colAvail && colSource < line.Length ? line[colSource..].Trim() : string.Empty;
-
-            if (skipMsStore && rowSource.Equals("msstore", StringComparison.OrdinalIgnoreCase)) continue;
-
-            var truncatedId = HasTruncation(id);
-            if (string.IsNullOrWhiteSpace(id) || (truncatedId && !includeTruncatedIds)) continue;
-
-            items.Add(new PendingUpdateItem
-            {
-                Name = name,
-                Id = id,
-                CurrentVersion = ver,
-                AvailableVersion = avail,
-                Source = "WinGet",
-                RequiresElevation = true,
-                SuggestedBrokerAction = BrokerActionId.WingetUpgradePackage,
-                IsTruncated = truncatedId
-            });
-        }
-
-        return items;
-    }
-
     public static string? ParseWinGetShowVersion(string output)
     {
         if (string.IsNullOrWhiteSpace(output)) return null;
@@ -424,15 +365,5 @@ public sealed class WinGetAdapter : BasePackageAdapter
             if (!string.IsNullOrWhiteSpace(firstToken)) return firstToken;
         }
         return null;
-    }
-
-    private static bool HasTruncation(string? value) =>
-        !string.IsNullOrEmpty(value) && (value.Contains('…') || value.Contains("...", StringComparison.Ordinal));
-
-    private static string SafeSlice(string line, int start, int end)
-    {
-        if (start >= line.Length) return string.Empty;
-        var len = Math.Min(end, line.Length) - start;
-        return len <= 0 ? string.Empty : line.Substring(start, len);
     }
 }

@@ -31,7 +31,7 @@ public sealed class PhaseBHardwareSecurityAdvisoryTests
 
         const string probeOutput =
             "Warning line ignored\r\n" +
-            "LOCALGUARD_PRIV_PROBE_JSON:{\"CapturedUtc\":\"2026-12-17T12:00:00Z\",\"Disks\":[{\"FriendlyName\":\"Example NVMe SSD\",\"Wear\":2,\"Temperature\":41,\"PowerOnHours\":1840,\"ReadErrorsTotal\":0,\"WriteErrorsTotal\":0}],\"Tpm\":{\"SpecVersion\":\"2.0\",\"IsEnabled\":true,\"IsActivated\":true,\"IsOwned\":true},\"ExploitProtection\":{\"DepEnabled\":true,\"AslrBottomUp\":true,\"CfgEnabled\":true,\"SehopEnabled\":false}}";
+            "LOCALGUARD_PRIV_PROBE_JSON:{\"CapturedUtc\":\"2026-12-17T12:00:00Z\",\"Disks\":[{\"FriendlyName\":\"Example NVMe SSD\",\"Wear\":2,\"Temperature\":41,\"PowerOnHours\":1840,\"ReadErrorsUncorrected\":0,\"WriteErrorsUncorrected\":0}],\"Tpm\":{\"SpecVersion\":\"2.0\",\"IsEnabled\":true,\"IsActivated\":true,\"IsOwned\":true},\"ExploitProtection\":{\"DepEnabled\":true,\"AslrBottomUp\":true,\"CfgEnabled\":true,\"SehopEnabled\":false}}";
 
         var applied = PrivilegedProbeApplier.TryApplyJson(snap, probeOutput);
         Assert.True(applied);
@@ -121,8 +121,8 @@ public sealed class PhaseBHardwareSecurityAdvisoryTests
 
             var (matches, _) = svc.EvaluateAdvisories(inv, new OsInfo { LifecycleStatus = OsLifecycleStatus.Supported });
 
-            Assert.Contains(matches, m => m.AdvisoryId == "CVE-2025-CHROMIUM-BASE");
-            Assert.DoesNotContain(matches, m => m.AdvisoryId == "CVE-2025-FIREFOX-BASE");
+            Assert.Contains(matches, m => m.AdvisoryId == "SEC-CHROME-LEGACY");
+            Assert.DoesNotContain(matches, m => m.AdvisoryId == "SEC-FIREFOX-LEGACY");
             Assert.Contains(matches, m => m.AdvisoryId == "CVE-2024-31497" && m.InstalledVersion == "0.79");
             Assert.DoesNotContain(matches, m => m.AdvisoryId == "CVE-2024-31497" && m.InstalledVersion == "0.82");
             Assert.Contains(matches, m => m.AdvisoryId == "CVE-2026-99999" && m.InstalledVersion == "2.9.5");

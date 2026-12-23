@@ -4,6 +4,25 @@ All notable changes to LocalGuard are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Updates run only what you selected:** Excluding or unchecking one Windows update no longer installs it together with the others, and searching the list no longer re-checks updates you unchecked.
+- **"Verified" now means checked:** The installed version is read again after each update. If it did not change, or cannot be read, the update is shown as not confirmed.
+- **Same protections everywhere:** *Update Selected*, *Update This Package*, the Pipeline, and scheduled runs share one engine, so all of them request a restore point before elevated updates and stop when the system drive has less than 2 GB free. Restore points that Windows silently skips are now reported.
+- **Failed checks are visible:** When a package manager cannot answer, the Updates page names it instead of saying everything is up to date. WinGet results are read in any display language.
+- **VS Code extension updates:** The Marketplace request returned every release ever made and went over the size limit, so updates were never listed. Only the newest stable version is requested now.
+- **Canceling keeps history:** Updates that finished before a cancel keep their rollback and audit records.
+- **Fewer false alarms:** Corrected disk read errors no longer trigger the backup warning, and Linux package revisions such as `1.2.3-1` are no longer treated as pre-releases.
+- **Honest advisory IDs:** Built-in browser baselines no longer use CVE-style names. Exclusions saved for the old names must be added again.
+- **Duplicates page** recommends keeping the same copy that the update planner keeps updating.
+- **macOS:** Elevated batches no longer fail their own pipe-name check, and installing one system update no longer installs all of them.
+
+### Security & Privacy
+- The elevated helper runs `winget.exe` only from the protected `Program Files\WindowsApps` folder, never from the user-writable alias.
+- The app installer is hashed again, and locked against changes, right before launch.
+- CSV, Markdown, text, PDF, JSON, and support-bundle exports follow the *Anonymize AI Briefs & Reports* setting. Remaining device-name leaks in the HTML report and AI Brief are closed.
+
 ## [0.7.0] — 2026-12-18
 
 ### Added

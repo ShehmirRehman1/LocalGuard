@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
 using LocalGuard.Core.Updates;
 
 namespace LocalGuard.App.ViewModels;
@@ -256,6 +257,7 @@ internal static class ShellLauncher
     internal static bool LaunchVerifiedInstaller(
         string? installerPath,
         string? allowedUpdatesDir,
+        string? expectedSha256,
         out string? error)
     {
         if (!TryValidateVerifiedInstallerPath(installerPath, allowedUpdatesDir, out var fullPath, out error))
@@ -265,6 +267,15 @@ internal static class ShellLauncher
 
         try
         {
+            // The file sits in a user-writable folder while the confirmation is open, so check it again and keep it
+            // locked against changes until Windows has started it.
+            using var verified = OpenIfHashMatches(fullPath!, expectedSha256);
+            if (verified is null)
+            {
+                error = "The installer changed after it was verified. Download it again.";
+                return false;
+            }
+
             using var proc = Process.Start(new ProcessStartInfo
             {
                 FileName = fullPath!,
@@ -278,6 +289,23 @@ internal static class ShellLauncher
             error = ex.Message;
             return false;
         }
+    }
+
+    internal static FileStream? OpenIfHashMatches(string path, string? expectedSha256)
+    {
+        if (string.IsNullOrWhiteSpace(expectedSha256)) return null;
+        var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        try
+        {
+            if (Convert.ToHexString(SHA256.HashData(stream)).Equals(expectedSha256.Trim(), StringComparison.OrdinalIgnoreCase)) return stream;
+        }
+        catch
+        {
+            stream.Dispose();
+            throw;
+        }
+        stream.Dispose();
+        return null;
     }
 
     private static bool ContainsControlChars(string value)

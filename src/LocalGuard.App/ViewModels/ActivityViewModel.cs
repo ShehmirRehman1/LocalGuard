@@ -248,7 +248,7 @@ public sealed partial class ActivityViewModel : ObservableObject
         {
             Directory.CreateDirectory(ReportsDirectoryPath);
             var path = Path.Combine(ReportsDirectoryPath, $"localguard-inventory-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.csv");
-            await File.WriteAllTextAsync(path, ReportExporter.ExportCsvInventory(_snapshot));
+            await File.WriteAllTextAsync(path, ReportExporter.ExportCsvInventory(_snapshot, _getAnonymizeAiExports()));
             RecordExportAudit("ExportCsvInventory", path, emitToast: true);
         }
         catch (Exception ex)
@@ -266,7 +266,7 @@ public sealed partial class ActivityViewModel : ObservableObject
         {
             Directory.CreateDirectory(ReportsDirectoryPath);
             var path = Path.Combine(ReportsDirectoryPath, $"localguard-summary-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.md");
-            await File.WriteAllTextAsync(path, ReportExporter.ExportMarkdownSummary(_snapshot, AuditEvents.ToList(), _latestDiff, _snapshot.TrendReport));
+            await File.WriteAllTextAsync(path, ReportExporter.ExportMarkdownSummary(_snapshot, AuditEvents.ToList(), _latestDiff, _snapshot.TrendReport, _getAnonymizeAiExports()));
             RecordExportAudit("ExportMarkdownSummary", path, emitToast: true);
         }
         catch (Exception ex)
@@ -284,7 +284,7 @@ public sealed partial class ActivityViewModel : ObservableObject
         {
             Directory.CreateDirectory(ReportsDirectoryPath);
             var path = Path.Combine(ReportsDirectoryPath, $"localguard-report-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.txt");
-            await File.WriteAllTextAsync(path, ReportExporter.ExportPlainText(_snapshot, AuditEvents.ToList(), _latestDiff, _snapshot.TrendReport));
+            await File.WriteAllTextAsync(path, ReportExporter.ExportPlainText(_snapshot, AuditEvents.ToList(), _latestDiff, _snapshot.TrendReport, _getAnonymizeAiExports()));
             RecordExportAudit("ExportPlainTextReport", path, emitToast: true);
             OpenPath(path);
         }
@@ -303,7 +303,7 @@ public sealed partial class ActivityViewModel : ObservableObject
         {
             Directory.CreateDirectory(ReportsDirectoryPath);
             var path = Path.Combine(ReportsDirectoryPath, $"localguard-report-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.pdf");
-            var pdfBytes = ReportExporter.ExportPdfBytes(_snapshot, AuditEvents.ToList(), _latestDiff, _snapshot.TrendReport);
+            var pdfBytes = ReportExporter.ExportPdfBytes(_snapshot, AuditEvents.ToList(), _latestDiff, _snapshot.TrendReport, _getAnonymizeAiExports());
             await File.WriteAllBytesAsync(path, pdfBytes);
             RecordExportAudit("ExportPdfReport", path, emitToast: true);
             OpenPath(path);
@@ -323,7 +323,7 @@ public sealed partial class ActivityViewModel : ObservableObject
         {
             Directory.CreateDirectory(ReportsDirectoryPath);
             var path = Path.Combine(ReportsDirectoryPath, $"localguard-bundle-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.zip");
-            ReportExporter.ExportSupportBundleZip(path, _snapshot, AuditEvents.ToList(), _latestDiff, _snapshot.TrendReport, _logger);
+            ReportExporter.ExportSupportBundleZip(path, _snapshot, AuditEvents.ToList(), _latestDiff, _snapshot.TrendReport, _logger, _getAnonymizeAiExports());
             RecordExportAudit("ExportSupportBundleZip", path, emitToast: true);
             OpenPath(ReportsDirectoryPath);
         }

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Planning;
 using LocalGuard.Core.Storage;
 using LocalGuard.Platform;
 using LocalGuard.Platform.Adapters;
@@ -192,23 +193,13 @@ public sealed partial class ApplicationsViewModel : ObservableObject
         RefreshFilteredApplications();
     }
 
-    private static List<OverlapRowItem> BuildOverlapRows(List<SoftwareOverlap> overlaps)
+    internal static List<OverlapRowItem> BuildOverlapRows(List<SoftwareOverlap> overlaps)
     {
         var list = new List<OverlapRowItem>(overlaps.Count);
         foreach (var ov in overlaps)
         {
-            // Recommend keeping the highest parsed semantic version (fallback to first)
-            InstalledApplication? best = null;
-            Version? bestVer = null;
-            foreach (var app in ov.Installations)
-            {
-                if (TryParseLooseVersion(app.Version, out var parsed) && (bestVer is null || parsed > bestVer))
-                {
-                    bestVer = parsed;
-                    best = app;
-                }
-            }
-            best ??= ov.Installations.FirstOrDefault();
+            // Same choice the update planner makes, so the copy the user keeps is the one that stays updated
+            var best = UpdatePlanner.SelectPreferredInstallation(ov.Installations) ?? ov.Installations.FirstOrDefault();
 
             list.Add(new OverlapRowItem
             {
@@ -221,16 +212,6 @@ public sealed partial class ApplicationsViewModel : ObservableObject
             });
         }
         return list;
-    }
-
-    private static bool TryParseLooseVersion(string? raw, out Version? version)
-    {
-        version = null;
-        if (string.IsNullOrWhiteSpace(raw)) return false;
-        var cleaned = new string(raw.Trim().TrimStart('v', 'V').TakeWhile(c => char.IsDigit(c) || c == '.').ToArray()).Trim('.');
-        if (string.IsNullOrWhiteSpace(cleaned)) return false;
-        if (!cleaned.Contains('.')) cleaned += ".0";
-        return Version.TryParse(cleaned, out version);
     }
 
     private void RefreshAdapterStatuses(DeviceScanSnapshot? snapshot)

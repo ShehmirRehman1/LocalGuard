@@ -357,7 +357,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            if (!ShellLauncher.LaunchVerifiedInstaller(download.VerifiedFilePath, updatesDir, out var launchErr))
+            if (!ShellLauncher.LaunchVerifiedInstaller(download.VerifiedFilePath, updatesDir, download.ActualSha256, out var launchErr))
             {
                 AppUpdateStatusText = $"Could not launch installer: {launchErr}";
                 _setShellStatus(AppUpdateStatusText);

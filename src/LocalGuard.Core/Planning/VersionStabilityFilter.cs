@@ -14,6 +14,12 @@ public static partial class VersionStabilityFilter
     [GeneratedRegex(@"^[A-Za-z0-9@][A-Za-z0-9._/@+\-]*$", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafePackageLookupIdRegex();
 
+    [GeneratedRegex(@"-(?=\d)", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    private static partial Regex RevisionDashRegex();
+
+    private static readonly HashSet<string> RevisionedSources =
+        new(["apt", "dnf", "pacman", "snap", "Flatpak", "Homebrew"], StringComparer.OrdinalIgnoreCase);
+
     public static bool IsPreReleaseVersion(string? version)
     {
         if (string.IsNullOrWhiteSpace(version)) return false;
@@ -25,6 +31,18 @@ public static partial class VersionStabilityFilter
         if (string.IsNullOrWhiteSpace(coreAndPre)) return false;
 
         return PreReleaseRegex().IsMatch(coreAndPre);
+    }
+
+    /// <summary>
+    /// Judges a version by its package manager's own rules. Linux packages and Homebrew end in a packaging revision
+    /// ("1.2.3-1"), which in SemVer would mean a pre-release; distributions mark real pre-releases with "~rc1".
+    /// </summary>
+    public static bool IsPreReleaseVersion(string? version, string? source)
+    {
+        if (string.IsNullOrWhiteSpace(version)) return false;
+        return RevisionedSources.Contains((source ?? string.Empty).Split(':')[0].Trim())
+            ? IsPreReleaseVersion(RevisionDashRegex().Replace(version.Replace('~', '.'), "."))
+            : IsPreReleaseVersion(version);
     }
 
     public static string? BuildPackageInfoUrl(string? source, string? packageId)

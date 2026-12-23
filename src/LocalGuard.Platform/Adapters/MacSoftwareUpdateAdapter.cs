@@ -38,7 +38,8 @@ public sealed partial class MacSoftwareUpdateAdapter : BasePackageAdapter
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
         var res = await ProcessRunner.RunAsync("softwareupdate", ["--list"], 30000, ct).ConfigureAwait(false);
-        if (!res.Started || string.IsNullOrWhiteSpace(res.StdOut)) return result;
+        if (DescribeCheckFailure("macOS Software Update", res) is { } failure) return FailedCheck(failure);
+        if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
         result.PendingUpdates.AddRange(ParseSoftwareUpdateList(res.StdOut));
         return result;

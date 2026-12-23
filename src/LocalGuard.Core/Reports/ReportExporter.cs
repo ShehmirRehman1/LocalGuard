@@ -18,10 +18,16 @@ public static class ReportExporter
         Converters = { new JsonStringEnumConverter() }
     };
 
-    public static string ExportJson(DeviceScanSnapshot snapshot)
+    public static string ExportJson(DeviceScanSnapshot snapshot, bool anonymizePersonalInfo = true)
     {
-        var raw = JsonSerializer.Serialize(snapshot, PrettyJsonOptions);
-        return SecretRedactor.Redact(raw);
+        ArgumentNullException.ThrowIfNull(snapshot);
+        return ScrubbedJson(snapshot, snapshot.MachineName, anonymizePersonalInfo);
+    }
+
+    private static string ScrubbedJson<T>(T value, string machineName, bool anonymizePersonalInfo)
+    {
+        var scrubbed = PrivacyScrubber.ScrubJson(JsonSerializer.SerializeToNode(value, PrettyJsonOptions), machineName, anonymizePersonalInfo);
+        return SecretRedactor.Redact(scrubbed?.ToJsonString(PrettyJsonOptions) ?? "null");
     }
 
     public static string ExportAiBriefJson(
@@ -53,19 +59,21 @@ public static class ReportExporter
     public static string ExportManifest(DeviceScanSnapshot snapshot) =>
         WorkstationManifestService.SerializeManifest(WorkstationManifestService.CreateFromSnapshot(snapshot));
 
-    public static string ExportCsvInventory(DeviceScanSnapshot snapshot)
+    public static string ExportCsvInventory(DeviceScanSnapshot snapshot, bool anonymizePersonalInfo = true)
     {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        string Field(string? value) => CsvField(PrivacyScrubber.Scrub(value, snapshot.MachineName, anonymizePersonalInfo));
         var sb = new StringBuilder();
         sb.AppendLine("Name,PackageId,Version,Source,Publisher,CanonicalId,InstallLocation");
         foreach (var app in snapshot.SoftwareInventory.Applications)
         {
-            sb.Append(CsvField(app.Name)).Append(',')
-              .Append(CsvField(app.PackageId)).Append(',')
-              .Append(CsvField(app.Version)).Append(',')
-              .Append(CsvField(app.Source)).Append(',')
-              .Append(CsvField(app.Publisher)).Append(',')
-              .Append(CsvField(app.CanonicalId)).Append(',')
-              .AppendLine(CsvField(app.InstallLocation));
+            sb.Append(Field(app.Name)).Append(',')
+              .Append(Field(app.PackageId)).Append(',')
+              .Append(Field(app.Version)).Append(',')
+              .Append(Field(app.Source)).Append(',')
+              .Append(Field(app.Publisher)).Append(',')
+              .Append(Field(app.CanonicalId)).Append(',')
+              .AppendLine(Field(app.InstallLocation));
         }
         return sb.ToString();
     }
@@ -74,7 +82,8 @@ public static class ReportExporter
         DeviceScanSnapshot snapshot,
         IReadOnlyList<AuditRecord> auditEvents,
         SnapshotDiff? diff = null,
-        TrendReport? trends = null)
+        TrendReport? trends = null,
+        bool anonymizePersonalInfo = true)
     {
         var sb = new StringBuilder();
         sb.AppendLine($"# LocalGuard Device Report — {EscapeMarkdown(snapshot.MachineName)}");
@@ -125,7 +134,7 @@ public static class ReportExporter
             sb.AppendLine($"- `{a.TimestampUtc.ToLocalTime():yyyy-MM-dd HH:mm}` **{EscapeMarkdown(a.Action)}** on `{EscapeMarkdown(a.Target)}` -> {EscapeMarkdown(a.Result)}");
         }
 
-        return SecretRedactor.Redact(sb.ToString());
+        return PrivacyScrubber.Scrub(sb.ToString(), snapshot.MachineName, anonymizePersonalInfo);
     }
 
     public static void ExportSupportBundleZip(
@@ -134,7 +143,8 @@ public static class ReportExporter
         IReadOnlyList<AuditRecord> auditEvents,
         SnapshotDiff? diff = null,
         TrendReport? trends = null,
-        ILocalGuardLogger? logger = null)
+        ILocalGuardLogger? logger = null,
+        bool anonymizePersonalInfo = true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(zipPath);
         ArgumentNullException.ThrowIfNull(snapshot);
@@ -147,18 +157,18 @@ public static class ReportExporter
         {
             using (var archive = ZipFile.Open(tmpZip, ZipArchiveMode.Create))
             {
-                WriteZipEntry(archive, "report.html", ExportHtml(snapshot, auditEvents, diff, trends));
-                WriteZipEntry(archive, "ai-brief.json", ExportAiBriefJson(snapshot, auditEvents, diff, trends));
-                WriteZipEntry(archive, "ai-brief-prompt.txt", ExportAiBriefPrompt(snapshot, auditEvents, diff, trends));
-                WriteZipEntry(archive, "report.txt", ExportPlainText(snapshot, auditEvents, diff, trends));
-                WriteZipEntry(archive, "scan.json", ExportJson(snapshot));
-                WriteZipEntry(archive, "inventory.csv", ExportCsvInventory(snapshot));
-                WriteZipEntry(archive, "summary.md", ExportMarkdownSummary(snapshot, auditEvents, diff, trends));
-                WriteZipEntry(archive, "audit.json", SecretRedactor.Redact(JsonSerializer.Serialize(auditEvents, PrettyJsonOptions)));
+                WriteZipEntry(archive, "report.html", ExportHtml(snapshot, auditEvents, diff, trends, anonymizePersonalInfo));
+                WriteZipEntry(archive, "ai-brief.json", ExportAiBriefJson(snapshot, auditEvents, diff, trends, anonymizePersonalInfo));
+                WriteZipEntry(archive, "ai-brief-prompt.txt", ExportAiBriefPrompt(snapshot, auditEvents, diff, trends, anonymizePersonalInfo));
+                WriteZipEntry(archive, "report.txt", ExportPlainText(snapshot, auditEvents, diff, trends, anonymizePersonalInfo));
+                WriteZipEntry(archive, "scan.json", ExportJson(snapshot, anonymizePersonalInfo));
+                WriteZipEntry(archive, "inventory.csv", ExportCsvInventory(snapshot, anonymizePersonalInfo));
+                WriteZipEntry(archive, "summary.md", ExportMarkdownSummary(snapshot, auditEvents, diff, trends, anonymizePersonalInfo));
+                WriteZipEntry(archive, "audit.json", ScrubbedJson(auditEvents, snapshot.MachineName, anonymizePersonalInfo));
                 if (logger is not null)
                 {
                     var logLines = logger.ReadRecentEntries(400)
-                        .Select(SecretRedactor.Redact)
+                        .Select(line => PrivacyScrubber.Scrub(line, snapshot.MachineName, anonymizePersonalInfo))
                         .ToList();
                     if (logLines.Count > 0)
                     {
@@ -187,7 +197,8 @@ public static class ReportExporter
         DeviceScanSnapshot snapshot,
         IReadOnlyList<AuditRecord> auditEvents,
         SnapshotDiff? diff = null,
-        TrendReport? trends = null)
+        TrendReport? trends = null,
+        bool anonymizePersonalInfo = true)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         var sb = new StringBuilder();
@@ -260,7 +271,7 @@ public static class ReportExporter
 
         sb.AppendLine();
         sb.AppendLine("Generated 100% locally by LocalGuard. Zero telemetry.");
-        return SecretRedactor.Redact(sb.ToString());
+        return PrivacyScrubber.Scrub(sb.ToString(), snapshot.MachineName, anonymizePersonalInfo);
     }
 
     /// <summary>
@@ -271,10 +282,11 @@ public static class ReportExporter
         DeviceScanSnapshot snapshot,
         IReadOnlyList<AuditRecord> auditEvents,
         SnapshotDiff? diff = null,
-        TrendReport? trends = null)
+        TrendReport? trends = null,
+        bool anonymizePersonalInfo = true)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
-        var plain = ExportPlainText(snapshot, auditEvents, diff, trends);
+        var plain = ExportPlainText(snapshot, auditEvents, diff, trends, anonymizePersonalInfo);
         var wrappedLines = WrapTextLines(plain, 78);
 
         const int linesPerPage = 48;

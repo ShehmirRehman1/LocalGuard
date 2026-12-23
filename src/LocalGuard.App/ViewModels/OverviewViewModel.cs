@@ -198,10 +198,12 @@ public sealed partial class OverviewViewModel : ObservableObject
             : "—";
         UpdatesUnitText = pendingCount > 0
             ? "available"
-            : snapshot.Updates.OnlineChecksPerformed ? "up to date" : "offline";
+            : !snapshot.Updates.OnlineChecksPerformed ? "offline"
+            : snapshot.Updates.FailedChecks.Count > 0 ? "found" : "up to date";
         UpdatesBreakdownText = pendingCount > 0
             ? $"{osPendingCount} Windows · {appPendingCount} apps"
-            : snapshot.Updates.OnlineChecksPerformed ? "All checked sources current" : "Click to check online";
+            : !snapshot.Updates.OnlineChecksPerformed ? "Click to check online"
+            : snapshot.Updates.FailedChecks.Count > 0 ? $"{snapshot.Updates.FailedChecks.Count} check(s) did not finish" : "All checked sources current";
 
         SecurityPassText = totalSec > 0 ? healthySec.ToString() : "—";
         SecurityTotalUnitText = totalSec > 0 ? $"/ {totalSec} passed" : "not checked";

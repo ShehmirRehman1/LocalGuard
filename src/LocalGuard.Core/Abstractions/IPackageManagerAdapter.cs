@@ -22,6 +22,9 @@ public sealed class AdapterDiscoveryResult
     public bool IsAvailable { get; set; }
     public List<InstalledApplication> Applications { get; set; } = [];
     public string? Note { get; set; }
+
+    /// <summary>True when the manager could not list its packages, so an empty list must not be read as "nothing installed".</summary>
+    public bool DiscoveryFailed { get; set; }
 }
 
 public sealed class AdapterUpdateCheckResult
@@ -29,6 +32,9 @@ public sealed class AdapterUpdateCheckResult
     public string AdapterId { get; set; } = string.Empty;
     public List<PendingUpdateItem> PendingUpdates { get; set; } = [];
     public string? Note { get; set; }
+
+    /// <summary>True when the manager could not answer, so an empty list must not be read as "up to date".</summary>
+    public bool CheckFailed { get; set; }
 }
 
 public sealed class AdapterExecutionResult
@@ -52,4 +58,10 @@ public interface IPackageManagerAdapter
     Task<AdapterExecutionResult> RollbackAsync(string packageId, string targetVersion, IBrokerClient broker, Action<string>? onOutputLine, CancellationToken ct);
     Task<AdapterExecutionResult> UninstallAsync(string packageId, IBrokerClient broker, Action<string>? onOutputLine, CancellationToken ct);
     Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct);
+
+    /// <summary>
+    /// For managers that track install state instead of versions: true or false when the update is known to be
+    /// installed or still pending. Null means the installed version must be compared instead.
+    /// </summary>
+    Task<bool?> ConfirmUpdateInstalledAsync(string packageId, CancellationToken ct) => Task.FromResult<bool?>(null);
 }

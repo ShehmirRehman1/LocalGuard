@@ -146,6 +146,23 @@
         </Grid>
       </Border>
 
+      <!-- Some package managers did not answer, so the list may be incomplete -->
+      <Border Classes="lg-empty-card" IsVisible="{Binding ShowCheckFailedBanner}">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+          <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgWarningTintBg}">
+            <LucideIcon Kind="RefreshCw" Size="14" Foreground="{DynamicResource LgWarning}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+            <TextBlock Text="Some update checks did not finish" Classes="lg-body" FontWeight="Medium" />
+            <TextBlock Text="{Binding CheckFailedText}" Classes="lg-caption" TextWrapping="Wrap" />
+          </StackPanel>
+          <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact"
+                  Content="Check Again"
+                  Command="{Binding RequestOnlineCheckCommand}"
+                  VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+
       <!-- Honest Up-to-Date State (ONLY shown after an online check!) -->
       <Border Classes="lg-empty-card" IsVisible="{Binding ShowUpToDateBanner}">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">

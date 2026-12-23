@@ -26,13 +26,11 @@ public sealed partial class PoetryAdapter : BasePackageAdapter
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
         var res = await ProcessRunner.RunAsync("poetry", ["--version"], 8000, ct).ConfigureAwait(false);
-        if (res.Started && res.ExitCode == 0)
+        if (DescribeCheckFailure("Poetry", res) is { } failure) return FailedDiscovery(failure);
+        var ver = ParsePoetryVersion(res.StdOut);
+        if (!string.IsNullOrWhiteSpace(ver))
         {
-            var ver = ParsePoetryVersion(res.StdOut);
-            if (!string.IsNullOrWhiteSpace(ver))
-            {
-                result.Applications.Add(new InstalledApplication { Name = "Poetry", PackageId = "poetry", Version = ver, Source = Id });
-            }
+            result.Applications.Add(new InstalledApplication { Name = "Poetry", PackageId = "poetry", Version = ver, Source = Id });
         }
         return result;
     }
@@ -48,24 +46,11 @@ public sealed partial class PoetryAdapter : BasePackageAdapter
         IReadOnlyList<RunningLockProcess> runningLocks,
         CancellationToken ct)
     {
-        var result = new AdapterUpdateCheckResult { AdapterId = Id };
         var installed = await DiscoverInstalledAsync(ct).ConfigureAwait(false);
-        var curr = installed.Applications.FirstOrDefault()?.Version;
-        if (string.IsNullOrWhiteSpace(curr)) return result;
-
-        var latest = await PackageRegistryHttpClient.GetPyPiLatestVersionAsync("poetry", Logger, ct).ConfigureAwait(false);
-        if (latest is not null && PackageRegistryHttpClient.IsNewerVersion(curr, latest))
-        {
-            result.PendingUpdates.Add(new PendingUpdateItem
-            {
-                Name = "Poetry",
-                Id = "poetry",
-                CurrentVersion = curr,
-                AvailableVersion = latest,
-                Source = Id
-            });
-        }
-        return result;
+        return await CheckAgainstRegistryAsync(
+            installed, 25, "Poetry installs", "PyPI",
+            id => PackageRegistryHttpClient.GetPyPiLatestVersionAsync(id, Logger, ct),
+            null, ct).ConfigureAwait(false);
     }
 
     public override Task<AdapterExecutionResult> UpgradeAsync(

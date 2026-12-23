@@ -39,7 +39,12 @@ public sealed class NpmAdapter : BasePackageAdapter
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
         var res = await ProcessRunner.RunAsync(CliCommandName, ["outdated", "-g", "--depth=0", "--json"], 25000, ct).ConfigureAwait(false);
-        if (!res.Started || string.IsNullOrWhiteSpace(res.StdOut)) return result;
+        // npm exits 1 when outdated packages exist
+        if (DescribeJsonCheckFailure("npm", res, 0, 1) is { } failure) return FailedCheck(failure);
+        if (string.IsNullOrWhiteSpace(res.StdOut))
+        {
+            return res.ExitCode == 0 ? result : FailedCheck("npm reported an error (exit code 1).");
+        }
 
         var trimmed = res.StdOut.TrimStart();
         if (!trimmed.StartsWith('{')) return result;

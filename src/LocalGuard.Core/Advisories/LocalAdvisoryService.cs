@@ -5,6 +5,7 @@ using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Planning;
 using LocalGuard.Core.Storage;
+using LocalGuard.Core.Updates;
 
 namespace LocalGuard.Core.Advisories;
 
@@ -68,7 +69,7 @@ public sealed class LocalAdvisoryService
         try
         {
             using var req = new HttpRequestMessage(HttpMethod.Get, CisaKevUri);
-            req.Headers.UserAgent.TryParseAdd("LocalGuard/0.6");
+            req.Headers.UserAgent.TryParseAdd($"LocalGuard/{AppVersionInfo.CurrentVersion}");
             using var response = await client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
                 .ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
@@ -136,7 +137,7 @@ public sealed class LocalAdvisoryService
                 {
                     Content = new StringContent(requestJson, Encoding.UTF8, "application/json")
                 };
-                req.Headers.UserAgent.TryParseAdd("LocalGuard/0.6");
+                req.Headers.UserAgent.TryParseAdd($"LocalGuard/{AppVersionInfo.CurrentVersion}");
 
                 using var response = await client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
                     .ConfigureAwait(false);
@@ -206,7 +207,7 @@ public sealed class LocalAdvisoryService
 
         foreach (var app in inventory.Applications)
         {
-            if (string.IsNullOrWhiteSpace(app.Version) || !TryParseNumericVersion(app.Version, out var installedVer))
+            if (string.IsNullOrWhiteSpace(app.Version) || !TryParseNumericVersion(app.Version, out var installedVer, app.Source))
                 continue;
 
             foreach (var rule in rules)
@@ -308,12 +309,12 @@ public sealed class LocalAdvisoryService
 
     private readonly record struct ParsedVersion(List<long> Parts, bool IsPreRelease);
 
-    private static bool TryParseNumericVersion(string? raw, out ParsedVersion parsed)
+    private static bool TryParseNumericVersion(string? raw, out ParsedVersion parsed, string? source = null)
     {
         parsed = default;
         if (string.IsNullOrWhiteSpace(raw)) return false;
 
-        var isPreRelease = VersionStabilityFilter.IsPreReleaseVersion(raw);
+        var isPreRelease = VersionStabilityFilter.IsPreReleaseVersion(raw, source);
         var clean = raw.Trim().TrimStart('v', 'V').Split(['-', '+', ' '], 2)[0];
         var parts = new List<long>();
         var segs = clean.Split('.');
@@ -357,9 +358,9 @@ public sealed class LocalAdvisoryService
 
     private static readonly LocalVersionAdvisoryRule[] BuiltInVersionRules =
     [
-        new("CVE-2025-CHROMIUM-BASE", "LocalGuard Security Baseline", ["chrome"], ["Google Chrome", "Google.Chrome"], "134.0.6998", FindingSeverity.High, "Chrome releases prior to 134.0.6998 are missing high-severity browser patches.", "Update Google Chrome to 134.0.6998+."),
-        new("CVE-2025-EDGE-BASE", "LocalGuard Security Baseline", ["edge"], ["Microsoft Edge", "Microsoft.Edge"], "134.0.3124", FindingSeverity.High, "Microsoft Edge releases prior to 134.0.3124 lack recent Chromium security patches.", "Update Microsoft Edge."),
-        new("CVE-2025-FIREFOX-BASE", "LocalGuard Security Baseline", ["firefox"], ["Mozilla Firefox", "Mozilla.Firefox"], "136.0", FindingSeverity.High, "Firefox releases older than 136.0 are missing recent memory-safety and sandbox fixes.", "Update Mozilla Firefox to 136+."),
+        new("SEC-CHROME-LEGACY", "LocalGuard Security Baseline", ["chrome"], ["Google Chrome", "Google.Chrome"], "134.0.6998", FindingSeverity.High, "Chrome releases prior to 134.0.6998 are missing high-severity browser patches.", "Update Google Chrome to 134.0.6998+."),
+        new("SEC-EDGE-LEGACY", "LocalGuard Security Baseline", ["edge"], ["Microsoft Edge", "Microsoft.Edge"], "134.0.3124", FindingSeverity.High, "Microsoft Edge releases prior to 134.0.3124 lack recent Chromium security patches.", "Update Microsoft Edge."),
+        new("SEC-FIREFOX-LEGACY", "LocalGuard Security Baseline", ["firefox"], ["Mozilla Firefox", "Mozilla.Firefox"], "136.0", FindingSeverity.High, "Firefox releases older than 136.0 are missing recent memory-safety and sandbox fixes.", "Update Mozilla Firefox to 136+."),
         new("SEC-7ZIP-LEGACY", "LocalGuard Security Baseline", ["7zip"], ["7-Zip", "7zip.7zip"], "24.09", FindingSeverity.High, "7-Zip releases prior to 24.09 lack MotW/archive-parsing security mitigations (CVE-2025-0411 / CVE-2024-11477).", "Update 7-Zip to 24.09 or later."),
         new("SEC-WINRAR-LEGACY", "LocalGuard Security Baseline", ["winrar"], ["WinRAR", "RARLab.WinRAR"], "7.10", FindingSeverity.High, "WinRAR releases earlier than 7.10 contain documented archive extraction flaws.", "Update WinRAR to 7.10+."),
         new("SEC-GIT-LEGACY", "LocalGuard Security Baseline", ["git"], ["Git", "Git for Windows", "Git.Git"], "2.48.1", FindingSeverity.Medium, "Git releases prior to 2.48.1 lack cloning and credential-helper security patches.", "Update Git for Windows / Git to 2.48.1+."),

@@ -23,6 +23,7 @@ public sealed class DotnetToolAdapter : BasePackageAdapter
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
         var res = await ProcessRunner.RunAsync("dotnet", ["tool", "list", "-g"], 15000, ct).ConfigureAwait(false);
+        if (res.TimedOut) return FailedDiscovery(DescribeCheckFailure(".NET", res)!);
         // Guard against runtime-only installations (no SDK) returning prose errors
         if (!res.Started || res.ExitCode != 0 || !res.StdOut.Contains("Package Id", StringComparison.OrdinalIgnoreCase))
         {
@@ -54,45 +55,11 @@ public sealed class DotnetToolAdapter : BasePackageAdapter
         IReadOnlyList<RunningLockProcess> runningLocks,
         CancellationToken ct)
     {
-        var result = new AdapterUpdateCheckResult { AdapterId = Id };
         var installed = await DiscoverInstalledAsync(ct).ConfigureAwait(false);
-        if (installed.Applications.Count == 0) return result;
-
-        if (installed.Applications.Count > 25)
-        {
-            result.Note = $"Checked first 25 of {installed.Applications.Count} .NET global tools against NuGet.";
-        }
-
-        using var gate = new SemaphoreSlim(4, 4);
-        var pending = new System.Collections.Concurrent.ConcurrentBag<PendingUpdateItem>();
-        var tasks = installed.Applications.Take(25).Select(async app =>
-        {
-            if (string.IsNullOrWhiteSpace(app.PackageId)) return;
-            await gate.WaitAsync(ct).ConfigureAwait(false);
-            try
-            {
-                var latest = await PackageRegistryHttpClient.GetNuGetLatestStableVersionAsync(app.PackageId, Logger, ct).ConfigureAwait(false);
-                if (latest is not null && PackageRegistryHttpClient.IsNewerVersion(app.Version, latest))
-                {
-                    pending.Add(new PendingUpdateItem
-                    {
-                        Name = app.Name,
-                        Id = app.PackageId,
-                        CurrentVersion = app.Version,
-                        AvailableVersion = latest,
-                        Source = Id
-                    });
-                }
-            }
-            finally
-            {
-                gate.Release();
-            }
-        });
-
-        await Task.WhenAll(tasks).ConfigureAwait(false);
-        result.PendingUpdates.AddRange(pending.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase));
-        return result;
+        return await CheckAgainstRegistryAsync(
+            installed, 25, ".NET global tools", "NuGet",
+            id => PackageRegistryHttpClient.GetNuGetLatestStableVersionAsync(id, Logger, ct),
+            null, ct).ConfigureAwait(false);
     }
 
     public override Task<AdapterExecutionResult> UpgradeAsync(

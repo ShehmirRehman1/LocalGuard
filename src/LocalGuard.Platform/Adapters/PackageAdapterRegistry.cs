@@ -99,7 +99,7 @@ public sealed class PackageAdapterRegistry
                 {
                     AdapterId = adapter.Id,
                     Phase = "Discover",
-                    Succeeded = true,
+                    Succeeded = !result.DiscoveryFailed,
                     DurationMs = sw.ElapsedMilliseconds,
                     ItemCount = result.Applications.Count,
                     ErrorMessage = result.Note
@@ -177,7 +177,7 @@ public sealed class PackageAdapterRegistry
                 {
                     AdapterId = adapter.Id,
                     Phase = "CheckOutdated",
-                    Succeeded = true,
+                    Succeeded = !result.CheckFailed,
                     DurationMs = sw.ElapsedMilliseconds,
                     ItemCount = result.PendingUpdates.Count,
                     ErrorMessage = result.Note
@@ -215,7 +215,7 @@ public sealed class PackageAdapterRegistry
             if (res is null) continue;
             foreach (var upd in res.PendingUpdates)
             {
-                upd.IsPreRelease = upd.IsPreRelease || VersionStabilityFilter.IsPreReleaseVersion(upd.AvailableVersion);
+                upd.IsPreRelease = upd.IsPreRelease || VersionStabilityFilter.IsPreReleaseVersion(upd.AvailableVersion, upd.Source);
                 upd.ReleaseNotesUrl ??= VersionStabilityFilter.BuildPackageInfoUrl(upd.Source, upd.Id);
                 updates.Add(upd);
             }

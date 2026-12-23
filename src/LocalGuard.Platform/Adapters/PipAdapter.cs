@@ -88,7 +88,8 @@ public sealed class PipAdapter : BasePackageAdapter
 
         var args = viaModule ? new[] { "-m", "pip", "list", "--outdated", "--format=json" } : new[] { "list", "--outdated", "--format=json" };
         var res = await ProcessRunner.RunAsync(exe, args, 25000, ct).ConfigureAwait(false);
-        if (!res.Started || res.ExitCode != 0 || string.IsNullOrWhiteSpace(res.StdOut)) return result;
+        if (DescribeJsonCheckFailure("pip", res) is { } failure) return FailedCheck(failure);
+        if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
         result.PendingUpdates.AddRange(ParsePipOutdatedJson(res.StdOut));
         return result;

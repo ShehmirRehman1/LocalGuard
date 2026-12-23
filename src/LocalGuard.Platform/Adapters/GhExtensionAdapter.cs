@@ -58,7 +58,8 @@ public sealed partial class GhExtensionAdapter : BasePackageAdapter
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
         var res = await ProcessRunner.RunAsync("gh", ["extension", "upgrade", "--all", "--dry-run"], 15000, ct).ConfigureAwait(false);
-        if (!res.Started) return result;
+        if ($"{res.StdOut}{res.StdErr}".Contains("no installed extensions", StringComparison.OrdinalIgnoreCase)) return result;
+        if (DescribeCheckFailure("GitHub CLI", res) is { } failure) return FailedCheck(failure);
 
         result.PendingUpdates.AddRange(ParseDryRunOutput($"{res.StdOut}\n{res.StdErr}"));
         return result;

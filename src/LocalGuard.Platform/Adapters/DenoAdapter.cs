@@ -26,13 +26,11 @@ public sealed partial class DenoAdapter : BasePackageAdapter
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
         var res = await ProcessRunner.RunAsync("deno", ["--version"], 8000, ct).ConfigureAwait(false);
-        if (res.Started && res.ExitCode == 0)
-        {
-            var first = res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim() ?? "";
-            var parts = first.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length >= 2)
-                result.Applications.Add(new InstalledApplication { Name = "Deno", PackageId = "deno", Version = parts[1], Source = Id });
-        }
+        if (DescribeCheckFailure("Deno", res) is { } failure) return FailedDiscovery(failure);
+        var first = res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim() ?? "";
+        var parts = first.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length >= 2)
+            result.Applications.Add(new InstalledApplication { Name = "Deno", PackageId = "deno", Version = parts[1], Source = Id });
         return result;
     }
 
@@ -45,7 +43,8 @@ public sealed partial class DenoAdapter : BasePackageAdapter
         var currentVer = installed.Applications.FirstOrDefault()?.Version ?? string.Empty;
 
         var res = await ProcessRunner.RunAsync("deno", ["upgrade", "--dry-run"], 12000, ct).ConfigureAwait(false);
-        if (!res.Started) return result;
+        if (installed.DiscoveryFailed) return FailedCheck(installed.Note ?? "Deno could not be started.");
+        if (DescribeCheckFailure("Deno", res) is { } failure) return FailedCheck(failure);
 
         var combined = $"{res.StdOut}\n{res.StdErr}";
         var latest = ParseLatestVersion(combined);

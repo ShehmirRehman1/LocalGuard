@@ -295,7 +295,7 @@ public static class DeviceReportBuilder
                     var act = LocalGuardActionCatalog.ResolveForSecurityCheck(c);
                     return new AiBriefSecurityControl
                     {
-                        Title = c.Title,
+                        Title = PrivacyScrubber.Scrub(c.Title, m, anonymizePersonalInfo),
                         Status = ToPlainHealthLabel(c.Status),
                         PlainSummary = PrivacyScrubber.Scrub(c.PlainSummary, m, anonymizePersonalInfo),
                         RecommendedAction = c.RecommendedActionText is null ? null : PrivacyScrubber.Scrub(c.RecommendedActionText, m, anonymizePersonalInfo),
@@ -404,7 +404,7 @@ public static class DeviceReportBuilder
                     : $"+{diff.AddedApplications.Count} added, {diff.UpdatedApplications.Count} updated, -{diff.RemovedApplications.Count} removed, {diff.NewFindings.Count} new findings, {diff.ResolvedFindings.Count} resolved",
                 Trends = effectiveTrends.Indicators.Select(t => $"{t.Metric} ({t.Direction}): {PrivacyScrubber.Scrub(t.Detail, m, anonymizePersonalInfo)}").ToList(),
                 RecentAuditEvents = auditEvents.Take(10).Select(a =>
-                    $"{a.TimestampUtc.ToLocalTime():yyyy-MM-dd HH:mm} · {a.Action} on {PrivacyScrubber.Scrub(a.Target, m, anonymizePersonalInfo)} -> {a.Result}").ToList()
+                    $"{a.TimestampUtc.ToLocalTime():yyyy-MM-dd HH:mm} · {a.Action} on {PrivacyScrubber.Scrub(a.Target, m, anonymizePersonalInfo)} -> {PrivacyScrubber.Scrub(a.Result, m, anonymizePersonalInfo)}").ToList()
             },
             AvailableLocalGuardActions = LocalGuardActionCatalog.AllActions
                 .Select(a => $"{a.ActionId}: {a.Screen} → [{a.ButtonLabel}] ({a.SafetyLevel}) — {a.PlainPurpose}")

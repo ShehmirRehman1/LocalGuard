@@ -41,7 +41,9 @@ public sealed class DnfAdapter : BasePackageAdapter
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
         var res = await ProcessRunner.RunAsync("dnf", ["check-update", "-q"], 25000, ct).ConfigureAwait(false);
-        if (!res.Started || string.IsNullOrWhiteSpace(res.StdOut)) return result;
+        // dnf exits 100 when updates are available
+        if (DescribeCheckFailure("dnf", res, 0, 100) is { } failure) return FailedCheck(failure);
+        if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
         result.PendingUpdates.AddRange(ParseCheckUpdate(res.StdOut));
         return result;

@@ -118,6 +118,7 @@ No `.NET` runtime or command-line setup required — both downloads on the **[Re
 
 ## Privacy & Security Model
 
+- **Windows First:** Windows 10/11 is the supported platform. macOS and Linux build from source and pass automated tests, but are **experimental** and not verified on real machines.
 - **100% On-Device:** All scans, SQLite history, audit logs, and exported reports live exclusively inside `%LOCALAPPDATA%\LocalGuard\` (Windows) or `~/.local/share/LocalGuard/` (macOS/Linux).
 - **Zero Accounts · Zero Telemetry:** No sign-in, no analytics, no remote database, and no background phone-home.
 - **Least-Privilege Split:** The GUI (`LocalGuard.App`) always runs as a standard user. Elevated maintenance runs strictly through an on-demand helper (`LocalGuard.Broker`) enforcing a typed `BrokerActionId` allowlist over authenticated local named-pipe IPC — never arbitrary shell execution.
@@ -190,10 +191,10 @@ pwsh -NoProfile -File scripts/build-release.ps1 `
 | Project | Role |
 | :--- | :--- |
 | `src/LocalGuard.Core` | Domain models, deterministic rule engine, cross-manager identity resolver, secret redactor, SQLite store, snapshot diffing, offline ECDSA licensing, HTML/JSON/AI Brief exporters |
-| `src/LocalGuard.Platform` | OS discovery & update providers (Windows, macOS, Linux), universal dev ecosystem adapters, and authenticated Broker client |
+| `src/LocalGuard.Platform` | OS discovery & update providers (Windows; macOS and Linux are experimental), universal dev ecosystem adapters, and authenticated Broker client |
 | `src/LocalGuard.Broker` | On-demand least-privilege elevated helper enforcing strict allowlists & input validation |
 | `src/LocalGuard.App` | Native cross-platform Avalonia UI desktop app (macOS Sequoia-inspired dark theme built on Semi + Ursa + Lucide, MVVM, compiled bindings) |
-| `tests/LocalGuard.Tests` | 214 hermetic CI tests + 1 live-machine smoke test covering core logic, broker security, design-system guardrails, and UX regressions |
+| `tests/LocalGuard.Tests` | More than 300 hermetic CI tests + 1 live-machine smoke test covering core logic, broker security, design-system guardrails, and UX regressions |
 
 ### Documentation
 - [Trust, Verification & Audit Gates](docs/TRUST_AND_VERIFICATION.md)

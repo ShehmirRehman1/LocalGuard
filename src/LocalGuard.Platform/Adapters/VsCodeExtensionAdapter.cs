@@ -23,7 +23,7 @@ public sealed class VsCodeExtensionAdapter : BasePackageAdapter
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
         var res = await ProcessRunner.RunAsync(CliCommandName, ["--list-extensions", "--show-versions"], 15000, ct).ConfigureAwait(false);
-        if (!res.Started || res.ExitCode != 0) return result;
+        if (DescribeCheckFailure("VS Code", res) is { } failure) return FailedDiscovery(failure);
 
         result.Applications = ParseExtensionList(res.StdOut);
         return result;
@@ -52,6 +52,7 @@ public sealed class VsCodeExtensionAdapter : BasePackageAdapter
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
         var installed = await DiscoverInstalledAsync(ct).ConfigureAwait(false);
+        if (installed.DiscoveryFailed) return FailedCheck(installed.Note ?? "VS Code extensions could not be listed.");
         if (installed.Applications.Count == 0) return result;
 
         var ids = installed.Applications
@@ -64,6 +65,9 @@ public sealed class VsCodeExtensionAdapter : BasePackageAdapter
         var latestById = await PackageRegistryHttpClient
             .GetVsCodeExtensionLatestVersionsAsync(ids, Logger, ct)
             .ConfigureAwait(false);
+        if (latestById.Count == 0) return FailedCheck("The VS Code Marketplace did not answer.");
+        var missing = ids.Count(id => !latestById.ContainsKey(id));
+        if (missing > 0) result.Note = $"{missing} of {ids.Count} VS Code extensions were not found on the Marketplace.";
 
         foreach (var app in installed.Applications)
         {

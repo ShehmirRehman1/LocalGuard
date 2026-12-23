@@ -6,6 +6,7 @@ using LocalGuard.Core.Models;
 using LocalGuard.Core.Planning;
 using LocalGuard.Core.Storage;
 using LocalGuard.Platform;
+using LocalGuard.Platform.Execution;
 
 namespace LocalGuard.App.ViewModels;
 
@@ -22,24 +23,25 @@ public sealed class LiveUpdateTimelineItem
 
 public sealed partial class SelectablePlanItemViewModel : ObservableObject
 {
-    private readonly Action _onChanged;
+    private readonly Action<SelectablePlanItemViewModel> _onChanged;
 
     public MaintenancePlanItem PlanItem { get; }
     public PendingUpdateItem Update => PlanItem.Update;
+    public string Key => $"{Update.Source}:{Update.Id}";
     public PlanItemDisposition Disposition => PlanItem.Disposition;
     public string Reason => PlanItem.Reason;
     public bool CanSelect => Disposition == PlanItemDisposition.WillUpdate && !Update.IsBlockedByRunningProcess;
 
     [ObservableProperty] private bool _isSelected;
 
-    public SelectablePlanItemViewModel(MaintenancePlanItem planItem, Action onChanged)
+    public SelectablePlanItemViewModel(MaintenancePlanItem planItem, Action<SelectablePlanItemViewModel> onChanged)
     {
         PlanItem = planItem;
         _onChanged = onChanged;
         _isSelected = CanSelect;
     }
 
-    partial void OnIsSelectedChanged(bool value) => _onChanged();
+    partial void OnIsSelectedChanged(bool value) => _onChanged(this);
 }
 
 public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
@@ -61,6 +63,8 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     private readonly Func<ActionConfirmationSpec, Task<bool>>? _onConfirmSpec;
     private readonly Action<string, string?>? _onNavigate;
 
+    // Remembered separately from the visible rows so that searching never re-checks an update the user unchecked
+    private readonly HashSet<string> _uncheckedKeys = new(StringComparer.OrdinalIgnoreCase);
     private DeviceScanSnapshot? _snapshot;
     private CancellationTokenSource? _batchCts;
 
@@ -87,6 +91,8 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     [ObservableProperty] private double _liveProgressPercent;
     [ObservableProperty] private bool _showOfflineBanner;
     [ObservableProperty] private bool _showUpToDateBanner;
+    [ObservableProperty] private bool _showCheckFailedBanner;
+    [ObservableProperty] private string _checkFailedText = string.Empty;
     [ObservableProperty] private bool _hasPlanItems;
 
     public MaintenanceProfile[] ProfileOptions { get; } = Enum.GetValues<MaintenanceProfile>();
@@ -208,20 +214,11 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             i.Reason.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
 
         var selectedKey = SelectedPlanItem is null ? null : $"{SelectedPlanItem.Update.Source}:{SelectedPlanItem.Update.Id}";
-        var priorSelections = FilteredPlanRows.ToDictionary(
-            r => $"{r.Update.Source}:{r.Update.Id}",
-            r => r.IsSelected,
-            StringComparer.OrdinalIgnoreCase);
-
         ViewModelHelpers.ReplaceCollection(FilteredPlanItems, filtered);
         var rows = filtered.Select(item =>
         {
-            var vm = new SelectablePlanItemViewModel(item, RecalculateSelectedCounts);
-            var key = $"{item.Update.Source}:{item.Update.Id}";
-            if (vm.CanSelect && priorSelections.TryGetValue(key, out var wasSelected))
-            {
-                vm.IsSelected = wasSelected;
-            }
+            var vm = new SelectablePlanItemViewModel(item, OnRowSelectionChanged);
+            if (vm.CanSelect && _uncheckedKeys.Contains(vm.Key)) vm.IsSelected = false;
             return vm;
         }).ToList();
 
@@ -235,6 +232,13 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         RefreshBannerStates();
     }
 
+    private void OnRowSelectionChanged(SelectablePlanItemViewModel row)
+    {
+        if (row.IsSelected) _uncheckedKeys.Remove(row.Key);
+        else _uncheckedKeys.Add(row.Key);
+        RecalculateSelectedCounts();
+    }
+
     private void RecalculateSelectedCounts()
     {
         var count = FilteredPlanRows.Count(r => r.CanSelect && r.IsSelected);
@@ -246,7 +250,12 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     private void RefreshBannerStates()
     {
         ShowOfflineBanner = !HasOnlineUpdateCheck && PlanItems.Count == 0;
-        ShowUpToDateBanner = HasOnlineUpdateCheck && PlanItems.Count == 0;
+        var failed = HasOnlineUpdateCheck ? _snapshot?.Updates.FailedChecks ?? [] : [];
+        ShowCheckFailedBanner = failed.Count > 0;
+        CheckFailedText = failed.Count > 0
+            ? $"No answer from: {string.Join(", ", failed)}. Updates for these may exist but are not listed."
+            : string.Empty;
+        ShowUpToDateBanner = HasOnlineUpdateCheck && PlanItems.Count == 0 && failed.Count == 0;
     }
 
     public void UpdateFromSnapshot(DeviceScanSnapshot snapshot)
@@ -305,7 +314,9 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         RefreshFilteredPlan();
         PendingTabLabel = plan.Items.Count > 0 ? $"Available ({plan.Items.Count})" : "Available";
         PlanSummaryText = plan.Items.Count == 0
-            ? (HasOnlineUpdateCheck ? "All checked managers are up to date." : "Online check hasn't run yet.")
+            ? (!HasOnlineUpdateCheck ? "Online check hasn't run yet."
+                : ShowCheckFailedBanner ? "No updates found, but some checks did not finish."
+                : "All checked managers are up to date.")
             : $"{plan.ApprovedCount} ready · {plan.DeferredCount} paused · {plan.SkippedCount} skipped";
     }
 
@@ -400,40 +411,24 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         if (_snapshot is null) return;
         var fullPlan = UpdatePlanner.BuildPlan(_snapshot, SelectedProfile, _getExclusions().ToList(), _db.GetPinnedPackages(), _db.GetSkippedVersions());
 
-        // Respect selective checkboxes when the user has loaded rows
-        MaintenancePlan plan;
-        if (FilteredPlanRows.Count > 0)
+        // Only rows the user can see and has checked are updated; a search that hides everything updates nothing
+        var selectedKeys = new HashSet<string>(
+            FilteredPlanRows.Where(r => r.CanSelect && r.IsSelected).Select(r => r.Key),
+            StringComparer.OrdinalIgnoreCase);
+        var plan = new MaintenancePlan
         {
-            var selectedKeys = new HashSet<string>(
-                FilteredPlanRows.Where(r => r.CanSelect && r.IsSelected).Select(r => $"{r.Update.Source}:{r.Update.Id}"),
-                StringComparer.OrdinalIgnoreCase);
-
-            var filteredItems = fullPlan.Items.Select(item =>
-            {
-                var key = $"{item.Update.Source}:{item.Update.Id}";
-                if (item.Disposition == PlanItemDisposition.WillUpdate && !selectedKeys.Contains(key))
-                {
-                    return new MaintenancePlanItem
+            Profile = fullPlan.Profile,
+            Items = fullPlan.Items.Select(item =>
+                item.Disposition != PlanItemDisposition.WillUpdate || selectedKeys.Contains($"{item.Update.Source}:{item.Update.Id}")
+                    ? item
+                    : new MaintenancePlanItem
                     {
                         Order = item.Order,
                         Update = item.Update,
                         Disposition = PlanItemDisposition.ExcludedByUser,
                         Reason = "Unchecked for this batch"
-                    };
-                }
-                return item;
-            }).ToList();
-
-            plan = new MaintenancePlan
-            {
-                Profile = fullPlan.Profile,
-                Items = filteredItems
-            };
-        }
-        else
-        {
-            plan = fullPlan;
-        }
+                    }).ToList()
+        };
 
         var approvedCount = plan.Items.Count(i => i.Disposition == PlanItemDisposition.WillUpdate);
         if (approvedCount == 0)
@@ -447,7 +442,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             Title = $"Update {approvedCount} Selected Package(s)",
             Target = $"{approvedCount} update(s) · {SelectedProfile} policy",
             Safety = SafetyClassification.PotentiallyDisruptive,
-            WhatChanges = "Updates all selected packages using their owning package managers and verifies each version afterward.",
+            WhatChanges = "Updates all selected packages using their owning package managers, then compares each installed version with the expected one. If any update needs Admin permission, a Windows restore point is requested first.",
             WhatStaysUntouched = "Your personal files, documents, and paused/unchecked apps stay untouched.",
             ElevationNote = "Uses at most 1 Windows Admin prompt for system-wide packages.",
             UndoNote = "Rollback versions are recorded in Recovery → Rollback History.",
@@ -489,7 +484,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
                     "Starting" when evt.CurrentIndex > 0 && evt.TotalCount > 0 =>
                         $"Updating {evt.CurrentIndex} of {evt.TotalCount} · {evt.PackageName}…",
                     "Succeeded" when evt.TotalCount > 0 =>
-                        $"Verified {evt.CurrentIndex} of {evt.TotalCount} · {evt.PackageName}",
+                        $"Updated {evt.CurrentIndex} of {evt.TotalCount} · {evt.PackageName}",
                     "Failed" when evt.TotalCount > 0 =>
                         $"Issue on {evt.CurrentIndex} of {evt.TotalCount} · {evt.PackageName}",
                     _ => LiveProgressHeadline
@@ -503,14 +498,23 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
                     State = evt.State,
                     Detail = evt.Detail
                 });
-            }), _batchCts.Token);
+            }), CurrentSafeguards(), _batchCts.Token);
 
             ViewModelHelpers.ReplaceCollection(BatchExecutionItems, report.Items);
+            if (report.SafetyBlockedReason is not null)
+            {
+                LiveProgressHeadline = report.SafetyBlockedReason;
+                LastBatchSummaryText = report.SafetyBlockedReason;
+                Notify(report.SafetyBlockedReason, ToastSeverity.Error);
+                return;
+            }
+
             LiveProgressPercent = 100;
-            LastBatchSummaryText = $"Completed {report.CompletedUtc.ToLocalTime():MMM d, h:mm tt}: {report.SucceededCount} succeeded, {report.FailedCount} failed, {report.DeferredCount} paused, {report.SkippedCount} skipped.";
-            LiveProgressHeadline = $"Done: {report.SucceededCount} updated · {report.FailedCount} failed · {report.DeferredCount} paused";
+            var unconfirmed = report.Items.Count(i => i.Outcome == "Succeeded" && !i.Verified);
+            LastBatchSummaryText = BuildBatchSummary(report, unconfirmed);
+            LiveProgressHeadline = LastBatchSummaryText;
             await _refreshScan();
-            var severity = report.FailedCount > 0 ? ToastSeverity.Warning : ToastSeverity.Success;
+            var severity = report.FailedCount > 0 || report.CancelledCount > 0 || unconfirmed > 0 || report.SafetyWarnings.Count > 0 ? ToastSeverity.Warning : ToastSeverity.Success;
             Notify(LastBatchSummaryText, severity);
         }
         catch (OperationCanceledException)
@@ -533,6 +537,20 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         }
     }
 
+    private UpdateSafeguards CurrentSafeguards() => new(SystemRestoreEnabled: _snapshot?.RecoveryInfo.SystemRestoreEnabled);
+
+    internal static string BuildBatchSummary(BatchExecutionReport report, int unconfirmed)
+    {
+        var parts = new List<string> { $"{report.SucceededCount} updated" };
+        if (unconfirmed > 0) parts.Add($"{unconfirmed} not confirmed");
+        if (report.FailedCount > 0) parts.Add($"{report.FailedCount} failed");
+        if (report.CancelledCount > 0) parts.Add($"{report.CancelledCount} canceled");
+        if (report.DeferredCount > 0) parts.Add($"{report.DeferredCount} paused");
+        if (report.SkippedCount > 0) parts.Add($"{report.SkippedCount} skipped");
+        var summary = $"Finished {report.CompletedUtc.ToLocalTime():MMM d, h:mm tt}: {string.Join(", ", parts)}.";
+        return report.SafetyWarnings.Count > 0 ? $"{summary} {string.Join(" ", report.SafetyWarnings)}" : summary;
+    }
+
     [RelayCommand]
     private async Task UpgradePendingPackageAsync(PendingUpdateItem? item)
     {
@@ -548,7 +566,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             Title = $"Update {item.Name}",
             Target = $"{item.CurrentVersion} → {item.AvailableVersion} ({item.Source})",
             Safety = item.RequiresElevation ? SafetyClassification.Elevated : SafetyClassification.Routine,
-            WhatChanges = $"Updates {item.Name} to version {item.AvailableVersion} and verifies the installed version afterward.",
+            WhatChanges = $"Updates {item.Name} to version {item.AvailableVersion} and compares the installed version afterward.",
             ElevationNote = item.RequiresElevation ? "Requires Windows Admin permission (1 prompt)." : "Runs as standard user (no Admin prompt).",
             UndoNote = "Rollback version is saved in Recovery → Rollback History when supported.",
             ConfirmVerb = $"Update to {item.AvailableVersion}",
@@ -583,7 +601,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
 
         try
         {
-            var execItem = await _executor.UpgradeSingleItemAsync(item);
+            var execItem = await _executor.UpgradeSingleItemAsync(item, CurrentSafeguards(), CancellationToken.None);
             BatchExecutionItems.Insert(0, execItem);
             LiveProgressPercent = 100;
             LiveTimelineItems.Insert(0, new LiveUpdateTimelineItem
@@ -597,9 +615,11 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
 
             if (string.Equals(execItem.Outcome, "Succeeded", StringComparison.OrdinalIgnoreCase))
             {
-                LiveProgressHeadline = $"Updated {item.Name} to {item.AvailableVersion}";
+                LiveProgressHeadline = execItem.Verified ? $"Updated {item.Name} to {item.AvailableVersion}" : $"Could not confirm the update of {item.Name}";
                 await _refreshScan();
-                Notify($"Updated {item.Name} ({(execItem.Verified ? "verified" : "verify incomplete")}).", ToastSeverity.Success);
+                Notify(
+                    execItem.Verified ? $"Updated {item.Name} to {item.AvailableVersion}." : $"{item.Name}: {execItem.Details}",
+                    execItem.Verified ? ToastSeverity.Success : ToastSeverity.Warning);
             }
             else
             {

@@ -46,12 +46,13 @@ Every build runs with `TreatWarningsAsErrors=true`, `Deterministic=true`, `Analy
 
 ## 3. Automated Test & Design-System Gates
 
-Continuous integration ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) compiles Release with **zero warnings** and runs **`214` hermetic tests** (`Category!=Integration`) on **`windows-latest`**, **`ubuntu-latest`**, and **`macos-latest`** (plus **`1` live-machine smoke test** tagged `Category=Integration` for local hardware verification):
+Continuous integration ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) compiles Release with **zero warnings** and runs **more than 300 hermetic tests** (`Category!=Integration`) on **`windows-latest`**, **`ubuntu-latest`**, and **`macos-latest`** (plus **`1` live-machine smoke test** tagged `Category=Integration` for local hardware verification):
 
 | Test Suite Layer | What It Verifies |
 | :--- | :--- |
-| **Broker & IPC Security** | Strict `BrokerActionId` allowlist, pipe-name regex validation (`LocalGuard.Broker.<32hex>` / macOS `lgb.<16hex>`), path traversal & symlink/reparse-point blocking, authenticated named-pipe handshake, rogue-PID rejection, and single-UAC batching |
+| **Broker & IPC Security** | Strict `BrokerActionId` allowlist, pipe-name regex validation (`LocalGuard.Broker.<32hex>` / macOS `lgb.<16hex>`), path traversal & symlink/reparse-point blocking, authenticated named-pipe handshake, rogue-PID rejection, single-UAC batching, exact Windows Update targeting by GUID, and `winget.exe` resolution limited to `Program Files\WindowsApps` |
 | **Core Security & Logic** | `SecretRedactor` (tokens, private keys, credentials), SQLite schema migrations, `VersionStabilityFilter`, offline ECDSA P-256 signature verification, CSV/HTML XSS neutralization, and snapshot diffing |
+| **Update Trust** | Restore point and low-disk checks on every update path, installed-version verification, cancel-safe history, and failed checks never shown as "up to date" |
 | **Platform & Adapters** | Safe cache cleanup (max-age & symlink blocking), `PathRepairService` safety (preserving env vars, UNC, and unmounted drives), and strict argument validation across all 32 package manager adapters |
 | **UI Security & Fail-Closed Confirmation** | `MainViewModel.ConfirmActionAsync` fails closed when unavailable, read-only action allowlist, atomic busy-gate locking, and command-injection blocking in manifest recovery |
 | **Design-System Guardrails (`DesignSystemAuditTests`)** | Enforces zero hardcoded `#hex` colors in Views, zero scattered `Color.Parse` outside `ThemeBrushCache`, zero raw UTC timestamps or `ms` durations, and zero duplicated global chrome triggers |
@@ -101,13 +102,13 @@ LocalGuard operates **offline by default**. It makes **zero** background telemet
 | `marketplace.visualstudio.com` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public VS Code extension metadata POST |
 | `proxy.golang.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public Go module `@latest` GET |
 | `api.github.com` | `AppUpdateService.cs` | Opt-in *Check for Updates* (or opt-in Online Scan toggle) — public GitHub Releases metadata GET (zero device/user identifiers, 8s timeout, 2 MB cap) |
-| `github.com` / `objects.githubusercontent.com` / `release-assets.githubusercontent.com` | `AppUpdateService.cs` | Explicit user click on *Download & Install* only — downloads `checksums.txt` + `LocalGuard-Setup-X.Y.Z-win-x64.exe`, strictly verified with SHA-256 before launch |
+| `github.com` / `objects.githubusercontent.com` / `release-assets.githubusercontent.com` | `AppUpdateService.cs` | Explicit user click on *Download & Install* only — downloads `checksums.txt` + `LocalGuard-Setup-X.Y.Z-win-x64.exe`, strictly verified with SHA-256 after download and again, with the file locked, right before launch |
 
 In addition:
 - **Local Package Managers / OS Updates:** Running *Check for Updates* or *Update Selected* invokes locally installed tools (`winget`, `choco`, `npm`, `pip`, Windows Update, etc.), which contact their own official repositories.
 - **Browser Release-Notes Links:** `VersionStabilityFilter.cs` constructs official package info URLs (`winget.run`, `community.chocolatey.org`, `npmjs.com`, `pypi.org`, `crates.io`, `nuget.org`, `powershellgallery.com`, `marketplace.visualstudio.com`, `formulae.brew.sh`, `rubygems.org`, `packagist.org`). These URLs are **never fetched by LocalGuard** — they open only in your default browser if you explicitly click *Release Notes*.
 
-All inventory snapshots, audit trails, SQLite history, and exported reports remain strictly on-device (`%LOCALAPPDATA%\LocalGuard\` on Windows, `~/.local/share/LocalGuard/` on macOS/Linux). Exported AI Briefs and HTML/JSON reports scrub usernames, hostnames, and local paths by default.
+All inventory snapshots, audit trails, SQLite history, and exported reports remain strictly on-device (`%LOCALAPPDATA%\LocalGuard\` on Windows, `~/.local/share/LocalGuard/` on macOS/Linux). All exports (AI Brief, HTML, JSON, CSV, Markdown, text, PDF, support bundle) scrub usernames in paths, the device name, and local IP addresses by default. The software manifest contains package names and versions only.
 
 ---
 
@@ -128,4 +129,4 @@ Transparency includes stating what is **not** yet complete:
 - **Public Beta (`v0.7.0`):** LocalGuard is marked as a **Pre-release / Public Beta** while gathering real-world feedback across diverse PC configurations.
 - **Code Signing:** Early community releases (`v0.7.x`) are not yet Authenticode code-signed, so Windows SmartScreen may display an *"Unknown publisher"* warning. Always verify downloads with `checksums.txt` or `gh attestation verify` first.
 - **Interactive UAC End-to-End Automation:** Automated tests verify broker allowlists, named-pipe auth, and fail-closed confirmation paths, while live Windows UAC click-through prompts require manual human approval.
-- **Cross-Platform GUI Verification:** Windows 11 received full live screenshot and UIAutomation verification. macOS and Linux are continuously compiled and tested in GitHub Actions CI (`macos-latest`, `ubuntu-latest`) for core/provider/hermetic correctness, though native macOS/Linux desktop installers and pixel audits are not yet packaged.
+- **macOS and Linux are experimental:** Windows 11 received full live screenshot and UIAutomation verification. macOS and Linux are continuously compiled and tested in GitHub Actions CI (`macos-latest`, `ubuntu-latest`) for core/provider/hermetic correctness, though native macOS/Linux desktop installers and pixel audits are not yet packaged.

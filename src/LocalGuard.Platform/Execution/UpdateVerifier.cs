@@ -1,0 +1,184 @@
+using LocalGuard.Core.Abstractions;
+using LocalGuard.Core.Logging;
+using LocalGuard.Core.Models;
+using LocalGuard.Core.Storage;
+using LocalGuard.Platform.Adapters;
+
+namespace LocalGuard.Platform.Execution;
+
+/// <summary>
+/// Checks each update against what is really installed instead of trusting the package manager's exit code, and saves
+/// rollback records for everything that changed. Runs even after a cancellation, because applied updates stay applied.
+/// </summary>
+public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger)
+{
+    private static readonly TimeSpan CheckTimeout = TimeSpan.FromMinutes(2);
+
+    /// <param name="results">Batch results, updated in place.</param>
+    /// <param name="postScanApps">Inventory from a post-update scan; when null, the owning package managers are asked directly.</param>
+    public async Task VerifyAsync(IReadOnlyList<UpdateItemResult> results, IReadOnlyList<InstalledApplication>? postScanApps)
+    {
+        ArgumentNullException.ThrowIfNull(results);
+        using var timeout = new CancellationTokenSource(CheckTimeout);
+        var inventories = new Dictionary<string, IReadOnlyList<InstalledApplication>>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var result in results.Where(r => r.Started))
+        {
+            var apps = postScanApps ?? await ReadInventoryAsync(result.Adapter, inventories, timeout.Token).ConfigureAwait(false);
+            result.ObservedVersion = FindInstalledVersion(apps, result.Update);
+
+            bool? confirmed = null;
+            if (result.Outcome != UpdateOutcome.Cancelled && result.Adapter is not null)
+            {
+                result.SmokePassed = await TryCheckAsync(result, a => a.VerifySmokeAsync(result.Update.Id, timeout.Token)).ConfigureAwait(false);
+                if (result.Outcome == UpdateOutcome.Succeeded)
+                {
+                    confirmed = await TryCheckAsync(result, a => a.ConfirmUpdateInstalledAsync(result.Update.Id, timeout.Token)).ConfigureAwait(false);
+                }
+            }
+
+            Evaluate(result, confirmed);
+            RecordRollback(result);
+        }
+    }
+
+    public static string SummarizeStatus(UpdateBatchResult batch)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        if (batch.Cancelled) return "Cancelled";
+        if (batch.Items.Any(i => i.Outcome == UpdateOutcome.Failed)) return "PartialFailure";
+        var succeeded = batch.Items.Where(i => i.Outcome == UpdateOutcome.Succeeded).ToList();
+        if (succeeded.Count == 0) return "NoChanges";
+        return succeeded.TrueForAll(i => i.Verified) ? "Verified" : "Unverified";
+    }
+
+    public static bool IsRollbackVersion(string? version) =>
+        !string.IsNullOrWhiteSpace(version) &&
+        char.IsAsciiLetterOrDigit(version.Trim()[0]) &&
+        !version.Trim().StartsWith("WSL", StringComparison.OrdinalIgnoreCase) &&
+        version.Any(char.IsAsciiDigit);
+
+    private static void Evaluate(UpdateItemResult result, bool? confirmed)
+    {
+        if (result.Outcome != UpdateOutcome.Succeeded) return;
+
+        var observed = result.ObservedVersion;
+        string? problem;
+        if (result.SmokePassed == false)
+        {
+            problem = "The post-update check did not pass.";
+        }
+        else if (confirmed.HasValue)
+        {
+            problem = confirmed.Value ? null : "The update is still reported as pending.";
+        }
+        else if (string.IsNullOrWhiteSpace(observed) || !IsComparable(observed) || !IsComparable(result.Update.AvailableVersion))
+        {
+            problem = "Could not confirm the installed version.";
+        }
+        else if (SameVersion(observed, result.Update.AvailableVersion) ||
+                 PackageRegistryHttpClient.CompareVersions(observed, result.Update.AvailableVersion) >= 0 && !SameVersion(observed, result.Update.CurrentVersion))
+        {
+            problem = null;
+        }
+        else if (SameVersion(observed, result.Update.CurrentVersion))
+        {
+            problem = $"The package manager reported success, but version {observed} is still installed.";
+        }
+        else
+        {
+            problem = $"Installed version is {observed}; expected {result.Update.AvailableVersion}.";
+        }
+
+        result.Verified = problem is null;
+        if (problem is not null) result.Details = $"{result.Details} {problem}".Trim();
+    }
+
+    private void RecordRollback(UpdateItemResult result)
+    {
+        var update = result.Update;
+        var changed = !string.IsNullOrWhiteSpace(result.ObservedVersion) && !SameVersion(result.ObservedVersion, update.CurrentVersion);
+        var unchanged = !string.IsNullOrWhiteSpace(result.ObservedVersion) && !changed;
+        if (unchanged || !(changed || result.Outcome == UpdateOutcome.Succeeded)) return;
+        if (result.Adapter?.Capabilities.HasFlag(AdapterCapabilities.Rollback) != true || !IsRollbackVersion(update.CurrentVersion)) return;
+
+        db.AppendRollbackRecord(new PackageRollbackRecord
+        {
+            Source = update.Source,
+            PackageId = update.Id,
+            PackageName = update.Name,
+            PreviousVersion = update.CurrentVersion,
+            NewVersion = changed ? result.ObservedVersion! : update.AvailableVersion,
+            RolledBack = false,
+            Notes = result.Verified
+                ? "Captured during update; installed version confirmed."
+                : "Captured during update; installed version not confirmed."
+        });
+    }
+
+    private async Task<IReadOnlyList<InstalledApplication>> ReadInventoryAsync(
+        IPackageManagerAdapter? adapter,
+        Dictionary<string, IReadOnlyList<InstalledApplication>> cache,
+        CancellationToken ct)
+    {
+        if (adapter is null || !adapter.Capabilities.HasFlag(AdapterCapabilities.Discover)) return [];
+        if (cache.TryGetValue(adapter.Id, out var cached)) return cached;
+        IReadOnlyList<InstalledApplication> apps = [];
+        try
+        {
+            apps = (await adapter.DiscoverInstalledAsync(ct).ConfigureAwait(false)).Applications;
+        }
+        catch (Exception ex)
+        {
+            logger.Warn("UpdateVerifier", $"Could not re-read installed versions from {adapter.Id}", ex);
+        }
+        cache[adapter.Id] = apps;
+        return apps;
+    }
+
+    private async Task<bool> TryCheckAsync(UpdateItemResult result, Func<IPackageManagerAdapter, Task<bool>> check)
+    {
+        try
+        {
+            return await check(result.Adapter!).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            logger.Warn("UpdateVerifier", $"Post-update check failed for {result.Update.Id}", ex);
+            return false;
+        }
+    }
+
+    private async Task<bool?> TryCheckAsync(UpdateItemResult result, Func<IPackageManagerAdapter, Task<bool?>> check)
+    {
+        try
+        {
+            return await check(result.Adapter!).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            logger.Warn("UpdateVerifier", $"Install confirmation failed for {result.Update.Id}", ex);
+            return false;
+        }
+    }
+
+    private static string? FindInstalledVersion(IReadOnlyList<InstalledApplication> apps, PendingUpdateItem update)
+    {
+        var source = SourcePrefix(update.Source);
+        var sameSource = apps.Where(a => SourcePrefix(a.Source).Equals(source, StringComparison.OrdinalIgnoreCase)).ToList();
+        var matches = sameSource.Where(a => update.Id.Equals(a.PackageId, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (matches.Count == 0) matches = sameSource.Where(a => a.Name.Equals(update.Name, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        // Side-by-side installs can list several versions; the newest one is what the update produced.
+        return matches
+            .Select(a => a.Version)
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .OrderByDescending(v => v, Comparer<string>.Create(PackageRegistryHttpClient.CompareVersions))
+            .FirstOrDefault();
+    }
+
+    private static string SourcePrefix(string source) => source.Split(':')[0].Trim();
+    private static bool IsComparable(string version) => version.Any(char.IsAsciiDigit);
+    private static bool SameVersion(string left, string right) =>
+        left.Trim().TrimStart('v', 'V').Equals(right.Trim().TrimStart('v', 'V'), StringComparison.OrdinalIgnoreCase);
+}

@@ -96,59 +96,24 @@ public sealed partial class PowerShellModuleAdapter : BasePackageAdapter
         IReadOnlyList<RunningLockProcess> runningLocks,
         CancellationToken ct)
     {
-        var result = new AdapterUpdateCheckResult { AdapterId = Id };
         var installed = await DiscoverInstalledAsync(ct).ConfigureAwait(false);
-        if (installed.Applications.Count == 0) return result;
 
         // Deduplicate by module name keeping highest installed version
-        var allDistinct = installed.Applications
+        installed.Applications = installed.Applications
             .Where(a => IsSafeModuleName(a.PackageId))
             .GroupBy(a => a.PackageId!, StringComparer.OrdinalIgnoreCase)
-            .Select(g => g.OrderByDescending(a => a.Version, Comparer<string>.Create((x, y) => PackageRegistryHttpClient.CompareVersions(x, y))).First())
+            .Select(g => g.OrderByDescending(a => a.Version, Comparer<string>.Create(PackageRegistryHttpClient.CompareVersions)).First())
             .ToList();
 
-        if (allDistinct.Count > 25)
-        {
-            result.Note = $"Checked first 25 of {allDistinct.Count} PowerShell modules against PSGallery.";
-        }
-
-        var distinctModules = allDistinct.Take(25).ToList();
-
-        using var gate = new SemaphoreSlim(4, 4);
-        var pending = new System.Collections.Concurrent.ConcurrentBag<PendingUpdateItem>();
-
-        var tasks = distinctModules.Select(async mod =>
-        {
-            await gate.WaitAsync(ct).ConfigureAwait(false);
-            try
+        return await CheckAgainstRegistryAsync(
+            installed, 25, "PowerShell modules", "PSGallery",
+            id => PackageRegistryHttpClient.GetPowerShellGalleryLatestVersionAsync(id, Logger, ct),
+            item =>
             {
-                var latest = await PackageRegistryHttpClient
-                    .GetPowerShellGalleryLatestVersionAsync(mod.PackageId!, Logger, ct)
-                    .ConfigureAwait(false);
-
-                if (latest is not null && PackageRegistryHttpClient.IsNewerVersion(mod.Version, latest))
-                {
-                    pending.Add(new PendingUpdateItem
-                    {
-                        Name = mod.Name,
-                        Id = mod.PackageId!,
-                        CurrentVersion = mod.Version,
-                        AvailableVersion = latest,
-                        Source = Id,
-                        RequiresElevation = OperatingSystem.IsWindows(),
-                        SuggestedBrokerAction = OperatingSystem.IsWindows() ? BrokerActionId.PowerShellUpdateModule : null
-                    });
-                }
-            }
-            finally
-            {
-                gate.Release();
-            }
-        });
-
-        await Task.WhenAll(tasks).ConfigureAwait(false);
-        result.PendingUpdates.AddRange(pending.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase));
-        return result;
+                item.RequiresElevation = OperatingSystem.IsWindows();
+                item.SuggestedBrokerAction = OperatingSystem.IsWindows() ? BrokerActionId.PowerShellUpdateModule : null;
+            },
+            ct).ConfigureAwait(false);
     }
 
     public override Task<AdapterExecutionResult> UpgradeAsync(

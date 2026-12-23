@@ -86,7 +86,7 @@ public sealed class MicrosoftStoreAdapter : BasePackageAdapter
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
         var res = await ProcessRunner.RunAsync("winget", ["upgrade", "--source", "msstore", "--accept-source-agreements"], 25000, ct).ConfigureAwait(false);
-        if (!res.Started || string.IsNullOrWhiteSpace(res.StdOut)) return result;
+        if (WinGetAdapter.DescribeUpgradeListFailure(res) is { } failure) return FailedCheck(failure);
 
         foreach (var item in WinGetAdapter.ParseUpgradeTable(res.StdOut, includeTruncatedIds: false, skipMsStore: false))
         {

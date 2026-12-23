@@ -77,7 +77,8 @@ public sealed partial class NativeAiCliAdapter : BasePackageAdapter
 
                 // Compare native binary version against public Anthropic npm release version metadata (same semver release train)
                 var latest = await PackageRegistryHttpClient.GetNpmLatestVersionAsync("@anthropic-ai/claude-code", Logger, ct).ConfigureAwait(false);
-                if (!string.IsNullOrWhiteSpace(latest) && PackageRegistryHttpClient.IsNewerVersion(curr, latest))
+                if (string.IsNullOrWhiteSpace(latest)) return FailedCheck($"The latest version of {name} could not be looked up.");
+                if (PackageRegistryHttpClient.IsNewerVersion(curr, latest))
                 {
                     var item = new PendingUpdateItem
                     {

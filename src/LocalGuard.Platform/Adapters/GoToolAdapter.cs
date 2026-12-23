@@ -74,46 +74,11 @@ public sealed partial class GoToolAdapter : BasePackageAdapter
         IReadOnlyList<RunningLockProcess> runningLocks,
         CancellationToken ct)
     {
-        var result = new AdapterUpdateCheckResult { AdapterId = Id };
         var installed = await DiscoverInstalledAsync(ct).ConfigureAwait(false);
-        if (installed.Applications.Count == 0) return result;
-
-        if (installed.Applications.Count > 20)
-        {
-            result.Note = $"Checked first 20 of {installed.Applications.Count} Go tools against proxy.golang.org.";
-        }
-
-        using var gate = new SemaphoreSlim(4, 4);
-        var pending = new System.Collections.Concurrent.ConcurrentBag<PendingUpdateItem>();
-        var tasks = installed.Applications.Take(20).Select(async app =>
-        {
-            if (string.IsNullOrWhiteSpace(app.PackageId)) return;
-            await gate.WaitAsync(ct).ConfigureAwait(false);
-            try
-            {
-                var latest = await PackageRegistryHttpClient.GetGoProxyLatestVersionAsync(app.PackageId, Logger, ct).ConfigureAwait(false);
-                var cleanLatest = latest?.TrimStart('v');
-                if (cleanLatest is not null && PackageRegistryHttpClient.IsNewerVersion(app.Version, cleanLatest))
-                {
-                    pending.Add(new PendingUpdateItem
-                    {
-                        Name = app.Name,
-                        Id = app.PackageId,
-                        CurrentVersion = app.Version,
-                        AvailableVersion = cleanLatest,
-                        Source = Id
-                    });
-                }
-            }
-            finally
-            {
-                gate.Release();
-            }
-        });
-
-        await Task.WhenAll(tasks).ConfigureAwait(false);
-        result.PendingUpdates.AddRange(pending.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase));
-        return result;
+        return await CheckAgainstRegistryAsync(
+            installed, 20, "Go tools", "proxy.golang.org",
+            async id => (await PackageRegistryHttpClient.GetGoProxyLatestVersionAsync(id, Logger, ct).ConfigureAwait(false))?.TrimStart('v'),
+            null, ct).ConfigureAwait(false);
     }
 
     public override Task<AdapterExecutionResult> UpgradeAsync(

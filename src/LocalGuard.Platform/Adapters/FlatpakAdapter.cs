@@ -49,7 +49,7 @@ public sealed class FlatpakAdapter : BasePackageAdapter
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
         var res = await ProcessRunner.RunAsync("flatpak", ["remote-ls", "--updates", "--columns=name,application,version"], 20000, ct).ConfigureAwait(false);
-        if (res.ExitCode != 0) return result;
+        if (DescribeCheckFailure("Flatpak", res) is { } failure) return FailedCheck(failure);
 
         foreach (var raw in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {

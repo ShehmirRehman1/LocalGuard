@@ -77,7 +77,8 @@ public sealed class MiseAdapter : BasePackageAdapter
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
         var res = await ProcessRunner.RunAsync("mise", ["outdated", "--json"], 20000, ct).ConfigureAwait(false);
-        if (!res.Started || string.IsNullOrWhiteSpace(res.StdOut)) return result;
+        if (DescribeJsonCheckFailure("mise", res) is { } failure) return FailedCheck(failure);
+        if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
         result.PendingUpdates.AddRange(ParseMiseOutdatedJson(res.StdOut));
         return result;

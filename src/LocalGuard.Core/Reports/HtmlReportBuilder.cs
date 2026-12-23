@@ -193,7 +193,7 @@ public static class HtmlReportBuilder
         foreach (var c in snapshot.SecurityPosture.Checks)
         {
             var act = LocalGuardActionCatalog.ResolveForSecurityCheck(c);
-            sb.AppendLine($"<tr><td><strong>{Enc(c.Title)}</strong></td><td><span class=\"pill {ToneClass(c.Status)}\">{Enc(DeviceReportBuilder.ToPlainHealthLabel(c.Status))}</span></td><td>{Enc(c.PlainSummary, m, anonymizeAiBrief)}");
+            sb.AppendLine($"<tr><td><strong>{Enc(c.Title, m, anonymizeAiBrief)}</strong></td><td><span class=\"pill {ToneClass(c.Status)}\">{Enc(DeviceReportBuilder.ToPlainHealthLabel(c.Status))}</span></td><td>{Enc(c.PlainSummary, m, anonymizeAiBrief)}");
             if (!string.IsNullOrWhiteSpace(c.RecommendedActionText))
             {
                 sb.AppendLine($"<div class=\"muted\"><strong>Guidance:</strong> {Enc(c.RecommendedActionText, m, anonymizeAiBrief)}");
@@ -254,7 +254,7 @@ public static class HtmlReportBuilder
             foreach (var nl in snapshot.SecurityPosture.NetworkListeners.Take(80))
             {
                 var scrubbedAddr = PrivacyScrubber.ScrubNetworkValue(nl.LocalAddress, anonymizeAiBrief);
-                sb.AppendLine($"<tr><td>{Enc(nl.ProcessName)}</td><td>{Enc(nl.Protocol)}</td><td class=\"mono\">{Enc(scrubbedAddr)}</td><td class=\"mono\">{nl.Port}</td></tr>");
+                sb.AppendLine($"<tr><td>{Enc(nl.ProcessName, m, anonymizeAiBrief)}</td><td>{Enc(nl.Protocol)}</td><td class=\"mono\">{Enc(scrubbedAddr)}</td><td class=\"mono\">{nl.Port}</td></tr>");
             }
             sb.AppendLine("</tbody></table></details>");
         }
@@ -290,7 +290,7 @@ public static class HtmlReportBuilder
             {
                 var managers = string.Join(", ", ov.Installations.Select(i => $"{i.Source} ({i.Version})"));
                 sb.AppendLine("<div class=\"inset-row\">");
-                sb.AppendLine($"<div class=\"row-main\"><strong>{Enc(ov.DisplayName)}</strong> <span class=\"muted\">({Enc(managers)})</span><div class=\"row-sub\">{Enc(ov.Explanation, m, anonymizeAiBrief)}</div><div class=\"muted\"><strong>Fix:</strong> {Enc(ov.Recommendation, m, anonymizeAiBrief)}</div></div>");
+                sb.AppendLine($"<div class=\"row-main\"><strong>{Enc(ov.DisplayName, m, anonymizeAiBrief)}</strong> <span class=\"muted\">({Enc(managers)})</span><div class=\"row-sub\">{Enc(ov.Explanation, m, anonymizeAiBrief)}</div><div class=\"muted\"><strong>Fix:</strong> {Enc(ov.Recommendation, m, anonymizeAiBrief)}</div></div>");
                 sb.AppendLine("</div>");
             }
             sb.AppendLine("</div></div>");
@@ -384,7 +384,7 @@ public static class HtmlReportBuilder
             sb.AppendLine("<table><thead><tr><th>Time</th><th>Action</th><th>Target</th><th>Result</th><th>Privilege</th></tr></thead><tbody>");
             foreach (var a in auditEvents.Take(35))
             {
-                sb.AppendLine($"<tr><td class=\"mono\">{a.TimestampUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss}</td><td>{Enc(a.Action)}</td><td class=\"mono\">{Enc(a.Target, m, anonymizeAiBrief)}</td><td>{Enc(a.Result, m, anonymizeAiBrief)}</td><td>{Enc(a.PrivilegeLevel)}</td></tr>");
+                sb.AppendLine($"<tr><td class=\"mono\">{a.TimestampUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss}</td><td>{Enc(a.Action, m, anonymizeAiBrief)}</td><td class=\"mono\">{Enc(a.Target, m, anonymizeAiBrief)}</td><td>{Enc(a.Result, m, anonymizeAiBrief)}</td><td>{Enc(a.PrivilegeLevel)}</td></tr>");
             }
             sb.AppendLine("</tbody></table>");
         }

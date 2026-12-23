@@ -42,7 +42,8 @@ public sealed class HomebrewAdapter : BasePackageAdapter
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
         var res = await ProcessRunner.RunAsync("brew", ["outdated", "--json=v2"], 25000, ct).ConfigureAwait(false);
-        if (res.ExitCode != 0 || string.IsNullOrWhiteSpace(res.StdOut)) return result;
+        if (DescribeJsonCheckFailure("Homebrew", res) is { } failure) return FailedCheck(failure);
+        if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
         result.PendingUpdates.AddRange(ParseOutdatedJson(res.StdOut, Logger));
         return result;

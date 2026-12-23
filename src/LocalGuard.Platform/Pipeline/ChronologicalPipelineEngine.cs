@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Diff;
 using LocalGuard.Core.Logging;
@@ -7,6 +6,7 @@ using LocalGuard.Core.Planning;
 using LocalGuard.Core.Security;
 using LocalGuard.Core.Storage;
 using LocalGuard.Platform.Adapters;
+using LocalGuard.Platform.Execution;
 
 namespace LocalGuard.Platform.Pipeline;
 
@@ -17,6 +17,8 @@ public sealed class ChronologicalPipelineEngine
     private readonly PackageAdapterRegistry _registry;
     private readonly LocalGuardDb _db;
     private readonly ILocalGuardLogger _logger;
+    private readonly UpdateBatchRunner _runner;
+    private readonly UpdateVerifier _verifier;
 
     public ChronologicalPipelineEngine(
         DeviceScanOrchestrator orchestrator,
@@ -30,6 +32,8 @@ public sealed class ChronologicalPipelineEngine
         _registry = registry;
         _db = db;
         _logger = logger ?? NullLocalGuardLogger.Instance;
+        _runner = new UpdateBatchRunner(broker, registry);
+        _verifier = new UpdateVerifier(db, _logger);
     }
 
     public async Task<PipelineRunResult> RunAsync(
@@ -182,7 +186,7 @@ public sealed class ChronologicalPipelineEngine
             UpdateStage(PipelineStageId.Verify, PipelineStageStatus.Skipped, "Skipped because Safeguard blocked execution.");
             UpdateStage(PipelineStageId.Report, PipelineStageStatus.Succeeded, "Safety-blocked report recorded.");
             result.CompletedUtc = DateTimeOffset.UtcNow;
-            RecordPipelineAudit(result);
+            RecordPipelineAudit(result, "BlockedBySafetyGuard");
             return result;
         }
 
@@ -201,7 +205,7 @@ public sealed class ChronologicalPipelineEngine
             result.Diff = preDiff;
             UpdateStage(PipelineStageId.Report, PipelineStageStatus.Succeeded, "Dry-run preview report ready.");
             result.CompletedUtc = DateTimeOffset.UtcNow;
-            RecordPipelineAudit(result);
+            RecordPipelineAudit(result, "DryRun");
             return result;
         }
 
@@ -212,113 +216,20 @@ public sealed class ChronologicalPipelineEngine
         // 5. EXECUTE
         UpdateStage(PipelineStageId.Execute, PipelineStageStatus.Running, "Executing approved updates...");
         var approvedItems = plan.Items.Where(i => i.Disposition == PlanItemDisposition.WillUpdate).ToList();
-        var stepKeyByItem = new Dictionary<MaintenancePlanItem, string>(ReferenceEqualityComparer.Instance);
-        for (var idx = 0; idx < approvedItems.Count; idx++)
-        {
-            var approvedItem = approvedItems[idx];
-            stepKeyByItem[approvedItem] = $"step-{idx}:{approvedItem.Update.Source}:{approvedItem.Update.Id}";
-        }
+        var createRestorePoint = options.CreateRestorePointBeforeChanges &&
+                                 OperatingSystem.IsWindows() &&
+                                 preScan.RecoveryInfo.SystemRestoreEnabled != false;
+        var batch = await _runner.RunAsync(
+            approvedItems,
+            createRestorePoint,
+            onProgress: null,
+            (level, message) => EmitLog(PipelineStageId.Execute, level, message),
+            cancellationToken).ConfigureAwait(false);
+        if (batch.RestorePointWarning is not null) result.SafetyWarnings.Add(batch.RestorePointWarning);
+        result.Cancelled = batch.Cancelled;
 
-        var elevatedItems = approvedItems.Where(i => i.Update.SuggestedBrokerAction.HasValue).ToList();
-        var userItems = approvedItems.Where(i => !i.Update.SuggestedBrokerAction.HasValue).ToList();
-
-        var execOutcomes = new Dictionary<string, (bool Succeeded, string Details)>(StringComparer.OrdinalIgnoreCase);
-
-        if (elevatedItems.Count > 0)
-        {
-            var batchSteps = new List<BrokerBatchStep>();
-            if (options.CreateRestorePointBeforeChanges &&
-                OperatingSystem.IsWindows() &&
-                preScan.RecoveryInfo.SystemRestoreEnabled != false)
-            {
-                batchSteps.Add(new BrokerBatchStep
-                {
-                    StepId = "restore-point",
-                    Action = BrokerActionId.CreateRestorePoint,
-                    DisplayName = "Create Pre-Maintenance Restore Point",
-                    Reason = "Safety safeguard before elevated updates"
-                });
-            }
-
-            foreach (var item in elevatedItems)
-            {
-                batchSteps.Add(new BrokerBatchStep
-                {
-                    StepId = stepKeyByItem[item],
-                    Action = item.Update.SuggestedBrokerAction!.Value,
-                    TargetId = item.Update.Id,
-                    DisplayName = $"{item.Update.Name} ({item.Update.CurrentVersion} -> {item.Update.AvailableVersion})",
-                    Reason = item.Reason
-                });
-            }
-
-            EmitLog(PipelineStageId.Execute, "Info", $"Requesting ONE elevated session for {batchSteps.Count} step(s)...");
-
-            var batchReq = new BrokerBatchRequest
-            {
-                SessionToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
-                Steps = batchSteps
-            };
-
-            var batchRes = await _broker.ExecuteBatchAsync(batchReq, evt =>
-            {
-                var lvl = evt.EventType == "Error" || evt.Succeeded == false ? "Error" : "Output";
-                EmitLog(PipelineStageId.Execute, lvl, evt.Message);
-            }, cancellationToken).ConfigureAwait(false);
-
-            if (batchRes.Cancelled) result.Cancelled = true;
-
-            foreach (var sr in batchRes.StepResults)
-            {
-                if (sr.StepId == "restore-point") continue;
-                execOutcomes[sr.StepId] = (sr.Succeeded, sr.Summary);
-            }
-
-            foreach (var item in elevatedItems)
-            {
-                var stepKey = stepKeyByItem[item];
-                if (!execOutcomes.ContainsKey(stepKey))
-                {
-                    execOutcomes[stepKey] = (
-                        false,
-                        batchRes.Cancelled
-                            ? "Elevation cancelled before step ran."
-                            : "Elevated broker session failed before completing this step.");
-                }
-            }
-        }
-
-        foreach (var item in userItems)
-        {
-            var key = stepKeyByItem[item];
-            if (cancellationToken.IsCancellationRequested)
-            {
-                result.Cancelled = true;
-                execOutcomes[key] = (false, "Cancelled before execution.");
-                break;
-            }
-
-            var adapter = _registry.FindAdapter(item.Update.Source);
-            if (adapter is null || !adapter.Capabilities.HasFlag(AdapterCapabilities.Upgrade))
-            {
-                execOutcomes[key] = (false, $"No upgrade adapter found for '{item.Update.Source}'.");
-                EmitLog(PipelineStageId.Execute, "Warn", $"{item.Update.Name}: no upgrade adapter registered.");
-                continue;
-            }
-
-            EmitLog(PipelineStageId.Execute, "Info", $"Updating [{item.Update.Source}] {item.Update.Name}...");
-            var execRes = await adapter.UpgradeAsync(
-                item.Update,
-                _broker,
-                line => EmitLog(PipelineStageId.Execute, "Output", line),
-                cancellationToken).ConfigureAwait(false);
-
-            execOutcomes[key] = (execRes.Succeeded, execRes.Summary);
-            EmitLog(PipelineStageId.Execute, execRes.Succeeded ? "Info" : "Error", $"{item.Update.Name}: {execRes.Summary}");
-        }
-
-        var succeededExec = execOutcomes.Values.Count(v => v.Succeeded);
-        var failedExec = execOutcomes.Values.Count(v => !v.Succeeded);
+        var succeededExec = batch.Items.Count(i => i.Outcome == UpdateOutcome.Succeeded);
+        var failedExec = batch.Items.Count(i => i.Outcome == UpdateOutcome.Failed);
 
         if (result.Cancelled)
         {
@@ -355,89 +266,49 @@ public sealed class ChronologicalPipelineEngine
             EmitLog(PipelineStageId.Verify, "Warn", $"Post-scan verification note: {ex.Message}");
         }
 
-        foreach (var item in approvedItems)
-        {
-            var key = stepKeyByItem[item];
-            var hasOutcome = execOutcomes.TryGetValue(key, out var outcome);
-            var adapter = _registry.FindAdapter(item.Update.Source);
-            var smokeOk = adapter is null || await adapter.VerifySmokeAsync(item.Update.Id, CancellationToken.None).ConfigureAwait(false);
+        await _verifier.VerifyAsync(batch.Items, postScan?.SoftwareInventory.Applications).ConfigureAwait(false);
+        result.VerificationItems.AddRange(batch.Items.Select(ToVerificationItem));
 
-            var observedPost = postScan?.SoftwareInventory.Applications
-                .FirstOrDefault(a =>
-                    a.Source.Equals(item.Update.Source, StringComparison.OrdinalIgnoreCase) &&
-                    ((a.PackageId?.Equals(item.Update.Id, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                     a.Name.Equals(item.Update.Name, StringComparison.OrdinalIgnoreCase)))
-                ?.Version ?? string.Empty;
-
-            var versionChanged = !string.IsNullOrWhiteSpace(observedPost) &&
-                                 !observedPost.Equals(item.Update.CurrentVersion, StringComparison.OrdinalIgnoreCase);
-
-            var supportsRollback = adapter?.Capabilities.HasFlag(AdapterCapabilities.Rollback) ?? false;
-            var hasValidRollbackVer = IsValidRollbackVersion(item.Update.CurrentVersion);
-            var canRollback = supportsRollback &&
-                              hasValidRollbackVer &&
-                              (!hasOutcome || !outcome.Succeeded || !smokeOk || versionChanged);
-
-            if (supportsRollback && hasValidRollbackVer && hasOutcome && outcome.Succeeded)
-            {
-                _db.AppendRollbackRecord(new PackageRollbackRecord
-                {
-                    Source = item.Update.Source,
-                    PackageId = item.Update.Id,
-                    PackageName = item.Update.Name,
-                    PreviousVersion = item.Update.CurrentVersion,
-                    NewVersion = string.IsNullOrWhiteSpace(observedPost) ? item.Update.AvailableVersion : observedPost,
-                    RolledBack = false,
-                    Notes = smokeOk
-                        ? "Captured prior to pipeline update; post-update smoke test passed."
-                        : "Captured prior to pipeline update; smoke test flagged warning."
-                });
-            }
-
-            result.VerificationItems.Add(new PipelineVerificationItem
-            {
-                Name = item.Update.Name,
-                Id = item.Update.Id,
-                Source = item.Update.Source,
-                PreviousVersion = item.Update.CurrentVersion,
-                TargetVersion = item.Update.AvailableVersion,
-                ObservedPostVersion = string.IsNullOrWhiteSpace(observedPost) ? "(not re-observed)" : observedPost,
-                ExecutionOutcome = hasOutcome ? (outcome.Succeeded ? "Succeeded" : "Failed") : "Skipped",
-                SmokeTestPassed = smokeOk,
-                VersionVerified = versionChanged || (hasOutcome && outcome.Succeeded && observedPost.Equals(item.Update.AvailableVersion, StringComparison.OrdinalIgnoreCase)),
-                CanRollback = canRollback,
-                RollbackVersion = canRollback ? item.Update.CurrentVersion : null,
-                Details = hasOutcome ? outcome.Details : "Not executed"
-            });
-        }
-
-        var smokeFailures = result.VerificationItems.Count(v => !v.SmokeTestPassed);
+        var verifiedCount = batch.Items.Count(i => i.Verified);
+        var unverifiedCount = succeededExec - verifiedCount;
         UpdateStage(PipelineStageId.Verify,
-            smokeFailures > 0 ? PipelineStageStatus.Warning : PipelineStageStatus.Succeeded,
-            $"Verified {result.VerificationItems.Count} item(s); {smokeFailures} smoke test warning(s).");
+            unverifiedCount > 0 ? PipelineStageStatus.Warning : PipelineStageStatus.Succeeded,
+            $"{verifiedCount} update(s) confirmed; {unverifiedCount} could not be confirmed.");
 
         // 7. REPORT
         UpdateStage(PipelineStageId.Report, PipelineStageStatus.Running, "Saving chronological pipeline audit record...");
         result.CompletedUtc = DateTimeOffset.UtcNow;
-        RecordPipelineAudit(result);
+        RecordPipelineAudit(result, UpdateVerifier.SummarizeStatus(batch));
         UpdateStage(PipelineStageId.Report, PipelineStageStatus.Succeeded,
             $"Completed in {(long)(result.CompletedUtc - result.StartedUtc).TotalMilliseconds} ms.");
 
         return result;
     }
 
-    private static bool IsValidRollbackVersion(string? version)
+    private static PipelineVerificationItem ToVerificationItem(UpdateItemResult result)
     {
-        if (string.IsNullOrWhiteSpace(version)) return false;
-        var trimmed = version.Trim();
-        if (trimmed.Equals("Installed", StringComparison.OrdinalIgnoreCase) ||
-            trimmed.Equals("Unknown", StringComparison.OrdinalIgnoreCase) ||
-            trimmed.Equals("N/A", StringComparison.OrdinalIgnoreCase) ||
-            trimmed is "?" or "-")
+        var update = result.Update;
+        var observed = result.ObservedVersion;
+        // A failed update may leave a damaged install, so reinstalling the previous version stays available for it
+        var nothingToUndo = result.Outcome != UpdateOutcome.Failed && !string.IsNullOrWhiteSpace(observed) && observed.Equals(update.CurrentVersion, StringComparison.OrdinalIgnoreCase);
+        var canRollback = result.Started && !nothingToUndo &&
+                          (result.Adapter?.Capabilities.HasFlag(AdapterCapabilities.Rollback) ?? false) &&
+                          UpdateVerifier.IsRollbackVersion(update.CurrentVersion);
+        return new PipelineVerificationItem
         {
-            return false;
-        }
-        return trimmed.Any(char.IsAsciiDigit);
+            Name = update.Name,
+            Id = update.Id,
+            Source = update.Source,
+            PreviousVersion = update.CurrentVersion,
+            TargetVersion = update.AvailableVersion,
+            ObservedPostVersion = string.IsNullOrWhiteSpace(observed) ? "(not re-observed)" : observed,
+            ExecutionOutcome = result.Outcome.ToString(),
+            SmokeTestPassed = result.SmokePassed ?? false,
+            VersionVerified = result.Verified,
+            CanRollback = canRollback,
+            RollbackVersion = canRollback ? update.CurrentVersion : null,
+            Details = result.Details
+        };
     }
 
     public async Task<(bool Succeeded, string Message)> RollbackPackageAsync(
@@ -499,7 +370,7 @@ public sealed class ChronologicalPipelineEngine
         return (res.Succeeded, res.Summary);
     }
 
-    private void RecordPipelineAudit(PipelineRunResult result)
+    private void RecordPipelineAudit(PipelineRunResult result, string verificationStatus)
     {
         _db.AppendAudit(new AuditRecord
         {
@@ -509,8 +380,8 @@ public sealed class ChronologicalPipelineEngine
             Target = result.PreScanSnapshot.MachineName,
             Reason = $"Profile={result.Plan.Profile}; SafetyPassed={result.SafetyGuardPassed}",
             PrivilegeLevel = "LeastPrivilegeSingleBatch",
-            Result = result.Cancelled ? "Cancelled" : $"Status={result.OverallStatus}; Verified={result.VerificationItems.Count}",
-            VerificationStatus = result.SafetyGuardPassed ? "Verified" : "BlockedBySafetyGuard",
+            Result = result.Cancelled ? "Cancelled" : $"Status={result.OverallStatus}; Verified={result.VerificationItems.Count(v => v.VersionVerified)}/{result.VerificationItems.Count}",
+            VerificationStatus = verificationStatus,
             Details = string.Join(" | ", result.Stages.Select(s => $"{s.Stage}={s.Status}"))
         });
     }

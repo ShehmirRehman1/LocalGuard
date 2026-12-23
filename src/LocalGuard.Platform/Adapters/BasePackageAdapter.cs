@@ -121,6 +121,8 @@ public abstract partial class BasePackageAdapter : IPackageManagerAdapter
         return res.Started && res.ExitCode == 0;
     }
 
+    public virtual Task<bool?> ConfirmUpdateInstalledAsync(string packageId, CancellationToken ct) => Task.FromResult<bool?>(null);
+
     protected static string? ResolveSmokeBinary(string packageId) => packageId switch
     {
         "@openai/codex" => "codex",

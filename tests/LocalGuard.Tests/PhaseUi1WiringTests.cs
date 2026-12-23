@@ -288,6 +288,7 @@ public sealed class PhaseUi1WiringTests
 
     private sealed class SingleUpgradeStubAdapter(string id, string displayName) : IPackageManagerAdapter
     {
+        private readonly List<InstalledApplication> _installed = [];
         public int UpgradeCalls { get; private set; }
         public int VerifyCalls { get; private set; }
         public string Id => id;
@@ -297,12 +298,13 @@ public sealed class PhaseUi1WiringTests
         public bool IsSupportedOnCurrentOs() => true;
         public Task<bool> IsAvailableAsync(CancellationToken ct) => Task.FromResult(true);
         public Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct) =>
-            Task.FromResult(new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true });
+            Task.FromResult(new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true, Applications = [.. _installed] });
         public Task<AdapterUpdateCheckResult> CheckOutdatedAsync(IReadOnlyList<RunningLockProcess> locks, CancellationToken ct) =>
             Task.FromResult(new AdapterUpdateCheckResult { AdapterId = Id });
         public Task<AdapterExecutionResult> UpgradeAsync(PendingUpdateItem item, IBrokerClient broker, Action<string>? onOutputLine, CancellationToken ct)
         {
             UpgradeCalls++;
+            _installed.Add(new InstalledApplication { Name = item.Name, PackageId = item.Id, Version = item.AvailableVersion, Source = Id });
             return Task.FromResult(new AdapterExecutionResult { Succeeded = true, Summary = "Updated cleanly" });
         }
         public Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)

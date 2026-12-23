@@ -164,7 +164,7 @@ internal static class Program
                 }
             }
 
-            Console.WriteLine($"LocalGuard CLI update finished: Cancelled={res.Cancelled}, SafetyPassed={res.SafetyGuardPassed}, Approved={res.Plan.ApprovedCount}, Verified={res.VerificationItems.Count}, Status={res.OverallStatus}");
+            Console.WriteLine($"LocalGuard CLI update finished: Cancelled={res.Cancelled}, SafetyPassed={res.SafetyGuardPassed}, Approved={res.Plan.ApprovedCount}, Verified={res.VerificationItems.Count(v => v.VersionVerified)}/{res.VerificationItems.Count}, Status={res.OverallStatus}");
             return EvaluateCliUpdateExitCode(res);
         }
         catch (OperationCanceledException)

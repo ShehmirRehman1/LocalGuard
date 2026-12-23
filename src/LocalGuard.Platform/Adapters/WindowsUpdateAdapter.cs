@@ -53,7 +53,7 @@ public sealed class WindowsUpdateAdapter : BasePackageAdapter
                 if (updatesCollectionObj is null) return result;
                 dynamic updatesCollection = updatesCollectionObj;
 
-                var idx = 0;
+                var unidentified = 0;
                 foreach (dynamic update in updatesCollection)
                 {
                     object? identityObj = null;
@@ -72,11 +72,16 @@ public sealed class WindowsUpdateAdapter : BasePackageAdapter
                             updateId = null;
                         }
 
-                        idx++;
+                        if (!Guid.TryParse(updateId, out var updateGuid))
+                        {
+                            unidentified++;
+                            continue;
+                        }
+
                         result.PendingUpdates.Add(new PendingUpdateItem
                         {
                             Name = title,
-                            Id = string.IsNullOrWhiteSpace(updateId) ? $"WU-{idx}" : updateId,
+                            Id = updateGuid.ToString("D"),
                             CurrentVersion = "Installed",
                             AvailableVersion = "Available",
                             Source = "WindowsUpdate",
@@ -90,10 +95,16 @@ public sealed class WindowsUpdateAdapter : BasePackageAdapter
                         SafeReleaseCom(update);
                     }
                 }
+
+                if (unidentified > 0)
+                {
+                    result.Note = $"{unidentified} Windows update(s) have no identifier and can only be installed from Windows Settings.";
+                }
             }
             catch (Exception ex)
             {
                 Logger.Warn(Id, "Windows Update COM query failed", ex);
+                result.CheckFailed = true;
                 result.Note = $"Windows Update check warning: {ex.Message}";
             }
             finally
@@ -116,32 +127,61 @@ public sealed class WindowsUpdateAdapter : BasePackageAdapter
         RunSingleBrokerStepAsync(
             broker,
             BrokerActionId.WindowsUpdateInstall,
+            item.Id,
             null,
-            null,
-            "Install Windows Updates",
+            $"Install {item.Name}",
             "Windows Update Agent COM installation",
             onOutputLine,
             ct);
 
+    public override Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct) => Task.FromResult(true);
+
+    /// <summary>Asks Windows Update whether this exact update is installed, or installed and waiting for a restart.</summary>
     [SupportedOSPlatform("windows")]
-    public override Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct) =>
-        Task.Run(() =>
+    public override Task<bool?> ConfirmUpdateInstalledAsync(string packageId, CancellationToken ct) =>
+        Task.Run<bool?>(() =>
         {
-            object? session = null;
+            if (!Guid.TryParse(packageId, out var id)) return null;
+            object? sessionObj = null;
+            object? searcherObj = null;
+            object? resultObj = null;
+            object? updatesObj = null;
             try
             {
                 var sessionType = Type.GetTypeFromProgID("Microsoft.Update.Session");
-                if (sessionType is null) return false;
-                session = Activator.CreateInstance(sessionType);
-                return session is not null;
+                sessionObj = sessionType is null ? null : Activator.CreateInstance(sessionType);
+                if (sessionObj is null) return null;
+                searcherObj = ((dynamic)sessionObj).CreateUpdateSearcher();
+                dynamic searcher = searcherObj!;
+                searcher.Online = false; // the local update database already reflects what was just installed
+                resultObj = searcher.Search($"UpdateID='{id:D}'");
+                updatesObj = ((dynamic)resultObj!).Updates;
+                bool? installed = null; // stays unknown when Windows Update has no record of this update
+                foreach (dynamic update in (dynamic)updatesObj!)
+                {
+                    try
+                    {
+                        if ((bool)update.IsInstalled || (bool)update.RebootRequired) return true;
+                        installed = false;
+                    }
+                    finally
+                    {
+                        SafeReleaseCom(update);
+                    }
+                }
+                return installed;
             }
-            catch
+            catch (Exception ex)
             {
-                return false;
+                Logger.Warn(Id, "Could not confirm Windows Update install state", ex);
+                return null;
             }
             finally
             {
-                SafeReleaseCom(session);
+                SafeReleaseCom(updatesObj);
+                SafeReleaseCom(resultObj);
+                SafeReleaseCom(searcherObj);
+                SafeReleaseCom(sessionObj);
             }
         }, ct);
 

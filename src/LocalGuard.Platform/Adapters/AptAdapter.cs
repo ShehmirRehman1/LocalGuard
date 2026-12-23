@@ -43,7 +43,7 @@ public sealed class AptAdapter : BasePackageAdapter
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
         if (!ProcessRunner.CommandExists("apt")) return result;
         var res = await ProcessRunner.RunAsync("apt", ["list", "--upgradable"], 20000, ct).ConfigureAwait(false);
-        if (res.ExitCode != 0) return result;
+        if (DescribeCheckFailure("apt", res) is { } failure) return FailedCheck(failure);
 
         result.PendingUpdates.AddRange(ParseAptUpgradable(res.StdOut));
         return result;

@@ -296,8 +296,8 @@ public sealed partial class PipelineViewModel : ObservableObject, IDisposable
                 : runResult.DryRun
                     ? $"Dry-Run complete: {runResult.Plan.ApprovedCount} approved, {runResult.Plan.DeferredCount} deferred, {runResult.Plan.SkippedCount} skipped."
                     : cleanupNote is not null
-                        ? $"Pipeline complete: Status={runResult.OverallStatus}, {runResult.VerificationItems.Count} verified · {cleanupNote}"
-                        : $"Pipeline complete: Status={runResult.OverallStatus}, {runResult.VerificationItems.Count} verified.";
+                        ? $"Pipeline complete: Status={runResult.OverallStatus}, {runResult.VerificationItems.Count(v => v.VersionVerified)} of {runResult.VerificationItems.Count} confirmed · {cleanupNote}"
+                        : $"Pipeline complete: Status={runResult.OverallStatus}, {runResult.VerificationItems.Count(v => v.VersionVerified)} of {runResult.VerificationItems.Count} confirmed.";
             _setShellStatus(PipelineStatusBanner);
         }
         catch (Exception ex)

@@ -79,8 +79,8 @@ public static class PrivilegedProbeApplier
                     if (TryGetNullableInt(diskJson, "Wear", out var wear)) targetDisk.WearPercent = wear;
                     if (TryGetNullableInt(diskJson, "Temperature", out var temp)) targetDisk.TemperatureCelsius = temp;
                     if (TryGetNullableLong(diskJson, "PowerOnHours", out var poh)) targetDisk.PowerOnHours = poh;
-                    if (TryGetNullableLong(diskJson, "ReadErrorsTotal", out var re)) targetDisk.ReadErrorsUncorrected = re;
-                    if (TryGetNullableLong(diskJson, "WriteErrorsTotal", out var we)) targetDisk.WriteErrorsUncorrected = we;
+                    if (TryGetNullableLong(diskJson, "ReadErrorsUncorrected", out var re)) targetDisk.ReadErrorsUncorrected = re;
+                    if (TryGetNullableLong(diskJson, "WriteErrorsUncorrected", out var we)) targetDisk.WriteErrorsUncorrected = we;
                 }
             }
 

@@ -6,13 +6,16 @@
 param(
     [string]$OutputDir = "artifacts/LocalGuard-release",
     [string]$InstallerOutputDir = "artifacts/installer",
-    [string]$AppVersion = "0.6.0",
+    [string]$AppVersion,
     [switch]$SelfContained,
     [switch]$BuildInstaller
 )
 
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
+if (-not $AppVersion) {
+    $AppVersion = ([xml](Get-Content -Raw (Join-Path $repoRoot "Directory.Build.props"))).SelectSingleNode("//Version").InnerText
+}
 Push-Location $repoRoot
 try {
     $approvedRuntime = @(

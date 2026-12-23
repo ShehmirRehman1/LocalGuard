@@ -24,7 +24,8 @@ public sealed class PipxAdapter : BasePackageAdapter
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
         var res = await ProcessRunner.RunAsync("pipx", ["list", "--json"], 20000, ct).ConfigureAwait(false);
-        if (!res.Started || res.ExitCode != 0 || string.IsNullOrWhiteSpace(res.StdOut)) return result;
+        if (DescribeCheckFailure("pipx", res) is { } failure) return FailedDiscovery(failure);
+        if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
         result.Applications = ParsePipxListJson(res.StdOut, Logger);
         return result;
@@ -66,45 +67,11 @@ public sealed class PipxAdapter : BasePackageAdapter
         IReadOnlyList<RunningLockProcess> runningLocks,
         CancellationToken ct)
     {
-        var result = new AdapterUpdateCheckResult { AdapterId = Id };
         var installed = await DiscoverInstalledAsync(ct).ConfigureAwait(false);
-        if (installed.Applications.Count == 0) return result;
-
-        if (installed.Applications.Count > 25)
-        {
-            result.Note = $"Checked first 25 of {installed.Applications.Count} pipx apps against PyPI.";
-        }
-
-        using var gate = new SemaphoreSlim(4, 4);
-        var pending = new System.Collections.Concurrent.ConcurrentBag<PendingUpdateItem>();
-        var tasks = installed.Applications.Take(25).Select(async app =>
-        {
-            if (string.IsNullOrWhiteSpace(app.PackageId)) return;
-            await gate.WaitAsync(ct).ConfigureAwait(false);
-            try
-            {
-                var latest = await PackageRegistryHttpClient.GetPyPiLatestVersionAsync(app.PackageId, Logger, ct).ConfigureAwait(false);
-                if (latest is not null && PackageRegistryHttpClient.IsNewerVersion(app.Version, latest))
-                {
-                    pending.Add(new PendingUpdateItem
-                    {
-                        Name = app.Name,
-                        Id = app.PackageId,
-                        CurrentVersion = app.Version,
-                        AvailableVersion = latest,
-                        Source = Id
-                    });
-                }
-            }
-            finally
-            {
-                gate.Release();
-            }
-        });
-
-        await Task.WhenAll(tasks).ConfigureAwait(false);
-        result.PendingUpdates.AddRange(pending.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase));
-        return result;
+        return await CheckAgainstRegistryAsync(
+            installed, 25, "pipx apps", "PyPI",
+            id => PackageRegistryHttpClient.GetPyPiLatestVersionAsync(id, Logger, ct),
+            null, ct).ConfigureAwait(false);
     }
 
     public override Task<AdapterExecutionResult> UpgradeAsync(

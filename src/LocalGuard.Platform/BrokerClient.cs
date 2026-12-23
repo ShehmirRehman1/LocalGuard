@@ -31,8 +31,11 @@ public sealed partial class BrokerClient : IBrokerClient
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
-    [GeneratedRegex(@"^LocalGuard\.Broker\.[0-9a-f]{32}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"^(?:LocalGuard\.Broker\.[0-9a-f]{32}|lgb\.[0-9a-f]{16})$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafePipeNameRegex();
+
+    // macOS uses the short form because Unix socket paths are limited to 104 characters
+    internal static bool IsValidPipeName(string name) => SafePipeNameRegex().IsMatch(name);
 
     private readonly LocalGuardDb _db;
 
@@ -171,7 +174,7 @@ public sealed partial class BrokerClient : IBrokerClient
 
         try
         {
-            if (!SafePipeNameRegex().IsMatch(pipeName))
+            if (!IsValidPipeName(pipeName))
             {
                 return RecordBatchFailure(request, "Generated pipe name failed validation.", onStreamEvent);
             }
