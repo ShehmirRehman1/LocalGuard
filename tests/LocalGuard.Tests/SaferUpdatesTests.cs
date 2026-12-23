@@ -295,7 +295,7 @@ public sealed class SaferUpdatesTests : IDisposable
     [InlineData("' or Type='Driver", false)]
     public void Broker_DriverInstall_NeedsOneExactUpdate(string? target, bool expected)
     {
-        var (ok, _) = BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WindowsDriverInstall, TargetId = target });
+        var (ok, _) = BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WindowsDriverInstall, TargetId = target });
         Assert.Equal(expected, ok);
     }
 

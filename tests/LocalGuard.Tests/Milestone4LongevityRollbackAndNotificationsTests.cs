@@ -69,37 +69,37 @@ public sealed class Milestone4LongevityRollbackAndNotificationsTests
     [Fact]
     public void BrokerValidation_ValidatesExportDriversBackupFailClosed()
     {
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.ExportDriversBackup,
             TargetId = null
         }).IsValid);
 
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.ExportDriversBackup,
             TargetId = "drivers-20261217-120000"
         }).IsValid);
 
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.ExportDriversBackup,
             TargetId = "../escape"
         }).IsValid);
 
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.ExportDriversBackup,
             TargetId = "bad\\path"
         }).IsValid);
 
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.ExportDriversBackup,
             TargetId = "slug; calc.exe"
         }).IsValid);
 
-        var resolved = BrokerExecutor.ResolveDriverBackupDirectory("drivers-20261217-120000");
+        var resolved = BrokerCommands.ResolveDriverBackupDirectory("drivers-20261217-120000");
         Assert.Contains("driver-backups", resolved, StringComparison.OrdinalIgnoreCase);
         Assert.EndsWith("drivers-20261217-120000", resolved, StringComparison.OrdinalIgnoreCase);
     }

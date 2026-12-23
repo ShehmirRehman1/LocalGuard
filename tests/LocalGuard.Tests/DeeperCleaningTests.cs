@@ -165,7 +165,7 @@ public sealed class DeeperCleaningTests : IDisposable
     [Fact]
     public void RemovingThePreviousWindows_TakesNoTarget_AndIsCalledFinal()
     {
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.RemovePreviousWindows }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.RemovePreviousWindows }).IsValid);
         var spec = ActionConfirmationSpec.FromBrokerAction(BrokerActionId.RemovePreviousWindows, null, "test");
         Assert.True(spec.IsDestructive);
         Assert.Contains("Cannot be undone", spec.UndoNote, StringComparison.Ordinal);

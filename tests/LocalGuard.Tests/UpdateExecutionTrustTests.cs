@@ -248,7 +248,7 @@ public sealed class UpdateExecutionTrustTests : IDisposable
     [InlineData("' or 1=1 or UpdateID='", false)]
     public void Broker_WindowsUpdateTarget_MustBeAnUpdateGuid(string? target, bool expected)
     {
-        var (ok, _) = BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WindowsUpdateInstall, TargetId = target });
+        var (ok, _) = BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WindowsUpdateInstall, TargetId = target });
         Assert.Equal(expected, ok);
     }
 

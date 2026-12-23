@@ -60,39 +60,39 @@ public sealed class Milestone2FoundationAndAdaptersTests
     [Fact]
     public void BrokerValidation_ValidatesChocoRollbackPowerShellModuleAndWslDistroFailClosed()
     {
-        Assert.True(BrokerExecutor.ValidateStep(new BrokerBatchStep
+        Assert.True(BrokerRequestRules.ValidateStep(new BrokerBatchStep
         {
             Action = BrokerActionId.ChocoRollbackPackage,
             TargetId = "python314",
             TargetVersion = "3.14.6"
         }).IsValid);
 
-        Assert.False(BrokerExecutor.ValidateStep(new BrokerBatchStep
+        Assert.False(BrokerRequestRules.ValidateStep(new BrokerBatchStep
         {
             Action = BrokerActionId.ChocoRollbackPackage,
             TargetId = "python314",
             TargetVersion = "3.14.6 & calc"
         }).IsValid);
 
-        Assert.True(BrokerExecutor.ValidateStep(new BrokerBatchStep
+        Assert.True(BrokerRequestRules.ValidateStep(new BrokerBatchStep
         {
             Action = BrokerActionId.PowerShellUpdateModule,
             TargetId = "PSReadLine"
         }).IsValid);
 
-        Assert.False(BrokerExecutor.ValidateStep(new BrokerBatchStep
+        Assert.False(BrokerRequestRules.ValidateStep(new BrokerBatchStep
         {
             Action = BrokerActionId.PowerShellUpdateModule,
             TargetId = "PSReadLine; Remove-Item C:\\"
         }).IsValid);
 
-        Assert.True(BrokerExecutor.ValidateStep(new BrokerBatchStep
+        Assert.True(BrokerRequestRules.ValidateStep(new BrokerBatchStep
         {
             Action = BrokerActionId.WslDistroUpdate,
             TargetId = "Ubuntu-24.04"
         }).IsValid);
 
-        Assert.False(BrokerExecutor.ValidateStep(new BrokerBatchStep
+        Assert.False(BrokerRequestRules.ValidateStep(new BrokerBatchStep
         {
             Action = BrokerActionId.WslDistroUpdate,
             TargetId = "Ubuntu; rm -rf /"

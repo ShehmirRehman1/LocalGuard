@@ -412,7 +412,7 @@ public sealed class UninstallTests : IDisposable
     [InlineData(BrokerActionId.DeleteSetAsideFolder, "", null)]
     [InlineData(BrokerActionId.DeleteSetAsideFolder, "0123456789abcdef0123456789abcdef", "1.0")]
     public void Broker_RefusesWrongRequests(BrokerActionId action, string? target, string? version) =>
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = action, TargetId = target, TargetVersion = version }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = action, TargetId = target, TargetVersion = version }).IsValid);
 
     [Theory]
     [InlineData("\"C:\\Acme\\un.exe\" /x", @"C:\Acme\un.exe")]

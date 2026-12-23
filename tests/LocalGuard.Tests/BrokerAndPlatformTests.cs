@@ -24,34 +24,34 @@ public sealed class BrokerAndPlatformTests
             Reason = "Test"
         };
 
-        var (isValid, _) = BrokerExecutor.ValidateRequest(req);
+        var (isValid, _) = BrokerRequestRules.ValidateRequest(req);
         Assert.False(isValid);
     }
 
     [Fact]
     public void BrokerExecutor_AcceptsValidAllowlistedRequests()
     {
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.WingetUpgradePackage,
             TargetId = "Microsoft.PowerShell",
             Reason = "Update PowerShell"
         }).IsValid);
 
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.ChocoUpgradePackage,
             TargetId = "python314",
             Reason = "Update Choco package"
         }).IsValid);
 
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.DismRestoreHealth,
             Reason = "DISM RestoreHealth"
         }).IsValid);
 
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.WslUpdate,
             Reason = "Update WSL"

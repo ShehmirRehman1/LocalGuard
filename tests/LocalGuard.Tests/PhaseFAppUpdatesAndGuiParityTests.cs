@@ -205,27 +205,27 @@ public sealed class PhaseFAppUpdatesAndGuiParityTests
         const string exe = @"C:\Program Files\LocalGuard\LocalGuard.App.exe";
 
         // Backwards compatible defaults
-        var defaultScanArgs = BrokerExecutor.BuildScheduleTaskArgs(exe, "DAILY@09:30", unattendedUpdate: false);
+        var defaultScanArgs = BrokerSchedule.BuildScheduleTaskArgs(exe, "DAILY@09:30", unattendedUpdate: false);
         Assert.Contains("--headless-scan --online --notify", string.Join(' ', defaultScanArgs), StringComparison.Ordinal);
 
         // Explicit offline silent scan
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.ScheduleScanTask,
             TargetId = "WEEKLY:MON@08:00|OFFLINE,SILENT"
         }).IsValid);
-        var offlineScanArgs = BrokerExecutor.BuildScheduleTaskArgs(exe, "WEEKLY:MON@08:00|OFFLINE,SILENT", unattendedUpdate: false);
+        var offlineScanArgs = BrokerSchedule.BuildScheduleTaskArgs(exe, "WEEKLY:MON@08:00|OFFLINE,SILENT", unattendedUpdate: false);
         var offlineTr = offlineScanArgs[Array.IndexOf(offlineScanArgs, "/TR") + 1];
         Assert.DoesNotContain("--online", offlineTr, StringComparison.Ordinal);
         Assert.DoesNotContain("--notify", offlineTr, StringComparison.Ordinal);
 
         // Auto-update with cleanup, notify & --only manager filter
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.ScheduleUnattendedUpdateTask,
             TargetId = "WEEKLY:SUN@03:30|NOTIFY,CLEANUP,ONLY:WinGet+npm"
         }).IsValid);
-        var updateArgs = BrokerExecutor.BuildScheduleTaskArgs(exe, "WEEKLY:SUN@03:30|NOTIFY,CLEANUP,ONLY:WinGet+npm", unattendedUpdate: true);
+        var updateArgs = BrokerSchedule.BuildScheduleTaskArgs(exe, "WEEKLY:SUN@03:30|NOTIFY,CLEANUP,ONLY:WinGet+npm", unattendedUpdate: true);
         var updateTr = updateArgs[Array.IndexOf(updateArgs, "/TR") + 1];
         Assert.Contains("--headless-update", updateTr, StringComparison.Ordinal);
         Assert.Contains("--only WinGet,npm", updateTr, StringComparison.Ordinal);
@@ -233,12 +233,12 @@ public sealed class PhaseFAppUpdatesAndGuiParityTests
         Assert.Contains("--notify", updateTr, StringComparison.Ordinal);
 
         // Fail-closed rejections
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleScanTask, TargetId = "DAILY@09:00|CLEANUP" }).IsValid);
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleUnattendedUpdateTask, TargetId = "DAILY@09:00|ONLINE" }).IsValid);
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleUnattendedUpdateTask, TargetId = "DAILY@09:00|ONLY:WinGet;calc" }).IsValid);
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleUnattendedUpdateTask, TargetId = "DAILY@09:00|ONLY:../evil" }).IsValid);
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleScanTask, TargetId = "DAILY@09:00|UNKNOWN" }).IsValid);
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleScanTask, TargetId = "DAILY@09:00|" }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleScanTask, TargetId = "DAILY@09:00|CLEANUP" }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleUnattendedUpdateTask, TargetId = "DAILY@09:00|ONLINE" }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleUnattendedUpdateTask, TargetId = "DAILY@09:00|ONLY:WinGet;calc" }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleUnattendedUpdateTask, TargetId = "DAILY@09:00|ONLY:../evil" }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleScanTask, TargetId = "DAILY@09:00|UNKNOWN" }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleScanTask, TargetId = "DAILY@09:00|" }).IsValid);
     }
 
     [Fact]
@@ -277,11 +277,11 @@ public sealed class PhaseFAppUpdatesAndGuiParityTests
 
             var scanSpec = vm.BuildScheduleSpec(unattendedUpdate: false);
             Assert.Equal("DAILY@07:45|OFFLINE,SILENT", scanSpec);
-            Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleScanTask, TargetId = scanSpec }).IsValid);
+            Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleScanTask, TargetId = scanSpec }).IsValid);
 
             var updateSpec = vm.BuildScheduleSpec(unattendedUpdate: true);
             Assert.Equal("DAILY@07:45|SILENT,CLEANUP", updateSpec);
-            Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleUnattendedUpdateTask, TargetId = updateSpec }).IsValid);
+            Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleUnattendedUpdateTask, TargetId = updateSpec }).IsValid);
         }
         finally
         {

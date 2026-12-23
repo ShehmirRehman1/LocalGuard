@@ -64,7 +64,7 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
 
         foreach (var action in actions)
         {
-            var res = BrokerExecutor.ValidateRequest(new BrokerRequest
+            var res = BrokerRequestRules.ValidateRequest(new BrokerRequest
             {
                 Action = action,
                 TargetId = payload
@@ -78,31 +78,31 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
     {
         var max128 = new string('a', 128);
         var tooLong129 = new string('a', 129);
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetUpgradePackage, TargetId = max128 }).IsValid);
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetUpgradePackage, TargetId = tooLong129 }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetUpgradePackage, TargetId = max128 }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetUpgradePackage, TargetId = tooLong129 }).IsValid);
 
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.PowerShellUpdateModule, TargetId = max128 }).IsValid);
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.PowerShellUpdateModule, TargetId = tooLong129 }).IsValid);
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.PowerShellUpdateModule, TargetId = "." }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.PowerShellUpdateModule, TargetId = max128 }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.PowerShellUpdateModule, TargetId = tooLong129 }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.PowerShellUpdateModule, TargetId = "." }).IsValid);
 
         // Driver export slug boundary (64 vs 65) + '.' rejection
         var max64 = new string('b', 64);
         var tooLong65 = new string('b', 65);
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ExportDriversBackup, TargetId = max64 }).IsValid);
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ExportDriversBackup, TargetId = tooLong65 }).IsValid);
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ExportDriversBackup, TargetId = "." }).IsValid);
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ExportDriversBackup, TargetId = "a/b" }).IsValid);
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ExportDriversBackup, TargetId = @"a\b" }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ExportDriversBackup, TargetId = max64 }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ExportDriversBackup, TargetId = tooLong65 }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ExportDriversBackup, TargetId = "." }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ExportDriversBackup, TargetId = "a/b" }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ExportDriversBackup, TargetId = @"a\b" }).IsValid);
 
         // Rollback version boundaries (64 vs 65) & leading hyphen rejection
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetRollbackPackage, TargetId = "Git.Git", TargetVersion = max64 }).IsValid);
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetRollbackPackage, TargetId = "Git.Git", TargetVersion = tooLong65 }).IsValid);
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetRollbackPackage, TargetId = "Git.Git", TargetVersion = "-1.0.0" }).IsValid);
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetRollbackPackage, TargetId = "Git.Git", TargetVersion = "1.0..2" }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetRollbackPackage, TargetId = "Git.Git", TargetVersion = max64 }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetRollbackPackage, TargetId = "Git.Git", TargetVersion = tooLong65 }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetRollbackPackage, TargetId = "Git.Git", TargetVersion = "-1.0.0" }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetRollbackPackage, TargetId = "Git.Git", TargetVersion = "1.0..2" }).IsValid);
 
         // Optional install version bounds
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ChocoInstallPackage, TargetId = "git", TargetVersion = max64 }).IsValid);
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ChocoInstallPackage, TargetId = "git", TargetVersion = tooLong65 }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ChocoInstallPackage, TargetId = "git", TargetVersion = max64 }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ChocoInstallPackage, TargetId = "git", TargetVersion = tooLong65 }).IsValid);
     }
 
     [Fact]
@@ -118,17 +118,17 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
             ]
         };
 
-        var (ok, err) = BrokerExecutor.ValidateBatch(req);
+        var (ok, err) = BrokerRequestRules.ValidateBatch(req);
         Assert.False(ok);
         Assert.Contains("#2", err, StringComparison.Ordinal);
 
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleScanTask, TargetId = "daily@09:30" }).IsValid);
-        var args = BrokerExecutor.BuildScheduleTaskArgs(@"C:\Program Files\LocalGuard\LocalGuard.App.exe", "daily@09:30");
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleScanTask, TargetId = "daily@09:30" }).IsValid);
+        var args = BrokerSchedule.BuildScheduleTaskArgs(@"C:\Program Files\LocalGuard\LocalGuard.App.exe", "daily@09:30");
         Assert.Contains("DAILY", args);
         Assert.Contains("09:30", args);
         Assert.Contains("LIMITED", args);
 
-        Assert.Throws<ArgumentException>(() => BrokerExecutor.BuildScheduleTaskArgs(@"C:\LocalGuard\LocalGuard.App.exe", "INVALID@99:99"));
+        Assert.Throws<ArgumentException>(() => BrokerSchedule.BuildScheduleTaskArgs(@"C:\LocalGuard\LocalGuard.App.exe", "INVALID@99:99"));
     }
 
     [Fact]

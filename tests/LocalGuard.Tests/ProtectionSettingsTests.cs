@@ -169,7 +169,7 @@ public sealed class ProtectionSettingsTests : IDisposable
     [InlineData(BrokerActionId.ProtectionUndo, "rule-mail-programs", "2", true)]
     [InlineData(BrokerActionId.ProtectionUndo, "rule-mail-programs", "3", false)]
     public void Broker_AcceptsOnlyListedSettingsAndValues(BrokerActionId action, string? id, string? previous, bool valid) =>
-        Assert.Equal(valid, BrokerExecutor.ValidateRequest(new BrokerRequest { Action = action, TargetId = id, TargetVersion = previous }).IsValid);
+        Assert.Equal(valid, BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = action, TargetId = id, TargetVersion = previous }).IsValid);
 
     [Fact]
     public void Broker_CommandsAreFixed()

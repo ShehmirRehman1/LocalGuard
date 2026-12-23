@@ -44,7 +44,7 @@ public sealed class ElevatedProcessTests
     public async Task ModulesFromTheUsersOwnFolderAreNeverLoadedAsAdministrator()
     {
         if (!OperatingSystem.IsWindows()) return;
-        var result = await BrokerExecutor.RunAllowlistedProcessAsync(PowerShell, ["-NoProfile", "-Command", "Write-Output $env:PSModulePath; (Get-Command Set-MpPreference).ModuleName"], BrokerActionId.EnableDefenderPuaProtection, null, null, CancellationToken.None);
+        var result = await AllowlistedProcess.RunAllowlistedProcessAsync(PowerShell, ["-NoProfile", "-Command", "Write-Output $env:PSModulePath; (Get-Command Set-MpPreference).ModuleName"], BrokerActionId.EnableDefenderPuaProtection, null, null, CancellationToken.None);
 
         Assert.True(result.Succeeded, result.RedactedOutput);
         Assert.DoesNotContain("Documents", result.RedactedOutput, StringComparison.OrdinalIgnoreCase);
@@ -56,7 +56,7 @@ public sealed class ElevatedProcessTests
     {
         if (!OperatingSystem.IsWindows()) return;
         // Only the help text: nothing is checked or changed
-        var result = await BrokerExecutor.RunAllowlistedProcessAsync(Path.Combine(System32, "sfc.exe"), ["/?"], BrokerActionId.SfcVerifyOnly, null, null, CancellationToken.None);
+        var result = await AllowlistedProcess.RunAllowlistedProcessAsync(Path.Combine(System32, "sfc.exe"), ["/?"], BrokerActionId.SfcVerifyOnly, null, null, CancellationToken.None);
 
         Assert.DoesNotContain('\0', result.RedactedOutput);
         Assert.Contains(result.RedactedOutput, char.IsLetter);
@@ -88,7 +88,7 @@ public sealed class ElevatedProcessTests
     [InlineData("Example.App\n")]
     [InlineData("Example.App\r\n")]
     public void ANameWithALineBreakIsRefused(string id) =>
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetUpgradePackage, TargetId = id }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetUpgradePackage, TargetId = id }).IsValid);
 
     [Fact]
     public async Task AfterStopTheFinishedStepsAreStillHeard()

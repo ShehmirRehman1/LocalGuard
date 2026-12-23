@@ -177,19 +177,19 @@ public sealed class PhaseCGraphRulesReportsTests
     [Fact]
     public void BrokerExecutor_ScheduleCadence_And_ReportExporter_Pdf_Txt_Work()
     {
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.ScheduleScanTask,
             TargetId = "DAILY@08:30"
         }).IsValid);
 
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.ScheduleScanTask,
             TargetId = "WEEKLY:SUN@10:00 & calc.exe"
         }).IsValid);
 
-        var args = BrokerExecutor.BuildScheduleTaskArgs(@"C:\LocalGuard\LocalGuard.App.exe", "DAILY@08:30");
+        var args = BrokerSchedule.BuildScheduleTaskArgs(@"C:\LocalGuard\LocalGuard.App.exe", "DAILY@08:30");
         Assert.Contains("DAILY", args);
         Assert.Contains("08:30", args);
 

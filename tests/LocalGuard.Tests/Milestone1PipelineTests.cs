@@ -40,7 +40,7 @@ public sealed class Milestone1PipelineTests
             ]
         };
 
-        Assert.True(BrokerExecutor.ValidateBatch(validBatch).IsValid);
+        Assert.True(BrokerRequestRules.ValidateBatch(validBatch).IsValid);
 
         var invalidVersionBatch = new BrokerBatchRequest
         {
@@ -52,7 +52,7 @@ public sealed class Milestone1PipelineTests
             ]
         };
 
-        Assert.False(BrokerExecutor.ValidateBatch(invalidVersionBatch).IsValid);
+        Assert.False(BrokerRequestRules.ValidateBatch(invalidVersionBatch).IsValid);
     }
 
     [Fact]

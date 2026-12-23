@@ -85,22 +85,22 @@ public sealed class PhaseEFreshnessAndParityTests
     [Fact]
     public void BrokerExecutor_Validates_PhaseE_Actions_And_Unattended_Schedule()
     {
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.PowerShellRollbackModule,
             TargetId = "PSReadLine",
             TargetVersion = "2.3.5"
         }).IsValid);
 
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.EnableLsaRunAsPpl }).IsValid);
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.EnableCoreDefenderAsrAudit }).IsValid);
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.EnableLsaRunAsPpl }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.EnableCoreDefenderAsrAudit }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.ScheduleUnattendedUpdateTask,
             TargetId = "DAILY@03:00"
         }).IsValid);
 
-        var args = BrokerExecutor.BuildScheduleTaskArgs(@"C:\LocalGuard\LocalGuard.App.exe", "DAILY@03:00", unattendedUpdate: true);
+        var args = BrokerSchedule.BuildScheduleTaskArgs(@"C:\LocalGuard\LocalGuard.App.exe", "DAILY@03:00", unattendedUpdate: true);
         Assert.Contains(@"LocalGuard\AutoUpdate", args);
         Assert.Contains(args, a => a.Contains("--headless-update", StringComparison.Ordinal));
     }

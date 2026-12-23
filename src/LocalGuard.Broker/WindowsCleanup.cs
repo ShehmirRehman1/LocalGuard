@@ -61,7 +61,7 @@ internal static class WindowsCleanup
             "try { Delete-DeliveryOptimizationCache -Force -ErrorAction Stop | Out-Null; Write-Output 'Shared update downloads cleared.' } " +
             "catch { Write-Output ('Shared update downloads were not cleared: ' + $_.Exception.Message); exit 1 }";
         var powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
-        var result = await BrokerExecutor.RunAllowlistedProcessAsync(powershell, ["-NoProfile", "-Command", script], BrokerActionId.CleanupWindowsTempAndDeliveryOpt, null, onLine, ct).ConfigureAwait(false);
+        var result = await AllowlistedProcess.RunAllowlistedProcessAsync(powershell, ["-NoProfile", "-Command", script], BrokerActionId.CleanupWindowsTempAndDeliveryOpt, null, onLine, ct).ConfigureAwait(false);
         result.RedactedOutput = $"{files}\n{result.RedactedOutput}".TrimEnd();
         return result;
     }
@@ -79,7 +79,7 @@ internal static class WindowsCleanup
         {
             RemoveMarks(jobs);
             using (var job = Registry.LocalMachine.OpenSubKey($@"{CleanupJobs}\{PreviousWindowsJob}", writable: true)) job!.SetValue(JobMark, 2, RegistryValueKind.DWord);
-            var run = await BrokerExecutor.RunAllowlistedProcessAsync(Path.Combine(Environment.SystemDirectory, "cleanmgr.exe"), ["/sagerun:7391"], BrokerActionId.RemovePreviousWindows, null, onLine, ct).ConfigureAwait(false);
+            var run = await AllowlistedProcess.RunAllowlistedProcessAsync(Path.Combine(Environment.SystemDirectory, "cleanmgr.exe"), ["/sagerun:7391"], BrokerActionId.RemovePreviousWindows, null, onLine, ct).ConfigureAwait(false);
             if (!run.Succeeded) return run;
 
             // Disk Cleanup may hand the work to a second process, so the folder itself is the proof

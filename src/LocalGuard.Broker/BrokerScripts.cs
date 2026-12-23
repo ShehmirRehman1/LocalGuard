@@ -3,7 +3,7 @@ using LocalGuard.Core.Updates;
 
 namespace LocalGuard.Broker;
 
-/// <summary>Fixed PowerShell scripts run by the broker. Only values validated by <see cref="BrokerExecutor"/> are inserted.</summary>
+/// <summary>Fixed PowerShell scripts run by the broker. Only values validated by <see cref="BrokerRequestRules"/> are inserted.</summary>
 internal static class BrokerScripts
 {
     /// <param name="updateId">A single Windows Update GUID, or null to install every pending software update.</param>

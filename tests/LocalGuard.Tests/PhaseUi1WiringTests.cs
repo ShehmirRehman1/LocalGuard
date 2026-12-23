@@ -66,7 +66,7 @@ public sealed class PhaseUi1WiringTests
     [Fact]
     public void BrokerExecutor_RemoveAutoUpdateTask_IsValidated()
     {
-        var (isValid, error) = BrokerExecutor.ValidateRequest(new BrokerRequest
+        var (isValid, error) = BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.RemoveAutoUpdateTask
         });

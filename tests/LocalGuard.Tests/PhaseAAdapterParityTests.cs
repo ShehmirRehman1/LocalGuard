@@ -14,36 +14,36 @@ public sealed class PhaseAAdapterParityTests
     [Fact]
     public void BrokerExecutor_Validates_Uninstall_And_Blocks_Injection()
     {
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.WingetUninstallPackage,
             TargetId = "Git.Git"
         }).IsValid);
 
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.ChocoUninstallPackage,
             TargetId = "7zip"
         }).IsValid);
 
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.CollectPrivilegedHardwareProbe
         }).IsValid);
 
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.WingetUninstallPackage,
             TargetId = "Microsoft.VisualStudio…Code"
         }).IsValid);
 
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.PowerShellUninstallModule,
             TargetId = "Pester; Invoke-Expression foo"
         }).IsValid);
 
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.AptRemovePackage,
             TargetId = "../etc/passwd"

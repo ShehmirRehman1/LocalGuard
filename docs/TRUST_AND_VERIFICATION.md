@@ -6,12 +6,14 @@ For a desktop utility that inspects your PC and requests administrator permissio
 
 ## 1. How to Audit LocalGuard in 5 Minutes
 
-Whether you are a developer or asking an AI agent to review this repository before running it, start with these eight files. They hold the only place that asks Windows for administrator rights, the gate every administrator action passes, and all direct outbound HTTP logic. The actions themselves are in the other files of [`src/LocalGuard.Broker/`](../src/LocalGuard.Broker), the only program that runs as administrator:
+Whether you are a developer or asking an AI agent to review this repository before running it, start with these ten files. They hold the only place that asks Windows for administrator rights, the gate every administrator action passes, and all direct outbound HTTP logic. The actions themselves are in the other files of [`src/LocalGuard.Broker/`](../src/LocalGuard.Broker), the only program that runs as administrator:
 
 | File | Responsibility |
 | :--- | :--- |
 | [`src/LocalGuard.Platform/BrokerClient.cs`](../src/LocalGuard.Platform/BrokerClient.cs) | The **only** file containing `Verb = "runas"` elevation; creates per-session named pipes and authenticates peer PID |
-| [`src/LocalGuard.Broker/BrokerExecutor.cs`](../src/LocalGuard.Broker/BrokerExecutor.cs) | Executes strictly typed `BrokerActionId` enum actions with argument validation (never arbitrary shell strings) |
+| [`src/LocalGuard.Broker/BrokerRequestRules.cs`](../src/LocalGuard.Broker/BrokerRequestRules.cs) | Decides what may be asked: only actions in the `BrokerActionId` list, and only with a target and version of a safe form |
+| [`src/LocalGuard.Broker/BrokerCommands.cs`](../src/LocalGuard.Broker/BrokerCommands.cs) | The fixed command behind each package, repair and settings action (never arbitrary shell strings) |
+| [`src/LocalGuard.Broker/BrokerExecutor.cs`](../src/LocalGuard.Broker/BrokerExecutor.cs) | Checks every request against the rules first, then runs its steps in order and reports each one |
 | [`src/LocalGuard.Platform/Adapters/PackageRegistryHttpClient.cs`](../src/LocalGuard.Platform/Adapters/PackageRegistryHttpClient.cs) | Direct public package metadata HTTP client (bounded 8s timeout, 8 MB response cap, user-triggered only) |
 | [`src/LocalGuard.Core/Advisories/LocalAdvisoryService.cs`](../src/LocalGuard.Core/Advisories/LocalAdvisoryService.cs) | Combines the signed list with the opt-in OSV.dev lookup for developer packages (zero device identifiers) |
 | [`src/LocalGuard.Core/Advisories/Feed/HoleFeedStore.cs`](../src/LocalGuard.Core/Advisories/Feed/HoleFeedStore.cs) | Downloads the signed daily security list. Same file for everyone, no information about the PC is sent, and a list with a wrong signature or an older date is refused |

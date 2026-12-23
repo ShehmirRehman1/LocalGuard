@@ -82,40 +82,40 @@ public sealed class Milestone3FoundationAndFeaturesTests
     [Fact]
     public void BrokerValidation_ValidatesAllMilestone3ActionsFailClosed()
     {
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.EnableDefenderPuaProtection }).IsValid);
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.DisableSmbV1 }).IsValid);
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.EnableFirewallAllProfiles }).IsValid);
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.OptimizeSystemDrive }).IsValid);
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.CleanupWindowsTempAndDeliveryOpt }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.EnableDefenderPuaProtection }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.DisableSmbV1 }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.EnableFirewallAllProfiles }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.OptimizeSystemDrive }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.CleanupWindowsTempAndDeliveryOpt }).IsValid);
 
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.WingetInstallPackage,
             TargetId = "7zip.7zip",
             TargetVersion = "24.09"
         }).IsValid);
 
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.ChocoInstallPackage,
             TargetId = "git.install",
             TargetVersion = null
         }).IsValid);
 
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.WingetInstallPackage,
             TargetId = "7zip.7zip && calc.exe"
         }).IsValid);
 
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.ChocoInstallPackage,
             TargetId = "git.install",
             TargetVersion = "2.47.0; whoami"
         }).IsValid);
 
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest
         {
             Action = BrokerActionId.WingetInstallPackage,
             TargetId = "../evil"
