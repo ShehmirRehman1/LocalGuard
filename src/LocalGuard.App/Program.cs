@@ -153,7 +153,8 @@ internal static class Program
                 Profile = cli.Profile,
                 ExcludedPackageIds = db.GetExcludedPackageIds(),
                 OnlySources = cli.OnlySources,
-                CreateRestorePointBeforeChanges = !cli.DryRun
+                CreateRestorePointBeforeChanges = !cli.DryRun,
+                Unattended = cli.Unattended
             },
             onLog: entry => Console.WriteLine($"[{entry.Stage}][{entry.Level}] {entry.Message}"),
             cancellationToken: cts.Token).ConfigureAwait(false);

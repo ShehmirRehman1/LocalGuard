@@ -64,6 +64,9 @@ public sealed class PipelineOptions
     public List<string> OnlySources { get; set; } = [];
     public double MinFreeSystemDriveGb { get; set; } = 2.0;
     public int MaxSnapshotsRetained { get; set; } = 30;
+
+    /// <summary>True for a scheduled run: nobody may be there to answer Windows or to see an app open.</summary>
+    public bool Unattended { get; set; }
 }
 
 public sealed class PipelineStageState

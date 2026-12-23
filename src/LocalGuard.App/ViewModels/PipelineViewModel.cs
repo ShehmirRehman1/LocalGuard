@@ -209,7 +209,7 @@ public sealed partial class PipelineViewModel : ObservableObject, IDisposable
                 "Run Full Safe Maintenance Pipeline",
                 $"Profile: {SelectedProfile}",
                 SafetyClassification.Elevated,
-                "Checks for updates, then applies all approved ones. If any needs Admin permission, a Windows restore point is requested first.");
+                "Checks for updates, then applies all approved ones. If any needs Admin permission, a Windows restore point is requested first. What you chose on the Updates page about opening updated apps and putting old versions back applies here too, and going back may ask for permission again.");
             if (!confirmed)
             {
                 PipelineStatusBanner = "Full pipeline cancelled before execution.";

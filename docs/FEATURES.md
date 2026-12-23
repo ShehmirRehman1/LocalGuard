@@ -83,7 +83,7 @@ Release dates come from each package source, so a publisher could state a wrong 
 
 | Feature | State |
 | :--- | :--- |
-| Restore point before changes, when System Restore is on | Not proven live |
+| Restore point before changes, when System Restore is on | Proven live |
 | Go back to the previous version, for 18 of 26 Windows sources, and check that it is really back | Proven live with WinGet for three apps, the other sources are not proven live |
 | Undo history | Tested |
 | Restore the user PATH from its automatic backup | Tested |
@@ -98,9 +98,9 @@ Release dates come from each package source, so a publisher could state a wrong 
 | Clean Windows temporary files, crash images, error reports and update leftovers, with administrator permission | Deleting tested with test folders, the whole action is not proven live |
 | Remove the previous Windows after a big update, through Windows' own Disk Cleanup, and check that it is gone | Not proven live |
 | Find the biggest files and folders of an account or a drive. Nothing is deleted | Tested, works live |
-| Check after an update whether the app still starts, and put the old version back if not | Tested with invented apps, a real broken update is not proven live |
+| Check after an update whether the app still starts, and put the old version back if not | Proven live with two apps that were broken on purpose during their update: one damaged, one crashing. A scheduled run only names the problem |
 | Name apps that crash since their update, from Windows' crash records | Tested, reading the records works live |
-| Updates from the maker's own server for 282 apps, with a check of content and signer | Tested with an invented server, a real installation is not proven live |
+| Updates from the maker's own server for 282 apps, with a check of content and signer | Proven live with one app. A file with other content and a file from another signer were refused |
 | Show the maker's release notes for WinGet and Chocolatey updates before installing | Tested, works live with WinGet |
 | Uninstall, for 19 of 26 Windows sources | Proven live with WinGet for one app, the other sources are not proven live |
 | Uninstall of any other desktop app with its own uninstaller, and a check that it is gone | Not proven live |

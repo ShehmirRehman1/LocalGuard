@@ -274,13 +274,13 @@ public sealed class ChronologicalPipelineEngine
             EmitLog(PipelineStageId.Verify, "Warn", $"The scan after the updates failed: {ex.Message}");
         }
 
-        // A scheduled run comes through here too, so nobody may be there to answer Windows
         await _aftercare.RunAsync(
             batch.Items,
-            openToTest: false,
+            openToTest: !options.Unattended && _db.GetOpenToTestAfterUpdates(),
             _db.GetGoBackWhenBroken(),
-            mayAskForAdmin: false,
+            mayAskForAdmin: !options.Unattended,
             () => Task.FromResult<IReadOnlyList<InstalledApplication>?>(postScan?.SoftwareInventory.Applications)).ConfigureAwait(false);
+        foreach (var item in batch.Items.Where(i => i.StartProblem is not null)) EmitLog(PipelineStageId.Verify, "Error", item.Details);
         result.VerificationItems.AddRange(batch.Items.Select(ToVerificationItem));
 
         var verifiedCount = batch.Items.Count(i => i.Verified);
