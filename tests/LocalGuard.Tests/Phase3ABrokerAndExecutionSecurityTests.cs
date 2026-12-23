@@ -95,10 +95,10 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
         Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ExportDriversBackup, TargetId = @"a\b" }).IsValid);
 
         // Rollback version boundaries (64 vs 65) & leading hyphen rejection
-        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetRollbackPackage, TargetId = "Git.Git", TargetVersion = max64 }).IsValid);
-        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetRollbackPackage, TargetId = "Git.Git", TargetVersion = tooLong65 }).IsValid);
-        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetRollbackPackage, TargetId = "Git.Git", TargetVersion = "-1.0.0" }).IsValid);
-        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetRollbackPackage, TargetId = "Git.Git", TargetVersion = "1.0..2" }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetRollbackPackage, InstallerType = "exe", TargetId = "Git.Git", TargetVersion = max64 }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetRollbackPackage, InstallerType = "exe", TargetId = "Git.Git", TargetVersion = tooLong65 }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetRollbackPackage, InstallerType = "exe", TargetId = "Git.Git", TargetVersion = "-1.0.0" }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetRollbackPackage, InstallerType = "exe", TargetId = "Git.Git", TargetVersion = "1.0..2" }).IsValid);
 
         // Optional install version bounds
         Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ChocoInstallPackage, TargetId = "git", TargetVersion = max64 }).IsValid);

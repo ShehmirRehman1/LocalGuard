@@ -23,7 +23,7 @@ public static class BrokerExecutor
 
         if (ProgramFolderActions.Handles(request.Action)) return ProgramFolderActions.Run(request.Action, request.TargetId!);
 
-        var (file, args, extraEnv, osSupported, err) = BrokerCommands.ResolveCommand(request.Action, request.TargetId, request.TargetVersion);
+        var (file, args, extraEnv, osSupported, err) = BrokerCommands.ResolveCommand(request.Action, request.TargetId, request.TargetVersion, request.InstallerType);
         if (!osSupported || file is null)
         {
             return new BrokerResult
@@ -105,7 +105,7 @@ public static class BrokerExecutor
             }
             else
             {
-                var (file, args, extraEnv, osSupported, err) = BrokerCommands.ResolveCommand(step.Action, step.TargetId, step.TargetVersion);
+                var (file, args, extraEnv, osSupported, err) = BrokerCommands.ResolveCommand(step.Action, step.TargetId, step.TargetVersion, step.InstallerType);
                 if (!osSupported || file is null)
                 {
                     stepRes = new BrokerResult

@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Security;
+using LocalGuard.Core.Updates;
 
 namespace LocalGuard.Broker;
 
@@ -24,13 +25,13 @@ internal static partial class BrokerRequestRules
     public static (bool IsValid, string? Error) ValidateRequest(BrokerRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return ValidateActionAndTarget(request.Action, request.TargetId, request.TargetVersion);
+        return ValidateActionAndTarget(request.Action, request.TargetId, request.TargetVersion, request.InstallerType);
     }
 
     public static (bool IsValid, string? Error) ValidateStep(BrokerBatchStep step)
     {
         ArgumentNullException.ThrowIfNull(step);
-        return ValidateActionAndTarget(step.Action, step.TargetId, step.TargetVersion);
+        return ValidateActionAndTarget(step.Action, step.TargetId, step.TargetVersion, step.InstallerType);
     }
 
     public static (bool IsValid, string? Error) ValidateBatch(BrokerBatchRequest request)
@@ -62,7 +63,8 @@ internal static partial class BrokerRequestRules
     private static (bool IsValid, string? Error) ValidateActionAndTarget(
         BrokerActionId action,
         string? targetId,
-        string? targetVersion)
+        string? targetVersion,
+        string? installerType)
     {
         if (!Enum.IsDefined(action))
         {
@@ -173,6 +175,11 @@ internal static partial class BrokerRequestRules
             {
                 return (false, $"TargetVersion is missing or invalid for {action}.");
             }
+        }
+
+        if (action == BrokerActionId.WingetRollbackPackage ? !WinGetInstallerTypes.IsKnown(installerType) : installerType is not null)
+        {
+            return (false, "Only WingetRollbackPackage takes an installer type, and it requires a known one.");
         }
 
         if (action is BrokerActionId.WingetInstallPackage or BrokerActionId.ChocoInstallPackage &&

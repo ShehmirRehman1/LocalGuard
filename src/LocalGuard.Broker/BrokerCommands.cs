@@ -21,7 +21,8 @@ internal static class BrokerCommands
     public static (string? File, string[] Args, IReadOnlyDictionary<string, string>? ExtraEnv, bool Supported, string? Error) ResolveCommand(
         BrokerActionId action,
         string? targetId,
-        string? targetVersion)
+        string? targetVersion,
+        string? installerType)
     {
         if (OperatingSystem.IsWindows())
         {
@@ -101,7 +102,7 @@ internal static class BrokerCommands
                 case BrokerActionId.WingetRollbackPackage:
                 case BrokerActionId.WingetUninstallPackage:
                     return TrustedWingetLocator.Find() is { } wingetExe
-                        ? (wingetExe, WingetCommands.Arguments(action, targetId!, targetVersion), null, true, null)
+                        ? (wingetExe, WingetCommands.Arguments(action, targetId!, targetVersion, installerType), null, true, null)
                         : (null, [], null, false, "Trusted winget.exe installation was not found.");
                 case BrokerActionId.ChocoInstallPackage:
                 {

@@ -3,8 +3,11 @@ using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
+using LocalGuard.Core.Uninstall;
 using LocalGuard.Core.Updates;
+using LocalGuard.Platform.Uninstall;
 using LocalGuard.Platform.Universal;
+using LocalGuard.Platform.Windows;
 
 namespace LocalGuard.Platform.Adapters;
 
@@ -12,9 +15,15 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
 {
     private readonly Func<IReadOnlyList<string>, int, CancellationToken, Task<ProcessRunResult>> _winget;
 
-    public WinGetAdapter(ILocalGuardLogger logger) : this(logger, (args, timeoutMs, ct) => ProcessRunner.RunAsync("winget", args, timeoutMs, ct)) { }
+    private readonly Func<IReadOnlyList<RemovableApp>> _installedPrograms;
 
-    internal WinGetAdapter(ILocalGuardLogger logger, Func<IReadOnlyList<string>, int, CancellationToken, Task<ProcessRunResult>> winget) : base(logger) => _winget = winget;
+    public WinGetAdapter(ILocalGuardLogger logger) : this(
+        logger,
+        (args, timeoutMs, ct) => ProcessRunner.RunAsync("winget", args, timeoutMs, ct),
+        () => OperatingSystem.IsWindows() ? InstalledPrograms.Read(new WindowsRegistryReader(logger)) : []) { }
+
+    internal WinGetAdapter(ILocalGuardLogger logger, Func<IReadOnlyList<string>, int, CancellationToken, Task<ProcessRunResult>> winget, Func<IReadOnlyList<RemovableApp>>? installedPrograms = null) : base(logger) =>
+        (_winget, _installedPrograms) = (winget, installedPrograms ?? (() => []));
 
     public override string Id => "WinGet";
     public override string DisplayName => "Windows Package Manager (WinGet)";
@@ -249,34 +258,6 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
                 $"WinGet upgrade {item.Id.Trim()}",
                 onOutputLine,
                 ct);
-
-    public override async Task<AdapterExecutionResult> RollbackAsync(
-        string packageId,
-        string targetVersion,
-        IBrokerClient broker,
-        Action<string>? onOutputLine,
-        CancellationToken ct)
-    {
-        if (!IsSafePackageId(packageId)) return InvalidTargetResult("WinGet package ID", packageId);
-        if (!IsSafeVersion(targetVersion)) return InvalidTargetResult("WinGet version", targetVersion);
-
-        var id = packageId.Trim();
-        var version = targetVersion.Trim();
-        if (await IsOnlyForThisAccountAsync(id, ct).ConfigureAwait(false))
-        {
-            return await RunForThisAccountAsync(["install", "--id", id, "--version", version, "--exact", "--source", WinGetSource.Of(id), "--force"], $"Rollback of {id} to {version}", onOutputLine, ct).ConfigureAwait(false);
-        }
-
-        return await RunSingleBrokerStepAsync(
-            broker,
-            BrokerActionId.WingetRollbackPackage,
-            id,
-            version,
-            $"Rollback {id} to {version}",
-            $"WinGet rollback {id} -> {version}",
-            onOutputLine,
-            ct).ConfigureAwait(false);
-    }
 
     public override async Task<AdapterExecutionResult> UninstallAsync(
         string packageId,

@@ -3,6 +3,7 @@
 Everything LocalGuard does today, checked against the code on 2026-12-23. Planned work is not listed here.
 
 **Tested** means built and covered by automated tests.
+**Proven live** means the real change was run from start to finish on a clean Windows 11 test PC, and its result was checked there.
 **Not proven live** means built and tested with stand-ins, but the real change has not yet been run on a real Windows machine from start to finish.
 
 Windows 10 and 11 are supported. macOS and Linux build and pass tests, but are experimental.
@@ -63,10 +64,10 @@ The daily job that publishes the signed list has not run yet, so the app cannot 
 | Skip one version, pin a version, or exclude a package | Tested |
 | Policies: balanced, cautious, security fixes only, and others | Tested |
 | Leave out preview versions, and hold back tools that are in use | Tested |
-| Run updates with one permission prompt per batch | Not proven live |
-| Update apps installed only for your account without administrator permission | Finding them: tested on a real PC. Updating: not proven live |
+| Run updates with one permission prompt per batch | Proven live with WinGet. The prompt itself was accepted automatically |
+| Update apps installed only for your account without administrator permission | Proven live with WinGet 1.29. Older WinGet versions do not say which apps these are, and then the update asks for permission |
 | Say what the Windows permission window will show before it appears | Tested |
-| Check the installed version after each update | Not proven live |
+| Check the installed version after each update | Proven live with WinGet |
 | Install Windows updates | Not proven live |
 | Offer driver updates from Windows Update. Never ticked for you, and never part of a scheduled run | Not proven live |
 | Wait 3 days (or 0 to 30) before taking a brand-new version. Windows, browser and known security hole updates do not wait | Tested |
@@ -83,7 +84,7 @@ Release dates come from each package source, so a publisher could state a wrong 
 | Feature | State |
 | :--- | :--- |
 | Restore point before changes, when System Restore is on | Not proven live |
-| Go back to the previous version, for 18 of 26 Windows sources | Not proven live |
+| Go back to the previous version, for 18 of 26 Windows sources, and check that it is really back | Proven live with WinGet for three apps, the other sources are not proven live |
 | Undo history | Tested |
 | Restore the user PATH from its automatic backup | Tested |
 
@@ -101,9 +102,9 @@ Release dates come from each package source, so a publisher could state a wrong 
 | Name apps that crash since their update, from Windows' crash records | Tested, reading the records works live |
 | Updates from the maker's own server for 282 apps, with a check of content and signer | Tested with an invented server, a real installation is not proven live |
 | Show the maker's release notes for WinGet and Chocolatey updates before installing | Tested, works live with WinGet |
-| Uninstall, for 19 of 26 Windows sources | Not proven live |
+| Uninstall, for 19 of 26 Windows sources | Proven live with WinGet for one app, the other sources are not proven live |
 | Uninstall of any other desktop app with its own uninstaller, and a check that it is gone | Not proven live |
-| Leftovers of an uninstalled app: find, move aside, put back, delete for good. Not covered: registry entries for all users, services, tasks, shortcuts for all users, things on other drives, and folders with another name than the app | Tested with test folders, administrator part not proven live |
+| Leftovers of an uninstalled app: find, move aside, put back, delete for good. Not covered: registry entries for all users, services, tasks, shortcuts for all users, things on other drives, and folders with another name than the app | Find, move aside and put back: proven live. Delete for good: tested with test folders |
 | Repair Windows files (SFC, DISM) and optimize the system drive | Not proven live |
 | Find and clean broken entries in the user PATH | Tested |
 

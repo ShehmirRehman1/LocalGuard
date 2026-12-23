@@ -211,7 +211,7 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IO
         }
     }
 
-    private static string? FindInstalledVersion(IReadOnlyList<InstalledApplication> apps, PendingUpdateItem update)
+    internal static string? FindInstalledVersion(IReadOnlyList<InstalledApplication> apps, PendingUpdateItem update)
     {
         var source = SourcePrefix(update.Source);
         var sameSource = apps.Where(a => SourcePrefix(a.Source).Equals(source, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -228,6 +228,6 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IO
 
     private static string SourcePrefix(string source) => source.Split(':')[0].Trim();
     private static bool IsComparable(string version) => version.Any(char.IsAsciiDigit);
-    private static bool SameVersion(string left, string right) =>
+    internal static bool SameVersion(string left, string right) =>
         left.Trim().TrimStart('v', 'V').Equals(right.Trim().TrimStart('v', 'V'), StringComparison.OrdinalIgnoreCase);
 }

@@ -183,7 +183,8 @@ public abstract partial class BasePackageAdapter : IPackageManagerAdapter
         string displayName,
         string reason,
         Action<string>? onOutputLine,
-        CancellationToken ct)
+        CancellationToken ct,
+        string? installerType = null)
     {
         var batchRes = await broker.ExecuteBatchAsync(new BrokerBatchRequest
         {
@@ -194,6 +195,7 @@ public abstract partial class BasePackageAdapter : IPackageManagerAdapter
                     Action = action,
                     TargetId = targetId,
                     TargetVersion = targetVersion,
+                    InstallerType = installerType,
                     DisplayName = displayName,
                     Reason = reason
                 }

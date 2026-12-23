@@ -36,7 +36,7 @@ public sealed class Milestone1PipelineTests
             [
                 new BrokerBatchStep { Action = BrokerActionId.CreateRestorePoint, DisplayName = "Restore Point" },
                 new BrokerBatchStep { Action = BrokerActionId.WingetUpgradePackage, TargetId = "Microsoft.PowerShell", DisplayName = "PowerShell" },
-                new BrokerBatchStep { Action = BrokerActionId.WingetRollbackPackage, TargetId = "Microsoft.PowerShell", TargetVersion = "7.6.10.0", DisplayName = "Rollback PowerShell" }
+                new BrokerBatchStep { Action = BrokerActionId.WingetRollbackPackage, InstallerType = "exe", TargetId = "Microsoft.PowerShell", TargetVersion = "7.6.10.0", DisplayName = "Rollback PowerShell" }
             ]
         };
 
@@ -48,7 +48,7 @@ public sealed class Milestone1PipelineTests
             Steps =
             [
                 new BrokerBatchStep { Action = BrokerActionId.CreateRestorePoint },
-                new BrokerBatchStep { Action = BrokerActionId.WingetRollbackPackage, TargetId = "Microsoft.PowerShell", TargetVersion = "7.6.10 & calc.exe" }
+                new BrokerBatchStep { Action = BrokerActionId.WingetRollbackPackage, InstallerType = "exe", TargetId = "Microsoft.PowerShell", TargetVersion = "7.6.10 & calc.exe" }
             ]
         };
 

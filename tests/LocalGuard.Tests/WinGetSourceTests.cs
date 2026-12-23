@@ -20,10 +20,10 @@ public sealed class WinGetSourceTests
     [InlineData(BrokerActionId.WingetInstallPackage, null, "install --id Some.App --exact --source winget --accept-source-agreements --accept-package-agreements")]
     [InlineData(BrokerActionId.WingetInstallPackage, "1.2", "install --id Some.App --version 1.2 --exact --source winget --accept-source-agreements --accept-package-agreements")]
     [InlineData(BrokerActionId.WingetUpgradePackage, null, "upgrade --id Some.App --exact --source winget --include-unknown --accept-source-agreements --accept-package-agreements")]
-    [InlineData(BrokerActionId.WingetRollbackPackage, "1.2", "install --id Some.App --version 1.2 --exact --source winget --force --accept-source-agreements --accept-package-agreements")]
+    [InlineData(BrokerActionId.WingetRollbackPackage, "1.2", "install --id Some.App --version 1.2 --exact --source winget --installer-type exe --force --accept-source-agreements --accept-package-agreements")]
     [InlineData(BrokerActionId.WingetUninstallPackage, null, "uninstall --id Some.App --exact --source winget --accept-source-agreements")]
     public void Every_change_as_administrator_names_its_source(BrokerActionId action, string? version, string expected) =>
-        Assert.Equal(expected, string.Join(' ', WingetCommands.Arguments(action, "Some.App", version)));
+        Assert.Equal(expected, string.Join(' ', WingetCommands.Arguments(action, "Some.App", version, action == BrokerActionId.WingetRollbackPackage ? "exe" : null)));
 
     [Fact]
     public void A_store_app_is_updated_from_the_store() =>

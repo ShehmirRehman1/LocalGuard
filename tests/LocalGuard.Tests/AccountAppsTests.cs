@@ -2,6 +2,7 @@ using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Uninstall;
 using LocalGuard.Platform;
 using LocalGuard.Platform.Adapters;
 using LocalGuard.Platform.Universal;
@@ -73,7 +74,12 @@ public sealed class AccountAppsTests
     [InlineData(0, 1, true)]             // WinGet could not answer
     public async Task Rollback_asks_for_admin_unless_the_app_is_only_for_this_account(int accountExit, int everyoneExit, bool usesAdmin)
     {
-        var winget = new FakeWinget(args => Done(args.Contains("user") ? accountExit : args.Contains("machine") ? everyoneExit : 0));
+        var winget = new FakeWinget(args => args.Contains("user") ? Done(accountExit) : args.Contains("machine") ? Done(everyoneExit) : new ProcessRunResult(true, 0, args[0] switch
+        {
+            "list" => "Name       Id        Version\r\n---------------------------\r\nSome App   Some.App  2.0.0\r\n",
+            "show" => new string('a', 64),
+            _ => string.Empty
+        }, string.Empty, false));
         var broker = new CountingBroker();
 
         var res = await winget.Adapter.RollbackAsync("Some.App", "1.0.0", broker, null, CancellationToken.None);
@@ -151,7 +157,7 @@ public sealed class AccountAppsTests
             {
                 lock (Commands) Commands.Add(string.Join(' ', args));
                 return Task.FromResult(answer(args));
-            });
+            }, () => [new RemovableApp("k", "Some App", "2.0.0", "Maker", null, "MsiExec.exe /X{1}", true)]);
 
         public WinGetAdapter Adapter { get; }
         public List<string> Commands { get; } = [];

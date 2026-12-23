@@ -6,6 +6,9 @@ public sealed class BrokerBatchStep
     public BrokerActionId Action { get; set; }
     public string? TargetId { get; set; }
     public string? TargetVersion { get; set; }
+
+    /// <summary>Only for going back with WinGet: the kind of installer that replaces the installed app.</summary>
+    public string? InstallerType { get; set; }
     public string DisplayName { get; set; } = string.Empty;
     public string Reason { get; set; } = string.Empty;
 }
