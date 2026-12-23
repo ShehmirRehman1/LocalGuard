@@ -54,6 +54,23 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IO
         return succeeded.TrueForAll(i => i.Verified) ? "Verified" : "Unverified";
     }
 
+    public static bool CanGoBack(UpdateItemResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        return result.Adapter?.Capabilities.HasFlag(AdapterCapabilities.Rollback) == true && IsRollbackVersion(result.Update.CurrentVersion);
+    }
+
+    /// <summary>Asks the package manager again whether exactly this version is installed now.</summary>
+    public async Task<bool> IsInstalledAsync(UpdateItemResult result, string version)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        ArgumentNullException.ThrowIfNull(version);
+        using var timeout = new CancellationTokenSource(CheckTimeout);
+        var apps = await ReadInventoryAsync(result.Adapter, new(StringComparer.OrdinalIgnoreCase), timeout.Token).ConfigureAwait(false);
+        result.ObservedVersion = FindInstalledVersion(apps, result.Update);
+        return result.ObservedVersion is { } observed && SameVersion(observed, version);
+    }
+
     public static bool IsRollbackVersion(string? version) =>
         !string.IsNullOrWhiteSpace(version) &&
         char.IsAsciiLetterOrDigit(version.Trim()[0]) &&
@@ -93,7 +110,7 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IO
             problem = $"Installed version is {observed}; expected {result.Update.AvailableVersion}.";
         }
 
-        result.Verified = problem is null;
+        result.Verified = problem is null && result.StartProblem is null;
         if (problem is not null) result.Details = $"{result.Details} {problem}".Trim();
     }
 
@@ -109,6 +126,7 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IO
     /// <summary>Counts failed attempts, so that an update that never works is not retried forever.</summary>
     private void RememberOutcome(UpdateItemResult result)
     {
+        if (result.StartProblem is not null) return; // counted by the aftercare
         if (result.Outcome == UpdateOutcome.Failed || result.ChangedNothing) db.RecordUpdateFailure(result.Update, result.Details, DateTimeOffset.UtcNow);
         else if (result.Verified) db.ClearUpdateFailures(result.Update.Source, result.Update.Id);
     }
@@ -118,8 +136,8 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IO
         var update = result.Update;
         var changed = !string.IsNullOrWhiteSpace(result.ObservedVersion) && !SameVersion(result.ObservedVersion, update.CurrentVersion);
         var unchanged = !string.IsNullOrWhiteSpace(result.ObservedVersion) && !changed;
-        if (unchanged || !(changed || result.Outcome == UpdateOutcome.Succeeded)) return;
-        if (result.Adapter?.Capabilities.HasFlag(AdapterCapabilities.Rollback) != true || !IsRollbackVersion(update.CurrentVersion)) return;
+        if (result.StartProblem is null && (unchanged || !(changed || result.Outcome == UpdateOutcome.Succeeded))) return;
+        if (!CanGoBack(result)) return;
 
         db.AppendRollbackRecord(new PackageRollbackRecord
         {
@@ -129,6 +147,7 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IO
             PreviousVersion = update.CurrentVersion,
             NewVersion = changed ? result.ObservedVersion! : update.AvailableVersion,
             RolledBack = false,
+            InstallFolder = update.InstallFolder,
             Notes = result.Verified
                 ? "Captured during update; installed version confirmed."
                 : "Captured during update; installed version not confirmed."

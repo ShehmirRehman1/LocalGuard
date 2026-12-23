@@ -629,9 +629,9 @@ public sealed partial class LocalGuardDb
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
             INSERT INTO rollback_records
-                (timestamp_utc, source, package_id, package_name, previous_version, new_version, rolled_back, notes)
+                (timestamp_utc, source, package_id, package_name, previous_version, new_version, rolled_back, notes, install_folder)
             VALUES
-                ($ts, $src, $pid, $pname, $prev, $next, $rb, $notes);
+                ($ts, $src, $pid, $pname, $prev, $next, $rb, $notes, $folder);
             SELECT last_insert_rowid();
             """;
         cmd.Parameters.AddWithValue("$ts", record.TimestampUtc.ToString("O", CultureInfo.InvariantCulture));
@@ -642,6 +642,7 @@ public sealed partial class LocalGuardDb
         cmd.Parameters.AddWithValue("$next", SecretRedactor.Redact(record.NewVersion));
         cmd.Parameters.AddWithValue("$rb", record.RolledBack ? 1 : 0);
         cmd.Parameters.AddWithValue("$notes", SecretRedactor.Redact(record.Notes));
+        AddNullable(cmd, "$folder", record.InstallFolder);
         var inserted = cmd.ExecuteScalar();
         return inserted is null or DBNull ? 0 : Convert.ToInt64(inserted, CultureInfo.InvariantCulture);
     }
@@ -653,7 +654,7 @@ public sealed partial class LocalGuardDb
         using var conn = OpenConnection();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-            SELECT id, timestamp_utc, source, package_id, package_name, previous_version, new_version, rolled_back, notes
+            SELECT id, timestamp_utc, source, package_id, package_name, previous_version, new_version, rolled_back, notes, install_folder
             FROM rollback_records
             ORDER BY id DESC
             LIMIT $limit;
@@ -672,7 +673,8 @@ public sealed partial class LocalGuardDb
                 PreviousVersion = reader.GetString(5),
                 NewVersion = reader.GetString(6),
                 RolledBack = reader.GetInt32(7) == 1,
-                Notes = reader.GetString(8)
+                Notes = reader.GetString(8),
+                InstallFolder = reader.IsDBNull(9) ? null : reader.GetString(9)
             });
         }
         return list;

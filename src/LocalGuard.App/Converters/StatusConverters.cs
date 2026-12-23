@@ -276,7 +276,7 @@ public sealed class DispositionToLabelConverter : IValueConverter
         PlanItemDisposition.ExcludedByUser => "Excluded",
         PlanItemDisposition.SkippedByPolicy => "Paused by Policy",
         PlanItemDisposition.WaitingForAge => "New, Waiting",
-        PlanItemDisposition.KeepsFailing => "Keeps Failing",
+        PlanItemDisposition.KeepsFailing => "Does Not Work",
         PlanItemDisposition.UnknownVersion => "Version Unknown",
         PlanItemDisposition.OptionalDriver => "Optional Driver",
         _ => "Pending"

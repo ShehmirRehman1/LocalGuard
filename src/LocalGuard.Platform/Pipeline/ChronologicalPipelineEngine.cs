@@ -7,18 +7,18 @@ using LocalGuard.Core.Security;
 using LocalGuard.Core.Storage;
 using LocalGuard.Platform.Adapters;
 using LocalGuard.Platform.Execution;
+using LocalGuard.Platform.Windows;
 
 namespace LocalGuard.Platform.Pipeline;
 
 public sealed class ChronologicalPipelineEngine
 {
     private readonly DeviceScanOrchestrator _orchestrator;
-    private readonly IBrokerClient _broker;
-    private readonly PackageAdapterRegistry _registry;
     private readonly LocalGuardDb _db;
     private readonly ILocalGuardLogger _logger;
     private readonly UpdateBatchRunner _runner;
-    private readonly UpdateVerifier _verifier;
+    private readonly UpdateAftercare _aftercare;
+    private readonly PackageRollback _rollback;
 
     public ChronologicalPipelineEngine(
         DeviceScanOrchestrator orchestrator,
@@ -28,13 +28,16 @@ public sealed class ChronologicalPipelineEngine
         ILocalGuardLogger? logger = null)
     {
         _orchestrator = orchestrator;
-        _broker = broker;
-        _registry = registry;
         _db = db;
         _logger = logger ?? NullLocalGuardLogger.Instance;
         var openApps = new OpenApps(_logger);
         _runner = new UpdateBatchRunner(broker, registry, openApps);
-        _verifier = new UpdateVerifier(db, _logger, openApps);
+        _rollback = new PackageRollback(broker, registry, db);
+        _aftercare = new UpdateAftercare(
+            new UpdateStartCheck(openApps, new WindowsCrashRecords(_logger), UpdateStartCheck.DefaultWatch),
+            new UpdateVerifier(db, _logger, openApps),
+            _rollback,
+            db);
     }
 
     public async Task<PipelineRunResult> RunAsync(
@@ -269,7 +272,13 @@ public sealed class ChronologicalPipelineEngine
             EmitLog(PipelineStageId.Verify, "Warn", $"The scan after the updates failed: {ex.Message}");
         }
 
-        await _verifier.VerifyAsync(batch.Items, postScan?.SoftwareInventory.Applications).ConfigureAwait(false);
+        // A scheduled run comes through here too, so nobody may be there to answer Windows
+        await _aftercare.RunAsync(
+            batch.Items,
+            openToTest: false,
+            _db.GetGoBackWhenBroken(),
+            mayAskForAdmin: false,
+            () => Task.FromResult<IReadOnlyList<InstalledApplication>?>(postScan?.SoftwareInventory.Applications)).ConfigureAwait(false);
         result.VerificationItems.AddRange(batch.Items.Select(ToVerificationItem));
 
         var verifiedCount = batch.Items.Count(i => i.Verified);
@@ -294,7 +303,7 @@ public sealed class ChronologicalPipelineEngine
         var observed = result.ObservedVersion;
         // A failed update may leave a damaged install, so reinstalling the previous version stays available for it
         var nothingToUndo = result.Outcome != UpdateOutcome.Failed && !string.IsNullOrWhiteSpace(observed) && observed.Equals(update.CurrentVersion, StringComparison.OrdinalIgnoreCase);
-        var canRollback = result.Started && !nothingToUndo &&
+        var canRollback = result.Started && !nothingToUndo && !result.WentBack &&
                           (result.Adapter?.Capabilities.HasFlag(AdapterCapabilities.Rollback) ?? false) &&
                           UpdateVerifier.IsRollbackVersion(update.CurrentVersion);
         return new PipelineVerificationItem
@@ -323,55 +332,11 @@ public sealed class ChronologicalPipelineEngine
             return (false, "Rollback target version is unavailable for this item.");
         }
 
-        var adapter = _registry.FindAdapter(item.Source);
-        if (adapter is null || !adapter.Capabilities.HasFlag(AdapterCapabilities.Rollback))
-        {
-            return (false, $"Automated rollback is not supported for source '{item.Source}'.");
-        }
-
-        var res = await adapter.RollbackAsync(item.Id, item.RollbackVersion, _broker, null, ct).ConfigureAwait(false);
-        return (res.Succeeded, res.Summary);
+        return await _rollback.RunAsync(item.Source, item.Id, item.RollbackVersion, "The person chose the old version after an update", ct).ConfigureAwait(false);
     }
 
-    public async Task<(bool Succeeded, string Message)> RollbackRecordAsync(
-        PackageRollbackRecord record,
-        CancellationToken ct = default)
-    {
-        ArgumentNullException.ThrowIfNull(record);
-
-        if (!record.CanRollbackNow)
-        {
-            return (false, record.RolledBack
-                ? $"Rollback already applied for {record.PackageName}."
-                : "Previous version is unavailable for rollback.");
-        }
-
-        var adapter = _registry.FindAdapter(record.Source);
-        if (adapter is null || !adapter.Capabilities.HasFlag(AdapterCapabilities.Rollback))
-        {
-            return (false, $"Automated rollback is not supported for source '{record.Source}'.");
-        }
-
-        var res = await adapter.RollbackAsync(record.PackageId, record.PreviousVersion, _broker, null, ct).ConfigureAwait(false);
-        if (res.Succeeded)
-        {
-            _db.MarkRollbackApplied(record.Id, $"Rolled back to {record.PreviousVersion}: {res.Summary}");
-        }
-
-        _db.AppendAudit(new AuditRecord
-        {
-            Source = "Rollback",
-            Action = $"Rollback_{record.Source}",
-            Target = $"{record.PackageId}@{record.PreviousVersion}",
-            Reason = "User triggered 1-click persistent package rollback",
-            PrivilegeLevel = res.UsedAdmin ? "Elevated" : "StandardUser",
-            Result = res.Succeeded ? "Succeeded" : "Failed",
-            VerificationStatus = res.Succeeded ? "Verified" : "Failed",
-            Details = SecretRedactor.Redact(res.Summary)
-        });
-
-        return (res.Succeeded, res.Summary);
-    }
+    public Task<(bool Succeeded, string Message)> RollbackRecordAsync(PackageRollbackRecord record, CancellationToken ct = default) =>
+        _rollback.RunAsync(record, "The person chose the old version in the rollback history", ct);
 
     private void RecordPipelineAudit(PipelineRunResult result, string verificationStatus)
     {

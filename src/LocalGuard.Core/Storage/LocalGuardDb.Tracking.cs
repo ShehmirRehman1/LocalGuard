@@ -12,6 +12,8 @@ public sealed partial class LocalGuardDb
     private const string WaitDaysKey = "updates.wait_days";
     private const string AllowMeteredKey = "updates.scheduled_on_metered";
     private const string CloseOpenAppsKey = "updates.close_open_apps";
+    private const string OpenToTestKey = "updates.open_to_test";
+    private const string GoBackKey = "updates.go_back_when_broken";
     private const int MaxErrorLength = 300;
 
     public int GetUpdateWaitDays() =>
@@ -29,6 +31,14 @@ public sealed partial class LocalGuardDb
 
     public void SetCloseOpenAppsForUpdates(bool close) => SetSetting(CloseOpenAppsKey, close ? "true" : "false");
 
+    public bool GetOpenToTestAfterUpdates() => string.Equals(GetSetting(OpenToTestKey), "true", StringComparison.OrdinalIgnoreCase);
+
+    public void SetOpenToTestAfterUpdates(bool open) => SetSetting(OpenToTestKey, open ? "true" : "false");
+
+    public bool GetGoBackWhenBroken() => !string.Equals(GetSetting(GoBackKey), "false", StringComparison.OrdinalIgnoreCase);
+
+    public void SetGoBackWhenBroken(bool goBack) => SetSetting(GoBackKey, goBack ? "true" : "false");
+
     public UpdateHoldRules GetUpdateHoldRules() => new(GetUpdateWaitDays(), GetTrackedUpdates());
 
     /// <summary>Notes the first day each version was offered. A newer version starts over, including its failure count.</summary>
@@ -44,7 +54,7 @@ public sealed partial class LocalGuardDb
                 INSERT INTO tracked_updates (source, package_id, version, first_seen_utc)
                 VALUES ($src, $pid, $ver, $now)
                 ON CONFLICT (source, package_id) DO UPDATE
-                SET version = excluded.version, first_seen_utc = excluded.first_seen_utc, failures = 0, last_error = ''
+                SET version = excluded.version, first_seen_utc = excluded.first_seen_utc, failures = 0, last_error = '', does_not_start = 0
                 WHERE version <> excluded.version;
                 """, update, now);
             cmd.ExecuteNonQuery();
@@ -52,7 +62,12 @@ public sealed partial class LocalGuardDb
         tx.Commit();
     }
 
-    public void RecordUpdateFailure(PendingUpdateItem update, string error, DateTimeOffset now)
+    public void RecordUpdateFailure(PendingUpdateItem update, string error, DateTimeOffset now) => RecordFailure(update, error, doesNotStart: false, now);
+
+    /// <summary>Remembers that the app does not start with this version, so that it is not installed again by itself.</summary>
+    public void RecordBrokenUpdate(PendingUpdateItem update, string problem, DateTimeOffset now) => RecordFailure(update, problem, doesNotStart: true, now);
+
+    private void RecordFailure(PendingUpdateItem update, string error, bool doesNotStart, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(update);
         var clean = SecretRedactor.Redact(error ?? string.Empty).ReplaceLineEndings(" ").Trim();
@@ -60,15 +75,17 @@ public sealed partial class LocalGuardDb
         Initialize();
         using var conn = OpenConnection();
         using var cmd = TrackingCommand(conn, null, """
-            INSERT INTO tracked_updates (source, package_id, version, first_seen_utc, failures, last_error)
-            VALUES ($src, $pid, $ver, $now, 1, $err)
+            INSERT INTO tracked_updates (source, package_id, version, first_seen_utc, failures, last_error, does_not_start)
+            VALUES ($src, $pid, $ver, $now, 1, $err, $broken)
             ON CONFLICT (source, package_id) DO UPDATE
             SET failures = CASE WHEN version = excluded.version THEN failures + 1 ELSE 1 END,
                 first_seen_utc = CASE WHEN version = excluded.version THEN first_seen_utc ELSE excluded.first_seen_utc END,
                 version = excluded.version,
-                last_error = excluded.last_error;
+                last_error = excluded.last_error,
+                does_not_start = excluded.does_not_start;
             """, update, now);
         cmd.Parameters.AddWithValue("$err", clean);
+        cmd.Parameters.AddWithValue("$broken", doesNotStart ? 1 : 0);
         cmd.ExecuteNonQuery();
     }
 
@@ -79,7 +96,7 @@ public sealed partial class LocalGuardDb
         Initialize();
         using var conn = OpenConnection();
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "UPDATE tracked_updates SET failures = 0, last_error = '' WHERE source = $src AND package_id = $pid;";
+        cmd.CommandText = "UPDATE tracked_updates SET failures = 0, last_error = '', does_not_start = 0 WHERE source = $src AND package_id = $pid;";
         cmd.Parameters.AddWithValue("$src", UpdatePlanner.NormalizeSourcePrefix(source));
         cmd.Parameters.AddWithValue("$pid", packageId.Trim());
         cmd.ExecuteNonQuery();
@@ -91,7 +108,7 @@ public sealed partial class LocalGuardDb
         var list = new List<TrackedUpdateRecord>();
         using var conn = OpenConnection();
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT source, package_id, version, first_seen_utc, failures, last_error FROM tracked_updates;";
+        cmd.CommandText = "SELECT source, package_id, version, first_seen_utc, failures, last_error, does_not_start FROM tracked_updates;";
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
         {
@@ -102,7 +119,8 @@ public sealed partial class LocalGuardDb
                 Version = reader.GetString(2),
                 FirstSeenUtc = ParseTimestampSafe(reader.GetString(3)),
                 Failures = reader.GetInt32(4),
-                LastError = reader.GetString(5)
+                LastError = reader.GetString(5),
+                DoesNotStart = reader.GetInt32(6) != 0
             });
         }
         return list;

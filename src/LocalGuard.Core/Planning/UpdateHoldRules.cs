@@ -37,6 +37,11 @@ public sealed record UpdateHoldRules(
         }
 
         var tracked = FindTracked(item);
+        if (tracked is { DoesNotStart: true })
+        {
+            return (PlanItemDisposition.KeepsFailing, $"Version {tracked.Version} did not start on this PC. {tracked.LastError} LocalGuard waits for a newer version.");
+        }
+
         if (tracked?.Failures >= MaxFailures)
         {
             return (PlanItemDisposition.KeepsFailing,

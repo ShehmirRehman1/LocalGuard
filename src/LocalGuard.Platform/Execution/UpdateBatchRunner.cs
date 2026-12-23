@@ -29,7 +29,11 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
             .Select((item, i) => new UpdateItemResult(item, registry.FindAdapter(item.Update.Source), i + 1))
             .ToList();
         var startedUtc = DateTimeOffset.UtcNow;
-        foreach (var result in results) result.BatchStartedUtc = startedUtc;
+        foreach (var result in results)
+        {
+            result.BatchStartedUtc = startedUtc;
+            if (result.Update.InstallFolder is { } folder) result.ProgramsBefore = ProgramFiles.FindWhole(folder);
+        }
 
         var closed = new List<(UpdateItemResult Result, OpenApp App)>();
         try
@@ -99,11 +103,9 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
         {
             // Some installers open the app themselves
             if (openApps.Find(result.Update.InstallFolder!).Any(a => a.HasWindow && a.ProgramFile.Equals(app.ProgramFile, StringComparison.OrdinalIgnoreCase))) continue;
-            if (openApps.Reopen(app))
-            {
-                onLog?.Invoke("Info", $"Opened {result.Update.Name} again.");
-                continue;
-            }
+            var outcome = result.Open(openApps, app);
+            if (outcome == OpenOutcome.Opened) onLog?.Invoke("Info", $"Opened {result.Update.Name} again.");
+            if (outcome != OpenOutcome.Failed) continue;
 
             result.Details = $"{result.Details} {result.Update.Name} could not be opened again. Please open it yourself.".Trim();
             onLog?.Invoke("Warn", result.Details);

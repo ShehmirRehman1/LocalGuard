@@ -5,6 +5,7 @@ using LocalGuard.Core.Security;
 using LocalGuard.Core.Storage;
 using LocalGuard.Platform.Adapters;
 using LocalGuard.Platform.Execution;
+using LocalGuard.Platform.Windows;
 
 namespace LocalGuard.Platform;
 
@@ -22,7 +23,7 @@ public sealed class MaintenanceExecutionService
     private readonly PackageAdapterRegistry _registry;
     private readonly LocalGuardDb _db;
     private readonly UpdateBatchRunner _runner;
-    private readonly UpdateVerifier _verifier;
+    private readonly UpdateAftercare _aftercare;
     private readonly Func<double?> _freeSystemDriveGb;
     private readonly IOpenApps _openApps;
 
@@ -32,7 +33,9 @@ public sealed class MaintenanceExecutionService
         LocalGuardDb db,
         ILocalGuardLogger? logger = null,
         Func<double?>? freeSystemDriveGb = null,
-        IOpenApps? openApps = null)
+        IOpenApps? openApps = null,
+        ICrashRecords? crashes = null,
+        TimeSpan? watchFor = null)
     {
         ArgumentNullException.ThrowIfNull(broker);
         ArgumentNullException.ThrowIfNull(registry);
@@ -40,9 +43,14 @@ public sealed class MaintenanceExecutionService
         _broker = broker;
         _registry = registry;
         _db = db;
-        _openApps = openApps ?? new OpenApps(logger ?? NullLocalGuardLogger.Instance);
+        logger ??= NullLocalGuardLogger.Instance;
+        _openApps = openApps ?? new OpenApps(logger);
         _runner = new UpdateBatchRunner(broker, registry, _openApps);
-        _verifier = new UpdateVerifier(db, logger ?? NullLocalGuardLogger.Instance, _openApps);
+        _aftercare = new UpdateAftercare(
+            new UpdateStartCheck(_openApps, crashes ?? new WindowsCrashRecords(logger), watchFor ?? UpdateStartCheck.DefaultWatch),
+            new UpdateVerifier(db, logger, _openApps),
+            new PackageRollback(broker, registry, db),
+            db);
         _freeSystemDriveGb = freeSystemDriveGb ?? UpdateSafeguards.ReadFreeSystemDriveGb;
     }
 
@@ -87,7 +95,7 @@ public sealed class MaintenanceExecutionService
 
         var approved = plan.Items.Where(i => i.Disposition == PlanItemDisposition.WillUpdate).OrderBy(i => i.Order).ToList();
         var batch = await _runner.RunAsync(approved, ShouldCreateRestorePoint(safeguards), onProgress, null, ct, safeguards.CloseOpenApps).ConfigureAwait(false);
-        await _verifier.VerifyAsync(batch.Items, postScanApps: null).ConfigureAwait(false);
+        await _aftercare.RunAsync(batch.Items, safeguards.OpenToTest, safeguards.GoBackWhenBroken, mayAskForAdmin: true).ConfigureAwait(false);
 
         if (batch.RestorePointWarning is not null) report.SafetyWarnings.Add(batch.RestorePointWarning);
         report.Items.AddRange(batch.Items.Select(ToReportItem));
@@ -126,7 +134,7 @@ public sealed class MaintenanceExecutionService
 
         var planItem = new MaintenancePlanItem { Order = 1, Update = item, Reason = "User triggered single-item upgrade" };
         var batch = await _runner.RunAsync([planItem], ShouldCreateRestorePoint(safeguards), null, null, ct, safeguards.CloseOpenApps).ConfigureAwait(false);
-        await _verifier.VerifyAsync(batch.Items, postScanApps: null).ConfigureAwait(false);
+        await _aftercare.RunAsync(batch.Items, safeguards.OpenToTest, safeguards.GoBackWhenBroken, mayAskForAdmin: true).ConfigureAwait(false);
 
         var result = batch.Items[0];
         if (batch.RestorePointWarning is not null) result.Details = $"{result.Details} {batch.RestorePointWarning}";
@@ -174,6 +182,7 @@ public sealed class MaintenanceExecutionService
         Outcome = result.Outcome.ToString(),
         Verified = result.Verified,
         NeedsReopen = result.NeedsReopen,
+        WentBack = result.WentBack,
         Details = result.Details
     };
 

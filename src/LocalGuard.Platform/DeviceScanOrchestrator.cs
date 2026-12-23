@@ -30,6 +30,7 @@ public sealed class DeviceScanOrchestrator
     private readonly LocalAdvisoryService _advisories;
     private readonly LocalGuardDb _db;
     private readonly ILocalGuardLogger _logger;
+    private readonly ICrashRecords _crashes;
 
     public DeviceScanOrchestrator(
         IOsAndHardwareProvider osHardware,
@@ -40,7 +41,8 @@ public sealed class DeviceScanOrchestrator
         IRecoveryProvider recovery,
         LocalAdvisoryService advisories,
         LocalGuardDb db,
-        ILocalGuardLogger? logger = null)
+        ILocalGuardLogger? logger = null,
+        ICrashRecords? crashes = null)
     {
         _osHardware = osHardware;
         _security = security;
@@ -51,6 +53,7 @@ public sealed class DeviceScanOrchestrator
         _advisories = advisories;
         _db = db;
         _logger = logger ?? NullLocalGuardLogger.Instance;
+        _crashes = crashes ?? new WindowsCrashRecords(_logger);
     }
 
     public async Task<(DeviceScanSnapshot Snapshot, SnapshotDiff? Diff)> RunScanAsync(
@@ -121,6 +124,8 @@ public sealed class DeviceScanOrchestrator
 
         InstallFolders.Apply(updates.PendingUpdates, software.Applications);
 
+        await Checks.RunAsync("updates.crashes", check => FindCrashesAfterUpdatesAsync(updates, check, cancellationToken)).ConfigureAwait(false);
+
         if (includeOnlineChecks)
         {
             onProgress?.Invoke("Checking for newly found security holes…");
@@ -190,6 +195,26 @@ public sealed class DeviceScanOrchestrator
             Outcome = snapshot.Coverage.IsComplete ? "Complete" : "Partial", DurationMs = snapshot.DurationMs
         });
         return (snapshot, diff);
+    }
+
+    private async Task FindCrashesAfterUpdatesAsync(UpdateSummary updates, CheckScope check, CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var watched = now.AddDays(-CrashesAfterUpdates.WatchedDays);
+        var records = _db.GetRecentRollbackRecords(200).FindAll(r => r.InstallFolder is not null);
+        var recent = records.FindAll(r => !r.RolledBack && r.TimestampUtc >= watched);
+        check.Found(recent.Count);
+        if (recent.Count == 0) return;
+
+        var before = recent.Min(r => r.TimestampUtc).AddDays(-CrashesAfterUpdates.WatchedDays);
+        if (await _crashes.ReadAsync(before, ct).ConfigureAwait(false) is not { } log)
+        {
+            check.CouldNotCheck("Windows' record of crashes could not be read.");
+            return;
+        }
+
+        if (log.KeptSince is null || log.KeptSince > before) check.Limit("Windows no longer has all crash records of the two weeks before the updates, so an app may have crashed before too.");
+        updates.CrashingSinceUpdate = CrashesAfterUpdates.Find(records, log.Crashes, now);
     }
 
     private void RememberHoles(DeviceScanSnapshot snapshot)

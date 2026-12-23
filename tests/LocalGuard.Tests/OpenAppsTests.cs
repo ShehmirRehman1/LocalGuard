@@ -220,7 +220,7 @@ public sealed class OpenAppsTests : IDisposable
     }
 
     private MaintenanceExecutionService Service(FakeOpenApps apps, bool fail = false) =>
-        new(new NoBroker(), new PackageAdapterRegistry([new FakeAdapter(_events) { Fail = fail }], NullLocalGuardLogger.Instance), _db, freeSystemDriveGb: () => 100, openApps: apps);
+        new(new NoBroker(), new PackageAdapterRegistry([new FakeAdapter(_events) { Fail = fail }], NullLocalGuardLogger.Instance), _db, freeSystemDriveGb: () => 100, openApps: apps, watchFor: TimeSpan.Zero);
 
     private static MaintenancePlan Plan(params string[] names) => new()
     {
@@ -251,12 +251,12 @@ public sealed class OpenAppsTests : IDisposable
             return Task.FromResult(!Open.ContainsKey(name));
         }
 
-        public bool Reopen(OpenApp app)
+        public OpenOutcome Reopen(OpenApp app)
         {
             var name = Path.GetFileNameWithoutExtension(app.ProgramFile);
             events.Add($"reopen {name}");
             if (CanReopen) _reopened.Add(name);
-            return CanReopen;
+            return CanReopen ? OpenOutcome.Opened : OpenOutcome.Failed;
         }
     }
 

@@ -146,6 +146,11 @@ public static class ScanCheckCatalog
         {
             Platforms = CheckPlatforms.All, Facts = ["Updates.FromMakers"], HowToFix = "Run an online scan, which downloads the security list."
         },
+        new("updates.crashes", "Apps that crash since their update", Updates)
+        {
+            IsJudged = true, Facts = ["Updates.CrashingSinceUpdate"], Rules = ["reliability.after-update"],
+            Limit = "Only updates that LocalGuard installed in the last 14 days, of apps whose folder is known."
+        },
         new("updates.summary", "Waiting updates", Updates) { Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["Updates.*"], Rules = ["updates.", "decl.updates"] },
 
         new("environment.path", "Command search path", Environment)

@@ -52,6 +52,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
 
     public ObservableCollection<RestorePointInfo> RestorePoints { get; } = [];
     public ObservableCollection<PackageRollbackRecord> RollbackHistory { get; } = [];
+    public ObservableCollection<UpdateTrouble> CrashingApps { get; } = [];
     public ObservableCollection<ManifestBaselineRecord> SavedBaselines { get; } = [];
     public ObservableCollection<ManifestPackageEntry> MissingBaselinePackages { get; } = [];
     public ObservableCollection<ManifestVersionDrift> VersionDriftPackages { get; } = [];
@@ -173,6 +174,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
     {
         Coverage = snapshot.Coverage;
         _snapshot = snapshot;
+        ViewModelHelpers.ReplaceCollection(CrashingApps, snapshot.Updates.CrashingSinceUpdate);
         SystemRestoreSummaryText = snapshot.RecoveryInfo.SystemRestoreSummary;
         ScheduledScanSummaryText = snapshot.RecoveryInfo.ScheduledScanSummary;
         ViewModelHelpers.ReplaceCollection(RestorePoints, snapshot.RecoveryInfo.RestorePoints ?? []);

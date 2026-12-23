@@ -266,6 +266,14 @@ public static class HtmlReportBuilder
         }
         sb.AppendLine("</div>");
 
+        if (snapshot.Updates.CrashingSinceUpdate.Count > 0)
+        {
+            sb.AppendLine("<div class=\"card\"><h3>Crashing Since Their Update</h3><table><thead><tr><th>App</th><th>Source</th><th>Before</th><th>Now</th><th>Updated</th><th>Crashes</th></tr></thead><tbody>");
+            foreach (var app in snapshot.Updates.CrashingSinceUpdate)
+                sb.AppendLine($"<tr><td><strong>{Enc(app.Name)}</strong></td><td>{Enc(app.Source)}</td><td class=\"mono\">{Enc(app.PreviousVersion)}</td><td class=\"mono\">{Enc(app.NewVersion)}</td><td>{app.UpdatedUtc.ToLocalTime():MMM d, yyyy HH:mm}</td><td>{app.Crashes}, last {app.LastCrashUtc.ToLocalTime():MMM d, yyyy HH:mm}</td></tr>");
+            sb.AppendLine("</tbody></table></div>");
+        }
+
         if (snapshot.Updates.FromMakers.Count > 0)
         {
             sb.AppendLine("<div class=\"card\"><h3>Newer at the Maker</h3><p class=\"muted\">So far only the makers offer these versions.</p><table><thead><tr><th>App</th><th>Current</th><th>Available</th><th>Server</th><th>In the list since</th></tr></thead><tbody>");

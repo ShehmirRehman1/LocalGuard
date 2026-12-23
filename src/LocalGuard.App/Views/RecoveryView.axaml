@@ -373,6 +373,25 @@
     <!-- Sub-View 3: Package Rollback History -->
     <StackPanel Spacing="0"
                 IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Rollback}">
+      <StackPanel Spacing="0" Margin="0,0,0,18"
+                  IsVisible="{Binding CrashingApps.Count, Converter={x:Static conv:IntGreaterThanZeroToBoolConverter.Instance}}">
+        <TextBlock Text="CRASHING SINCE THEIR UPDATE" Classes="lg-group-label" />
+        <Border Classes="lg-inset-group">
+          <ItemsControl ItemsSource="{Binding CrashingApps}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:UpdateTrouble">
+                <Border Classes="lg-inset-row">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding Name}" Classes="lg-body" FontWeight="Medium" />
+                    <TextBlock Text="{Binding Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-caption" />
+                    <TextBlock Text="{Binding Converter={x:Static conv:Details.CrashingApp}}" Classes="lg-caption" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+      </StackPanel>
       <TextBlock Text="PACKAGE ROLLBACK HISTORY" Classes="lg-group-label" />
       <Border Classes="lg-inset-group">
         <StackPanel Spacing="0">

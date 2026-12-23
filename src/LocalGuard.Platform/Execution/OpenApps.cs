@@ -8,6 +8,17 @@ namespace LocalGuard.Platform.Execution;
 /// <summary>One running program of an installed app.</summary>
 public sealed record OpenApp(string ProgramFile, int ProcessId, DateTimeOffset StartedUtc, bool HasWindow);
 
+public enum OpenOutcome
+{
+    Opened,
+
+    /// <summary>It did not open, for example because it moved. That does not mean it is broken.</summary>
+    Failed,
+
+    /// <summary>Windows says the file is no working program.</summary>
+    Broken
+}
+
 public interface IOpenApps
 {
     /// <summary>Programs that run from this folder. Programs of other accounts or with more rights are not visible, so they are missing.</summary>
@@ -16,13 +27,16 @@ public interface IOpenApps
     /// <summary>Asks the windows to close, like pressing X. Returns false when something is still running afterwards. Never ends a program by force.</summary>
     Task<bool> CloseAsync(IReadOnlyList<OpenApp> apps, CancellationToken ct);
 
-    bool Reopen(OpenApp app);
+    OpenOutcome Reopen(OpenApp app);
 }
 
 public sealed class OpenApps(ILocalGuardLogger logger) : IOpenApps
 {
     // Long enough to answer "Do you want to save?"
     private static readonly TimeSpan CloseWait = TimeSpan.FromSeconds(45);
+    // Windows error numbers for "not a valid program" and "its side-by-side parts are wrong"
+    private const int NotAProgram = 193;
+    private const int PartsMissing = 14001;
     private static readonly TimeSpan CheckAgainAfter = TimeSpan.FromMilliseconds(300);
 
     public IReadOnlyList<OpenApp> Find(string folder)
@@ -75,18 +89,18 @@ public sealed class OpenApps(ILocalGuardLogger logger) : IOpenApps
         }
     }
 
-    public bool Reopen(OpenApp app)
+    public OpenOutcome Reopen(OpenApp app)
     {
         ArgumentNullException.ThrowIfNull(app);
         try
         {
             using var started = Process.Start(new ProcessStartInfo(app.ProgramFile) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(app.ProgramFile) });
-            return started is not null;
+            return started is null ? OpenOutcome.Failed : OpenOutcome.Opened;
         }
         catch (Exception ex) when (ex is Win32Exception or IOException)
         {
-            logger.Warn("Updates", $"{Path.GetFileName(app.ProgramFile)} could not be opened again", ex);
-            return false;
+            logger.Warn("Updates", $"{Path.GetFileName(app.ProgramFile)} could not be opened", ex);
+            return ex is Win32Exception { NativeErrorCode: NotAProgram or PartsMissing } ? OpenOutcome.Broken : OpenOutcome.Failed;
         }
     }
 

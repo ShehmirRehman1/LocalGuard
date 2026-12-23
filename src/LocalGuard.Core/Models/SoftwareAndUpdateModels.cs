@@ -90,6 +90,21 @@ public sealed class UpdateSummary
 
     /// <summary>Newer versions that so far only the makers offer.</summary>
     public List<MakerUpdate> FromMakers { get; set; } = [];
+
+    /// <summary>Apps that began to crash with their last update.</summary>
+    public List<UpdateTrouble> CrashingSinceUpdate { get; set; } = [];
+}
+
+/// <summary>An app that crashed again and again since its update, but not in the two weeks before.</summary>
+public sealed class UpdateTrouble
+{
+    public string Name { get; set; } = string.Empty;
+    public string Source { get; set; } = string.Empty;
+    public string PreviousVersion { get; set; } = string.Empty;
+    public string NewVersion { get; set; } = string.Empty;
+    public DateTimeOffset UpdatedUtc { get; set; }
+    public int Crashes { get; set; }
+    public DateTimeOffset LastCrashUtc { get; set; }
 }
 
 /// <summary>An app whose maker has a newer version than every package manager here.</summary>
@@ -174,6 +189,9 @@ public sealed class TrackedUpdateRecord
     public DateTimeOffset FirstSeenUtc { get; set; } = DateTimeOffset.UtcNow;
     public int Failures { get; set; }
     public string LastError { get; set; } = string.Empty;
+
+    /// <summary>The app did not start with this version. LastError says how that was noticed.</summary>
+    public bool DoesNotStart { get; set; }
 }
 
 public sealed class SkippedVersionRecord
@@ -239,6 +257,9 @@ public sealed class BatchExecutionItem
 
     /// <summary>The new version is installed, but the old one is still running.</summary>
     public bool NeedsReopen { get; set; }
+
+    /// <summary>The new version did not start, so the old one was put back.</summary>
+    public bool WentBack { get; set; }
     public string Details { get; set; } = string.Empty;
 }
 

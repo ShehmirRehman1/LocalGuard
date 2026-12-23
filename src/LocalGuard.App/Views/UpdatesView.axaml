@@ -209,6 +209,16 @@
                 ToolTip.Tip="LocalGuard asks each open app to close, like pressing X. It never closes an app by force. An app that stays open is not updated.">
         <TextBlock Text="Close open apps for their update, then open them again" Classes="lg-body" />
       </CheckBox>
+      <CheckBox IsChecked="{Binding GoBackWhenBroken}"
+                IsVisible="{Binding HasPlanItems}"
+                ToolTip.Tip="LocalGuard does this only with proof: the program is damaged or gone, or Windows recorded a crash when it was opened. The old version misses the security fixes of the new one, so LocalGuard offers the next version again.">
+        <TextBlock Text="Put the old version back when an app no longer starts" Classes="lg-body" />
+      </CheckBox>
+      <CheckBox IsChecked="{Binding OpenToTest}"
+                IsVisible="{Binding HasPlanItems}"
+                ToolTip.Tip="Windows of these apps show up for some seconds. LocalGuard then asks them to close, like pressing X. Apps that were open before are checked in any case.">
+        <TextBlock Text="Open each updated app for a moment to test it" Classes="lg-body" />
+      </CheckBox>
 
       <!-- Populated Master-Detail Split with Checkboxes & Permanently Visible Versions -->
       <Border Classes="lg-split-pane" IsVisible="{Binding HasPlanItems}">

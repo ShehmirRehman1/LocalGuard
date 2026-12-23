@@ -9,7 +9,7 @@ namespace LocalGuard.Core.Storage;
 /// </summary>
 public static class DatabaseSchema
 {
-    public const int Version = 9;
+    public const int Version = 10;
 
     private const string Tables = """
         CREATE TABLE scan_snapshots (
@@ -79,7 +79,8 @@ public static class DatabaseSchema
             previous_version TEXT NOT NULL,
             new_version TEXT NOT NULL,
             rolled_back INTEGER NOT NULL DEFAULT 0,
-            notes TEXT NOT NULL
+            notes TEXT NOT NULL,
+            install_folder TEXT NULL
         );
 
         CREATE INDEX idx_rollback_records_ts
@@ -132,6 +133,7 @@ public static class DatabaseSchema
             first_seen_utc TEXT NOT NULL,
             failures INTEGER NOT NULL DEFAULT 0,
             last_error TEXT NOT NULL DEFAULT '',
+            does_not_start INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (source, package_id)
         );
 

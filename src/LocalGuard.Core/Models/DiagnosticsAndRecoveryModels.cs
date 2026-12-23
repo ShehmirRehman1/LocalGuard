@@ -83,6 +83,7 @@ public sealed class PackageRollbackRecord
     public string NewVersion { get; set; } = string.Empty;
     public bool RolledBack { get; set; }
     public string Notes { get; set; } = string.Empty;
+    public string? InstallFolder { get; set; }
     public bool CanRollbackNow => !RolledBack && !string.IsNullOrWhiteSpace(PreviousVersion);
 }
 

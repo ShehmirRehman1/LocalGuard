@@ -146,6 +146,8 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
 
         _selectedProfile = _db.GetMaintenanceProfile();
         _closeOpenApps = _db.GetCloseOpenAppsForUpdates();
+        _openToTest = _db.GetOpenToTestAfterUpdates();
+        _goBackWhenBroken = _db.GetGoBackWhenBroken();
         ReloadRules();
         RefreshBannerStates();
     }
@@ -454,7 +456,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             Title = $"Update {approvedCount} Selected Package(s)",
             Target = $"{approvedCount} update(s) · {SelectedProfile} policy",
             Safety = SafetyClassification.PotentiallyDisruptive,
-            WhatChanges = "Updates all selected packages using their owning package managers, then compares each installed version with the expected one. If any update needs Admin permission, a Windows restore point is requested first." + openApps + DescribeDriverChange(driverCount),
+            WhatChanges = "Updates all selected packages using their owning package managers, then compares each installed version with the expected one. If any update needs Admin permission, a Windows restore point is requested first." + openApps + DescribeDriverChange(driverCount) + DescribeStartCheck(),
             WhatStaysUntouched = "Your personal files, documents, and paused/unchecked apps stay untouched.",
             ElevationNote = DescribeAdminNeed(adminCount, approvedCount),
             AdminPromptNote = adminCount > 0 ? AdminPrompt.ForHelper() : null,
@@ -586,7 +588,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
                 ? "Requires Windows Admin permission (1 prompt)."
                 : $"{adminCount} of {total} updates need Windows Admin permission: 1 prompt for all of them. The others run without it.";
 
-    private UpdateSafeguards CurrentSafeguards() => new(SystemRestoreEnabled: _snapshot?.RecoveryInfo.SystemRestoreEnabled, CloseOpenApps: CloseOpenApps);
+    private UpdateSafeguards CurrentSafeguards() => new(SystemRestoreEnabled: _snapshot?.RecoveryInfo.SystemRestoreEnabled, CloseOpenApps: CloseOpenApps, OpenToTest: OpenToTest, GoBackWhenBroken: GoBackWhenBroken);
 
     internal static string BuildBatchSummary(BatchExecutionReport report, int unconfirmed)
     {
@@ -594,7 +596,9 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         if (unconfirmed > 0) parts.Add($"{unconfirmed} not confirmed");
         var reopen = report.Items.Where(i => i.NeedsReopen).Select(i => i.Name).ToList();
         if (reopen.Count > 0) parts.Add($"{reopen.Count} to close and open again ({string.Join(", ", reopen)})");
-        if (report.FailedCount > 0) parts.Add($"{report.FailedCount} failed");
+        var wentBack = report.Items.Where(i => i.WentBack).Select(i => i.Name).ToList();
+        if (wentBack.Count > 0) parts.Add($"{wentBack.Count} did not start and got the old version back ({string.Join(", ", wentBack)})");
+        if (report.FailedCount > wentBack.Count) parts.Add($"{report.FailedCount - wentBack.Count} failed");
         if (report.CancelledCount > 0) parts.Add($"{report.CancelledCount} canceled");
         if (report.DeferredCount > 0) parts.Add($"{report.DeferredCount} paused");
         if (report.SkippedCount > 0) parts.Add($"{report.SkippedCount} skipped");
@@ -621,7 +625,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             Safety = item.RequiresElevation ? SafetyClassification.Elevated : SafetyClassification.Routine,
             WhatChanges = isDriver
                 ? $"Installs {item.Name} after requesting a restore point, then asks Windows whether it is installed.{DescribeDriverChange(1)}"
-                : $"Updates {item.Name} to version {item.AvailableVersion} and compares the installed version afterward.{openApps}",
+                : $"Updates {item.Name} to version {item.AvailableVersion} and compares the installed version afterward.{openApps}{DescribeStartCheck()}",
             ElevationNote = DescribeAdminNeed(item.SuggestedBrokerAction.HasValue ? 1 : 0, 1),
             AdminPromptNote = item.SuggestedBrokerAction.HasValue ? AdminPrompt.ForHelper() : null,
             UndoNote = isDriver ? DriverUndoNote : "Rollback version is saved in Recovery → Rollback History when supported.",

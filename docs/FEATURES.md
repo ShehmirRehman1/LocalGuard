@@ -93,6 +93,8 @@ Release dates come from each package source, so a publisher could state a wrong 
 | :--- | :--- |
 | Clean developer caches, temporary files over 7 days old and crash dumps over 14 days old, with sizes first | Tested |
 | Clean Windows temporary files and update leftovers | Not proven live |
+| Check after an update whether the app still starts, and put the old version back if not | Tested with invented apps, a real broken update is not proven live |
+| Name apps that crash since their update, from Windows' crash records | Tested, reading the records works live |
 | Updates from the maker's own server for 282 apps, with a check of content and signer | Tested with an invented server, a real installation is not proven live |
 | Uninstall, for 19 of 26 Windows sources | Not proven live |
 | Uninstall of any other desktop app with its own uninstaller, and a check that it is gone | Not proven live |

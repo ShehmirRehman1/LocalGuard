@@ -38,6 +38,29 @@ public sealed class UpdateItemResult(MaintenancePlanItem item, IPackageManagerAd
     /// <summary>When the batch began. A program that is older than this still runs the old version.</summary>
     public DateTimeOffset BatchStartedUtc { get; set; }
     public bool NeedsReopen { get; set; }
+
+    /// <summary>Whole program files in the app's folder before the update.</summary>
+    public IReadOnlyList<string> ProgramsBefore { get; set; } = [];
+
+    /// <summary>The program that was opened after the update, and when.</summary>
+    public string? OpenedProgram { get; private set; }
+    public DateTimeOffset OpenedUtc { get; private set; }
+
+    /// <summary>Proof that the app no longer starts, in plain words.</summary>
+    public string? StartProblem { get; set; }
+    public bool WentBack { get; set; }
+
+    /// <summary>Opens a program of the app and remembers how that went.</summary>
+    public OpenOutcome Open(IOpenApps openApps, OpenApp app)
+    {
+        ArgumentNullException.ThrowIfNull(openApps);
+        ArgumentNullException.ThrowIfNull(app);
+        var openedUtc = DateTimeOffset.UtcNow;
+        var outcome = openApps.Reopen(app);
+        if (outcome == OpenOutcome.Opened) (OpenedProgram, OpenedUtc) = (app.ProgramFile, openedUtc);
+        if (outcome == OpenOutcome.Broken) StartProblem = $"Windows cannot run {Path.GetFileName(app.ProgramFile)}.";
+        return outcome;
+    }
 }
 
 public sealed record UpdateBatchResult(IReadOnlyList<UpdateItemResult> Items, bool Cancelled, string? RestorePointWarning);
@@ -47,7 +70,9 @@ public sealed record UpdateSafeguards(
     bool CreateRestorePoint = true,
     bool? SystemRestoreEnabled = null,
     double MinFreeSystemDriveGb = UpdateSafeguards.DefaultMinFreeSystemDriveGb,
-    bool CloseOpenApps = false)
+    bool CloseOpenApps = false,
+    bool OpenToTest = false,
+    bool GoBackWhenBroken = true)
 {
     public const double DefaultMinFreeSystemDriveGb = 2.0;
 

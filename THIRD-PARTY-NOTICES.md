@@ -67,6 +67,7 @@ LocalGuard performs **no** background telemetry. When a user explicitly refreshe
 | :--- | :--- | :--- |
 | **[Bulk Crap Uninstaller](https://github.com/Klocman/Bulk-Crap-Uninstaller)** | Apache-2.0 | How uninstall commands are read, where leftovers are looked for, and which folders never belong to one app (`ProgramCommand.cs`, `LeftoverNames.cs`, `LeftoverFinder.cs`). Rewritten: only exact names count, and nothing is deleted |
 | **[Scoop](https://github.com/ScoopInstaller/Scoop)** | Unlicense or MIT | How its recipes name the newest file, its hash and the page it was found on (`ScoopReader.cs`) |
+| **[Winget-AutoUpdate](https://github.com/Romanitho/Winget-AutoUpdate)** | MIT | Idea only: ask the package manager again after each update, and act when it did not work |
 | **[Xeol](https://github.com/xeol-io/xeol)** | Apache-2.0 | Idea only: compare a version with a version line by as many parts as the line has |
 
 ---

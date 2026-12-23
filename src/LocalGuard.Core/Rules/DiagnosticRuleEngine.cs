@@ -546,6 +546,18 @@ public static class DiagnosticRuleEngine
 
     private static void EvaluateUpdates(UpdateSummary updates, List<DiagnosticFinding> findings)
     {
+        findings.AddRange(updates.CrashingSinceUpdate.Select(app => new DiagnosticFinding
+        {
+            RuleId = "reliability.after-update",
+            Category = "Reliability",
+            Severity = FindingSeverity.Medium,
+            Title = $"{app.Name} crashes since its update",
+            PlainSummary = $"It crashed {app.Crashes} times since the update from {app.PreviousVersion} to {app.NewVersion}, and not once in the two weeks before.",
+            TechnicalDetails = $"{app.Source} | updated {app.UpdatedUtc.ToLocalTime():yyyy-MM-dd HH:mm} | last crash {app.LastCrashUtc.ToLocalTime():yyyy-MM-dd HH:mm}",
+            Recommendation = "Look for a newer version first. If there is none, put the old one back in Recovery → Rollback History. The old one misses the security fixes of the new one.",
+            Safety = SafetyClassification.PotentiallyDisruptive
+        }));
+
         // A newer driver is an offer, not a problem: a working one rarely needs replacing
         var pending = updates.PendingUpdates.Where(u => !u.Source.Equals(UpdateHoldRules.DriverSource, StringComparison.OrdinalIgnoreCase)).ToList();
         if (pending.Count == 0)
