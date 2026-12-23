@@ -17,10 +17,10 @@ internal sealed record BrokerCliArgs(
 
 internal static partial class BrokerProgramHelpers
 {
-    [GeneratedRegex(@"^(?:LocalGuard\.Broker\.[0-9a-f]{32}|lgb\.[0-9a-f]{16})$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"^(?:LocalGuard\.Broker\.[0-9a-f]{32}|lgb\.[0-9a-f]{16})\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafePipeNameRegex();
 
-    [GeneratedRegex(@"^localguard-(?:req|batch|res|batch-res)-[0-9a-f]{32}\.json$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"^localguard-(?:req|batch|res|batch-res)-[0-9a-f]{32}\.json\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafeIpcFileNameRegex();
 
     public static BrokerCliArgs ParseCliArgs(string[] args)

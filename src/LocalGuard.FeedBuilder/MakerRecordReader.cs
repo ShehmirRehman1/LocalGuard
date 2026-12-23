@@ -19,13 +19,13 @@ public static partial class MakerRecordReader
 
     private readonly record struct VersionEntry(string Version, bool IsAffected, string? LessThan, string? LessThanOrEqual);
 
-    [GeneratedRegex(@"^v?(?:\d{1,4}|\d{1,6}(?:\.\d{1,9}){1,5}(?:[-.+]?[A-Za-z0-9][A-Za-z0-9.-]{0,15})?)$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"^v?(?:\d{1,4}|\d{1,6}(?:\.\d{1,9}){1,5}(?:[-.+]?[A-Za-z0-9][A-Za-z0-9.-]{0,15})?)\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex VersionText();
 
     [GeneratedRegex(@"^(?:versions? )?(?<v>\S+) (?:and|or) (?:earlier|prior|below|older)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex AndEarlier();
 
-    [GeneratedRegex(@"^(?<major>\d{1,4})\.\*$", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"^(?<major>\d{1,4})\.\*\z", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex WholeBranch();
 
     public static bool NameMatches(string name, string pattern)

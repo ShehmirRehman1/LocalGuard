@@ -19,6 +19,7 @@ namespace LocalGuard.Platform;
 public sealed partial class BrokerClient : IBrokerClient
 {
     private const int MaxPipeLineChars = 262_144;
+    private static readonly TimeSpan LastWordsAfterStop = TimeSpan.FromSeconds(20);
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -32,7 +33,7 @@ public sealed partial class BrokerClient : IBrokerClient
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
-    [GeneratedRegex(@"^(?:LocalGuard\.Broker\.[0-9a-f]{32}|lgb\.[0-9a-f]{16})$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"^(?:LocalGuard\.Broker\.[0-9a-f]{32}|lgb\.[0-9a-f]{16})\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafePipeNameRegex();
 
     // macOS uses the short form because Unix socket paths are limited to 104 characters
@@ -245,6 +246,7 @@ public sealed partial class BrokerClient : IBrokerClient
             if (!authOk)
             {
                 TryTerminateBroker(proc);
+                cancellationToken.ThrowIfCancellationRequested();
                 return RecordBatchFailure(request, "Broker session authentication failed (pipe token mismatch or handshake timeout).", onStreamEvent);
             }
 
@@ -367,16 +369,19 @@ public sealed partial class BrokerClient : IBrokerClient
             return false;
         }
 
-        while (!cancellationToken.IsCancellationRequested)
+        // After a stop the helper still tells how the running step ended. If nobody listened, it would wait for ever and lose its result.
+        using var lastWords = new CancellationTokenSource();
+        await using var stopped = cancellationToken.Register(() => lastWords.CancelAfter(LastWordsAfterStop));
+        while (true)
         {
             string? line;
             try
             {
-                line = await ReadBoundedLineAsync(reader, MaxPipeLineChars, cancellationToken).ConfigureAwait(false);
+                line = await ReadBoundedLineAsync(reader, MaxPipeLineChars, lastWords.Token).ConfigureAwait(false);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException ex)
             {
-                // Quiet: the work has ended, so nobody needs the pipe any more
+                RunContext.Log.Warn("Broker", "The administrator helper did not end in time after it was told to stop", ex);
                 break;
             }
 

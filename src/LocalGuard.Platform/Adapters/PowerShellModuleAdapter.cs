@@ -8,10 +8,10 @@ namespace LocalGuard.Platform.Adapters;
 
 public sealed partial class PowerShellModuleAdapter : BasePackageAdapter
 {
-    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._\-]{0,127}$", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._\-]{0,127}\z", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafeModuleNameRegex();
 
-    [GeneratedRegex(@"^[0-9][0-9A-Za-z._\-]{0,63}$", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"^[0-9][0-9A-Za-z._\-]{0,63}\z", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafePsVersionRegex();
 
     public PowerShellModuleAdapter(ILocalGuardLogger logger) : base(logger) { }

@@ -62,10 +62,10 @@ public sealed partial class AppUpdateService : IDisposable
     private readonly HttpClient _downloadClient;
     private readonly string _currentVersion;
 
-    [GeneratedRegex(@"^LocalGuard-Setup-\d+\.\d+\.\d+-win-x64\.exe$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"^LocalGuard-Setup-\d+\.\d+\.\d+-win-x64\.exe\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafeInstallerFileNameRegex();
 
-    [GeneratedRegex(@"^[0-9a-fA-F]{64}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"^[0-9a-fA-F]{64}\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex Sha256HexRegex();
 
     public AppUpdateService(

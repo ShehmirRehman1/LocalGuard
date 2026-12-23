@@ -63,6 +63,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Database upgrade steps:** there is one schema. A file with another layout, or a damaged one, is deleted and a new one is started. No copy is kept.
 
 ### Fixed
+- **Large updates are no longer cut off:** the administrator helper stopped every step after ten minutes, also in the middle of an install. Apps now get one hour, Windows updates and drivers three.
+- **"Restart to finish" is not a failure:** installers that finished but need a restart were shown as failed. LocalGuard now says that the PC needs a restart.
+- **Stop tells the truth:** when you stop a batch, steps that had already finished are still recorded. Before, the last answers of the administrator helper were lost.
+- Answers of Windows' repair tool and of WSL were unreadable, because these write another text format.
 - **Installing from a list:** installs were stopped after two minutes, too early for tools that are built from source. Success was recorded from the installer's word alone; now a new scan has to find the app. After an install the page no longer jumps to a different list.
 - **Cleaning says when it was only partly done:** files in use, open apps, missing tools and places that could not be measured are named. Before, the page always showed success.
 - **Safer cleaning as administrator:** each old file is opened first and deleted only if it is really where it was found, so a folder swapped for a link cannot lead elsewhere. Empty folders younger than 7 days stay, because an installer may be about to use them.
@@ -91,6 +95,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **macOS:** Elevated batches no longer fail their own pipe-name check, and installing one system update no longer installs all of them.
 
 ### Security & Privacy
+- **Nothing of your account runs as administrator:** the helper drops settings that load code into .NET programs, lets PowerShell load modules only from folders that belong to the administrators, and refuses a Chocolatey that another account could have changed.
+- Names and versions that end in a line break are refused everywhere.
 - All exports go through one privacy filter. It now also hides the user name outside of folder paths, private network addresses anywhere, Windows account numbers and e-mail addresses, and the report says what was hidden.
 - The elevated helper runs `winget.exe` only from the protected `Program Files\WindowsApps` folder, never from the user-writable alias.
 - The app installer is hashed again, and locked against changes, right before launch.

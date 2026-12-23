@@ -16,7 +16,7 @@ internal static partial class HtmlDataTree
     [GeneratedRegex(@"^\d{4}-\d\d-\d\dT\d\d:\d\d", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex IsoTime();
 
-    [GeneratedRegex(@"^(\d+\.)?\d\d:\d\d:\d\d(\.\d+)?$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"^(\d+\.)?\d\d:\d\d:\d\d(\.\d+)?\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex Duration();
 
     private static readonly HashSet<string> ShortNames = new(StringComparer.OrdinalIgnoreCase)

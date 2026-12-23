@@ -134,6 +134,7 @@ public static class ProcessRunner
             }
         };
 
+        process.StartInfo.Environment["WSL_UTF8"] = "1"; // without this, WSL answers in UTF-16
         foreach (var arg in argList)
         {
             process.StartInfo.ArgumentList.Add(arg);

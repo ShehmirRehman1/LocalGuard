@@ -411,6 +411,6 @@ public static partial class AiWorkspaceAdapter
         return "Native/User";
     }
 
-    [GeneratedRegex(@"^\[mcp_servers\.(?<name>[A-Za-z0-9._-]+?)(?:\.(?<sub>env|headers))?\]$", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"^\[mcp_servers\.(?<name>[A-Za-z0-9._-]+?)(?:\.(?<sub>env|headers))?\]\z", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex CodexMcpHeaderRegex();
 }

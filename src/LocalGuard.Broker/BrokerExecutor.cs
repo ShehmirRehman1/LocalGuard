@@ -10,25 +10,26 @@ namespace LocalGuard.Broker;
 public static partial class BrokerExecutor
 {
     private const int MaxRetainedOutputChars = 1_048_576;
+    private const int MaxLineChars = 16_384; // LocalGuard refuses messages that are far too long
 
     // Forbid leading '-', '..', spaces, quotes, and path slashes for standard package IDs
-    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._+-]*$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._+-]*\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafePackageIdRegex();
 
-    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._-]*$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._-]*\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafeSimpleIdentifierRegex();
 
-    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._+-]*$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._+-]*\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafeVersionRegex();
 
     // softwareupdate labels contain spaces; they are passed as one argument and may never start with '-'
-    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._ /\-()+:]*$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._ /\-()+:]*\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafeMacUpdateLabelRegex();
 
-    [GeneratedRegex(@"^(?:DAILY|WEEKLY:(?:MON|TUE|WED|THU|FRI|SAT|SUN))@(?:[01]\d|2[0-3]):[0-5]\d(?:\|[A-Z0-9:,+_-]{1,220})?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"^(?:DAILY|WEEKLY:(?:MON|TUE|WED|THU|FRI|SAT|SUN))@(?:[01]\d|2[0-3]):[0-5]\d(?:\|[A-Z0-9:,+_-]{1,220})?\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafeScheduleSpecRegex();
 
-    [GeneratedRegex(@"^[A-Za-z0-9_-]{2,24}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"^[A-Za-z0-9_-]{2,24}\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafeScheduleSourceIdRegex();
 
     internal sealed record ParsedScheduleSpec(
@@ -487,7 +488,7 @@ public static partial class BrokerExecutor
                 case BrokerActionId.ChocoInstallPackage:
                 {
                     var chocoExe = ResolveTrustedChoco();
-                    if (chocoExe is null) return (null, [], null, false, "Trusted Chocolatey installation was not found.");
+                    if (chocoExe is null) return (null, [], null, false, "Chocolatey was not found, or its folder does not belong to the administrators.");
                     return string.IsNullOrWhiteSpace(targetVersion)
                         ? (chocoExe, ["install", targetId!, "-y", "--limit-output"], null, true, null)
                         : (chocoExe, ["install", targetId!, "--version", targetVersion, "-y", "--limit-output"], null, true, null);
@@ -495,19 +496,19 @@ public static partial class BrokerExecutor
                 case BrokerActionId.ChocoUpgradePackage:
                 {
                     var chocoExe = ResolveTrustedChoco();
-                    if (chocoExe is null) return (null, [], null, false, "Trusted Chocolatey installation was not found.");
+                    if (chocoExe is null) return (null, [], null, false, "Chocolatey was not found, or its folder does not belong to the administrators.");
                     return (chocoExe, ["upgrade", targetId!, "-y", "--limit-output"], null, true, null);
                 }
                 case BrokerActionId.ChocoRollbackPackage:
                 {
                     var chocoExe = ResolveTrustedChoco();
-                    if (chocoExe is null) return (null, [], null, false, "Trusted Chocolatey installation was not found.");
+                    if (chocoExe is null) return (null, [], null, false, "Chocolatey was not found, or its folder does not belong to the administrators.");
                     return (chocoExe, ["upgrade", targetId!, "--version", targetVersion!, "--allow-downgrade", "-y", "--limit-output"], null, true, null);
                 }
                 case BrokerActionId.ChocoUninstallPackage:
                 {
                     var chocoExe = ResolveTrustedChoco();
-                    if (chocoExe is null) return (null, [], null, false, "Trusted Chocolatey installation was not found.");
+                    if (chocoExe is null) return (null, [], null, false, "Chocolatey was not found, or its folder does not belong to the administrators.");
                     return (chocoExe, ["uninstall", targetId!, "-y", "--limit-output"], null, true, null);
                 }
                 case BrokerActionId.PowerShellUpdateModule:
@@ -636,7 +637,7 @@ public static partial class BrokerExecutor
         var candidate = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
             "chocolatey", "bin", "choco.exe");
-        return File.Exists(candidate) ? candidate : null;
+        return OperatingSystem.IsWindows() && ElevatedProcess.BelongsToAdministrators(candidate) ? candidate : null;
     }
 
     private static string? ResolveFirstExisting(IEnumerable<string> candidates)
@@ -907,19 +908,6 @@ public static partial class BrokerExecutor
         ];
     }
 
-    private static TimeSpan GetActionTimeout(BrokerActionId action) =>
-        action is BrokerActionId.WindowsUpdateInstall
-            or BrokerActionId.WindowsDriverInstall
-            or BrokerActionId.DismRestoreHealth
-            or BrokerActionId.DismScanHealth
-            or BrokerActionId.DismStartComponentCleanup
-            or BrokerActionId.RemovePreviousWindows
-            or BrokerActionId.SfcScanNow
-            or BrokerActionId.WslDistroUpdate
-            or BrokerActionId.MacSoftwareUpdateInstall
-            ? TimeSpan.FromMinutes(30)
-            : TimeSpan.FromMinutes(10);
-
     internal static async Task<BrokerResult> RunAllowlistedProcessAsync(
         string file,
         string[] args,
@@ -928,20 +916,7 @@ public static partial class BrokerExecutor
         Action<string>? onLine,
         CancellationToken ct)
     {
-        var psi = new ProcessStartInfo
-        {
-            FileName = file,
-            WorkingDirectory = OperatingSystem.IsWindows() ? Environment.SystemDirectory : "/",
-            UseShellExecute = false,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8
-        };
-
-        foreach (var a in args) psi.ArgumentList.Add(a);
+        var psi = ElevatedProcess.StartInfo(file, args);
         if (extraEnv is not null)
         {
             foreach (var kv in extraEnv)
@@ -975,7 +950,7 @@ public static partial class BrokerExecutor
                     }
                 }
             }
-            onLine?.Invoke(clean);
+            onLine?.Invoke(clean.Length <= MaxLineChars ? clean : clean[..MaxLineChars] + "…");
         }
 
         try
@@ -1009,7 +984,7 @@ public static partial class BrokerExecutor
             proc.BeginErrorReadLine();
 
             using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            timeoutCts.CancelAfter(GetActionTimeout(action));
+            timeoutCts.CancelAfter(ElevatedProcess.TimeLimit(action));
 
             try
             {
@@ -1044,7 +1019,7 @@ public static partial class BrokerExecutor
                     ExitCode = wasUserCancel ? 1223 : 1460,
                     Summary = wasUserCancel
                         ? $"{action} cancelled by user."
-                        : $"{action} timed out after {GetActionTimeout(action).TotalMinutes.ToString(CultureInfo.InvariantCulture)} minutes.",
+                        : $"{action} timed out after {ElevatedProcess.TimeLimit(action).TotalMinutes.ToString(CultureInfo.InvariantCulture)} minutes.",
                     RedactedOutput = snapshot
                 };
             }
@@ -1052,15 +1027,8 @@ public static partial class BrokerExecutor
             string redacted;
             lock (sync) redacted = output.ToString();
 
-            return new BrokerResult
-            {
-                Succeeded = proc.ExitCode == 0,
-                ExitCode = proc.ExitCode,
-                Summary = proc.ExitCode == 0
-                    ? $"{action} completed successfully."
-                    : $"{action} exited with code {proc.ExitCode}.",
-                RedactedOutput = redacted
-            };
+            var (succeeded, summary) = ElevatedProcess.Judge(action, proc.ExitCode);
+            return new BrokerResult { Succeeded = succeeded, ExitCode = proc.ExitCode, Summary = summary, RedactedOutput = redacted };
         }
         catch (Exception ex)
         {

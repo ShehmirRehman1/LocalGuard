@@ -12,7 +12,7 @@ internal static partial class TrustedWingetLocator
     private const string RegisteredPackagesKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\Applications";
 
     // Full MSIX package name ending in Microsoft's publisher ID
-    [GeneratedRegex(@"^Microsoft\.DesktopAppInstaller_(?<version>\d+(?:\.\d+){1,3})_(?:x64|x86|arm64|arm)__8wekyb3d8bbwe$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"^Microsoft\.DesktopAppInstaller_(?<version>\d+(?:\.\d+){1,3})_(?:x64|x86|arm64|arm)__8wekyb3d8bbwe\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 500)]
     private static partial Regex PackageNameRegex();
 
     public static string? Find()

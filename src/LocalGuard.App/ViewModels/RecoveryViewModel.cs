@@ -53,7 +53,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
     public ObservableCollection<PackageRollbackRecord> RollbackHistory { get; } = [];
     public ObservableCollection<UpdateTrouble> CrashingApps { get; } = [];
 
-    [GeneratedRegex(@"^([01]\d|2[0-3]):[0-5]\d$", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"^([01]\d|2[0-3]):[0-5]\d\z", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex ScheduleTimeRegex();
 
     public RecoveryViewModel(

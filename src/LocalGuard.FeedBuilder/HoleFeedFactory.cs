@@ -53,7 +53,7 @@ public sealed partial class HoleFeedFactory
     [GeneratedRegex(@"\b(?:on|for) (?:Android|iOS|iPadOS|macOS|Mac|Linux|ChromeOS)\b,? (?:prior|before|versions?|\d)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
     private static partial Regex OtherPlatformVersion();
 
-    [GeneratedRegex(@"^(?<release>\d+\.\d+\.\d+)[-.]?(?:a|b|rc|alpha|beta|preview)[-.]?\d*(?:[.-].*)?$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"^(?<release>\d+\.\d+\.\d+)[-.]?(?:a|b|rc|alpha|beta|preview)[-.]?\d*(?:[.-].*)?\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex PreviewOfRelease();
 
     [GeneratedRegex(@"\bonly (?:affects|affected|impacts) [^.]{0,60}\b(?:Android|iOS|iPadOS|macOS|Mac|Linux)\b", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]

@@ -8,7 +8,7 @@ namespace LocalGuard.Platform.Adapters;
 
 public sealed partial class MacSoftwareUpdateAdapter : BasePackageAdapter
 {
-    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._ /\-()+:]*$", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._ /\-()+:]*\z", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafeMacUpdateLabelRegex();
 
     public MacSoftwareUpdateAdapter(ILocalGuardLogger logger) : base(logger) { }

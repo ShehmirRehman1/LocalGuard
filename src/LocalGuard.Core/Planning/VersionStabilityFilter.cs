@@ -11,7 +11,7 @@ public static partial class VersionStabilityFilter
     [GeneratedRegex(@"(?:[-_.](?:alpha|beta|rc|preview|pre|dev|nightly|canary|insiders|snapshot|next|experimental|exp|ea|eap|m\d+|a\d+|b\d+)(?:$|[.\-_0-9])|(?:\d+(?:a|b|rc|dev)\d+)|-\d+(?:$|[.\-]))", RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex PreReleaseRegex();
 
-    [GeneratedRegex(@"^[A-Za-z0-9@][A-Za-z0-9._/@+\-]*$", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"^[A-Za-z0-9@][A-Za-z0-9._/@+\-]*\z", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafePackageLookupIdRegex();
 
     [GeneratedRegex(@"-(?=\d)", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
