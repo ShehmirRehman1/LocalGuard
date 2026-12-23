@@ -51,7 +51,7 @@ public sealed class MakerUpdateService : IDisposable
     {
         ArgumentNullException.ThrowIfNull(update);
         if (_registry is null || !Environment.Is64BitOperatingSystem) return new MakerCheck(null, "Updates from makers need 64-bit Windows.");
-        var entries = EntriesOf(update);
+        var entries = EntriesOf(update, InstalledPrograms.ReadWithFolders(_registry));
         if (entries.Count == 0) return new MakerCheck(null, $"{update.Name} is not in the Windows list of apps any more. Scan again.");
         var signers = entries.Select(_signer.Of).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         return signers is [{ } only]
@@ -135,9 +135,9 @@ public sealed class MakerUpdateService : IDisposable
             : (false, $"Windows still shows the old version of {update.Name}. Its installer was closed or did not finish.");
     }
 
-    private bool IsDone(MakerUpdate update) => EntriesOf(update) is { Count: > 0 } entries && entries.Exists(e => !MakerUpdateFinder.IsNewer(update.NewVersion, e.Version) && MakerUpdateFinder.IsNewer(e.Version, update.InstalledVersion));
+    private bool IsDone(MakerUpdate update) => EntriesOf(update, InstalledPrograms.Read(_registry!)) is { Count: > 0 } entries && entries.Exists(e => !MakerUpdateFinder.IsNewer(update.NewVersion, e.Version) && MakerUpdateFinder.IsNewer(e.Version, update.InstalledVersion));
 
-    private List<RemovableApp> EntriesOf(MakerUpdate update) => InstalledPrograms.Read(_registry!).FindAll(a => MakerUpdateFinder.IsSameApp(a.Name, update.Name) && a.Publisher.Equals(update.Publisher, StringComparison.OrdinalIgnoreCase));
+    private static List<RemovableApp> EntriesOf(MakerUpdate update, List<RemovableApp> installed) => installed.FindAll(a => MakerUpdateFinder.IsSameApp(a.Name, update.Name) && a.Publisher.Equals(update.Publisher, StringComparison.OrdinalIgnoreCase));
 
     private async Task DownloadAsync(Uri url, string path, Action<double>? onProgress, CancellationToken ct)
     {

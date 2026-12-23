@@ -63,6 +63,7 @@ public sealed class WindowsSoftwareInventoryProvider : ISoftwareInventoryProvide
         var list = new List<InstalledApplication>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var hidden = 0;
+        var withoutFolder = new List<(InstalledApplication App, string? Icon)>();
 
         var roots = new (RegistryKey Root, string SubKey)[]
         {
@@ -97,7 +98,7 @@ public sealed class WindowsSoftwareInventoryProvider : ISoftwareInventoryProvide
 
                         if (seen.Add($"{name}|{version}"))
                         {
-                            list.Add(new InstalledApplication
+                            var app = new InstalledApplication
                             {
                                 Name = name,
                                 PackageId = childName,
@@ -105,7 +106,9 @@ public sealed class WindowsSoftwareInventoryProvider : ISoftwareInventoryProvide
                                 Source = "WindowsRegistry",
                                 Publisher = publisher,
                                 InstallLocation = installLoc
-                            });
+                            };
+                            list.Add(app);
+                            if (string.IsNullOrEmpty(installLoc)) withoutFolder.Add((app, child.GetValue("DisplayIcon")?.ToString()));
                         }
                     }
                     catch (Exception ex)
@@ -119,6 +122,9 @@ public sealed class WindowsSoftwareInventoryProvider : ISoftwareInventoryProvide
                 _logger.Warn("WindowsRegistry", $"Error opening registry root {subKey}", ex);
             }
         }
+
+        var folders = AppFolders.FromWindowsInstaller(new WindowsRegistryReader(_logger), withoutFolder.Select(a => a.App.PackageId!));
+        foreach (var (app, icon) in withoutFolder) app.InstallLocation = folders.GetValueOrDefault(app.PackageId!) ?? AppFolders.FromIcon(icon);
 
         check.Found(list.Count);
         if (hidden > 0) check.Limit($"{hidden} entries that an installer marked as hidden parts of another app are counted but not listed.");

@@ -53,7 +53,7 @@ public sealed class UninstallService
     {
         ArgumentNullException.ThrowIfNull(app);
         if (_registry is null) return null;
-        var all = InstalledPrograms.Read(_registry);
+        var all = InstalledPrograms.ReadWithFolders(_registry);
         var matches = app.Source.Equals(Windows, StringComparison.OrdinalIgnoreCase)
             ? all.Where(a => InstalledPrograms.IdOf(a).Equals(app.PackageId, StringComparison.OrdinalIgnoreCase) && a.Name == app.Name && a.Version == app.Version)
             : all.Where(a => AppNameKey.Of(UncoveredApps.CleanName(a.Name)) == AppNameKey.Of(UncoveredApps.CleanName(app.Name)));
@@ -83,7 +83,7 @@ public sealed class UninstallService
         ArgumentNullException.ThrowIfNull(app);
         ArgumentNullException.ThrowIfNull(installed);
         if (_finder is null || _uninstaller!.IsInstalled(app)) return [];
-        var others = InstalledPrograms.Read(_registry!)
+        var others = InstalledPrograms.ReadWithFolders(_registry!)
             .Concat(installed.Where(a => !a.Source.Equals(Windows, StringComparison.OrdinalIgnoreCase)).Select(a => new RemovableApp(a.PackageId ?? a.Name, a.Name, a.Version, a.Publisher ?? string.Empty, a.InstallLocation, null, false)));
         return _finder.Find(app, others);
     });
