@@ -163,7 +163,7 @@ public static class LocalGuardActionCatalog
             "EnableCoreDefenderAsrAudit",
             "Security → ASR & Mitigations",
             "Enable Core ASR (Audit)",
-            "Enables Attack Surface Reduction rules in non-blocking Audit mode to log risky script behavior.",
+            "Turns on 8 Attack Surface Reduction rules that only record risky behavior. Rules that already block stay as they are.",
             "Safe Audit",
             RequiresAdmin: true,
             Reversible: true),

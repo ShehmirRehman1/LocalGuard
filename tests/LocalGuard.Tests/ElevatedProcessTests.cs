@@ -40,6 +40,20 @@ public sealed class ElevatedProcessTests
         Assert.Equal(restart, summary.Contains("Restart the PC", StringComparison.Ordinal));
     }
 
+    /// <summary>A bare number told nobody that a restart was all it needed.</summary>
+    [Theory]
+    [InlineData(BrokerActionId.DismStartComponentCleanup, unchecked((int)0x800F0806), false, true)]
+    [InlineData(BrokerActionId.WingetUpgradePackage, unchecked((int)0x8A15010A), false, true)]
+    [InlineData(BrokerActionId.SfcVerifyOnly, 1, true, true)]
+    [InlineData(BrokerActionId.SfcVerifyOnly, 1, false, false)]
+    [InlineData(BrokerActionId.ChocoUpgradePackage, 1, true, false)] // may have failed for any other reason
+    public void WhenWindowsNeedsARestartFirst_ItSaysSo(BrokerActionId action, int exitCode, bool restartIsPending, bool saysSo)
+    {
+        var (ok, summary) = ElevatedProcess.Judge(action, exitCode, restartIsPending);
+        Assert.False(ok);
+        Assert.Equal(saysSo, summary.Contains("needs a restart first", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task ModulesFromTheUsersOwnFolderAreNeverLoadedAsAdministrator()
     {

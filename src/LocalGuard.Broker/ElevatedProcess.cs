@@ -5,6 +5,7 @@ using System.Security.Principal;
 using System.Text;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Updates;
+using Microsoft.Win32;
 
 namespace LocalGuard.Broker;
 
@@ -13,6 +14,8 @@ internal static class ElevatedProcess
 {
     // These let any program of the user put its own code into a program that is started later
     private static readonly string[] CodeLoadingPrefixes = ["COR_", "CORECLR_", "COMPLUS_", "DOTNET_"];
+
+    private const int WindowsChangePending = unchecked((int)0x800F0806), WingetRestartFirst = unchecked((int)0x8A15010A);
 
     /// <summary>An installer that is stopped halfway can leave a broken app, so the limit is only there for one that hangs for good.</summary>
     public static TimeSpan TimeLimit(BrokerActionId action) => action switch
@@ -25,7 +28,7 @@ internal static class ElevatedProcess
         _ => IsPackageWork(action) ? TimeSpan.FromHours(1) : TimeSpan.FromMinutes(10)
     };
 
-    public static (bool Succeeded, string Summary) Judge(BrokerActionId action, int exitCode)
+    public static (bool Succeeded, string Summary) Judge(BrokerActionId action, int exitCode, bool restartIsPending = false)
     {
         if (exitCode == 0) return (true, $"{action} completed successfully.");
         if (InstallerExitCodes.NeedsRestart(exitCode) && (IsPackageWork(action) || action is BrokerActionId.WindowsUpdateInstall or BrokerActionId.WindowsDriverInstall || action.ToString().StartsWith("Dism", StringComparison.Ordinal)))
@@ -33,7 +36,21 @@ internal static class ElevatedProcess
             return (true, $"{action} completed. Restart the PC to finish it.");
         }
 
+        if (exitCode is WindowsChangePending or WingetRestartFirst || (restartIsPending && action is (BrokerActionId.SfcScanNow or BrokerActionId.SfcVerifyOnly)))
+        {
+            return (false, "Windows still has to finish an earlier change, so it needs a restart first. Nothing was done. Try again after the restart.");
+        }
+
+        if (IsPackageWork(action)) return (false, InstallerExitCodes.Explain(exitCode) ?? $"The installer ended with code {exitCode.ToString(CultureInfo.InvariantCulture)} and gave no reason that LocalGuard knows.");
         return (false, $"{action} exited with code {exitCode.ToString(CultureInfo.InvariantCulture)}.");
+    }
+
+    /// <summary>Whether Windows itself waits for a restart. Its file check then refuses to work, with the same exit code as for any other problem.</summary>
+    public static bool IsRestartPending()
+    {
+        if (!OperatingSystem.IsWindows()) return false;
+        using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending");
+        return key is not null;
     }
 
     public static ProcessStartInfo StartInfo(string file, IEnumerable<string> args)

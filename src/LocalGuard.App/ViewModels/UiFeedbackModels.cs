@@ -147,6 +147,8 @@ public sealed record ActionConfirmationSpec
             AdminPromptNote = requiresAdmin ? AdminPrompt.ForHelper() : null,
             UndoNote = action == BrokerActionId.RemovePreviousWindows
                 ? "Cannot be undone. You can no longer go back to the previous Windows."
+                : action == BrokerActionId.EnableLsaRunAsPpl
+                ? LsaProtection.UndoNote(Environment.OSVersion.Version.Build)
                 : reversible
                 ? "Reversible — can be changed back or restored later."
                 : isReadOnly

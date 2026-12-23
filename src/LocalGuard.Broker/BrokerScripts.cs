@@ -6,6 +6,16 @@ namespace LocalGuard.Broker;
 /// <summary>Fixed PowerShell scripts run by the broker. Only values validated by <see cref="BrokerRequestRules"/> are inserted.</summary>
 internal static class BrokerScripts
 {
+    /// <summary>Eight Defender attack rules that only record what they would block. A rule that already does something, such as blocking, stays as it is.</summary>
+    public const string AuditAttackRules =
+        "$ErrorActionPreference = 'Stop'; " +
+        "$ids = @('BE9BA2D9-53EA-4CDC-84E5-9B1EEEE46550','D4F940AB-401B-4EFC-AADC-AD5F3C50688A','3B576869-A4EC-4529-8536-B80A7769E899','5BEB7EFE-FD9A-4556-801D-275E5FFC04CC','9E6C4E1F-7D60-472F-BA1A-A39EF669E4B2','D1E49AAC-8F56-4280-B9BA-993A6D77406C','E6DB77E5-3DF2-4CF1-B95A-636979351E5B','56A863A9-875E-4185-98A7-B882C64B5CE5'); " +
+        "$now = Get-MpPreference; $on = @(); " +
+        "for ($i = 0; $i -lt @($now.AttackSurfaceReductionRules_Ids).Count; $i++) { if (@($now.AttackSurfaceReductionRules_Actions)[$i] -in 1, 2, 6) { $on += @($now.AttackSurfaceReductionRules_Ids)[$i] } }; " +
+        "$new = @($ids | Where-Object { $on -notcontains $_ }); " +
+        "if ($new.Count -gt 0) { Add-MpPreference -AttackSurfaceReductionRules_Ids $new -AttackSurfaceReductionRules_Actions @($new | ForEach-Object { 'AuditMode' }) }; " +
+        "Write-Output \"$($new.Count) rule(s) now record what they would block. $($ids.Count - $new.Count) were already on and stay as they are.\"";
+
     /// <param name="updateId">A single Windows Update GUID, or null to install every pending software update.</param>
     public static string BuildWindowsUpdateInstall(string? updateId) => BuildInstall(WindowsUpdateCriteria.Software, updateId);
 

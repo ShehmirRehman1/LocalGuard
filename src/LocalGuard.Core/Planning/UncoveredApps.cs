@@ -1,3 +1,4 @@
+using LocalGuard.Core.Identity;
 using System.Text.RegularExpressions;
 using LocalGuard.Core.Models;
 
@@ -29,7 +30,9 @@ public static partial class UncoveredApps
         var name = CleanName(app.Name);
         return all.Any(other => !other.Source.Equals(app.Source, StringComparison.OrdinalIgnoreCase) &&
             ((!string.IsNullOrWhiteSpace(app.CanonicalId) && app.CanonicalId.Equals(other.CanonicalId, StringComparison.OrdinalIgnoreCase)) ||
-             name.Equals(CleanName(other.Name), StringComparison.OrdinalIgnoreCase)));
+             name.Equals(CleanName(other.Name), StringComparison.OrdinalIgnoreCase) ||
+             // "Microsoft OneDrive" is Microsoft.OneDrive
+             (other.PackageId?.Contains('.', StringComparison.Ordinal) == true && AppNameKey.Of(name) == AppNameKey.Of(other.PackageId))));
     }
 
     // 1.1.1k and 1.1.1w have the same numbers but are different versions

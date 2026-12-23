@@ -131,7 +131,7 @@ internal static class AllowlistedProcess
             string redacted;
             lock (sync) redacted = output.ToString();
 
-            var (succeeded, summary) = ElevatedProcess.Judge(action, proc.ExitCode);
+            var (succeeded, summary) = ElevatedProcess.Judge(action, proc.ExitCode, ElevatedProcess.IsRestartPending());
             return new BrokerResult { Succeeded = succeeded, ExitCode = proc.ExitCode, Summary = summary, RedactedOutput = redacted };
         }
         catch (Exception ex)

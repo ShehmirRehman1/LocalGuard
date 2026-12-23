@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Text;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Security;
+using LocalGuard.Core.Updates;
 using LocalGuard.Platform.Windows;
 
 namespace LocalGuard.Platform.Universal;
@@ -20,6 +21,7 @@ public static class ProcessRunner
         ArgumentNullException.ThrowIfNull(result);
         if (!result.Started) return result.StdErr.Trim();
         if (result.TimedOut) return "it did not answer in time";
+        if (InstallerExitCodes.Explain(result.ExitCode) is { } reason) return reason;
         var lastLine = result.StdErr.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault();
         return lastLine is null ? $"exit code {result.ExitCode}" : $"exit code {result.ExitCode}: {SecretRedactor.Redact(lastLine)}";
     }
