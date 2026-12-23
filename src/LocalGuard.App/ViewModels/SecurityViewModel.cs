@@ -54,6 +54,7 @@ public sealed partial class SecurityViewModel : ObservableObject
     public ObservableCollection<AsrRuleStatus> FilteredAsrRules { get; } = [];
     public ObservableCollection<StartupEntry> StartupEntries { get; } = [];
     public ObservableCollection<StartupEntry> FilteredStartupEntries { get; } = [];
+    public ObservableCollection<BrowserExtension> FilteredExtensions { get; } = [];
     public ObservableCollection<ServiceSecurityEntry> ThirdPartyServices { get; } = [];
     public ObservableCollection<ServiceSecurityEntry> FilteredThirdPartyServices { get; } = [];
     public ObservableCollection<ScheduledTaskEntry> ScheduledTasks { get; } = [];
@@ -94,7 +95,7 @@ public sealed partial class SecurityViewModel : ObservableObject
         {
             "Advisories" => "Filter advisories or products…",
             "Asr" => "Filter protection rules…",
-            "Persistence" => "Filter startup, services, ports…",
+            "Persistence" => "Filter startup, extensions, ports…",
             _ => "Filter security checks…"
         };
     }
@@ -275,6 +276,12 @@ public sealed partial class SecurityViewModel : ObservableObject
             (s.Publisher?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false) ||
             s.Location.Contains(q, StringComparison.OrdinalIgnoreCase) ||
             s.Command.Contains(q, StringComparison.OrdinalIgnoreCase)).OrderByDescending(s => s.IsUnusual));
+
+        ViewModelHelpers.ReplaceCollection(FilteredExtensions, (_snapshot?.SecurityPosture.BrowserExtensions ?? []).Where(e =>
+            string.IsNullOrEmpty(q) ||
+            e.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+            e.Browser.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+            e.Id.Contains(q, StringComparison.OrdinalIgnoreCase)));
 
         ViewModelHelpers.ReplaceCollection(FilteredThirdPartyServices, ThirdPartyServices.Where(s =>
             string.IsNullOrEmpty(q) ||

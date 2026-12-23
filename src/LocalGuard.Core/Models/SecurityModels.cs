@@ -7,6 +7,7 @@ public sealed class SecurityPosture
 {
     public List<SecurityCheckResult> Checks { get; set; } = [];
     public List<StartupEntry> StartupEntries { get; set; } = [];
+    public List<BrowserExtension> BrowserExtensions { get; set; } = [];
     public List<ScheduledTaskEntry> ScheduledTasks { get; set; } = [];
     public List<ServiceSecurityEntry> ThirdPartyServices { get; set; } = [];
     public List<NetworkListenerEntry> NetworkListeners { get; set; } = [];

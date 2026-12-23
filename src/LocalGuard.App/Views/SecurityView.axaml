@@ -448,6 +448,43 @@
         <Expander Classes="lg-disclosure" IsExpanded="False" HorizontalAlignment="Stretch" Padding="18,10">
           <Expander.Header>
             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <TextBlock Text="Browser Extensions" Classes="lg-subhead" />
+              <Border Classes="lg-counter">
+                <TextBlock Text="{Binding FilteredExtensions.Count}" Classes="lg-badge-text" Foreground="{DynamicResource LgTextBody}" />
+              </Border>
+            </StackPanel>
+          </Expander.Header>
+          <StackPanel Spacing="0" Margin="-18,4,-18,-10">
+            <Border Classes="lg-inset-row-last"
+                    IsVisible="{Binding FilteredExtensions.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+              <TextBlock Text="{Binding Coverage, Converter={x:Static conv:Details.Empty}, ConverterParameter='SecurityPosture.BrowserExtensions|No browser extensions match your filter.'}" Classes="lg-muted" TextWrapping="Wrap" />
+            </Border>
+            <Border Classes="lg-inset-row"
+                    IsVisible="{Binding FilteredExtensions.Count, Converter={x:Static conv:IntGreaterThanZeroToBoolConverter.Instance}}">
+              <TextBlock Text="To switch one off or remove it, open the menu of the browser and choose Extensions." Classes="lg-muted" TextWrapping="Wrap" />
+            </Border>
+            <ItemsControl ItemsSource="{Binding FilteredExtensions}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:BrowserExtension">
+                  <Border Classes="lg-inset-row">
+                    <StackPanel Spacing="1">
+                      <TextBlock Text="{Binding Name}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Id}" />
+                      <TextBlock Text="{Binding Converter={x:Static conv:Details.Extension}}" Classes="lg-caption" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Converter={x:Static conv:Details.ExtensionAbilities}}" Classes="lg-caption" TextWrapping="Wrap" />
+                      <TextBlock Text="Not from a store. Check that you know it." Classes="lg-caption lg-text-warning" TextWrapping="Wrap" IsVisible="{Binding IsOutsideStore}" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Expander>
+      </Border>
+
+      <Border Classes="lg-inset-group">
+        <Expander Classes="lg-disclosure" IsExpanded="False" HorizontalAlignment="Stretch" Padding="18,10">
+          <Expander.Header>
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
               <TextBlock Text="Background Auto-Start Services" Classes="lg-subhead" />
               <Border Classes="lg-counter">
                 <TextBlock Text="{Binding FilteredThirdPartyServices.Count}" Classes="lg-badge-text" Foreground="{DynamicResource LgTextBody}" />

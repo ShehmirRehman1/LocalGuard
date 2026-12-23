@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- **Browser extensions:** *Security > Startup & Network* lists the extensions of every profile of Chrome, Edge, Brave, Opera, Vivaldi, Chromium, Yandex, Comet and Firefox, with where each came from and what it may do, such as reading all websites or your cookies. One that is on and did not come from a store is a finding.
 - **Deeper cleaning:** caches of seven browsers and mail programs, of apps such as Discord or VS Code, prepared graphics of games, and old Windows error reports. None of these is ticked for you, except old error reports. An app that is open keeps its cache. Cookies, sign-ins, passwords and history are never touched.
 - **Remove the previous Windows:** when `C:\Windows.old` exists, *Cleanup & Repair* offers to remove it through Windows' own Disk Cleanup, and checks afterwards that it is gone.
 - **Hidden startup places:** LocalGuard now also looks where normal lists do not: programs that see your password at sign-in, replaced programs of the sign-in screen, parts of Windows replaced for one account, code loaded into .NET programs, Office add-ins, policy scripts, crash helpers and more. Files signed by Microsoft are left out. A place gets a warning only when it is normally empty or holds only files of Windows.

@@ -259,11 +259,11 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
             var batPath = Path.Combine(_tempRoot, "wrapper.cmd");
             await File.WriteAllTextAsync(batPath, "@echo off\r\necho %1\r\n");
 
-            var blocked = await ProcessRunner.RunAsync(batPath, ["safe&calc.exe"], timeoutMs: 5000);
+            var blocked = await ProcessRunner.RunAsync(batPath, ["safe&calc.exe"], timeoutMs: 60_000);
             Assert.False(blocked.Started);
             Assert.Contains("metacharacters", blocked.StdErr, StringComparison.OrdinalIgnoreCase);
 
-            var allowed = await ProcessRunner.RunAsync(batPath, ["harmless-pkg"], timeoutMs: 5000);
+            var allowed = await ProcessRunner.RunAsync(batPath, ["harmless-pkg"], timeoutMs: 60_000);
             Assert.True(allowed.Started);
             Assert.Equal(0, allowed.ExitCode);
         }

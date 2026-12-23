@@ -98,6 +98,22 @@ public static class DiagnosticRuleEngine
             });
         }
 
+        var outsideStore = posture.BrowserExtensions.Where(e => e.IsOutsideStore && e.IsOn != false).ToList();
+        if (outsideStore.Count > 0)
+        {
+            findings.Add(new DiagnosticFinding
+            {
+                RuleId = "security.extensions.outside-store",
+                Category = "Security",
+                Severity = FindingSeverity.Medium,
+                Title = outsideStore.Count == 1 ? "1 browser extension is not from a store" : $"{outsideStore.Count} browser extensions are not from a store",
+                PlainSummary = "Nobody checked these before they came into your browser. Some belong to programs you installed or to your own work, but unwanted software uses the same way.",
+                TechnicalDetails = string.Join(Environment.NewLine, outsideStore.Select(e => $"{e.Browser} ({e.Profile}) - {e.Name} {e.Version} [{e.Id}]: {e.DescribeOrigin()}")),
+                Recommendation = "Open Security > Startup & Network and check that you know each one. If not, remove it on the Extensions page of the browser.",
+                Safety = SafetyClassification.ReadOnly
+            });
+        }
+
         var unsignedServices = posture.ThirdPartyServices.Where(s => s.IsAuthenticodeSigned == false).ToList();
         if (unsignedServices.Count > 0)
         {

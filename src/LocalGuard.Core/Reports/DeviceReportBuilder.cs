@@ -451,6 +451,7 @@ public static class DeviceReportBuilder
         AddCut(data.Actions.Count, MaxBriefSamples, "changes made with LocalGuard");
         AddCut(scan.SoftwareInventory.Applications.Count, 0, "installed apps (only the number is given)");
         AddCut(scan.SecurityPosture.StartupEntries.Count, 0, "programs that start with the PC (only unsigned ones are named)");
+        AddCut(scan.SecurityPosture.BrowserExtensions.Count, 0, "browser extensions (only those from outside a store are named)");
         AddCut(scan.SecurityPosture.ThirdPartyServices.Count, 0, "services (only unsigned ones are named)");
         AddCut(scan.SecurityPosture.NetworkListeners.Count, 0, "programs waiting for network connections");
         AddCut(scan.SecurityPosture.ScheduledTasks.Count, 0, "scheduled tasks");

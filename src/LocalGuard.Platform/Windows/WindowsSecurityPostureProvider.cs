@@ -53,6 +53,18 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 posture.StartupEntries.AddRange(WindowsSecurityExtras.ReadPowerShellProfiles());
                 check.Found(posture.StartupEntries.Count);
             });
+            Checks.Run("security.extensions", check =>
+            {
+                var user = UserFolders.OfThisUser();
+                if (!BrowserExtensions.HasBrowser(user))
+                {
+                    check.NotApplicable("No browser that LocalGuard knows was used on this account.");
+                    return;
+                }
+
+                posture.BrowserExtensions = BrowserExtensions.Read(user, check.Limit, cancellationToken);
+                check.Found(posture.BrowserExtensions.Count);
+            });
             Checks.Run("security.services", check => CollectThirdPartyServices(posture, check));
             Checks.Run("security.hosts", check => CollectHostsFile(posture, check));
         }, cancellationToken);

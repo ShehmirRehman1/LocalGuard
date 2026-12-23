@@ -48,6 +48,7 @@ The daily job that publishes the signed list has not run yet, so the app cannot 
 | One more check with permission: risky places the antivirus was told to ignore | Not proven live |
 | Defender attack surface reduction rules, each with its current mode | Tested |
 | Startup programs, services and scheduled tasks, with signature checks. 54 kinds of places, with a warning for those that are empty on a normal PC | Tested |
+| List browser extensions of 17 Chromium browsers and versions and of Firefox, with their origin and far-reaching permissions. Their code is not examined | Tested, reading works live with Chrome and Edge |
 | Programs listening on the network, and custom hosts file entries | Tested |
 | Turn on: firewall, unwanted-app blocking, LSA protection, core attack surface rules in audit mode. Turn off SMBv1 | Not proven live |
 | Fix 17 of these checks with one click, and undo it later | Not proven live |

@@ -234,7 +234,7 @@ public static class HtmlReportBuilder
 
         // Exposure summary drawers (collapsed by default so layperson isn't overwhelmed)
         sb.AppendLine("<div class=\"card\">");
-        sb.AppendLine($"<div class=\"exposure-grid\"><div><strong>{snapshot.SecurityPosture.StartupEntries.Count}</strong><span>Startup programs</span></div><div><strong>{snapshot.SecurityPosture.ThirdPartyServices.Count}</strong><span>3rd-party services</span></div><div><strong>{snapshot.SecurityPosture.NetworkListeners.Count}</strong><span>Active TCP listeners</span></div><div><strong>{snapshot.SecurityPosture.CustomHostsEntriesCount?.ToString(CultureInfo.InvariantCulture) ?? "Unknown"}</strong><span>Custom hosts entries</span></div></div>");
+        sb.AppendLine($"<div class=\"exposure-grid\"><div><strong>{snapshot.SecurityPosture.StartupEntries.Count}</strong><span>Startup programs</span></div><div><strong>{snapshot.SecurityPosture.BrowserExtensions.Count}</strong><span>Browser extensions</span></div><div><strong>{snapshot.SecurityPosture.ThirdPartyServices.Count}</strong><span>3rd-party services</span></div><div><strong>{snapshot.SecurityPosture.NetworkListeners.Count}</strong><span>Active TCP listeners</span></div><div><strong>{snapshot.SecurityPosture.CustomHostsEntriesCount?.ToString(CultureInfo.InvariantCulture) ?? "Unknown"}</strong><span>Custom hosts entries</span></div></div>");
 
         sb.AppendLine("<p class=\"muted\">All of them are listed under Everything Collected.</p>");
         sb.AppendLine("</div>");

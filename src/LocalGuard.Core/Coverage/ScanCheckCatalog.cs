@@ -24,7 +24,7 @@ public static class ScanCheckCatalog
     public static IReadOnlyList<string> NeverChecked { get; } =
     [
         "Files are not searched for malware. That is the job of your antivirus, whose state LocalGuard checks.",
-        "Browser extensions, saved passwords, cookies and browsing history are not read. Only extensions forced by a policy are listed.",
+        "Saved passwords, cookies and browsing history are not read. Browser extensions are listed with what they may do, but their code is not examined.",
         "Apps that run without being installed, for example from a USB stick or a downloads folder, are not listed.",
         "Other accounts on this PC are not checked, only the signed-in one and settings that apply to everyone.",
         "Routers, printers and other devices in your network are not checked.",
@@ -95,6 +95,11 @@ public static class ScanCheckCatalog
         Result("security.gatekeeper", "Gatekeeper", "gatekeeper") with { Platforms = CheckPlatforms.MacOS },
         new("security.attack-rules", "Attack surface reduction rules", SecurityArea) { Facts = ["SecurityPosture.AsrRules"] },
         new("security.startup", "Programs that start with Windows", SecurityArea) { IsJudged = true, Facts = ["SecurityPosture.StartupEntries"], Rules = ["security.startup"] },
+        new("security.extensions", "Browser extensions", SecurityArea)
+        {
+            IsJudged = true, Facts = ["SecurityPosture.BrowserExtensions"], Rules = ["security.extensions"],
+            Limit = "Chrome, Edge, Brave, Opera, Vivaldi, Chromium, Yandex, Comet and Firefox in their normal folders. Extra permissions given to a Firefox add-on later are not shown."
+        },
         new("security.services", "Services from other companies", SecurityArea) { IsJudged = true, Facts = ["SecurityPosture.ThirdPartyServices"], Rules = ["security.services"] },
         new("security.tasks", "Scheduled tasks", SecurityArea) { Facts = ["SecurityPosture.ScheduledTasks"], Limit = @"Tasks in Windows' own folder (\Microsoft\Windows) are counted but not listed." },
         new("security.listeners", "Programs waiting for network connections", SecurityArea)
