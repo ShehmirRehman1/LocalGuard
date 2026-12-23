@@ -56,21 +56,7 @@ public sealed class WslAdapter : BasePackageAdapter
         foreach (var distro in running)
         {
             if (!IsSafePackageId(distro.Name)) continue;
-            var probe = await ProcessRunner.RunAsync(
-                "wsl.exe",
-                ["-d", distro.Name, "--", "sh", "-c",
-                 "if command -v apt-get >/dev/null 2>&1; then apt list --upgradable 2>/dev/null | grep -c '\\[upgradable'; " +
-                 "elif command -v dnf >/dev/null 2>&1; then dnf check-update -q 2>/dev/null | wc -l; " +
-                 "elif command -v pacman >/dev/null 2>&1; then pacman -Qu 2>/dev/null | wc -l; else echo 0; fi"],
-                12000,
-                ct).ConfigureAwait(false);
-
-            // The last command counts lines and answers 1 when there are none
-            if (!probe.Started || probe.TimedOut || !int.TryParse(probe.StdOut.Replace("\0", "").Trim(), out var count))
-            {
-                RunContext.Current?.Check?.Partly($"The Linux system {distro.Name} did not answer ({ProcessRunner.Describe(probe)}).");
-                continue;
-            }
+            if (await CountUpdatesAsync(distro.Name, ct).ConfigureAwait(false) is not { } count) continue;
 
             if (count > 0)
             {
@@ -89,6 +75,28 @@ public sealed class WslAdapter : BasePackageAdapter
 
         return result;
     }
+
+    /// <summary>Null when the Linux system does not answer.</summary>
+    private static async Task<int?> CountUpdatesAsync(string distro, CancellationToken ct)
+    {
+        var probe = await ProcessRunner.RunAsync(
+            "wsl.exe",
+            ["-d", distro, "--", "sh", "-c",
+             "if command -v apt-get >/dev/null 2>&1; then apt list --upgradable 2>/dev/null | grep -c '\\[upgradable'; " +
+             "elif command -v dnf >/dev/null 2>&1; then dnf check-update -q 2>/dev/null | grep -c .; " +
+             "elif command -v pacman >/dev/null 2>&1; then pacman -Qu 2>/dev/null | grep -c .; else echo 0; fi"],
+            12000,
+            ct).ConfigureAwait(false);
+
+        // The last command counts lines and answers 1 when there are none
+        if (probe.Started && !probe.TimedOut && int.TryParse(probe.StdOut.Replace("\0", "").Trim(), out var count)) return count;
+        RunContext.Current?.Check?.Partly($"The Linux system {distro} did not answer ({ProcessRunner.Describe(probe)}).");
+        return null;
+    }
+
+    /// <summary>The version of a Linux system never changes by an update, so its own list of updates is asked again.</summary>
+    public override async Task<bool?> ConfirmUpdateInstalledAsync(string packageId, CancellationToken ct) =>
+        IsSafePackageId(packageId) && await CountUpdatesAsync(packageId, ct).ConfigureAwait(false) is { } left ? left == 0 : null;
 
     public static List<WslDistroInfo> ParseWslVerboseOutput(string rawOutput)
     {

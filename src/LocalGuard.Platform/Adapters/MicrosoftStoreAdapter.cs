@@ -11,6 +11,9 @@ namespace LocalGuard.Platform.Adapters;
 /// </summary>
 public sealed class MicrosoftStoreAdapter : BasePackageAdapter
 {
+    // PowerShell 7 does not know the commands for Store apps on every Windows
+    private const string WindowsPowerShell = "powershell";
+
     public MicrosoftStoreAdapter(ILocalGuardLogger logger) : base(logger) { }
 
     public override string Id => "MicrosoftStore";
@@ -31,9 +34,8 @@ public sealed class MicrosoftStoreAdapter : BasePackageAdapter
             "Get-AppxPackage | Where-Object { -not $_.IsFramework -and $_.SignatureKind -eq 'Store' } | " +
             "Select-Object Name, PackageFamilyName, Version | ConvertTo-Json -Compress";
 
-        var exe = ProcessRunner.CommandExists("pwsh") ? "pwsh" : "powershell";
-        var res = await ProcessRunner.RunAsync(exe, ["-NoProfile", "-Command", script], 20000, ct).ConfigureAwait(false);
-        if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
+        var res = await ProcessRunner.RunAsync(WindowsPowerShell, ["-NoProfile", "-Command", script], 20000, ct).ConfigureAwait(false);
+        if (DescribeJsonCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
         if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
         result.Applications = ParseAppxStoreJson(res.StdOut);
@@ -115,28 +117,28 @@ public sealed class MicrosoftStoreAdapter : BasePackageAdapter
                 onOutputLine,
                 ct);
 
+    /// <summary>A Store app belongs to the account, so this needs no administrator permission.</summary>
     public override Task<AdapterExecutionResult> UninstallAsync(
         string packageId,
         IBrokerClient broker,
         Action<string>? onOutputLine,
         CancellationToken ct)
     {
-        if (!IsSafePackageId(packageId))
-        {
-            return Task.FromResult(InvalidTargetResult("Microsoft Store package ID", packageId));
-        }
-        // Appx PackageName is safely before '_' in PackageFamilyName or already plain name
-        var trimmed = packageId.Trim();
-        var appxName = trimmed.Contains('_') ? trimmed[..trimmed.IndexOf('_')] : trimmed;
-        return RunSingleBrokerStepAsync(
-            broker,
-            BrokerActionId.MicrosoftStoreUninstallPackage,
-            appxName,
-            null,
-            $"Uninstall Store app {appxName}",
-            $"Uninstall Microsoft Store AppX {appxName}",
-            onOutputLine,
-            ct);
+        ArgumentNullException.ThrowIfNull(packageId);
+        var name = packageId.Trim().Split('_')[0]; // the family name is the package name, an underscore and the maker's code
+        return PowerShellModuleAdapter.IsSafeModuleName(name)
+            ? RunProcessExecutionAsync(WindowsPowerShell, ["-NoProfile", "-Command", BuildUninstall(name)], $"Uninstall of {name}", onOutputLine, ct)
+            : Task.FromResult(InvalidTargetResult("Microsoft Store package ID", packageId));
+    }
+
+    internal static string BuildUninstall(string name) =>
+        $"$ErrorActionPreference = 'Stop'; $app = Get-AppxPackage -Name '{name}'; if (-not $app) {{ Write-Output 'This app is not installed for your account.'; exit 3 }}; $app | Remove-AppxPackage";
+
+    /// <summary>The update list and the app list use different ids, so the update list is asked again.</summary>
+    public override async Task<bool?> ConfirmUpdateInstalledAsync(string packageId, CancellationToken ct)
+    {
+        var check = await CheckOutdatedAsync([], ct).ConfigureAwait(false);
+        return check.CheckFailed ? null : !check.PendingUpdates.Exists(u => u.Id.Equals(packageId, StringComparison.OrdinalIgnoreCase));
     }
 
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)

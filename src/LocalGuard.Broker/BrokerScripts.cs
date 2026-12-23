@@ -30,7 +30,7 @@ internal static class BrokerScripts
             "$inst = $s.CreateUpdateInstaller(); $inst.Updates = $u; $res = $inst.Install(); " +
             "Write-Output \"ResultCode=$($res.ResultCode) RebootRequired=$($res.RebootRequired)\"; " +
             // OperationResultCode: 2 = succeeded; 3 = succeeded with errors, meaning at least one update did not install
-            "if ($res.ResultCode -eq 2) { exit 0 } else { exit 1 }";
+            "if ($res.ResultCode -ne 2) { exit 1 }; if ($res.RebootRequired) { exit 3010 }; exit 0";
     }
 
     /// <summary>

@@ -8,7 +8,7 @@ namespace LocalGuard.Platform.Adapters;
 
 public sealed partial class GhExtensionAdapter : BasePackageAdapter
 {
-    [GeneratedRegex(@"\[(?<name>[^\]]+)\]:\s*would upgrade from\s+(?<curr>\S+)\s+to\s+(?<avail>\S+)", RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"\[(?<name>[^\]]+)\]:\s*would have upgraded from\s+(?<curr>\S+)\s+to\s+(?<avail>\S+)", RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex GhDryRunRegex();
 
     public GhExtensionAdapter(ILocalGuardLogger logger) : base(logger) { }
@@ -63,7 +63,17 @@ public sealed partial class GhExtensionAdapter : BasePackageAdapter
         if (DescribeCheckFailure("GitHub CLI", res) is { } failure) return FailedCheck(failure);
 
         result.PendingUpdates.AddRange(ParseDryRunOutput($"{res.StdOut}\n{res.StdErr}"));
+        if (result.PendingUpdates.Count > 0) UseRepositoryNames(result.PendingUpdates, (await DiscoverInstalledAsync(ct).ConfigureAwait(false)).Applications);
         return result;
+    }
+
+    /// <summary>The list of updates says "dash", the list of extensions "dlvhdr/gh-dash". Only the long name finds the extension again after the update.</summary>
+    internal static void UseRepositoryNames(IEnumerable<PendingUpdateItem> updates, IReadOnlyList<InstalledApplication> installed)
+    {
+        foreach (var update in updates)
+        {
+            if (installed.Where(a => a.PackageId?.EndsWith($"/gh-{update.Id}", StringComparison.OrdinalIgnoreCase) == true).ToList() is [{ PackageId: { } repository }]) update.Id = repository;
+        }
     }
 
     public static List<PendingUpdateItem> ParseDryRunOutput(string output)

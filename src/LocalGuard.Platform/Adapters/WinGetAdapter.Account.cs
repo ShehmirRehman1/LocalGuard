@@ -1,6 +1,7 @@
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Updates;
 using LocalGuard.Platform.Universal;
 
 namespace LocalGuard.Platform.Adapters;
@@ -11,8 +12,6 @@ namespace LocalGuard.Platform.Adapters;
 /// </summary>
 public sealed partial class WinGetAdapter
 {
-    private const int ChangeTimeoutMs = 600_000;
-
     private async Task MarkAccountAppsAsync(List<PendingUpdateItem> items, CancellationToken ct)
     {
         if (items.Count == 0) return;
@@ -63,9 +62,14 @@ public sealed partial class WinGetAdapter
             _winget(["list", "--id", packageId, "--exact", "--scope", scope, "--accept-source-agreements", "--disable-interactivity"], 20000, ct);
     }
 
-    private async Task<AdapterExecutionResult> RunForThisAccountAsync(string[] args, string label, Action<string>? onOutputLine, CancellationToken ct)
+    private async Task<AdapterExecutionResult> RunForThisAccountAsync(string[] args, string label, Action<string>? onOutputLine, CancellationToken ct, bool isInstall = true)
     {
-        var res = await _winget([.. args, "--accept-source-agreements", "--accept-package-agreements", "--disable-interactivity"], ChangeTimeoutMs, ct).ConfigureAwait(false);
-        return ToExecutionResult(res, label, onOutputLine);
+        string[] agreements = isInstall ? ["--accept-package-agreements"] : [];
+        var res = await _winget([.. args, .. agreements, "--accept-source-agreements", "--disable-interactivity"], ChangeTimeoutMs, ct).ConfigureAwait(false);
+        var result = ToExecutionResult(res, label, onOutputLine);
+        if (!res.Started || res.TimedOut || !InstallerExitCodes.NeedsRestart(res.ExitCode)) return result;
+        result.Succeeded = true;
+        result.Summary = $"{label} completed. Restart the PC to finish it.";
+        return result;
     }
 }

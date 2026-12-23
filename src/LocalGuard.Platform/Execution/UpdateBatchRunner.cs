@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Security;
+using LocalGuard.Core.Updates;
 using LocalGuard.Platform.Adapters;
 
 namespace LocalGuard.Platform.Execution;
@@ -197,7 +198,7 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
             $"Running {elevated.Count} elevated update(s) in a single Administrator session..."));
 
         var cancelled = false;
-        var missingStepDetails = "Elevated broker session failed before completing this step.";
+        string? missingStepDetails = null;
         try
         {
             var batch = await broker.ExecuteBatchAsync(
@@ -210,7 +211,12 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
                 ct).ConfigureAwait(false);
 
             cancelled = batch.Cancelled;
-            foreach (var step in batch.StepResults) completed[step.StepId] = (step.Succeeded, SecretRedactor.Redact(step.Summary));
+            if (batch.FailureReason is { } reason) missingStepDetails = SecretRedactor.Redact(reason);
+            foreach (var step in batch.StepResults)
+            {
+                completed[step.StepId] = (step.Succeeded, SecretRedactor.Redact(step.Summary));
+                if (byStep.TryGetValue(step.StepId, out var result)) result.NeedsRestart = step.Succeeded && InstallerExitCodes.NeedsRestart(step.ExitCode);
+            }
         }
         catch (OperationCanceledException)
         {
@@ -220,7 +226,7 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
         catch (Exception ex)
         {
             RunContext.Log.Error("Updates", "The administrator part of the updates failed", ex);
-            missingStepDetails = SecretRedactor.Redact($"Elevated batch failed: {ex.Message}");
+            missingStepDetails = SecretRedactor.Redact($"The administrator part stopped with an error: {ex.Message}");
             onLog?.Invoke("Error", missingStepDetails);
         }
 
@@ -235,11 +241,9 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
             }
 
             result.Outcome = cancelled ? UpdateOutcome.Cancelled : UpdateOutcome.Failed;
-            result.Details = !cancelled
-                ? missingStepDetails
-                : result.Started
-                    ? "Cancelled while this update was running."
-                    : "Elevation cancelled before step ran.";
+            result.Details = result.Started && cancelled
+                ? "Cancelled while this update was running."
+                : missingStepDetails ?? (cancelled ? "Stopped before this update started." : "The administrator helper ended before this update.");
             Report(onProgress, result, total, result.Outcome.ToString(), result.Details);
         }
 
@@ -276,6 +280,7 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
             var res = await result.Adapter.UpgradeAsync(update, broker, line => onLog?.Invoke("Output", line), ct).ConfigureAwait(false);
             result.Outcome = res.Succeeded ? UpdateOutcome.Succeeded : UpdateOutcome.Failed;
             result.Details = SecretRedactor.Redact(res.Summary);
+            result.NeedsRestart = res.Succeeded && InstallerExitCodes.NeedsRestart(res.ExitCode);
         }
         catch (OperationCanceledException)
         {

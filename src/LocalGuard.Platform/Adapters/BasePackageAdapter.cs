@@ -16,6 +16,9 @@ public abstract partial class BasePackageAdapter : IPackageManagerAdapter
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._+\-:~]*\z", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafeVersionRegex();
 
+    /// <summary>Some tools build from source or download gigabytes. Stopping them halfway would leave a damaged install.</summary>
+    protected const int ChangeTimeoutMs = 3_600_000;
+
     protected ILocalGuardLogger Logger { get; }
 
     protected BasePackageAdapter(ILocalGuardLogger logger)
@@ -141,7 +144,7 @@ public abstract partial class BasePackageAdapter : IPackageManagerAdapter
         string label,
         Action<string>? onOutputLine,
         CancellationToken ct,
-        int timeoutMs = 180_000)
+        int timeoutMs = ChangeTimeoutMs)
     {
         var res = await ProcessRunner.RunAsync(file, args, timeoutMs, ct).ConfigureAwait(false);
         return ToExecutionResult(res, label, onOutputLine);
@@ -203,7 +206,7 @@ public abstract partial class BasePackageAdapter : IPackageManagerAdapter
             Succeeded = batchRes.Succeeded,
             UsedAdmin = true,
             ExitCode = step?.ExitCode ?? (batchRes.Succeeded ? 0 : 1),
-            Summary = step?.Summary ?? (batchRes.Succeeded ? $"{displayName} succeeded." : $"{displayName} failed."),
+            Summary = step?.Summary ?? (batchRes.Succeeded ? $"{displayName} succeeded." : $"{displayName} did not run. {batchRes.FailureReason}".Trim()),
             RedactedOutput = step?.RedactedOutput ?? string.Empty
         };
     }
@@ -231,6 +234,25 @@ public abstract partial class BasePackageAdapter : IPackageManagerAdapter
             RunContext.Log.Warn("BasePackage", "The answer could not be read", ex);
         }
         return list;
+    }
+
+    /// <summary>Reads the list of outdated packages of npm or pnpm. A newer pre-release that is installed is never offered an older version.</summary>
+    internal static List<PendingUpdateItem> ParseNodeOutdated(string json, string source, IReadOnlyList<RunningLockProcess> runningLocks)
+    {
+        var items = new List<PendingUpdateItem>();
+        using var doc = JsonDocument.Parse(json);
+        if (doc.RootElement.ValueKind != JsonValueKind.Object) return items;
+        foreach (var package in doc.RootElement.EnumerateObject())
+        {
+            var current = TryGetJsonString(package.Value, "current");
+            var latest = TryGetJsonString(package.Value, "latest");
+            if (string.IsNullOrWhiteSpace(current) || string.IsNullOrWhiteSpace(latest) || !PackageRegistryHttpClient.IsNewerVersion(current, latest)) continue;
+            var item = new PendingUpdateItem { Name = package.Name, Id = package.Name, CurrentVersion = current, AvailableVersion = latest, Source = source };
+            ApplyAiLockCheck(item, runningLocks);
+            items.Add(item);
+        }
+
+        return items;
     }
 
     private static void ExtractDeps(JsonElement root, string source, List<InstalledApplication> list)

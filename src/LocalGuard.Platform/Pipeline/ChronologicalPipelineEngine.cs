@@ -158,7 +158,7 @@ public sealed class ChronologicalPipelineEngine
 
         var primaryVol = preScan.HardwareInfo.Disks.FirstOrDefault(d =>
             !d.IsPhysicalDisk && d.TotalSizeGb > 0 &&
-            (d.Name.Contains("C:", StringComparison.OrdinalIgnoreCase) || d.Name == "/"));
+            (OperatingSystem.IsWindows() ? d.Name.Contains(SystemDrive, StringComparison.OrdinalIgnoreCase) : d.Name == "/"));
 
         if (primaryVol is not null && primaryVol.FreeSpaceGb < options.MinFreeSystemDriveGb)
         {
@@ -296,6 +296,8 @@ public sealed class ChronologicalPipelineEngine
 
         return result;
     }
+
+    private static readonly string SystemDrive = OperatingSystem.IsWindows() ? Path.GetPathRoot(Environment.SystemDirectory)!.TrimEnd('\\') : "/";
 
     private static PipelineVerificationItem ToVerificationItem(UpdateItemResult result)
     {

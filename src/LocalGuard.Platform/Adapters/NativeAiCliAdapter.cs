@@ -46,7 +46,7 @@ public sealed partial class NativeAiCliAdapter : BasePackageAdapter
             var extracted = ExtractVersionToken(res.StdOut);
             var version = res.Started && res.ExitCode == 0 && !string.IsNullOrWhiteSpace(extracted)
                 ? extracted
-                : "installed";
+                : string.Empty;
 
             result.Applications.Add(new InstalledApplication
             {
@@ -73,7 +73,7 @@ public sealed partial class NativeAiCliAdapter : BasePackageAdapter
             if (pkgId.Equals("claude-native", StringComparison.OrdinalIgnoreCase))
             {
                 var currRes = await ProcessRunner.RunAsync(exePath, ["--version"], 5000, ct).ConfigureAwait(false);
-                var curr = currRes.Started ? ExtractVersionToken(currRes.StdOut) : string.Empty;
+                if (currRes is not { Started: true, ExitCode: 0 } || ExtractVersionToken(currRes.StdOut) is not { Length: > 0 } curr) return FailedCheck($"{name} did not say which version it is ({ProcessRunner.Describe(currRes)}).");
 
                 // Compare native binary version against public Anthropic npm release version metadata (same semver release train)
                 var latest = await PackageRegistryHttpClient.GetNpmLatestVersionAsync("@anthropic-ai/claude-code", Logger, ct).ConfigureAwait(false);

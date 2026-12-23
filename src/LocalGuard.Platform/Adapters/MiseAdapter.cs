@@ -24,7 +24,7 @@ public sealed class MiseAdapter : BasePackageAdapter
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
         var res = await ProcessRunner.RunAsync("mise", ["ls", "--json"], 15000, ct).ConfigureAwait(false);
-        if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
+        if (DescribeJsonCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
         if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
         result.Applications = ParseMiseListJson(res.StdOut);

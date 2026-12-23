@@ -63,7 +63,7 @@ public abstract class WindowsUpdateAgentAdapter(ILocalGuardLogger logger) : Base
                     object? identityObj = null;
                     try
                     {
-                        if (ct.IsCancellationRequested) break;
+                        ct.ThrowIfCancellationRequested();
                         string title = update.Title ?? "Windows Update";
                         string? updateId = null;
                         try
@@ -103,11 +103,12 @@ public abstract class WindowsUpdateAgentAdapter(ILocalGuardLogger logger) : Base
 
                 if (unidentified > 0)
                 {
-                    result.Note = $"{unidentified} update(s) from Windows Update have no identifier and can only be installed from Windows Settings.";
-                    RunContext.Current?.Check?.Partly(result.Note);
+                    var missing = $"{unidentified} update(s) from Windows Update have no identifier and can only be installed from Windows Settings.";
+                    result.Note = $"{result.Note} {missing}".Trim();
+                    RunContext.Current?.Check?.Partly(missing);
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 Logger.Warn(Id, "Windows Update COM query failed", ex);
                 result.CheckFailed = true;

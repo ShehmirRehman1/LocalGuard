@@ -59,7 +59,6 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
             BrokerActionId.PacmanUpgradePackage,
             BrokerActionId.SnapRefreshPackage,
             BrokerActionId.PowerShellUpdateModule,
-            BrokerActionId.MicrosoftStoreUninstallPackage,
             BrokerActionId.WslDistroUpdate
         };
 

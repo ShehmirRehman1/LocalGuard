@@ -277,24 +277,21 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
             ct).ConfigureAwait(false);
     }
 
-    public override Task<AdapterExecutionResult> UninstallAsync(
+    public override async Task<AdapterExecutionResult> UninstallAsync(
         string packageId,
         IBrokerClient broker,
         Action<string>? onOutputLine,
-        CancellationToken ct) =>
-        !IsSafePackageId(packageId)
-            ? Task.FromResult(InvalidTargetResult("WinGet package ID", packageId))
-            : RunSingleBrokerStepAsync(
-                broker,
-                BrokerActionId.WingetUninstallPackage,
-                packageId.Trim(),
-                null,
-                $"Uninstall {packageId.Trim()}",
-                $"WinGet uninstall {packageId.Trim()}",
-                onOutputLine,
-                ct);
+        CancellationToken ct)
+    {
+        if (!IsSafePackageId(packageId)) return InvalidTargetResult("WinGet package ID", packageId);
+        var id = packageId.Trim();
+        return await IsOnlyForThisAccountAsync(id, ct).ConfigureAwait(false)
+            ? await RunForThisAccountAsync(["uninstall", "--id", id, "--exact"], $"Uninstall of {id}", onOutputLine, ct, isInstall: false).ConfigureAwait(false)
+            : await RunSingleBrokerStepAsync(broker, BrokerActionId.WingetUninstallPackage, id, null, $"Uninstall {id}", $"WinGet uninstall {id}", onOutputLine, ct).ConfigureAwait(false);
+    }
 
-    public static List<PendingUpdateItem> ParseWinGetClientJson(string json)
+    /// <summary>Null when the answer cannot be read, so that nobody takes it for an empty list.</summary>
+    public static List<PendingUpdateItem>? ParseWinGetClientJson(string json)
     {
         var list = new List<PendingUpdateItem>();
         var trimmed = json.Trim();
@@ -315,6 +312,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
         catch (JsonException ex)
         {
             RunContext.Log.Warn("WinGet", "The answer could not be read", ex);
+            return null;
         }
         return list;
     }
@@ -340,19 +338,16 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
         });
     }
 
+    /// <summary>The titles are translated, but the version always comes right after the line with the id in brackets.</summary>
     public static string? ParseWinGetShowVersion(string output)
     {
-        if (string.IsNullOrWhiteSpace(output)) return null;
-        foreach (var raw in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var line = raw.Trim();
-            if (line.StartsWith("Version:", StringComparison.OrdinalIgnoreCase))
-            {
-                var val = line["Version:".Length..].Trim();
-                if (!string.IsNullOrWhiteSpace(val)) return val;
-            }
-        }
-        return null;
+        ArgumentNullException.ThrowIfNull(output);
+        var lines = SplitTableLines(output).Select(l => l.Replace("\0", string.Empty, StringComparison.Ordinal).Trim()).Where(l => l.Length > 0).ToList();
+        var name = lines.FindIndex(l => l.IndexOf('[') is var open and > 0 && l.IndexOf(']') > open);
+        if (name < 0 || name + 1 >= lines.Count) return null;
+        var field = lines[name + 1];
+        var colon = field.IndexOfAny([':', '：']);
+        return colon > 0 && field[(colon + 1)..].Trim() is { Length: > 0 } version && char.IsAsciiLetterOrDigit(version[0]) ? version : null;
     }
 
     public static string? ExtractMatchingIdFromList(string output, string prefix)

@@ -39,6 +39,18 @@ public sealed class PipAdapter : BasePackageAdapter
         return null;
     }
 
+    /// <summary>On Windows pip refuses to change itself unless Python starts it, because pip.exe would be in use.</summary>
+    private string ResolveForChange(string id, out bool viaPythonModule)
+    {
+        var exe = ResolvePythonOrPip(out viaPythonModule) ?? "pip";
+        if (viaPythonModule || !OperatingSystem.IsWindows() || !id.Equals("pip", StringComparison.OrdinalIgnoreCase) || ProcessRunner.ResolveExecutable(exe) is not { } pip) return exe;
+        // pip.exe is in the Scripts folder next to python.exe, or beside it in a virtual environment
+        var scripts = Path.GetDirectoryName(pip)!;
+        var python = new[] { Path.Combine(scripts, "python.exe"), Path.Combine(scripts, "..", "python.exe") }.Select(Path.GetFullPath).FirstOrDefault(File.Exists);
+        viaPythonModule = python is not null;
+        return python ?? exe;
+    }
+
     public override Task<bool> IsAvailableAsync(CancellationToken ct) =>
         Task.FromResult(ResolvePythonOrPip(out _) is not null);
 
@@ -50,7 +62,7 @@ public sealed class PipAdapter : BasePackageAdapter
 
         var args = viaModule ? new[] { "-m", "pip", "list", "--format=json" } : new[] { "list", "--format=json" };
         var res = await ProcessRunner.RunAsync(exe, args, 20000, ct).ConfigureAwait(false);
-        if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
+        if (DescribeJsonCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
         if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
         result.Applications = ParsePipListJson(res.StdOut);
@@ -135,7 +147,7 @@ public sealed class PipAdapter : BasePackageAdapter
     {
         if (!IsSafePackageId(item.Id)) return Task.FromResult(InvalidTargetResult("pip package ID", item.Id));
         var id = item.Id.Trim();
-        var exe = ResolvePythonOrPip(out var viaModule) ?? "pip";
+        var exe = ResolveForChange(id, out var viaModule);
         var args = viaModule
             ? new[] { "-m", "pip", "install", "--upgrade", "--", id }
             : new[] { "install", "--upgrade", "--", id };
@@ -153,7 +165,7 @@ public sealed class PipAdapter : BasePackageAdapter
         if (!IsSafeVersion(targetVersion)) return Task.FromResult(InvalidTargetResult("pip version", targetVersion));
         var id = packageId.Trim();
         var ver = targetVersion.Trim();
-        var exe = ResolvePythonOrPip(out var viaModule) ?? "pip";
+        var exe = ResolveForChange(id, out var viaModule);
         var args = viaModule
             ? new[] { "-m", "pip", "install", "--", $"{id}=={ver}" }
             : new[] { "install", "--", $"{id}=={ver}" };

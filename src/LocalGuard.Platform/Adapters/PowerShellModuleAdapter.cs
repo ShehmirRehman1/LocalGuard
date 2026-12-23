@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Updates;
 using LocalGuard.Platform.Universal;
 
 namespace LocalGuard.Platform.Adapters;
@@ -14,8 +15,20 @@ public sealed partial class PowerShellModuleAdapter : BasePackageAdapter
     [GeneratedRegex(@"^[0-9][0-9A-Za-z._\-]{0,63}\z", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafePsVersionRegex();
 
-    public PowerShellModuleAdapter(ILocalGuardLogger logger) : base(logger) { }
+    private static readonly string ForEveryone = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+    private readonly IReadOnlyList<string> _roots;
 
+    public PowerShellModuleAdapter(ILocalGuardLogger logger) : this(logger, FindRoots()) { }
+
+    internal PowerShellModuleAdapter(ILocalGuardLogger logger, IReadOnlyList<string> roots) : base(logger) => _roots = roots;
+
+    private static string[] FindRoots()
+    {
+        var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        return OperatingSystem.IsWindows()
+            ? [Path.Combine(documents, "PowerShell", "Modules"), Path.Combine(documents, "WindowsPowerShell", "Modules"), Path.Combine(ForEveryone, "PowerShell", "Modules"), Path.Combine(ForEveryone, "WindowsPowerShell", "Modules")]
+            : [Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share", "powershell", "Modules")];
+    }
     public static bool IsSafeModuleName(string? name) =>
         !string.IsNullOrWhiteSpace(name) &&
         !name.Contains("..", StringComparison.Ordinal) &&
@@ -41,20 +54,8 @@ public sealed partial class PowerShellModuleAdapter : BasePackageAdapter
         return Task.Run(() =>
         {
             var result = new AdapterDiscoveryResult { AdapterId = Id };
-            var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            var moduleRoots = new List<string>
-            {
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PowerShell", "Modules"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "WindowsPowerShell", "Modules")
-            };
-
-            if (OperatingSystem.IsWindows())
-                moduleRoots.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PowerShell", "Modules"));
-            else
-                moduleRoots.Add(Path.Combine(userProfile, ".local", "share", "powershell", "Modules"));
-
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var root in moduleRoots.Where(Directory.Exists))
+            foreach (var root in _roots.Where(Directory.Exists))
             {
                 try
                 {
@@ -64,7 +65,7 @@ public sealed partial class PowerShellModuleAdapter : BasePackageAdapter
                         if (!IsSafeModuleName(name)) continue;
                         var latestVersion = Directory.EnumerateDirectories(modDir)
                             .Select(Path.GetFileName)
-                            .Where(v => !string.IsNullOrWhiteSpace(v))
+                            .Where(v => v is { Length: > 0 } && char.IsAsciiDigit(v[0])) // others are translations and parts
                             .Select(v => v!)
                             .OrderByDescending(v => v, Comparer<string>.Create((a, b) => PackageRegistryHttpClient.CompareVersions(a, b)))
                             .FirstOrDefault() ?? string.Empty;
@@ -105,131 +106,55 @@ public sealed partial class PowerShellModuleAdapter : BasePackageAdapter
             .Select(g => g.OrderByDescending(a => a.Version, Comparer<string>.Create(PackageRegistryHttpClient.CompareVersions)).First())
             .ToList();
 
+        // PowerShell can only update what it installed itself, and it leaves this file as a mark
+        var others = installed.Applications.RemoveAll(a => !File.Exists(Path.Combine(a.InstallLocation!, a.Version, "PSGetModuleInfo.xml")));
+        if (others > 0) RunContext.Current?.Check?.Limit($"{others} PowerShell module(s) came with Windows or another program, which also updates them.");
+
         return await CheckAgainstRegistryAsync(
             installed, "PowerShell modules", "PSGallery",
             id => PackageRegistryHttpClient.GetPowerShellGalleryLatestVersionAsync(id, Logger, ct),
             item =>
             {
-                item.RequiresElevation = OperatingSystem.IsWindows();
-                item.SuggestedBrokerAction = OperatingSystem.IsWindows() ? BrokerActionId.PowerShellUpdateModule : null;
+                var isForEveryone = IsForEveryone(installed.Applications.Find(a => a.PackageId == item.Id));
+                item.RequiresElevation = isForEveryone;
+                item.SuggestedBrokerAction = isForEveryone ? BrokerActionId.PowerShellUpdateModule : null;
             },
             ct).ConfigureAwait(false);
     }
 
-    public override Task<AdapterExecutionResult> UpgradeAsync(
-        PendingUpdateItem item,
-        IBrokerClient broker,
-        Action<string>? onOutputLine,
-        CancellationToken ct)
+    private static bool IsForEveryone(InstalledApplication? module) =>
+        OperatingSystem.IsWindows() && module?.InstallLocation?.StartsWith(ForEveryone + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>A module of this account is changed without administrator permission, by the PowerShell that it belongs to.</summary>
+    private async Task<AdapterExecutionResult> ChangeAsync(string name, string? version, string script, BrokerActionId asAdministrator, string label, IBrokerClient broker, Action<string>? onOutputLine, CancellationToken ct)
     {
-        if (!IsSafeModuleName(item.Id))
-        {
-            return Task.FromResult(InvalidTargetResult("PowerShell module name", item.Id));
-        }
+        var found = (await DiscoverInstalledAsync(ct).ConfigureAwait(false)).Applications
+            .Where(a => name.Equals(a.PackageId, StringComparison.OrdinalIgnoreCase))
+            .MaxBy(a => a.Version, Comparer<string>.Create(PackageRegistryHttpClient.CompareVersions));
+        if (IsForEveryone(found)) return await RunSingleBrokerStepAsync(broker, asAdministrator, name, version, label, label, onOutputLine, ct).ConfigureAwait(false);
 
-        var moduleName = item.Id.Trim();
-        if (OperatingSystem.IsWindows())
-        {
-            return RunSingleBrokerStepAsync(
-                broker,
-                BrokerActionId.PowerShellUpdateModule,
-                moduleName,
-                null,
-                $"Update PowerShell module {item.Name}",
-                $"PowerShell Update-Module {moduleName}",
-                onOutputLine,
-                ct);
-        }
-
-        return RunProcessExecutionAsync(
-            "pwsh",
-            ["-NoProfile", "-Command", "& { param([string]$m) Update-Module -Name $m -AcceptLicense -Force }", moduleName],
-            $"Update PowerShell module {moduleName}",
-            onOutputLine,
-            ct);
+        var isForWindowsPowerShell = found?.InstallLocation?.Contains("WindowsPowerShell", StringComparison.OrdinalIgnoreCase) == true;
+        return await RunProcessExecutionAsync(isForWindowsPowerShell ? "powershell" : "pwsh", ["-NoProfile", "-Command", script], label, onOutputLine, ct).ConfigureAwait(false);
     }
 
-    public override Task<AdapterExecutionResult> UninstallAsync(
-        string packageId,
-        IBrokerClient broker,
-        Action<string>? onOutputLine,
-        CancellationToken ct)
-    {
-        if (!IsSafeModuleName(packageId))
-        {
-            return Task.FromResult(InvalidTargetResult("PowerShell module name", packageId));
-        }
+    public override Task<AdapterExecutionResult> UpgradeAsync(PendingUpdateItem item, IBrokerClient broker, Action<string>? onOutputLine, CancellationToken ct) =>
+        !IsSafeModuleName(item.Id)
+            ? Task.FromResult(InvalidTargetResult("PowerShell module name", item.Id))
+            : ChangeAsync(item.Id.Trim(), null, PowerShellModuleScripts.Update(item.Id), BrokerActionId.PowerShellUpdateModule, $"Update PowerShell module {item.Id.Trim()}", broker, onOutputLine, ct);
 
-        var moduleName = packageId.Trim();
-        if (OperatingSystem.IsWindows())
-        {
-            return RunSingleBrokerStepAsync(
-                broker,
-                BrokerActionId.PowerShellUninstallModule,
-                moduleName,
-                null,
-                $"Uninstall PowerShell module {moduleName}",
-                $"PowerShell Uninstall-Module {moduleName}",
-                onOutputLine,
-                ct);
-        }
+    public override Task<AdapterExecutionResult> UninstallAsync(string packageId, IBrokerClient broker, Action<string>? onOutputLine, CancellationToken ct) =>
+        !IsSafeModuleName(packageId)
+            ? Task.FromResult(InvalidTargetResult("PowerShell module name", packageId))
+            : ChangeAsync(packageId.Trim(), null, PowerShellModuleScripts.Uninstall(packageId), BrokerActionId.PowerShellUninstallModule, $"Uninstall PowerShell module {packageId.Trim()}", broker, onOutputLine, ct);
 
-        return RunProcessExecutionAsync(
-            "pwsh",
-            ["-NoProfile", "-Command", "& { param([string]$m) Uninstall-Module -Name $m -AllVersions -Force }", moduleName],
-            $"Uninstall PowerShell module {moduleName}",
-            onOutputLine,
-            ct);
-    }
-
-    public override Task<AdapterExecutionResult> RollbackAsync(
-        string packageId,
-        string targetVersion,
-        IBrokerClient broker,
-        Action<string>? onOutputLine,
-        CancellationToken ct)
-    {
-        if (!IsSafeModuleName(packageId))
-        {
-            return Task.FromResult(InvalidTargetResult("PowerShell module name", packageId));
-        }
-        if (!IsSafePsVersion(targetVersion))
-        {
-            return Task.FromResult(InvalidTargetResult("PowerShell module version", targetVersion));
-        }
-
-        var moduleName = packageId.Trim();
-        var ver = targetVersion.Trim();
-        if (OperatingSystem.IsWindows())
-        {
-            return RunSingleBrokerStepAsync(
-                broker,
-                BrokerActionId.PowerShellRollbackModule,
-                moduleName,
-                ver,
-                $"Rollback PowerShell module {moduleName} to {ver}",
-                $"PowerShell Install-Module {moduleName} -RequiredVersion {ver}",
-                onOutputLine,
-                ct);
-        }
-
-        return RunProcessExecutionAsync(
-            "pwsh",
-            ["-NoProfile", "-Command", "& { param([string]$m, [string]$v) Install-Module -Name $m -RequiredVersion $v -Force -AllowClobber -AcceptLicense }", moduleName, ver],
-            $"Rollback PowerShell module {moduleName} to {ver}",
-            onOutputLine,
-            ct);
-    }
+    public override Task<AdapterExecutionResult> RollbackAsync(string packageId, string targetVersion, IBrokerClient broker, Action<string>? onOutputLine, CancellationToken ct) =>
+        !IsSafeModuleName(packageId) ? Task.FromResult(InvalidTargetResult("PowerShell module name", packageId))
+        : !IsSafePsVersion(targetVersion) ? Task.FromResult(InvalidTargetResult("PowerShell module version", targetVersion))
+        : ChangeAsync(packageId.Trim(), targetVersion.Trim(), PowerShellModuleScripts.GoBack(packageId, targetVersion), BrokerActionId.PowerShellRollbackModule, $"Rollback PowerShell module {packageId.Trim()} to {targetVersion.Trim()}", broker, onOutputLine, ct);
 
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafeModuleName(packageId)) return false;
-        if (!ProcessRunner.CommandExists("pwsh")) return true;
-        var res = await ProcessRunner.RunAsync(
-            "pwsh",
-            ["-NoProfile", "-Command", "& { param([string]$m) if (Get-Module -ListAvailable -Name $m) { exit 0 } else { exit 1 } }", packageId.Trim()],
-            10000,
-            ct).ConfigureAwait(false);
-        return res.Started && res.ExitCode == 0;
+        return (await DiscoverInstalledAsync(ct).ConfigureAwait(false)).Applications.Exists(a => packageId.Trim().Equals(a.PackageId, StringComparison.OrdinalIgnoreCase));
     }
 }

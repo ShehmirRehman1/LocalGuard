@@ -87,6 +87,10 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IO
         {
             problem = "The post-update check did not pass.";
         }
+        else if (result.NeedsRestart && observed is not null && SameVersion(observed, result.Update.CurrentVersion))
+        {
+            problem = $"Until then version {observed} stays in use.";
+        }
         else if (confirmed.HasValue)
         {
             problem = confirmed.Value ? null : "The update is still reported as pending.";
@@ -136,7 +140,7 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IO
         var update = result.Update;
         var changed = !string.IsNullOrWhiteSpace(result.ObservedVersion) && !SameVersion(result.ObservedVersion, update.CurrentVersion);
         var unchanged = !string.IsNullOrWhiteSpace(result.ObservedVersion) && !changed;
-        if (result.StartProblem is null && (unchanged || !(changed || result.Outcome == UpdateOutcome.Succeeded))) return;
+        if (result.StartProblem is null && ((unchanged && !result.NeedsRestart) || !(changed || result.Outcome == UpdateOutcome.Succeeded))) return;
         if (!CanGoBack(result)) return;
 
         db.AppendRollbackRecord(new PackageRollbackRecord
@@ -174,7 +178,7 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IO
         return apps;
     }
 
-    private async Task<bool> TryCheckAsync(UpdateItemResult result, Func<IPackageManagerAdapter, Task<bool>> check)
+    private async Task<bool?> TryCheckAsync(UpdateItemResult result, Func<IPackageManagerAdapter, Task<bool>> check)
     {
         try
         {
@@ -182,8 +186,8 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IO
         }
         catch (Exception ex)
         {
-            logger.Warn("UpdateVerifier", $"Post-update check failed for {result.Update.Id}", ex);
-            return false;
+            logger.Warn("UpdateVerifier", $"The check after the update of {result.Update.Id} could not run", ex);
+            return null;
         }
     }
 
@@ -195,8 +199,8 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IO
         }
         catch (Exception ex)
         {
-            logger.Warn("UpdateVerifier", $"Install confirmation failed for {result.Update.Id}", ex);
-            return false;
+            logger.Warn("UpdateVerifier", $"Whether {result.Update.Id} is installed could not be asked", ex);
+            return null;
         }
     }
 

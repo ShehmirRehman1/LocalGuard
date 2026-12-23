@@ -596,6 +596,8 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         if (unconfirmed > 0) parts.Add($"{unconfirmed} not confirmed");
         var reopen = report.Items.Where(i => i.NeedsReopen).Select(i => i.Name).ToList();
         if (reopen.Count > 0) parts.Add($"{reopen.Count} to close and open again ({string.Join(", ", reopen)})");
+        var restart = report.Items.Where(i => i.NeedsRestart).Select(i => i.Name).ToList();
+        if (restart.Count > 0) parts.Add($"{restart.Count} to finish by restarting the PC ({string.Join(", ", restart)})");
         var wentBack = report.Items.Where(i => i.WentBack).Select(i => i.Name).ToList();
         if (wentBack.Count > 0) parts.Add($"{wentBack.Count} did not start and got the old version back ({string.Join(", ", wentBack)})");
         if (report.FailedCount > wentBack.Count) parts.Add($"{report.FailedCount - wentBack.Count} failed");
@@ -675,13 +677,14 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
 
             if (string.Equals(execItem.Outcome, "Succeeded", StringComparison.OrdinalIgnoreCase))
             {
-                LiveProgressHeadline = execItem.Verified ? $"Updated {item.Name} to {item.AvailableVersion}" : $"Could not confirm the update of {item.Name}";
+                LiveProgressHeadline = execItem.NeedsRestart ? $"Restart the PC to finish the update of {item.Name}" : execItem.Verified ? $"Updated {item.Name} to {item.AvailableVersion}" : $"Could not confirm the update of {item.Name}";
                 await _refreshScan();
                 Notify(
-                    execItem.NeedsReopen ? $"Updated {item.Name} to {item.AvailableVersion}. The old version is still running: close it and open it again."
+                    execItem.NeedsRestart ? $"{item.Name} is updated. Restart the PC to finish it."
+                        : execItem.NeedsReopen ? $"Updated {item.Name} to {item.AvailableVersion}. The old version is still running: close it and open it again."
                         : execItem.Verified ? $"Updated {item.Name} to {item.AvailableVersion}."
                         : $"{item.Name}: {execItem.Details}",
-                    execItem is { Verified: true, NeedsReopen: false } ? ToastSeverity.Success : ToastSeverity.Warning);
+                    execItem is { Verified: true, NeedsReopen: false, NeedsRestart: false } ? ToastSeverity.Success : ToastSeverity.Warning);
             }
             else
             {

@@ -293,7 +293,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
                 isComplete &= batchRes.Succeeded;
                 summaryParts.Add(batchRes.Succeeded
                     ? "Windows system cleanup finished."
-                    : "System cleanup could not finish (check Activity → Audit Trail).");
+                    : $"System cleanup could not finish. {batchRes.FailureReason ?? "Activity says why."}");
             }
             else
             {

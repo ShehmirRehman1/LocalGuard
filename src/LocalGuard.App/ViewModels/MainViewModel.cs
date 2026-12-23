@@ -826,7 +826,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         if (!TryAcquireBusy())
         {
-            return new BrokerBatchResult { Succeeded = false, FailedCount = batchRequest.Steps.Count };
+            return new BrokerBatchResult { Succeeded = false, FailedCount = batchRequest.Steps.Count, FailureReason = "Another operation is running." };
         }
 
         ActiveOperationText = $"Running {batchRequest.Steps.Count} step(s) as administrator…";

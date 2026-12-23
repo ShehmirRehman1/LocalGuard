@@ -63,6 +63,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Database upgrade steps:** there is one schema. A file with another layout, or a damaged one, is deleted and a new one is started. No copy is kept.
 
 ### Fixed
+- **Updating one Ruby gem updated all of them:** the command was written so that Ruby ignored the name. Uninstalling a gem never worked for the same reason.
+- **Updates that were never found:** GitHub CLI extensions and Rust were read with a pattern that did not fit their real answers. Go tools inside a larger module, and PowerShell modules for Windows PowerShell, are now found too.
+- **Updates that did not exist:** Scoop rows about failed installs or held apps, older versions for people who use a pre-release, tools whose version is unknown, and tools you built yourself that share a name with something public are no longer offered as updates.
+- **"No" is an answer:** when you refuse Windows' permission window, LocalGuard says that nothing was changed. Before, the updates were shown as failed. When the helper cannot run, each update says why.
+- **A check that breaks is not a failed update:** if the check after an update cannot run, the result says that it could not be confirmed.
+- **Going back really goes back:** for Ruby gems and PowerShell modules the newer version is removed, because otherwise it would still be used. Rust no longer offers a way back, since it has none.
+- **Long installs outside the administrator helper** were stopped after three minutes. They now get one hour.
+- **Lists that could not be read** were shown as empty for npm, pnpm, pip, pipx, Composer, mise and the Microsoft Store. They now say so.
+- **Fewer permission windows:** Store apps, apps that WinGet installed for your account, and PowerShell modules in your own folder are changed without administrator permission.
+- Updates of Store apps and of Linux systems in WSL can now be confirmed. pip can update itself on Windows. The low-space guard of the pipeline looks at the drive Windows is on, also when it is not C:.
 - **Large updates are no longer cut off:** the administrator helper stopped every step after ten minutes, also in the middle of an install. Apps now get one hour, Windows updates and drivers three.
 - **"Restart to finish" is not a failure:** installers that finished but need a restart were shown as failed. LocalGuard now says that the PC needs a restart.
 - **Stop tells the truth:** when you stop a batch, steps that had already finished are still recorded. Before, the last answers of the administrator helper were lost.

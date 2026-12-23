@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Planning;
@@ -13,8 +14,11 @@ namespace LocalGuard.Platform.Adapters;
 /// Bounded-timeout public registry metadata client used only when CheckOutdated runs.
 /// Never sends device telemetry; queries public package metadata endpoints only.
 /// </summary>
-public static class PackageRegistryHttpClient
+public static partial class PackageRegistryHttpClient
 {
+    [GeneratedRegex(@"[0-9]+|[A-Za-z]+", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    private static partial Regex PartRegex();
+
     private const int MaxRegistryResponseBytes = 8 * 1024 * 1024;
     private static readonly HttpClient Http = CreateClient();
 
@@ -70,9 +74,7 @@ public static class PackageRegistryHttpClient
         try
         {
             var url = $"https://pypi.org/pypi/{Uri.EscapeDataString(packageName.Trim())}/json";
-            using var resp = await Http.GetAsync(new Uri(url), HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-            if (!resp.IsSuccessStatusCode) return null;
-            var json = await ReadBoundedStringAsync(resp, ct).ConfigureAwait(false);
+            var json = await GetJsonAsync(new Uri(url), logger, ct).ConfigureAwait(false);
             if (string.IsNullOrWhiteSpace(json)) return null;
             using var doc = JsonDocument.Parse(json);
             if (doc.RootElement.TryGetProperty("info", out var info) &&
@@ -94,7 +96,7 @@ public static class PackageRegistryHttpClient
                 return latestStable;
             }
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or JsonException)
         {
             logger.Warn("PackageRegistry", $"PyPI lookup skipped for {packageName}", ex);
         }
@@ -107,9 +109,7 @@ public static class PackageRegistryHttpClient
         try
         {
             var url = $"https://crates.io/api/v1/crates/{Uri.EscapeDataString(crateName.Trim())}";
-            using var resp = await Http.GetAsync(new Uri(url), HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-            if (!resp.IsSuccessStatusCode) return null;
-            var json = await ReadBoundedStringAsync(resp, ct).ConfigureAwait(false);
+            var json = await GetJsonAsync(new Uri(url), logger, ct).ConfigureAwait(false);
             if (string.IsNullOrWhiteSpace(json)) return null;
             using var doc = JsonDocument.Parse(json);
             if (doc.RootElement.TryGetProperty("crate", out var crate) && crate.ValueKind == JsonValueKind.Object)
@@ -127,7 +127,7 @@ public static class PackageRegistryHttpClient
                 }
             }
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or JsonException)
         {
             logger.Warn("PackageRegistry", $"crates.io lookup skipped for {crateName}", ex);
         }
@@ -141,9 +141,7 @@ public static class PackageRegistryHttpClient
         {
             var lower = packageId.Trim().ToLowerInvariant();
             var url = $"https://api.nuget.org/v3-flatcontainer/{Uri.EscapeDataString(lower)}/index.json";
-            using var resp = await Http.GetAsync(new Uri(url), HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-            if (!resp.IsSuccessStatusCode) return null;
-            var json = await ReadBoundedStringAsync(resp, ct).ConfigureAwait(false);
+            var json = await GetJsonAsync(new Uri(url), logger, ct).ConfigureAwait(false);
             if (string.IsNullOrWhiteSpace(json)) return null;
             using var doc = JsonDocument.Parse(json);
             if (!doc.RootElement.TryGetProperty("versions", out var versions) || versions.ValueKind != JsonValueKind.Array)
@@ -159,7 +157,7 @@ public static class PackageRegistryHttpClient
             }
             return latestStable;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or JsonException)
         {
             logger.Warn("PackageRegistry", $"NuGet lookup skipped for {packageId}", ex);
         }
@@ -172,35 +170,15 @@ public static class PackageRegistryHttpClient
         var trimmed = packageId.Trim();
         try
         {
-            if (trimmed.StartsWith('@'))
-            {
-                var docUrl = $"https://registry.npmjs.org/{Uri.EscapeDataString(trimmed)}";
-                using var scopedResp = await Http.GetAsync(new Uri(docUrl), HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-                if (!scopedResp.IsSuccessStatusCode) return null;
-                var scopedJson = await ReadBoundedStringAsync(scopedResp, ct).ConfigureAwait(false);
-                if (string.IsNullOrWhiteSpace(scopedJson)) return null;
-                using var scopedDoc = JsonDocument.Parse(scopedJson);
-                if (scopedDoc.RootElement.TryGetProperty("dist-tags", out var tags) &&
-                    tags.ValueKind == JsonValueKind.Object &&
-                    tags.TryGetProperty("latest", out var latestEl) &&
-                    latestEl.ValueKind == JsonValueKind.String)
-                {
-                    return latestEl.GetString();
-                }
-                return null;
-            }
-
             var url = $"https://registry.npmjs.org/{Uri.EscapeDataString(trimmed)}/latest";
-            using var resp = await Http.GetAsync(new Uri(url), HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-            if (!resp.IsSuccessStatusCode) return null;
-            var json = await ReadBoundedStringAsync(resp, ct).ConfigureAwait(false);
+            var json = await GetJsonAsync(new Uri(url), logger, ct).ConfigureAwait(false);
             if (string.IsNullOrWhiteSpace(json)) return null;
             using var doc = JsonDocument.Parse(json);
             return doc.RootElement.TryGetProperty("version", out var ver) && ver.ValueKind == JsonValueKind.String
                 ? ver.GetString()
                 : null;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or JsonException)
         {
             logger.Warn("PackageRegistry", $"npm registry lookup skipped for {packageId}", ex);
         }
@@ -213,7 +191,7 @@ public static class PackageRegistryHttpClient
         try
         {
             var escaped = moduleName.Trim().Replace("'", "''");
-            var url = $"https://www.powershellgallery.com/api/v2/FindPackagesById()?id='{Uri.EscapeDataString(escaped)}'&$filter=IsPrerelease%20eq%20false&$orderby=Version%20desc&$top=50";
+            var url = $"https://www.powershellgallery.com/api/v2/FindPackagesById()?id='{Uri.EscapeDataString(escaped)}'&$filter=IsLatestVersion%20eq%20true";
             using var req = new HttpRequestMessage(HttpMethod.Get, url);
             req.Headers.Accept.Clear();
             req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/atom+xml"));
@@ -233,7 +211,7 @@ public static class PackageRegistryHttpClient
             }
             return highest;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Xml.XmlException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or System.Xml.XmlException)
         {
             logger.Warn("PackageRegistry", $"PSGallery lookup skipped for {moduleName}", ex);
         }
@@ -323,7 +301,7 @@ public static class PackageRegistryHttpClient
             if (string.IsNullOrWhiteSpace(json)) return;
             foreach (var (id, version) in ParseVsCodeExtensionVersions(json)) results[id] = version;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or JsonException)
         {
             logger.Warn("PackageRegistry", $"VS Marketplace lookup skipped", ex);
         }
@@ -337,9 +315,7 @@ public static class PackageRegistryHttpClient
         try
         {
             var url = $"https://proxy.golang.org/{escaped}/@latest";
-            using var resp = await Http.GetAsync(new Uri(url), HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-            if (!resp.IsSuccessStatusCode) return null;
-            var json = await ReadBoundedStringAsync(resp, ct).ConfigureAwait(false);
+            var json = await GetJsonAsync(new Uri(url), logger, ct).ConfigureAwait(false);
             if (string.IsNullOrWhiteSpace(json)) return null;
             using var doc = JsonDocument.Parse(json);
             var ver = doc.RootElement.TryGetProperty("Version", out var vEl) && vEl.ValueKind == JsonValueKind.String
@@ -347,7 +323,7 @@ public static class PackageRegistryHttpClient
                 : null;
             return VersionStabilityFilter.IsPreReleaseVersion(ver) ? null : ver;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or JsonException)
         {
             logger.Warn("PackageRegistry", $"Go proxy lookup skipped for {modulePath}", ex);
         }
@@ -404,7 +380,22 @@ public static class PackageRegistryHttpClient
         if (lPre != rPre) return lPre ? -1 : 1;
         if (!lPre && !rPre) return 0;
 
-        return string.Compare(left.Trim(), right.Trim(), StringComparison.OrdinalIgnoreCase);
+        return ComparePreRelease(left.Trim().TrimStart('v', 'V'), right.Trim().TrimStart('v', 'V'));
+    }
+
+    /// <summary>Compares part by part and numbers as numbers, so that rc.10 comes after rc.9.</summary>
+    private static int ComparePreRelease(string left, string right)
+    {
+        var (l, r) = (PartRegex().Matches(left), PartRegex().Matches(right));
+        for (var i = 0; i < Math.Min(l.Count, r.Count); i++)
+        {
+            var order = long.TryParse(l[i].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var a) && long.TryParse(r[i].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var b)
+                ? a.CompareTo(b)
+                : string.Compare(l[i].Value, r[i].Value, StringComparison.OrdinalIgnoreCase);
+            if (order != 0) return order;
+        }
+
+        return l.Count.CompareTo(r.Count);
     }
 
     private static List<long> ParseNumericSegments(string version)

@@ -39,6 +39,9 @@ public sealed class UpdateItemResult(MaintenancePlanItem item, IPackageManagerAd
     public DateTimeOffset BatchStartedUtc { get; set; }
     public bool NeedsReopen { get; set; }
 
+    /// <summary>The installer finished, and a restart of the PC completes the update.</summary>
+    public bool NeedsRestart { get; set; }
+
     /// <summary>Whole program files in the app's folder before the update.</summary>
     public IReadOnlyList<string> ProgramsBefore { get; set; } = [];
 

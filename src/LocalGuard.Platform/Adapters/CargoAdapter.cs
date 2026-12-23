@@ -42,7 +42,7 @@ public sealed class CargoAdapter : BasePackageAdapter
                 var name = line[..idx].Trim();
                 var rawVer = line[(idx + 2)..^1].Trim();
                 var version = rawVer.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty;
-                list.Add(new InstalledApplication { Name = name, PackageId = name, Version = version, Source = "cargo" });
+                list.Add(new InstalledApplication { Name = name, PackageId = name, Version = version, Source = "cargo", InstallLocation = rawVer.Contains('(') ? rawVer[(rawVer.IndexOf('(') + 1)..].TrimEnd(')') : null });
             }
         }
         return list;
@@ -54,7 +54,7 @@ public sealed class CargoAdapter : BasePackageAdapter
     {
         var installed = await DiscoverInstalledAsync(ct).ConfigureAwait(false);
         return await CheckAgainstRegistryAsync(
-            installed, "Cargo crates", "crates.io",
+            OnlyFromRegistry(installed, "Cargo crates"), "Cargo crates", "crates.io",
             id => PackageRegistryHttpClient.GetCratesIoLatestVersionAsync(id, Logger, ct),
             null, ct).ConfigureAwait(false);
     }
@@ -69,9 +69,9 @@ public sealed class CargoAdapter : BasePackageAdapter
         var id = item.Id.Trim();
         if (ProcessRunner.CommandExists("cargo-install-update"))
         {
-            return RunProcessExecutionAsync("cargo", ["install-update", id], $"cargo install-update {id}", onOutputLine, ct, timeoutMs: 600_000);
+            return RunProcessExecutionAsync("cargo", ["install-update", id], $"cargo install-update {id}", onOutputLine, ct);
         }
-        return RunProcessExecutionAsync("cargo", ["install", "--", id], $"cargo install {id}", onOutputLine, ct, timeoutMs: 600_000);
+        return RunProcessExecutionAsync("cargo", ["install", "--", id], $"cargo install {id}", onOutputLine, ct);
     }
 
     public override Task<AdapterExecutionResult> RollbackAsync(
@@ -82,7 +82,7 @@ public sealed class CargoAdapter : BasePackageAdapter
         CancellationToken ct) =>
         !IsSafePackageId(packageId) ? Task.FromResult(InvalidTargetResult("Cargo crate ID", packageId))
         : !IsSafeVersion(targetVersion) ? Task.FromResult(InvalidTargetResult("Cargo version", targetVersion))
-        : RunProcessExecutionAsync("cargo", ["install", "--version", targetVersion.Trim(), "--locked", "--", packageId.Trim()], $"cargo rollback {packageId.Trim()}@{targetVersion.Trim()}", onOutputLine, ct, timeoutMs: 600_000);
+        : RunProcessExecutionAsync("cargo", ["install", "--version", targetVersion.Trim(), "--locked", "--", packageId.Trim()], $"cargo rollback {packageId.Trim()}@{targetVersion.Trim()}", onOutputLine, ct);
 
     public override Task<AdapterExecutionResult> UninstallAsync(
         string packageId,

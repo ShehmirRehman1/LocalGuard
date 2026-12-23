@@ -259,6 +259,9 @@ public sealed class BatchExecutionItem
     /// <summary>The new version is installed, but the old one is still running.</summary>
     public bool NeedsReopen { get; set; }
 
+    /// <summary>The installer finished, and a restart of the PC completes the update.</summary>
+    public bool NeedsRestart { get; set; }
+
     /// <summary>The new version did not start, so the old one was put back.</summary>
     public bool WentBack { get; set; }
     public string Details { get; set; } = string.Empty;

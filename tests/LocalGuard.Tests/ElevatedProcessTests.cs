@@ -30,6 +30,7 @@ public sealed class ElevatedProcessTests
     [InlineData(BrokerActionId.ChocoUpgradePackage, 3010, true, true)]
     [InlineData(BrokerActionId.ChocoUpgradePackage, 1641, true, true)]
     [InlineData(BrokerActionId.DismRestoreHealth, 3010, true, true)]
+    [InlineData(BrokerActionId.WindowsUpdateInstall, 3010, true, true)]
     [InlineData(BrokerActionId.EnableLsaRunAsPpl, 3010, false, false)]
     [InlineData(BrokerActionId.ChocoUpgradePackage, 1, false, false)]
     public void DoneButRestartNeededIsNotAFailure(BrokerActionId action, int exitCode, bool succeeded, bool restart)

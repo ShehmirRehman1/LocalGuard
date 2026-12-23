@@ -23,7 +23,7 @@ public sealed class ComposerAdapter : BasePackageAdapter
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
         var res = await ProcessRunner.RunAsync(CliCommandName, ["global", "show", "--format=json"], 15000, ct).ConfigureAwait(false);
-        if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
+        if (DescribeJsonCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
         if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
         result.Applications = ParseComposerShowJson(res.StdOut);
@@ -60,7 +60,7 @@ public sealed class ComposerAdapter : BasePackageAdapter
         CancellationToken ct)
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
-        var res = await ProcessRunner.RunAsync(CliCommandName, ["global", "outdated", "--format=json"], 20000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(CliCommandName, ["global", "outdated", "--direct", "--format=json"], 20000, ct).ConfigureAwait(false);
         if (DescribeJsonCheckFailure("Composer", res) is { } failure) return FailedCheck(failure);
         if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 

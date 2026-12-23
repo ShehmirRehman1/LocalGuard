@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
@@ -6,11 +5,8 @@ using LocalGuard.Platform.Universal;
 
 namespace LocalGuard.Platform.Adapters;
 
-public sealed partial class GoToolAdapter : BasePackageAdapter
+public sealed class GoToolAdapter : BasePackageAdapter
 {
-    [GeneratedRegex(@"^[A-Za-z0-9._\-]+\z", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
-    private static partial Regex SafeGoLeafRegex();
-
     public GoToolAdapter(ILocalGuardLogger logger) : base(logger) { }
 
     public override string Id => "go-tool";
@@ -64,7 +60,7 @@ public sealed partial class GoToolAdapter : BasePackageAdapter
         {
             Name = binaryName,
             PackageId = effectiveId,
-            Version = version?.TrimStart('v') ?? string.Empty,
+            Version = version is null or "(devel)" ? string.Empty : version.TrimStart('v'),
             Source = "go-tool",
             InstallLocation = installPath
         };
@@ -77,8 +73,24 @@ public sealed partial class GoToolAdapter : BasePackageAdapter
         var installed = await DiscoverInstalledAsync(ct).ConfigureAwait(false);
         return await CheckAgainstRegistryAsync(
             installed, "Go tools", "proxy.golang.org",
-            async id => (await PackageRegistryHttpClient.GetGoProxyLatestVersionAsync(id, Logger, ct).ConfigureAwait(false))?.TrimStart('v'),
+            id => FindLatestAsync(id, ct),
             null, ct).ConfigureAwait(false);
+    }
+
+    private async Task<string?> FindLatestAsync(string package, CancellationToken ct)
+    {
+        foreach (var module in PossibleModules(package))
+        {
+            if (await PackageRegistryHttpClient.GetGoProxyLatestVersionAsync(module, Logger, ct).ConfigureAwait(false) is { } latest) return latest.TrimStart('v');
+        }
+
+        return null;
+    }
+
+    /// <summary>A program can be in a subfolder of its module. Go itself looks for the longest path that is a module.</summary>
+    internal static IEnumerable<string> PossibleModules(string package)
+    {
+        for (var path = package; path.Contains('/'); path = path[..path.LastIndexOf('/')]) yield return path;
     }
 
     public override Task<AdapterExecutionResult> UpgradeAsync(
@@ -91,7 +103,7 @@ public sealed partial class GoToolAdapter : BasePackageAdapter
         {
             return Task.FromResult(InvalidTargetResult("Go package path", item.Id));
         }
-        return RunProcessExecutionAsync("go", ["install", $"{item.Id.Trim()}@latest"], $"go install {item.Id.Trim()}@latest", onOutputLine, ct, timeoutMs: 600_000);
+        return RunProcessExecutionAsync("go", ["install", $"{item.Id.Trim()}@latest"], $"go install {item.Id.Trim()}@latest", onOutputLine, ct);
     }
 
     public override Task<AdapterExecutionResult> RollbackAsync(
@@ -110,7 +122,7 @@ public sealed partial class GoToolAdapter : BasePackageAdapter
             return Task.FromResult(InvalidTargetResult("Go version", targetVersion));
         }
         var cleanVer = targetVersion.Trim().TrimStart('v');
-        return RunProcessExecutionAsync("go", ["install", $"{packageId.Trim()}@v{cleanVer}"], $"go rollback {packageId.Trim()}@{cleanVer}", onOutputLine, ct, timeoutMs: 600_000);
+        return RunProcessExecutionAsync("go", ["install", $"{packageId.Trim()}@v{cleanVer}"], $"go rollback {packageId.Trim()}@{cleanVer}", onOutputLine, ct);
     }
 
     public override async Task<AdapterExecutionResult> UninstallAsync(
@@ -124,38 +136,14 @@ public sealed partial class GoToolAdapter : BasePackageAdapter
             return InvalidTargetResult("Go package path", packageId);
         }
 
-        var binDir = await ResolveGoBinDirectoryAsync(ct).ConfigureAwait(false);
-        if (string.IsNullOrWhiteSpace(binDir) || !Directory.Exists(binDir))
+        // The file name is not always the last part of the path, so the program is looked up in the list
+        var installed = await DiscoverInstalledAsync(ct).ConfigureAwait(false);
+        if (installed.Applications.Find(a => string.Equals(a.PackageId, packageId.Trim(), StringComparison.Ordinal))?.InstallLocation is not { } candidate)
         {
-            return new AdapterExecutionResult { Succeeded = false, ExitCode = 1, Summary = "GOPATH bin directory not found." };
+            return new AdapterExecutionResult { Succeeded = false, ExitCode = 1, Summary = $"No program of {packageId.Trim()} was found." };
         }
 
-        var binaryLeaf = packageId.Trim().Split('/').LastOrDefault() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(binaryLeaf) ||
-            binaryLeaf is "." or ".." ||
-            !SafeGoLeafRegex().IsMatch(binaryLeaf))
-        {
-            return InvalidTargetResult("Go binary leaf name", packageId);
-        }
-
-        var exeName = OperatingSystem.IsWindows() ? $"{binaryLeaf}.exe" : binaryLeaf;
-        var fullBinDir = Path.GetFullPath(binDir);
-        if (!fullBinDir.EndsWith(Path.DirectorySeparatorChar))
-        {
-            fullBinDir += Path.DirectorySeparatorChar;
-        }
-        var candidate = Path.GetFullPath(Path.Combine(fullBinDir, exeName));
-        var pathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-        if (!candidate.StartsWith(fullBinDir, pathComparison))
-        {
-            return InvalidTargetResult("Go binary target path", packageId);
-        }
-
-        if (!File.Exists(candidate))
-        {
-            return new AdapterExecutionResult { Succeeded = false, ExitCode = 1, Summary = $"Binary '{exeName}' not found in {binDir}." };
-        }
-
+        var exeName = Path.GetFileName(candidate);
         if ((File.GetAttributes(candidate) & FileAttributes.ReparsePoint) != 0)
         {
             return new AdapterExecutionResult { Succeeded = false, ExitCode = 1, Summary = $"Refused deleting reparse-point binary '{exeName}'." };
@@ -169,22 +157,13 @@ public sealed partial class GoToolAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafePackageId(packageId)) return false;
-        var binDir = await ResolveGoBinDirectoryAsync(ct).ConfigureAwait(false);
-        var leaf = packageId.Trim().Split('/').LastOrDefault();
-        if (!string.IsNullOrWhiteSpace(binDir) && !string.IsNullOrWhiteSpace(leaf) && SafeGoLeafRegex().IsMatch(leaf))
-        {
-            var exeName = OperatingSystem.IsWindows() ? $"{leaf}.exe" : leaf;
-            var candidate = Path.Combine(binDir, exeName);
-            if (File.Exists(candidate)) return true;
-        }
-        var res = await ProcessRunner.RunAsync("go", ["version"], 6000, ct).ConfigureAwait(false);
-        return res.Started && res.ExitCode == 0;
+        return (await DiscoverInstalledAsync(ct).ConfigureAwait(false)).Applications.Exists(a => string.Equals(a.PackageId, packageId.Trim(), StringComparison.Ordinal));
     }
 
     private static async Task<string?> ResolveGoBinDirectoryAsync(CancellationToken ct)
     {
-        var gobin = Environment.GetEnvironmentVariable("GOBIN");
-        if (!string.IsNullOrWhiteSpace(gobin) && Directory.Exists(gobin)) return gobin;
+        var own = await ProcessRunner.RunAsync("go", ["env", "GOBIN"], 6000, ct).ConfigureAwait(false);
+        if (own is { Started: true, ExitCode: 0 } && own.StdOut.Trim() is { Length: > 0 } gobin) return gobin;
 
         var res = await ProcessRunner.RunAsync("go", ["env", "GOPATH"], 6000, ct).ConfigureAwait(false);
         if (res.Started && res.ExitCode == 0 && !string.IsNullOrWhiteSpace(res.StdOut))

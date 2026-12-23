@@ -147,12 +147,12 @@ public sealed class UninstallService
         if (folders.Count == 0) return [];
         var steps = folders.Select(f => new BrokerBatchStep { Action = action, TargetId = f.Target, DisplayName = Path.GetFileName(f.Path), Reason = "Leftovers of an uninstalled app" }).ToList();
         var result = await _broker.ExecuteBatchAsync(new BrokerBatchRequest { Steps = steps }, null, ct).ConfigureAwait(false);
-        return [.. folders.Select((f, i) => (f.Path, ProblemOf(result.StepResults.Find(r => r.StepId == steps[i].StepId))))];
+        return [.. folders.Select((f, i) => (f.Path, ProblemOf(result.StepResults.Find(r => r.StepId == steps[i].StepId), result.FailureReason)))];
     }
 
-    private static string? ProblemOf(BrokerStepResult? step) => step switch
+    private static string? ProblemOf(BrokerStepResult? step, string? failureReason) => step switch
     {
-        null => "The administrator step did not finish. The reason is on the Activity page.",
+        null => failureReason ?? "The administrator step did not finish. The reason is on the Activity page.",
         { Succeeded: true } => null,
         _ => step.Summary
     };

@@ -83,6 +83,30 @@ public sealed class AccountAppsTests
         Assert.Equal(!usesAdmin, winget.Commands.Exists(c => c.StartsWith("install --id Some.App --version 1.0.0", StringComparison.Ordinal)));
     }
 
+    [Theory]
+    [InlineData(0, NotInstalled, false)]
+    [InlineData(NotInstalled, 0, true)]
+    public async Task Uninstall_asks_for_admin_unless_the_app_is_only_for_this_account(int accountExit, int everyoneExit, bool usesAdmin)
+    {
+        var winget = new FakeWinget(args => Done(args.Contains("user") ? accountExit : args.Contains("machine") ? everyoneExit : 0));
+        var broker = new CountingBroker();
+
+        var res = await winget.Adapter.UninstallAsync("Some.App", broker, null, CancellationToken.None);
+
+        Assert.True(res.Succeeded);
+        Assert.Equal(usesAdmin, res.UsedAdmin);
+        Assert.Equal(!usesAdmin, winget.Commands.Exists(c => c.StartsWith("uninstall --id Some.App --exact", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task An_update_for_this_account_that_needs_a_restart_is_done()
+    {
+        var winget = new FakeWinget(_ => Done(unchecked((int)0x8A150109)));
+        var res = await winget.Adapter.UpgradeAsync(new PendingUpdateItem { Id = "Mine.App", Name = "Mine", Source = "WinGet" }, new CountingBroker(), null, CancellationToken.None);
+        Assert.True(res.Succeeded);
+        Assert.Contains("Restart the PC", res.Summary, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Permission_text_follows_the_signature()
     {

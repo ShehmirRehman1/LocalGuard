@@ -24,7 +24,7 @@ public sealed class PipxAdapter : BasePackageAdapter
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
         var res = await ProcessRunner.RunAsync("pipx", ["list", "--json"], 20000, ct).ConfigureAwait(false);
-        if (DescribeCheckFailure("pipx", res) is { } failure) return FailedDiscovery(failure);
+        if (DescribeJsonCheckFailure("pipx", res) is { } failure) return FailedDiscovery(failure);
         if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
         result.Applications = ParsePipxListJson(res.StdOut, Logger);
@@ -44,6 +44,7 @@ public sealed class PipxAdapter : BasePackageAdapter
                 foreach (var prop in venvs.EnumerateObject())
                 {
                     var version = string.Empty;
+                    string? origin = null;
                     if (prop.Value.ValueKind == JsonValueKind.Object &&
                         prop.Value.TryGetProperty("metadata", out var meta) &&
                         meta.ValueKind == JsonValueKind.Object &&
@@ -51,8 +52,9 @@ public sealed class PipxAdapter : BasePackageAdapter
                         mainPkg.ValueKind == JsonValueKind.Object)
                     {
                         version = TryGetJsonString(mainPkg, "package_version") ?? string.Empty;
+                        origin = TryGetJsonString(mainPkg, "package_or_url");
                     }
-                    list.Add(new InstalledApplication { Name = prop.Name, PackageId = prop.Name, Version = version, Source = "pipx" });
+                    list.Add(new InstalledApplication { Name = prop.Name, PackageId = prop.Name, Version = version, Source = "pipx", InstallLocation = origin?.IndexOfAny(['/', '\\']) >= 0 ? origin : null });
                 }
             }
         }
@@ -69,7 +71,7 @@ public sealed class PipxAdapter : BasePackageAdapter
     {
         var installed = await DiscoverInstalledAsync(ct).ConfigureAwait(false);
         return await CheckAgainstRegistryAsync(
-            installed, "pipx apps", "PyPI",
+            OnlyFromRegistry(installed, "pipx apps"), "pipx apps", "PyPI",
             id => PackageRegistryHttpClient.GetPyPiLatestVersionAsync(id, Logger, ct),
             null, ct).ConfigureAwait(false);
     }

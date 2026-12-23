@@ -18,6 +18,8 @@ namespace LocalGuard.Platform;
 
 public sealed partial class BrokerClient : IBrokerClient
 {
+    public const string PermissionRefused = "Administrator permission was cancelled by the user, so nothing was changed.";
+    private const int PromptRefusedCode = 1223;
     private const int MaxPipeLineChars = 262_144;
     private static readonly TimeSpan LastWordsAfterStop = TimeSpan.FromSeconds(20);
 
@@ -129,6 +131,11 @@ public sealed partial class BrokerClient : IBrokerClient
         {
             RecordFailure(request, "Elevated operation cancelled by caller.");
             throw;
+        }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == PromptRefusedCode)
+        {
+            // Quiet: recorded as an answer of the user, not as an error. Windows' own text is translated, so it cannot be recognized later.
+            return RecordFailure(request, PermissionRefused);
         }
         catch (Exception ex)
         {
@@ -275,7 +282,8 @@ public sealed partial class BrokerClient : IBrokerClient
                 {
                     Succeeded = exitCode == 0,
                     Cancelled = cancellationToken.IsCancellationRequested,
-                    FailedCount = exitCode == 0 ? 0 : request.Steps.Count
+                    FailedCount = exitCode == 0 ? 0 : request.Steps.Count,
+                    FailureReason = exitCode == 0 ? null : $"The administrator helper ended without a result (code {exitCode})."
                 };
             }
 
@@ -302,6 +310,13 @@ public sealed partial class BrokerClient : IBrokerClient
             var stopped = RecordBatchFailure(request, "Stopped by the user. Steps that had already finished stay in place.", onStreamEvent);
             stopped.Cancelled = true;
             return stopped;
+        }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == PromptRefusedCode)
+        {
+            // Quiet: recorded as an answer of the user, not as an error
+            var refused = RecordBatchFailure(request, PermissionRefused, onStreamEvent);
+            refused.Cancelled = true;
+            return refused;
         }
         catch (Exception ex)
         {
@@ -735,7 +750,8 @@ public sealed partial class BrokerClient : IBrokerClient
         return new BrokerBatchResult
         {
             Succeeded = false,
-            FailedCount = request.Steps.Count
+            FailedCount = request.Steps.Count,
+            FailureReason = redacted
         };
     }
 

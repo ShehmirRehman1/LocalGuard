@@ -76,7 +76,7 @@ public sealed class BunAdapter : BasePackageAdapter
         CancellationToken ct) =>
         !IsSafePackageId(item.Id)
             ? Task.FromResult(InvalidTargetResult("Bun package ID", item.Id))
-            : RunProcessExecutionAsync("bun", ["update", "-g", "--", item.Id.Trim()], $"bun update -g {item.Id.Trim()}", onOutputLine, ct);
+            : RunProcessExecutionAsync("bun", ["add", "-g", $"{item.Id.Trim()}@{(IsSafeVersion(item.AvailableVersion) ? item.AvailableVersion.Trim() : "latest")}"], $"bun add -g {item.Id.Trim()}", onOutputLine, ct);
 
     public override Task<AdapterExecutionResult> RollbackAsync(
         string packageId,
@@ -86,7 +86,7 @@ public sealed class BunAdapter : BasePackageAdapter
         CancellationToken ct) =>
         !IsSafePackageId(packageId) ? Task.FromResult(InvalidTargetResult("Bun package ID", packageId))
         : !IsSafeVersion(targetVersion) ? Task.FromResult(InvalidTargetResult("Bun version", targetVersion))
-        : RunProcessExecutionAsync("bun", ["add", "-g", "--", $"{packageId.Trim()}@{targetVersion.Trim()}"], $"bun rollback {packageId.Trim()}@{targetVersion.Trim()}", onOutputLine, ct);
+        : RunProcessExecutionAsync("bun", ["add", "-g", $"{packageId.Trim()}@{targetVersion.Trim()}"], $"bun rollback {packageId.Trim()}@{targetVersion.Trim()}", onOutputLine, ct);
 
     public override Task<AdapterExecutionResult> UninstallAsync(
         string packageId,
@@ -95,7 +95,7 @@ public sealed class BunAdapter : BasePackageAdapter
         CancellationToken ct) =>
         !IsSafePackageId(packageId)
             ? Task.FromResult(InvalidTargetResult("Bun package ID", packageId))
-            : RunProcessExecutionAsync("bun", ["remove", "-g", "--", packageId.Trim()], $"bun remove -g {packageId.Trim()}", onOutputLine, ct);
+            : RunProcessExecutionAsync("bun", ["remove", "-g", packageId.Trim()], $"bun remove -g {packageId.Trim()}", onOutputLine, ct);
 
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {

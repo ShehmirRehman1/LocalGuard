@@ -1,5 +1,6 @@
 using LocalGuard.Core.Manifests;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Updates;
 
 namespace LocalGuard.Platform.Universal;
 
@@ -66,9 +67,9 @@ public sealed class SetupInstaller(
 
         return steps.Select(s => batch.StepResults.Find(r => r.StepId == s.Step.StepId) switch
         {
-            { Succeeded: true } => new SetupResult(s.App, true, "Installed"),
+            { Succeeded: true } done => new SetupResult(s.App, true, InstallerExitCodes.NeedsRestart(done.ExitCode) ? "Installed. Restart the PC to finish it." : "Installed"),
             { } failed => new SetupResult(s.App, false, string.IsNullOrWhiteSpace(failed.Summary) ? $"The installer ended with code {failed.ExitCode}." : failed.Summary),
-            null => new SetupResult(s.App, false, batch.Cancelled ? "Stopped before it started." : "Not started. Activity says why.")
+            null => new SetupResult(s.App, false, batch.FailureReason ?? (batch.Cancelled ? "Stopped before it started." : "Not started. Activity says why."))
         });
     }
 

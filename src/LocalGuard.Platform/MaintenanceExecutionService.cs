@@ -182,6 +182,7 @@ public sealed class MaintenanceExecutionService
         Outcome = result.Outcome.ToString(),
         Verified = result.Verified,
         NeedsReopen = result.NeedsReopen,
+        NeedsRestart = result.NeedsRestart,
         WentBack = result.WentBack,
         Details = result.Details
     };

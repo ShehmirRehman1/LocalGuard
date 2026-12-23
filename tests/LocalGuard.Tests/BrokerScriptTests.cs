@@ -38,6 +38,14 @@ public sealed class BrokerScriptTests
     }
 
     [Fact]
+    public async Task WindowsUpdate_ThatNeedsARestart_SaysSo()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var (exit, _) = await RunAsync(UpdateStub(resultCode: 2, restart: true) + BrokerScripts.BuildWindowsUpdateInstall(First));
+        Assert.Equal(3010, exit);
+    }
+
+    [Fact]
     public async Task WindowsUpdate_TargetNoLongerPending_IsReportedAsFailure()
     {
         if (!OperatingSystem.IsWindows()) return;
@@ -59,7 +67,7 @@ public sealed class BrokerScriptTests
         Assert.True(exit == expectedExit, output);
     }
 
-    private static string UpdateStub(int resultCode) => $$"""
+    private static string UpdateStub(int resultCode, bool restart = false) => $$"""
         function New-Object { param($ComObject)
           if ($ComObject -eq 'Microsoft.Update.UpdateColl') { return ,(New-Item0) }
           $updates = @('{{First}}','{{Second}}') | ForEach-Object { [pscustomobject]@{ EulaAccepted = $true; Identity = [pscustomobject]@{ UpdateID = $_ } } }
@@ -67,7 +75,7 @@ public sealed class BrokerScriptTests
           $dl = [pscustomobject]@{ Updates = $null } | Add-Member -PassThru ScriptMethod Download { 0 }
           $inst = [pscustomobject]@{ Updates = $null } | Add-Member -PassThru ScriptMethod Install {
             [Console]::WriteLine('INSTALLED:' + (($this.Updates | ForEach-Object { $_.Identity.UpdateID }) -join ',') + ';')
-            [pscustomobject]@{ ResultCode = {{resultCode}}; RebootRequired = $false } }
+            [pscustomobject]@{ ResultCode = {{resultCode}}; RebootRequired = ${{(restart ? "true" : "false")}} } }
           [pscustomobject]@{ S = $searcher; D = $dl; I = $inst } |
             Add-Member -PassThru ScriptMethod CreateUpdateSearcher { $this.S } |
             Add-Member -PassThru ScriptMethod CreateUpdateDownloader { $this.D } |

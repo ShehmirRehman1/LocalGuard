@@ -94,17 +94,38 @@ public sealed partial class GemAdapter : BasePackageAdapter
         CancellationToken ct) =>
         !IsSafePackageId(item.Id)
             ? Task.FromResult(InvalidTargetResult("RubyGem ID", item.Id))
-            : RunProcessExecutionAsync(CliCommandName, ["update", "--", item.Id.Trim()], $"gem update {item.Id.Trim()}", onOutputLine, ct);
+            : RunProcessExecutionAsync(CliCommandName, ["update", item.Id.Trim()], $"gem update {item.Id.Trim()}", onOutputLine, ct);
 
-    public override Task<AdapterExecutionResult> RollbackAsync(
+    /// <summary>Ruby uses the newest version that is there, so the old one is back only when the newer ones are gone.</summary>
+    public override async Task<AdapterExecutionResult> RollbackAsync(
         string packageId,
         string targetVersion,
         IBrokerClient broker,
         Action<string>? onOutputLine,
-        CancellationToken ct) =>
-        !IsSafePackageId(packageId) ? Task.FromResult(InvalidTargetResult("RubyGem ID", packageId))
-        : !IsSafeVersion(targetVersion) ? Task.FromResult(InvalidTargetResult("RubyGem version", targetVersion))
-        : RunProcessExecutionAsync(CliCommandName, ["install", packageId.Trim(), "-v", targetVersion.Trim()], $"gem install {packageId.Trim()} -v {targetVersion.Trim()}", onOutputLine, ct);
+        CancellationToken ct)
+    {
+        if (!IsSafePackageId(packageId)) return InvalidTargetResult("RubyGem ID", packageId);
+        if (!IsSafeVersion(targetVersion)) return InvalidTargetResult("RubyGem version", targetVersion);
+        var (id, version) = (packageId.Trim(), targetVersion.Trim());
+        var done = await RunProcessExecutionAsync(CliCommandName, ["install", id, "-v", version], $"gem install {id} -v {version}", onOutputLine, ct).ConfigureAwait(false);
+        if (!done.Succeeded) return done;
+
+        var installed = await ProcessRunner.RunAsync(CliCommandName, ["list", "--local"], 15000, ct).ConfigureAwait(false);
+        foreach (var newer in NewerThan(installed.StdOut, id, version).Where(IsSafeVersion))
+        {
+            done = await RunProcessExecutionAsync(CliCommandName, ["uninstall", id, "-v", newer, "-Ix"], $"gem uninstall {id} -v {newer}", onOutputLine, ct).ConfigureAwait(false);
+            if (!done.Succeeded) return done;
+        }
+
+        return done;
+    }
+
+    /// <summary>The versions from a line such as "bundler (2.6.2, 2.4.22, default: 2.3.7)" that are newer than the given one.</summary>
+    internal static List<string> NewerThan(string output, string id, string version) =>
+        [.. output.Split('\n').Select(l => GemListRegex().Match(l.Trim())).Where(m => m.Success && m.Groups["name"].Value.Equals(id, StringComparison.OrdinalIgnoreCase))
+            .SelectMany(m => m.Groups["ver"].Value.Split(','))
+            .Select(v => v.Replace("default:", string.Empty, StringComparison.OrdinalIgnoreCase).Trim().Split(' ')[0])
+            .Where(v => PackageRegistryHttpClient.IsNewerVersion(version, v))];
 
     public override Task<AdapterExecutionResult> UninstallAsync(
         string packageId,
@@ -113,7 +134,7 @@ public sealed partial class GemAdapter : BasePackageAdapter
         CancellationToken ct) =>
         !IsSafePackageId(packageId)
             ? Task.FromResult(InvalidTargetResult("RubyGem ID", packageId))
-            : RunProcessExecutionAsync(CliCommandName, ["uninstall", "-aIx", "--", packageId.Trim()], $"gem uninstall {packageId.Trim()}", onOutputLine, ct);
+            : RunProcessExecutionAsync(CliCommandName, ["uninstall", packageId.Trim(), "-aIx"], $"gem uninstall {packageId.Trim()}", onOutputLine, ct);
 
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {

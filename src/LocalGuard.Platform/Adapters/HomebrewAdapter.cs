@@ -59,9 +59,9 @@ public sealed class HomebrewAdapter : BasePackageAdapter
             {
                 foreach (var f in formulae.EnumerateArray())
                 {
-                    if (f.ValueKind != JsonValueKind.Object) continue;
+                    if (f.ValueKind != JsonValueKind.Object || (f.TryGetProperty("pinned", out var pinned) && pinned.ValueKind == JsonValueKind.True)) continue;
                     var name = TryGetJsonString(f, "name") ?? string.Empty;
-                    var curr = ReadFirstInstalledVersion(f);
+                    var curr = ReadNewestInstalledVersion(f);
                     var avail = TryGetJsonString(f, "current_version") ?? string.Empty;
                     if (!string.IsNullOrWhiteSpace(name))
                     {
@@ -76,7 +76,7 @@ public sealed class HomebrewAdapter : BasePackageAdapter
                 {
                     if (c.ValueKind != JsonValueKind.Object) continue;
                     var name = TryGetJsonString(c, "name") ?? TryGetJsonString(c, "token") ?? string.Empty;
-                    var curr = ReadFirstInstalledVersion(c);
+                    var curr = ReadNewestInstalledVersion(c);
                     var avail = TryGetJsonString(c, "current_version") ?? string.Empty;
                     if (!string.IsNullOrWhiteSpace(name))
                     {
@@ -92,13 +92,13 @@ public sealed class HomebrewAdapter : BasePackageAdapter
         return items;
     }
 
-    private static string ReadFirstInstalledVersion(JsonElement entry)
+    private static string ReadNewestInstalledVersion(JsonElement entry)
     {
         if (!entry.TryGetProperty("installed_versions", out var iv)) return string.Empty;
         if (iv.ValueKind == JsonValueKind.String) return iv.GetString() ?? string.Empty;
-        if (iv.ValueKind == JsonValueKind.Array && iv.GetArrayLength() > 0 && iv[0].ValueKind == JsonValueKind.String)
+        if (iv.ValueKind == JsonValueKind.Array && iv.GetArrayLength() > 0 && iv[iv.GetArrayLength() - 1].ValueKind == JsonValueKind.String)
         {
-            return iv[0].GetString() ?? string.Empty;
+            return iv[iv.GetArrayLength() - 1].GetString() ?? string.Empty;
         }
         return string.Empty;
     }

@@ -31,12 +31,7 @@ public sealed class PnpmAdapter : BasePackageAdapter
             return FailedDiscovery($"pnpm gave no list ({ProcessRunner.Describe(res)}).");
         }
 
-        var trimmed = res.StdOut.TrimStart();
-        if (!trimmed.StartsWith('{') && !trimmed.StartsWith('['))
-        {
-            return FailedDiscovery("pnpm gave a list that could not be read.");
-        }
-
+        if (DescribeJsonCheckFailure("pnpm", res) is { } failure) return FailedDiscovery(failure);
         result.Applications = ParseNpmOrPnpmJson(res.StdOut, Id);
         return result;
     }
@@ -54,37 +49,7 @@ public sealed class PnpmAdapter : BasePackageAdapter
             return res.ExitCode == 0 ? result : FailedCheck("pnpm reported an error (exit code 1).");
         }
 
-        var trimmed = res.StdOut.TrimStart();
-        if (!trimmed.StartsWith('{')) return result;
-
-        try
-        {
-            using var doc = JsonDocument.Parse(trimmed);
-            if (doc.RootElement.ValueKind != JsonValueKind.Object) return result;
-            foreach (var prop in doc.RootElement.EnumerateObject())
-            {
-                if (prop.Value.ValueKind != JsonValueKind.Object) continue;
-                var curr = TryGetJsonString(prop.Value, "current") ?? "";
-                var latest = TryGetJsonString(prop.Value, "latest") ?? "";
-                if (string.IsNullOrWhiteSpace(latest) || curr == latest) continue;
-
-                var item = new PendingUpdateItem
-                {
-                    Name = prop.Name,
-                    Id = prop.Name,
-                    CurrentVersion = curr,
-                    AvailableVersion = latest,
-                    Source = Id
-                };
-                ApplyAiLockCheck(item, runningLocks);
-                result.PendingUpdates.Add(item);
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.Warn(Id, "Failed parsing pnpm outdated JSON", ex);
-        }
-
+        result.PendingUpdates.AddRange(ParseNodeOutdated(res.StdOut, Id, runningLocks));
         return result;
     }
 

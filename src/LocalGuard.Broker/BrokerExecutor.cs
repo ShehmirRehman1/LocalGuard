@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Security;
+using LocalGuard.Core.Updates;
 
 namespace LocalGuard.Broker;
 
@@ -121,7 +122,6 @@ public static partial class BrokerExecutor
         if (action is BrokerActionId.PowerShellUpdateModule
             or BrokerActionId.PowerShellRollbackModule
             or BrokerActionId.PowerShellUninstallModule
-            or BrokerActionId.MicrosoftStoreUninstallPackage
             or BrokerActionId.WslDistroUpdate)
         {
             if (string.IsNullOrWhiteSpace(targetId) || targetId.Length > 128 ||
@@ -362,7 +362,7 @@ public static partial class BrokerExecutor
                 Succeeded = stepRes.Succeeded
             });
 
-            if (ct.IsCancellationRequested || stepRes.ExitCode == 1223)
+            if (ct.IsCancellationRequested)
             {
                 batchResult.Cancelled = true;
                 break;
@@ -379,6 +379,17 @@ public static partial class BrokerExecutor
         });
 
         return batchResult;
+    }
+
+    /// <summary>Each PowerShell only looks after the modules in its own folder.</summary>
+    private static (string? File, string[] Args, IReadOnlyDictionary<string, string>? ExtraEnv, bool Supported, string? Error) ForModule(string name, string script, string windowsPowerShell)
+    {
+        var programs = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        var isForWindowsPowerShell = !Directory.Exists(Path.Combine(programs, "PowerShell", "Modules", name)) && Directory.Exists(Path.Combine(programs, "WindowsPowerShell", "Modules", name));
+        var exe = isForWindowsPowerShell ? windowsPowerShell : ResolveTrustedPwsh();
+        return exe is null
+            ? (null, [], null, false, "Trusted PowerShell 7 (pwsh.exe) installation was not found.")
+            : (exe, ["-NoProfile", "-Command", script], null, true, null);
     }
 
     private static (string? File, string[] Args, IReadOnlyDictionary<string, string>? ExtraEnv, bool Supported, string? Error) ResolveCommand(
@@ -512,25 +523,11 @@ public static partial class BrokerExecutor
                     return (chocoExe, ["uninstall", targetId!, "-y", "--limit-output"], null, true, null);
                 }
                 case BrokerActionId.PowerShellUpdateModule:
-                {
-                    var pwshExe = ResolveTrustedPwsh();
-                    if (pwshExe is null) return (null, [], null, false, "Trusted PowerShell 7 (pwsh.exe) installation was not found.");
-                    return (pwshExe, ["-NoProfile", "-Command", $"Update-Module -Name '{targetId}' -AcceptLicense -Force"], null, true, null);
-                }
+                    return ForModule(targetId!, PowerShellModuleScripts.Update(targetId!), powershellExe);
                 case BrokerActionId.PowerShellRollbackModule:
-                {
-                    var pwshExe = ResolveTrustedPwsh();
-                    if (pwshExe is null) return (null, [], null, false, "Trusted PowerShell 7 (pwsh.exe) installation was not found.");
-                    return (pwshExe, ["-NoProfile", "-Command", $"Install-Module -Name '{targetId}' -RequiredVersion '{targetVersion}' -Force -AllowClobber -AcceptLicense"], null, true, null);
-                }
+                    return ForModule(targetId!, PowerShellModuleScripts.GoBack(targetId!, targetVersion!), powershellExe);
                 case BrokerActionId.PowerShellUninstallModule:
-                {
-                    var pwshExe = ResolveTrustedPwsh();
-                    if (pwshExe is null) return (null, [], null, false, "Trusted PowerShell 7 (pwsh.exe) installation was not found.");
-                    return (pwshExe, ["-NoProfile", "-Command", $"Uninstall-Module -Name '{targetId}' -AllVersions -Force"], null, true, null);
-                }
-                case BrokerActionId.MicrosoftStoreUninstallPackage:
-                    return (powershellExe, ["-NoProfile", "-Command", $"Get-AppxPackage -Name '{targetId}' | Remove-AppxPackage"], null, true, null);
+                    return ForModule(targetId!, PowerShellModuleScripts.Uninstall(targetId!), powershellExe);
                 case BrokerActionId.EnableLsaRunAsPpl:
                     return (regExe, ["add", @"HKLM\SYSTEM\CurrentControlSet\Control\Lsa", "/v", "RunAsPPL", "/t", "REG_DWORD", "/d", "1", "/f"], null, true, null);
                 case BrokerActionId.EnableCoreDefenderAsrAudit:

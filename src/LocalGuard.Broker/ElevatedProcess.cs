@@ -4,15 +4,13 @@ using System.Runtime.Versioning;
 using System.Security.Principal;
 using System.Text;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Updates;
 
 namespace LocalGuard.Broker;
 
 /// <summary>How programs are started with administrator rights, how long they may run, and what their exit code means.</summary>
 internal static class ElevatedProcess
 {
-    // Windows installers and Chocolatey: 3010 = restart needed, 1641 = restart has begun. WinGet has its own numbers for the same.
-    private static readonly HashSet<int> DoneButRestartNeeded = [3010, 1641, unchecked((int)0x8A150109), unchecked((int)0x8A15010B)];
-
     // These let any program of the user put its own code into a program that is started later
     private static readonly string[] CodeLoadingPrefixes = ["COR_", "CORECLR_", "COMPLUS_", "DOTNET_"];
 
@@ -30,7 +28,7 @@ internal static class ElevatedProcess
     public static (bool Succeeded, string Summary) Judge(BrokerActionId action, int exitCode)
     {
         if (exitCode == 0) return (true, $"{action} completed successfully.");
-        if (DoneButRestartNeeded.Contains(exitCode) && (IsPackageWork(action) || action.ToString().StartsWith("Dism", StringComparison.Ordinal)))
+        if (InstallerExitCodes.NeedsRestart(exitCode) && (IsPackageWork(action) || action is BrokerActionId.WindowsUpdateInstall or BrokerActionId.WindowsDriverInstall || action.ToString().StartsWith("Dism", StringComparison.Ordinal)))
         {
             return (true, $"{action} completed. Restart the PC to finish it.");
         }
@@ -74,8 +72,8 @@ internal static class ElevatedProcess
     /// </summary>
     private static string OnlyProtectedModules(string file)
     {
-        var folders = $"{Path.GetDirectoryName(file)}\\Modules";
-        if (Path.GetFileName(file).Equals("pwsh.exe", StringComparison.OrdinalIgnoreCase)) folders = $"{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PowerShell", "Modules")};{folders}";
+        var own = Path.GetFileName(file).Equals("pwsh.exe", StringComparison.OrdinalIgnoreCase) ? "PowerShell" : "WindowsPowerShell";
+        var folders = $"{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), own, "Modules")};{Path.GetDirectoryName(file)}\\Modules";
         return $"$env:PSModulePath = '{folders.Replace("'", "''", StringComparison.Ordinal)}'; ";
     }
 

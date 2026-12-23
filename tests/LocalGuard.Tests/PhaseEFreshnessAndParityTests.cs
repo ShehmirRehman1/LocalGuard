@@ -92,18 +92,6 @@ public sealed class PhaseEFreshnessAndParityTests
             TargetVersion = "2.3.5"
         }).IsValid);
 
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest
-        {
-            Action = BrokerActionId.MicrosoftStoreUninstallPackage,
-            TargetId = "Microsoft.WindowsTerminal"
-        }).IsValid);
-
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest
-        {
-            Action = BrokerActionId.MicrosoftStoreUninstallPackage,
-            TargetId = "*; Remove-Item"
-        }).IsValid);
-
         Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.EnableLsaRunAsPpl }).IsValid);
         Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.EnableCoreDefenderAsrAudit }).IsValid);
         Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest

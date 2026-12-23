@@ -12,7 +12,8 @@ public sealed class UpdateAftercare(UpdateStartCheck startCheck, UpdateVerifier 
     public async Task RunAsync(IReadOnlyList<UpdateItemResult> results, bool openToTest, bool goBack, bool mayAskForAdmin, Func<Task<IReadOnlyList<InstalledApplication>?>>? readApps = null)
     {
         ArgumentNullException.ThrowIfNull(results);
-        await startCheck.RunAsync(results, openToTest).ConfigureAwait(false);
+        // Files that wait for the restart would look damaged or missing
+        await startCheck.RunAsync([.. results.Where(r => !r.NeedsRestart)], openToTest).ConfigureAwait(false);
         await verifier.VerifyAsync(results, readApps is null ? null : await readApps().ConfigureAwait(false)).ConfigureAwait(false);
         foreach (var result in results.Where(r => r.StartProblem is not null)) await HandleBrokenAsync(result, goBack, mayAskForAdmin).ConfigureAwait(false);
     }

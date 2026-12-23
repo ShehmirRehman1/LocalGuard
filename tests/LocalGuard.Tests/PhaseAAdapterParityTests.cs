@@ -60,7 +60,7 @@ public sealed class PhaseAAdapterParityTests
             ]
             """;
 
-        var structured = WinGetAdapter.ParseWinGetClientJson(clientJson);
+        var structured = WinGetAdapter.ParseWinGetClientJson(clientJson)!;
         Assert.Equal(2, structured.Count);
         Assert.Equal("Google.Chrome", structured[0].Id);
         Assert.Equal("136.0.7103.59", structured[0].AvailableVersion);
@@ -111,7 +111,7 @@ public sealed class PhaseAAdapterParityTests
         Assert.Equal(2, cargo.Count);
         Assert.Equal("ripgrep", cargo[0].PackageId);
 
-        var gh = GhExtensionAdapter.ParseDryRunOutput("[gh-dash]: would upgrade from v4.5.0 to v4.6.1");
+        var gh = GhExtensionAdapter.ParseDryRunOutput("[gh-dash]: would have upgraded from v4.5.0 to v4.6.1");
         Assert.Single(gh);
         Assert.Equal("gh-dash", gh[0].Id);
         Assert.Equal("v4.6.1", gh[0].AvailableVersion);

@@ -57,7 +57,6 @@ public enum BrokerActionId
     PowerShellUpdateModule,
     PowerShellRollbackModule,
     PowerShellUninstallModule,
-    MicrosoftStoreUninstallPackage,
     AptUpgradePackage,
     AptRollbackPackage,
     AptRemovePackage,

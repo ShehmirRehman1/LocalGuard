@@ -24,7 +24,8 @@ public sealed class NpmAdapter : BasePackageAdapter
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
         var res = await ProcessRunner.RunAsync(CliCommandName, ["ls", "-g", "--depth=0", "--json"], 20000, ct).ConfigureAwait(false);
-        if (!res.Started || res.TimedOut || string.IsNullOrWhiteSpace(res.StdOut))
+        // npm exits 1 when some package has a problem, and still lists all of them
+        if (DescribeJsonCheckFailure("npm", res, 0, 1) is not null || string.IsNullOrWhiteSpace(res.StdOut))
         {
             return FailedDiscovery($"npm gave no list ({ProcessRunner.Describe(res)}).");
         }
@@ -45,37 +46,7 @@ public sealed class NpmAdapter : BasePackageAdapter
             return res.ExitCode == 0 ? result : FailedCheck("npm reported an error (exit code 1).");
         }
 
-        var trimmed = res.StdOut.TrimStart();
-        if (!trimmed.StartsWith('{')) return result;
-
-        try
-        {
-            using var doc = JsonDocument.Parse(trimmed);
-            if (doc.RootElement.ValueKind != JsonValueKind.Object) return result;
-            foreach (var prop in doc.RootElement.EnumerateObject())
-            {
-                if (prop.Value.ValueKind != JsonValueKind.Object) continue;
-                var curr = TryGetJsonString(prop.Value, "current") ?? "";
-                var latest = TryGetJsonString(prop.Value, "latest") ?? "";
-                if (string.IsNullOrWhiteSpace(latest) || curr == latest) continue;
-
-                var item = new PendingUpdateItem
-                {
-                    Name = prop.Name,
-                    Id = prop.Name,
-                    CurrentVersion = curr,
-                    AvailableVersion = latest,
-                    Source = Id
-                };
-                ApplyAiLockCheck(item, runningLocks);
-                result.PendingUpdates.Add(item);
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.Warn(Id, "Failed parsing npm outdated JSON", ex);
-        }
-
+        result.PendingUpdates.AddRange(ParseNodeOutdated(res.StdOut, Id, runningLocks));
         return result;
     }
 

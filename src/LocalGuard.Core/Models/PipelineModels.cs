@@ -43,6 +43,9 @@ public sealed class BrokerBatchResult
     public int CompletedCount { get; set; }
     public int FailedCount { get; set; }
     public bool Cancelled { get; set; }
+
+    /// <summary>Why the administrator helper did not do its work, in plain words. Null when it ran.</summary>
+    public string? FailureReason { get; set; }
     public List<BrokerStepResult> StepResults { get; set; } = [];
 }
 

@@ -59,6 +59,15 @@ public abstract partial class BasePackageAdapter
         return new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true, DiscoveryFailed = true, Note = reason };
     }
 
+    /// <summary>Leaves out tools that came from a folder or a repository. Something else in the registry can have the same name.</summary>
+    protected static AdapterDiscoveryResult OnlyFromRegistry(AdapterDiscoveryResult installed, string packagesLabel)
+    {
+        ArgumentNullException.ThrowIfNull(installed);
+        var own = installed.Applications.RemoveAll(a => a.InstallLocation is not null);
+        if (own > 0) RunContext.Current?.Check?.Limit($"{own} {packagesLabel} came from a folder or a repository, so there is no list to compare them with.");
+        return installed;
+    }
+
     /// <summary>Compares installed packages with an online registry, for managers without their own "outdated" command.</summary>
     protected async Task<AdapterUpdateCheckResult> CheckAgainstRegistryAsync(
         AdapterDiscoveryResult installed,
@@ -84,7 +93,8 @@ public abstract partial class BasePackageAdapter
             await gate.WaitAsync(ct).ConfigureAwait(false);
             try
             {
-                var latest = await getLatestVersion(app.PackageId!).ConfigureAwait(false);
+                // Without the installed version nobody can say whether it is old
+                var latest = string.IsNullOrWhiteSpace(app.Version) ? null : await getLatestVersion(app.PackageId!).ConfigureAwait(false);
                 if (latest is null)
                 {
                     Interlocked.Increment(ref unanswered);
