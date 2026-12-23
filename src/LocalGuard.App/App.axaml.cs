@@ -117,7 +117,7 @@ public partial class App : Application
             {
                 try
                 {
-                    await vm.RunOnlineScanOnceAsync();
+                    await vm.RunBackgroundCheckAsync();
                 }
                 catch (Exception ex)
                 {
@@ -169,7 +169,7 @@ public partial class App : Application
                     if (intervalHrs <= 0 || vm.IsScanning) return;
                     if ((DateTimeOffset.UtcNow - lastAutoRun).TotalHours < intervalHrs) return;
                     lastAutoRun = DateTimeOffset.UtcNow;
-                    await vm.RunOnlineScanOnceAsync();
+                    await vm.RunBackgroundCheckAsync();
                 }
                 catch (Exception ex)
                 {

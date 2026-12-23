@@ -204,6 +204,12 @@
         </StackPanel>
       </Grid>
 
+      <CheckBox IsChecked="{Binding CloseOpenApps}"
+                IsVisible="{Binding HasPlanItems}"
+                ToolTip.Tip="LocalGuard asks each open app to close, like pressing X. It never closes an app by force. An app that stays open is not updated.">
+        <TextBlock Text="Close open apps for their update, then open them again" Classes="lg-body" />
+      </CheckBox>
+
       <!-- Populated Master-Detail Split with Checkboxes & Permanently Visible Versions -->
       <Border Classes="lg-split-pane" IsVisible="{Binding HasPlanItems}">
         <Grid ColumnDefinitions="*,1,300">
@@ -286,7 +292,7 @@
 
             <Border Classes="lg-divider" />
 
-            <Grid ColumnDefinitions="78,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="8">
+            <Grid ColumnDefinitions="78,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="8">
               <TextBlock Grid.Row="0" Grid.Column="0" Text="Manager" Classes="lg-caption" />
               <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Update.Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-body" TextWrapping="Wrap" />
 
@@ -301,6 +307,9 @@
 
               <TextBlock Grid.Row="4" Grid.Column="0" Text="Note" Classes="lg-caption" />
               <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Reason}" Classes="lg-muted" TextWrapping="Wrap" />
+
+              <TextBlock Grid.Row="5" Grid.Column="0" Text="Folder" Classes="lg-caption" />
+              <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding Update.InstallFolder, TargetNullValue='Not known, so LocalGuard cannot tell whether it is open'}" Classes="lg-muted" TextWrapping="Wrap" />
             </Grid>
 
             <TextBlock Text="{Binding Update.BlockingReason}"
@@ -351,6 +360,28 @@
           </StackPanel>
         </Grid>
       </Border>
+
+      <Expander Header="{Binding UncoveredTitle}" IsVisible="{Binding HasUncoveredApps}" HorizontalAlignment="Stretch">
+        <StackPanel Spacing="8">
+          <TextBlock Text="No source that LocalGuard uses knows these for certain. Some update themselves, others wait for you, so check them from time to time." Classes="lg-muted" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding UncoveredApps}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:UncoveredApp">
+                <Border Classes="lg-inset-row">
+                  <StackPanel Spacing="2">
+                    <WrapPanel Orientation="Horizontal">
+                      <TextBlock Text="{Binding Name}" Classes="lg-body" FontWeight="Medium" Margin="0,0,8,0" />
+                      <TextBlock Text="{Binding Version}" Classes="lg-mono" Margin="0,0,8,0" />
+                      <TextBlock Text="{Binding Publisher}" Classes="lg-caption" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding Converter={x:Static conv:Details.Uncovered}}" Classes="lg-caption" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Expander>
     </StackPanel>
 
     <!-- Sub-View 2: Advanced Staged Pipeline -->

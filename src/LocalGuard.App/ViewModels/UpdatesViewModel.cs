@@ -142,6 +142,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         _onNavigate = onNavigate;
 
         _selectedProfile = _db.GetMaintenanceProfile();
+        _closeOpenApps = _db.GetCloseOpenAppsForUpdates();
         ReloadRules();
         RefreshBannerStates();
     }
@@ -268,6 +269,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         _snapshot = snapshot;
         HasOnlineUpdateCheck = snapshot.Updates.OnlineChecksPerformed;
         ViewModelHelpers.ReplaceCollection(PendingUpdates, snapshot.Updates.PendingUpdates);
+        ShowUncovered(snapshot.Updates);
         ReloadRules();
         RebuildPlan();
     }
@@ -442,12 +444,13 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
 
         var adminCount = plan.Items.Count(i => i.Disposition == PlanItemDisposition.WillUpdate && i.Update.SuggestedBrokerAction.HasValue);
         var driverCount = plan.Items.Count(i => i.Disposition == PlanItemDisposition.WillUpdate && IsDriver(i.Update));
+        var openApps = await DescribeOpenAppsAsync([.. plan.Items.Where(i => i.Disposition == PlanItemDisposition.WillUpdate).Select(i => i.Update)]);
         var spec = new ActionConfirmationSpec
         {
             Title = $"Update {approvedCount} Selected Package(s)",
             Target = $"{approvedCount} update(s) · {SelectedProfile} policy",
             Safety = SafetyClassification.PotentiallyDisruptive,
-            WhatChanges = "Updates all selected packages using their owning package managers, then compares each installed version with the expected one. If any update needs Admin permission, a Windows restore point is requested first." + DescribeDriverChange(driverCount),
+            WhatChanges = "Updates all selected packages using their owning package managers, then compares each installed version with the expected one. If any update needs Admin permission, a Windows restore point is requested first." + openApps + DescribeDriverChange(driverCount),
             WhatStaysUntouched = "Your personal files, documents, and paused/unchecked apps stay untouched.",
             ElevationNote = DescribeAdminNeed(adminCount, approvedCount),
             AdminPromptNote = adminCount > 0 ? AdminPrompt.ForHelper() : null,
@@ -489,6 +492,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
                 {
                     "Starting" when evt.CurrentIndex > 0 && evt.TotalCount > 0 =>
                         $"Updating {evt.CurrentIndex} of {evt.TotalCount} · {evt.PackageName}…",
+                    "Closing" => evt.Detail,
                     "Succeeded" when evt.TotalCount > 0 =>
                         $"Updated {evt.CurrentIndex} of {evt.TotalCount} · {evt.PackageName}",
                     "Failed" when evt.TotalCount > 0 =>
@@ -578,12 +582,14 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
                 ? "Requires Windows Admin permission (1 prompt)."
                 : $"{adminCount} of {total} updates need Windows Admin permission: 1 prompt for all of them. The others run without it.";
 
-    private UpdateSafeguards CurrentSafeguards() => new(SystemRestoreEnabled: _snapshot?.RecoveryInfo.SystemRestoreEnabled);
+    private UpdateSafeguards CurrentSafeguards() => new(SystemRestoreEnabled: _snapshot?.RecoveryInfo.SystemRestoreEnabled, CloseOpenApps: CloseOpenApps);
 
     internal static string BuildBatchSummary(BatchExecutionReport report, int unconfirmed)
     {
         var parts = new List<string> { $"{report.SucceededCount} updated" };
         if (unconfirmed > 0) parts.Add($"{unconfirmed} not confirmed");
+        var reopen = report.Items.Where(i => i.NeedsReopen).Select(i => i.Name).ToList();
+        if (reopen.Count > 0) parts.Add($"{reopen.Count} to close and open again ({string.Join(", ", reopen)})");
         if (report.FailedCount > 0) parts.Add($"{report.FailedCount} failed");
         if (report.CancelledCount > 0) parts.Add($"{report.CancelledCount} canceled");
         if (report.DeferredCount > 0) parts.Add($"{report.DeferredCount} paused");
@@ -603,6 +609,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         }
 
         var isDriver = IsDriver(item);
+        var openApps = await DescribeOpenAppsAsync([item]);
         var spec = new ActionConfirmationSpec
         {
             Title = $"Update {item.Name}",
@@ -610,7 +617,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             Safety = item.RequiresElevation ? SafetyClassification.Elevated : SafetyClassification.Routine,
             WhatChanges = isDriver
                 ? $"Installs {item.Name} after requesting a restore point, then asks Windows whether it is installed.{DescribeDriverChange(1)}"
-                : $"Updates {item.Name} to version {item.AvailableVersion} and compares the installed version afterward.",
+                : $"Updates {item.Name} to version {item.AvailableVersion} and compares the installed version afterward.{openApps}",
             ElevationNote = DescribeAdminNeed(item.SuggestedBrokerAction.HasValue ? 1 : 0, 1),
             AdminPromptNote = item.SuggestedBrokerAction.HasValue ? AdminPrompt.ForHelper() : null,
             UndoNote = isDriver ? DriverUndoNote : "Rollback version is saved in Recovery → Rollback History when supported.",
@@ -663,8 +670,10 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
                 LiveProgressHeadline = execItem.Verified ? $"Updated {item.Name} to {item.AvailableVersion}" : $"Could not confirm the update of {item.Name}";
                 await _refreshScan();
                 Notify(
-                    execItem.Verified ? $"Updated {item.Name} to {item.AvailableVersion}." : $"{item.Name}: {execItem.Details}",
-                    execItem.Verified ? ToastSeverity.Success : ToastSeverity.Warning);
+                    execItem.NeedsReopen ? $"Updated {item.Name} to {item.AvailableVersion}. The old version is still running: close it and open it again."
+                        : execItem.Verified ? $"Updated {item.Name} to {item.AvailableVersion}."
+                        : $"{item.Name}: {execItem.Details}",
+                    execItem is { Verified: true, NeedsReopen: false } ? ToastSeverity.Success : ToastSeverity.Warning);
             }
             else
             {

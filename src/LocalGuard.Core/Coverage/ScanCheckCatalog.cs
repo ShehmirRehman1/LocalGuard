@@ -109,12 +109,12 @@ public static class ScanCheckCatalog
         new("security.driver-files", "Driver files", SecurityArea) { Facts = ["SecurityPosture.KernelDrivers"] },
         new("security.holes.apps", "Known security holes in apps", SecurityArea)
         {
-            Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["SecurityPosture.AdvisoryMatches", "SecurityPosture.HoleCoverage"], Rules = ["advisory."],
+            Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["SecurityPosture.AdvisoryMatches", "SecurityPosture.HoleCoverage", "SecurityPosture.ClosedHoles"], Rules = ["advisory."],
             HowToFix = "Run an online scan, which downloads the security list."
         },
         new("security.holes.windows", "Missing Windows security updates", SecurityArea)
         {
-            IsJudged = true, Facts = ["SecurityPosture.AdvisoryMatches", "SecurityPosture.HoleCoverage"], Rules = ["advisory.windows"], HowToFix = "Run an online scan, which downloads the security list."
+            IsJudged = true, Facts = ["SecurityPosture.AdvisoryMatches", "SecurityPosture.HoleCoverage", "SecurityPosture.ClosedHoles"], Rules = ["advisory.windows"], HowToFix = "Run an online scan, which downloads the security list."
         },
         new("security.holes.drivers", "Drivers known to be abused", SecurityArea)
         {
@@ -133,6 +133,11 @@ public static class ScanCheckCatalog
         new("software.ai-tools", "AI tools and their settings", Software) { Platforms = CheckPlatforms.All, Facts = ["SoftwareInventory.AiWorkspace"] },
         new("software.duplicates", "Apps installed twice", Software) { Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["SoftwareInventory.Overlaps"], Rules = ["software.overlap"] },
 
+        new("updates.uncovered", "Apps LocalGuard cannot update", Updates)
+        {
+            Facts = ["Updates.Uncovered"], HowToFix = "Run an online scan again.",
+            Limit = "Only desktop apps are listed. LocalGuard cannot see whether an app updates itself."
+        },
         new("updates.summary", "Waiting updates", Updates) { Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["Updates.*"], Rules = ["updates.", "decl.updates"] },
 
         new("environment.path", "Command search path", Environment)

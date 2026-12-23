@@ -35,10 +35,15 @@ public static class HoleMatcher
             .ToList();
         var knownToWindows = apps.Where(a => a.Product is not null && !IsChocolatey(a.App)).Select(a => a.Product!.Id).ToHashSet(StringComparer.Ordinal);
 
+        // Windows itself is not an app, so its products are handled by WindowsPatchChecker
+        var installed = apps.Where(a => a.Product is not null).Select(a => a.Product!.Id).ToHashSet(StringComparer.Ordinal);
+        coverage.AbsentProducts.UnionWith(feed.Products.Where(p => p.OsBuild is null && !installed.Contains(p.Id)).Select(p => p.Id));
+
         foreach (var (app, product) in apps)
         {
             if (product is null || product.Holes.Count == 0)
             {
+                if (product is not null) coverage.UnreadableProducts.Add(product.Id);
                 if (seen.Add($"?|{app.Name}"))
                 {
                     coverage.AppsTotal++;
@@ -60,10 +65,12 @@ public static class HoleMatcher
             if (Compare(lowest, "0") is null || (open.Count == 0 && unclear))
             {
                 coverage.AppsWithUnreadableVersion.Add(DisplayName(app, product));
+                coverage.UnreadableProducts.Add(product.Id);
                 continue;
             }
 
             coverage.AppsChecked++;
+            coverage.AddChecked(product.Id, app.Version);
             if (open.Count > 0) matches.Add(Describe(app, product, open));
         }
 

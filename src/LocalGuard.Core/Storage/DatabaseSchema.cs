@@ -9,7 +9,7 @@ namespace LocalGuard.Core.Storage;
 /// </summary>
 public static class DatabaseSchema
 {
-    public const int Version = 8;
+    public const int Version = 9;
 
     private const string Tables = """
         CREATE TABLE scan_snapshots (
@@ -149,7 +149,21 @@ public static class DatabaseSchema
             PRIMARY KEY (drive_key, day)
         );
 
-        PRAGMA user_version = 6;
+        CREATE TABLE holes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            product_id TEXT NOT NULL,
+            cve_id TEXT NOT NULL,
+            product_name TEXT NOT NULL,
+            versions TEXT NOT NULL,
+            exploited INTEGER NOT NULL,
+            found_utc TEXT NOT NULL,
+            closed_utc TEXT,
+            closed_versions TEXT NOT NULL DEFAULT '',
+            outcome INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE UNIQUE INDEX idx_holes_open
+            ON holes (product_id, cve_id) WHERE closed_utc IS NULL;
         """;
 
     /// <summary>Creates the tables in a new file. Returns false when the file has a different layout.</summary>
@@ -161,12 +175,19 @@ public static class DatabaseSchema
         if (version == Version) return true;
         if (version != 0 || ReadNumber(conn, transaction, "SELECT COUNT(*) FROM sqlite_master;") != 0) return false;
 
-        using var create = conn.CreateCommand();
-        create.Transaction = transaction;
-        create.CommandText = Tables;
-        create.ExecuteNonQuery();
+        CreateTables(conn, transaction);
         transaction.Commit();
         return true;
+    }
+
+    /// <summary>The number is stamped from <see cref="Version"/>, so the file can never disagree with the code that made it.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities", Justification = "Built only from the constants in this class.")]
+    private static void CreateTables(SqliteConnection conn, SqliteTransaction transaction)
+    {
+        using var create = conn.CreateCommand();
+        create.Transaction = transaction;
+        create.CommandText = string.Create(CultureInfo.InvariantCulture, $"{Tables}{Environment.NewLine}PRAGMA user_version = {Version};");
+        create.ExecuteNonQuery();
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities", Justification = "Only called with the two constant queries above.")]

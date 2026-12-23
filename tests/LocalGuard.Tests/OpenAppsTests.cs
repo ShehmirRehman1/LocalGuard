@@ -1,0 +1,292 @@
+using System.Diagnostics;
+using LocalGuard.App.ViewModels;
+using LocalGuard.Core.Abstractions;
+using LocalGuard.Core.Identity;
+using LocalGuard.Core.Logging;
+using LocalGuard.Core.Models;
+using LocalGuard.Core.Storage;
+using LocalGuard.Platform;
+using LocalGuard.Platform.Adapters;
+using LocalGuard.Platform.Execution;
+using Xunit;
+
+namespace LocalGuard.Tests;
+
+/// <summary>An open app is never closed by force, never forgotten, and never called up to date while its old version still runs.</summary>
+public sealed class OpenAppsTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), $"lg-open-apps-{Guid.NewGuid():N}");
+    private readonly LocalGuardDb _db;
+    private readonly List<string> _events = [];
+
+    public OpenAppsTests()
+    {
+        Directory.CreateDirectory(_dir);
+        _db = new LocalGuardDb(Path.Combine(_dir, "t.db"));
+    }
+
+    public void Dispose()
+    {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        try { Directory.Delete(_dir, recursive: true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* temp folder, best effort */ }
+    }
+
+    // ---- which folder belongs to an update ----
+
+    private static string? FolderFor(string updateName, params (string Name, string? Folder)[] apps)
+    {
+        var update = new PendingUpdateItem { Name = updateName, Id = "Acme.Notes", Source = "WinGet" };
+        InstallFolders.Apply([update], [.. apps.Select(a => new InstalledApplication { Name = a.Name, InstallLocation = a.Folder, Source = "WindowsRegistry" })]);
+        return update.InstallFolder;
+    }
+
+    [Theory]
+    [InlineData("Acme Notes", @"C:\Program Files\Acme Notes")]
+    [InlineData("acme notes", @"C:\Program Files\Acme Notes")]
+    [InlineData("Acme No…", @"C:\Program Files\Acme Notes")]
+    [InlineData("Acme", null)]
+    [InlineData("Other", null)]
+    public void TheFolder_ComesFromTheAppWithTheSameName(string updateName, string? expected)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        Assert.Equal(expected, FolderFor(updateName, ("Acme Notes", "\"C:\\Program Files\\Acme Notes\\\"")));
+    }
+
+    [Theory]
+    [InlineData(@"C:\")]
+    [InlineData(@"C:\Program Files")]
+    [InlineData(@"C:\Program Files (x86)\")]
+    [InlineData(@"C:\Program Files\Common Files")]
+    [InlineData(@"C:\Windows")]
+    [InlineData(@"C:\Windows\System32")]
+    [InlineData(@"\\server\share\app")]
+    [InlineData("Acme")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void AFolderThatIsShared_IsNeverUsed(string? folder)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        Assert.Null(FolderFor("Acme Notes", ("Acme Notes", folder)));
+    }
+
+    [Fact]
+    public void AFolderThatHoldsOtherApps_OrIsNotCertain_IsNeverUsed()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        Assert.Null(FolderFor("Acme Store", ("Acme Store", @"C:\Games\Acme"), ("Some Game", @"C:\Games\Acme\games\some")));
+        Assert.Null(FolderFor("Acme Notes", ("Acme Notes", @"C:\Apps\One"), ("Acme Notes", @"C:\Apps\Two")));
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        Assert.Null(FolderFor("Acme Notes", ("Acme Notes", home)));
+        Assert.Null(FolderFor("Acme Notes", ("Acme Notes", Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData))));
+    }
+
+    // ---- updating ----
+
+    [Fact]
+    public async Task WithoutPermission_TheAppStaysOpen_AndTheResultSaysToReopenIt()
+    {
+        var apps = new FakeOpenApps(_events) { Open = { ["notes"] = true } };
+
+        var item = Assert.Single((await Service(apps).ExecutePlanAsync(Plan("notes"))).Items);
+
+        Assert.Equal(["update notes"], _events);
+        Assert.True(item.Verified);
+        Assert.True(item.NeedsReopen);
+        Assert.Contains("Close notes and open it again", item.Details, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WithPermission_TheAppIsClosedUpdatedAndOpenedAgain()
+    {
+        var apps = new FakeOpenApps(_events) { Open = { ["notes"] = true } };
+
+        var item = Assert.Single((await Service(apps).ExecutePlanAsync(Plan("notes"), safeguards: new UpdateSafeguards(CloseOpenApps: true))).Items);
+
+        Assert.Equal(["close notes", "update notes", "reopen notes"], _events);
+        Assert.Equal("Succeeded", item.Outcome);
+        Assert.False(item.NeedsReopen);
+    }
+
+    [Fact]
+    public async Task AnAppThatStaysOpen_IsNotUpdated_AndTheOthersAre()
+    {
+        var apps = new FakeOpenApps(_events) { Open = { ["notes"] = false, ["player"] = true } };
+
+        var report = await Service(apps).ExecutePlanAsync(Plan("notes", "player"), safeguards: new UpdateSafeguards(CloseOpenApps: true));
+
+        Assert.Equal(["close notes", "close player", "update player", "reopen player"], _events);
+        var notes = report.Items.Single(i => i.Name == "notes");
+        Assert.Equal("Skipped", notes.Outcome);
+        Assert.Contains("still open", notes.Details, StringComparison.Ordinal);
+        Assert.Equal((1, 1), (report.SucceededCount, report.SkippedCount));
+        Assert.DoesNotContain(_db.GetTrackedUpdates(), t => t.Failures > 0);
+    }
+
+    [Fact]
+    public async Task AnAppIsOpenedAgain_EvenWhenItsUpdateFails()
+    {
+        var apps = new FakeOpenApps(_events) { Open = { ["notes"] = true } };
+
+        var item = Assert.Single((await Service(apps, fail: true).ExecutePlanAsync(Plan("notes"), safeguards: new UpdateSafeguards(CloseOpenApps: true))).Items);
+
+        Assert.Equal(["close notes", "update notes", "reopen notes"], _events);
+        Assert.Equal("Failed", item.Outcome);
+    }
+
+    [Fact]
+    public async Task AnAppThatCannotBeOpenedAgain_IsReported()
+    {
+        var apps = new FakeOpenApps(_events) { Open = { ["notes"] = true }, CanReopen = false };
+
+        var item = Assert.Single((await Service(apps).ExecutePlanAsync(Plan("notes"), safeguards: new UpdateSafeguards(CloseOpenApps: true))).Items);
+
+        Assert.Contains("could not be opened again", item.Details, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ASingleUpdate_FollowsTheSameRules()
+    {
+        var apps = new FakeOpenApps(_events) { Open = { ["notes"] = true } };
+
+        await Service(apps).UpgradeSingleItemAsync(Plan("notes").Items[0].Update, new UpdateSafeguards(CloseOpenApps: true));
+
+        Assert.Equal(["close notes", "update notes", "reopen notes"], _events);
+    }
+
+    [Fact]
+    public async Task AnUpdateWithoutAKnownFolder_SaysNothingAboutOpenApps()
+    {
+        var plan = Plan("notes");
+        plan.Items[0].Update.InstallFolder = null;
+
+        var item = Assert.Single((await Service(new FakeOpenApps(_events) { Open = { ["notes"] = true } }).ExecutePlanAsync(plan)).Items);
+
+        Assert.False(item.NeedsReopen);
+    }
+
+    [Theory]
+    [InlineData(false, "They stay open")]
+    [InlineData(true, "Nothing is closed by force")]
+    public async Task ThePersonIsToldWhichAppsAreOpen_BeforeAgreeing(bool close, string expected)
+    {
+        ActionConfirmationSpec? asked = null;
+        using var page = new UpdatesViewModel(
+            Service(new FakeOpenApps(_events) { Open = { ["notes"] = true } }), _db,
+            (_, _, _) => Task.FromResult(true), (_, _, _, _) => Task.FromResult(true),
+            () => [], _ => { }, () => true, () => { }, () => Task.CompletedTask, _ => { }, _ => { },
+            onConfirmSpec: spec => { asked = spec; return Task.FromResult(false); });
+        _db.SetUpdateWaitDays(0);
+        page.UpdateFromSnapshot(new DeviceScanSnapshot { Updates = new UpdateSummary { OnlineChecksPerformed = true, PendingUpdates = [.. Plan("notes", "player").Items.Select(i => i.Update)] } });
+        page.CloseOpenApps = close;
+
+        await page.ApplyUpdatePlanCommand.ExecuteAsync(null);
+
+        Assert.Contains("Open right now: notes.", asked!.WhatChanges, StringComparison.Ordinal);
+        Assert.Contains(expected, asked.WhatChanges, StringComparison.Ordinal);
+        Assert.Empty(_events);
+        Assert.Equal(close, _db.GetCloseOpenAppsForUpdates());
+    }
+
+    // ---- the real thing ----
+
+    [Fact]
+    public void ARunningProgram_IsFoundOnlyInItsOwnFolder()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var folder = Path.Combine(_dir, "app");
+        Directory.CreateDirectory(folder);
+        Directory.CreateDirectory($"{folder}2");
+        var program = Path.Combine(folder, "lg-test-ping.exe");
+        File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), program);
+        var before = DateTimeOffset.UtcNow.AddSeconds(-2);
+        using var running = Process.Start(new ProcessStartInfo(program, "-n 30 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false })!;
+        try
+        {
+            var apps = new OpenApps(NullLocalGuardLogger.Instance);
+            var found = Assert.Single(apps.Find(folder));
+
+            Assert.Equal(program, found.ProgramFile, ignoreCase: true);
+            Assert.Equal(running.Id, found.ProcessId);
+            Assert.False(found.HasWindow);
+            Assert.InRange(found.StartedUtc, before, DateTimeOffset.UtcNow.AddSeconds(1));
+            Assert.Empty(apps.Find($"{folder}2"));
+            Assert.Empty(apps.Find(folder[..^1]));
+        }
+        finally
+        {
+            running.Kill();
+            running.WaitForExit(5000);
+        }
+    }
+
+    private MaintenanceExecutionService Service(FakeOpenApps apps, bool fail = false) =>
+        new(new NoBroker(), new PackageAdapterRegistry([new FakeAdapter(_events) { Fail = fail }], NullLocalGuardLogger.Instance), _db, freeSystemDriveGb: () => 100, openApps: apps);
+
+    private static MaintenancePlan Plan(params string[] names) => new()
+    {
+        Items = [.. names.Select((n, i) => new MaintenancePlanItem
+        {
+            Order = i + 1, Disposition = PlanItemDisposition.WillUpdate,
+            Update = new PendingUpdateItem { Name = n, Id = n, Source = "fake", CurrentVersion = "1.0", AvailableVersion = "1.1", InstallFolder = n }
+        })]
+    };
+
+    /// <summary>Open apps by folder. The value says whether the app closes when it is asked to.</summary>
+    private sealed class FakeOpenApps(List<string> events) : IOpenApps
+    {
+        private readonly HashSet<string> _reopened = [];
+        public Dictionary<string, bool> Open { get; } = [];
+        public bool CanReopen { get; init; } = true;
+
+        public IReadOnlyList<OpenApp> Find(string folder) =>
+            Open.ContainsKey(folder) || _reopened.Contains(folder)
+                ? [new OpenApp($"{folder}.exe", 1, _reopened.Contains(folder) ? DateTimeOffset.UtcNow.AddMinutes(1) : DateTimeOffset.UtcNow.AddHours(-1), HasWindow: true)]
+                : [];
+
+        public Task<bool> CloseAsync(IReadOnlyList<OpenApp> apps, CancellationToken ct)
+        {
+            var name = Path.GetFileNameWithoutExtension(apps[0].ProgramFile);
+            events.Add($"close {name}");
+            if (Open[name]) Open.Remove(name);
+            return Task.FromResult(!Open.ContainsKey(name));
+        }
+
+        public bool Reopen(OpenApp app)
+        {
+            var name = Path.GetFileNameWithoutExtension(app.ProgramFile);
+            events.Add($"reopen {name}");
+            if (CanReopen) _reopened.Add(name);
+            return CanReopen;
+        }
+    }
+
+    private sealed class NoBroker : IBrokerClient
+    {
+        public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<BrokerBatchResult> ExecuteBatchAsync(BrokerBatchRequest request, Action<BrokerStreamEvent>? onStreamEvent, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
+    private sealed class FakeAdapter(List<string> events) : IPackageManagerAdapter
+    {
+        private readonly List<InstalledApplication> _installed = [];
+        public bool Fail { get; init; }
+        public string Id => "fake";
+        public string DisplayName => "Fake";
+        public AdapterCapabilities Capabilities => AdapterCapabilities.Discover | AdapterCapabilities.Upgrade;
+        public bool IsSupportedOnCurrentOs() => true;
+        public Task<bool> IsAvailableAsync(CancellationToken ct) => Task.FromResult(true);
+        public Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct) => Task.FromResult(new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true, Applications = _installed });
+        public Task<AdapterUpdateCheckResult> CheckOutdatedAsync(IReadOnlyList<RunningLockProcess> runningLocks, CancellationToken ct) => Task.FromResult(new AdapterUpdateCheckResult { AdapterId = Id });
+
+        public Task<AdapterExecutionResult> UpgradeAsync(PendingUpdateItem item, IBrokerClient broker, Action<string>? onOutputLine, CancellationToken ct)
+        {
+            events.Add($"update {item.Id}");
+            if (!Fail) _installed.Add(new InstalledApplication { Name = item.Name, PackageId = item.Id, Version = item.AvailableVersion, Source = Id });
+            return Task.FromResult(new AdapterExecutionResult { Succeeded = !Fail, ExitCode = Fail ? 1 : 0, Summary = Fail ? "Failed" : "Updated." });
+        }
+
+        public Task<AdapterExecutionResult> RollbackAsync(string packageId, string targetVersion, IBrokerClient broker, Action<string>? onOutputLine, CancellationToken ct) => throw new NotSupportedException();
+        public Task<AdapterExecutionResult> UninstallAsync(string packageId, IBrokerClient broker, Action<string>? onOutputLine, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct) => Task.FromResult(true);
+    }
+}

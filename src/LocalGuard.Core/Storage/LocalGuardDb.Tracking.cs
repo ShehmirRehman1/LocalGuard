@@ -11,6 +11,7 @@ public sealed partial class LocalGuardDb
 {
     private const string WaitDaysKey = "updates.wait_days";
     private const string AllowMeteredKey = "updates.scheduled_on_metered";
+    private const string CloseOpenAppsKey = "updates.close_open_apps";
     private const int MaxErrorLength = 300;
 
     public int GetUpdateWaitDays() =>
@@ -23,6 +24,10 @@ public sealed partial class LocalGuardDb
     public bool GetAllowScheduledUpdatesOnMetered() => string.Equals(GetSetting(AllowMeteredKey), "true", StringComparison.OrdinalIgnoreCase);
 
     public void SetAllowScheduledUpdatesOnMetered(bool allow) => SetSetting(AllowMeteredKey, allow ? "true" : "false");
+
+    public bool GetCloseOpenAppsForUpdates() => string.Equals(GetSetting(CloseOpenAppsKey), "true", StringComparison.OrdinalIgnoreCase);
+
+    public void SetCloseOpenAppsForUpdates(bool close) => SetSetting(CloseOpenAppsKey, close ? "true" : "false");
 
     public UpdateHoldRules GetUpdateHoldRules() => new(GetUpdateWaitDays(), GetTrackedUpdates());
 

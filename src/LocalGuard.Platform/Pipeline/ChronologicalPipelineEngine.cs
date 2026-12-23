@@ -32,8 +32,9 @@ public sealed class ChronologicalPipelineEngine
         _registry = registry;
         _db = db;
         _logger = logger ?? NullLocalGuardLogger.Instance;
-        _runner = new UpdateBatchRunner(broker, registry);
-        _verifier = new UpdateVerifier(db, _logger);
+        var openApps = new OpenApps(_logger);
+        _runner = new UpdateBatchRunner(broker, registry, openApps);
+        _verifier = new UpdateVerifier(db, _logger, openApps);
     }
 
     public async Task<PipelineRunResult> RunAsync(

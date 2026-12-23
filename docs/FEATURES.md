@@ -18,7 +18,7 @@ Windows 10 and 11 are supported. macOS and Linux build and pass tests, but are e
 | Save the software list as a baseline, compare later, and import a list from another PC | Tested |
 | Install packages missing from a baseline | Not proven live |
 
-Programs that no package manager owns are listed only. LocalGuard cannot update or uninstall them.
+Programs that no package manager owns are listed only. LocalGuard cannot update or uninstall them. After an online scan, the Updates page names them.
 
 ## Find security holes
 
@@ -30,6 +30,7 @@ Programs that no package manager owns are listed only. LocalGuard cannot update 
 | Show how likely an attack is in the next 30 days | Tested |
 | Mark holes that attackers already use | Tested |
 | Say which version closes the hole, and whether the update on offer is enough | Tested |
+| Show since when a hole is on this PC, and which holes went away in the last year and why | Tested |
 | Name every app that could not be checked. A missing or week-old list never shows as all clear | Tested |
 | Optional online lookup for developer packages (OSV.dev) | Tested |
 | Warn when Windows itself no longer gets fixes | Tested |
@@ -70,6 +71,9 @@ The daily job that publishes the signed list has not run yet, so the app cannot 
 | Wait 3 days (or 0 to 30) before taking a brand-new version. Windows, browser and known security hole updates do not wait | Tested |
 | Stop retrying an update after 3 failures in a row, say why, and let you allow it again | Tested |
 | Show apps whose installed version WinGet cannot read, and leave the choice to you | Tested |
+| Name open apps before their update. If allowed, ask them to close, never by force, and open them again | Closing and opening: tested with a real window. During a real update: not proven live |
+| Say when the old version of an app is still running after its update | Tested |
+| Name desktop apps that LocalGuard cannot update | Tested on a real PC |
 
 Release dates come from each package source, so a publisher could state a wrong one. Where no date is given, waiting starts the day LocalGuard first sees the version. An app that releases a new version more often than the waiting time stays on hold until you update it by hand or shorten the wait.
 
@@ -110,7 +114,8 @@ Release dates come from each package source, so a publisher could state a wrong 
 | :--- | :--- |
 | Scheduled scans and updates | Not proven live |
 | Put off scheduled updates on battery or metered internet | Tested |
-| Tray icon, background checks and notifications | Not proven live |
+| Tray icon and background checks | Not proven live |
+| Notification when attackers use a hole in one of your apps, once per hole. Needs the background check, which is off by default | When to alert: tested. Showing it: not proven live |
 | History of scans and actions, with comparison between scans | Tested |
 | Every scan records what was checked, what could not be, and why. Home and all reports show it | Tested |
 | A page with every check, its result and reason, and a page with the log | Tested |

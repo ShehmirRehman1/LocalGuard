@@ -221,6 +221,17 @@ public static class HtmlReportBuilder
             sb.AppendLine("</tbody></table></div>");
         }
 
+        if (snapshot.SecurityPosture.ClosedHoles.Count > 0)
+        {
+            sb.AppendLine("<div class=\"card\"><h3>Security Holes Gone in the Last Year</h3><table><thead><tr><th>Product</th><th>Holes</th><th>Why</th><th>First seen</th><th>Gone</th></tr></thead><tbody>");
+            foreach (var h in snapshot.SecurityPosture.ClosedHoles)
+            {
+                var attacks = h.ExploitedCveIds.Count == 0 ? string.Empty : $", {h.ExploitedCveIds.Count} used in attacks";
+                sb.AppendLine($"<tr><td>{Enc(h.ProductName)}</td><td>{h.CveIds.Count}{attacks}</td><td>{Enc(h.DescribeReason())}</td><td>{h.FoundUtc.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}</td><td>{h.ClosedUtc.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}</td></tr>");
+            }
+            sb.AppendLine("</tbody></table></div>");
+        }
+
         // Exposure summary drawers (collapsed by default so layperson isn't overwhelmed)
         sb.AppendLine("<div class=\"card\">");
         sb.AppendLine($"<div class=\"exposure-grid\"><div><strong>{snapshot.SecurityPosture.StartupEntries.Count}</strong><span>Startup programs</span></div><div><strong>{snapshot.SecurityPosture.ThirdPartyServices.Count}</strong><span>3rd-party services</span></div><div><strong>{snapshot.SecurityPosture.NetworkListeners.Count}</strong><span>Active TCP listeners</span></div><div><strong>{snapshot.SecurityPosture.CustomHostsEntriesCount?.ToString(CultureInfo.InvariantCulture) ?? "Unknown"}</strong><span>Custom hosts entries</span></div></div>");
@@ -254,6 +265,14 @@ public static class HtmlReportBuilder
             sb.AppendLine("</tbody></table>");
         }
         sb.AppendLine("</div>");
+
+        if (snapshot.Updates.Uncovered.Count > 0)
+        {
+            sb.AppendLine("<div class=\"card\"><h3>Apps LocalGuard Cannot Update</h3><p class=\"muted\">No source that LocalGuard uses knows these for certain. Some may update themselves.</p><table><thead><tr><th>App</th><th>Version</th><th>What is known</th></tr></thead><tbody>");
+            foreach (var app in snapshot.Updates.Uncovered)
+                sb.AppendLine($"<tr><td><strong>{Enc(app.Name)}</strong><div class=\"muted\">{Enc(app.Publisher)}</div></td><td class=\"mono\">{Enc(app.Version)}</td><td>{Enc(app.Explain())}</td></tr>");
+            sb.AppendLine("</tbody></table></div>");
+        }
 
         if (snapshot.SoftwareInventory.Overlaps.Count > 0)
         {

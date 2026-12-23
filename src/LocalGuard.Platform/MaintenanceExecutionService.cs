@@ -24,13 +24,15 @@ public sealed class MaintenanceExecutionService
     private readonly UpdateBatchRunner _runner;
     private readonly UpdateVerifier _verifier;
     private readonly Func<double?> _freeSystemDriveGb;
+    private readonly IOpenApps _openApps;
 
     public MaintenanceExecutionService(
         IBrokerClient broker,
         PackageAdapterRegistry registry,
         LocalGuardDb db,
         ILocalGuardLogger? logger = null,
-        Func<double?>? freeSystemDriveGb = null)
+        Func<double?>? freeSystemDriveGb = null,
+        IOpenApps? openApps = null)
     {
         ArgumentNullException.ThrowIfNull(broker);
         ArgumentNullException.ThrowIfNull(registry);
@@ -38,10 +40,17 @@ public sealed class MaintenanceExecutionService
         _broker = broker;
         _registry = registry;
         _db = db;
-        _runner = new UpdateBatchRunner(broker, registry);
-        _verifier = new UpdateVerifier(db, logger ?? NullLocalGuardLogger.Instance);
+        _openApps = openApps ?? new OpenApps(logger ?? NullLocalGuardLogger.Instance);
+        _runner = new UpdateBatchRunner(broker, registry, _openApps);
+        _verifier = new UpdateVerifier(db, logger ?? NullLocalGuardLogger.Instance, _openApps);
         _freeSystemDriveGb = freeSystemDriveGb ?? UpdateSafeguards.ReadFreeSystemDriveGb;
     }
+
+    /// <summary>Names of the apps among these updates that have a window open right now.</summary>
+    public Task<List<string>> FindOpenAppsAsync(IReadOnlyList<PendingUpdateItem> updates) => Task.Run(() => updates
+        .Where(u => u.InstallFolder is { } folder && _openApps.Find(folder).Any(a => a.HasWindow))
+        .Select(u => u.Name)
+        .ToList());
 
     public async Task<BatchExecutionReport> ExecutePlanAsync(
         MaintenancePlan plan,
@@ -77,7 +86,7 @@ public sealed class MaintenanceExecutionService
         }
 
         var approved = plan.Items.Where(i => i.Disposition == PlanItemDisposition.WillUpdate).OrderBy(i => i.Order).ToList();
-        var batch = await _runner.RunAsync(approved, ShouldCreateRestorePoint(safeguards), onProgress, null, ct).ConfigureAwait(false);
+        var batch = await _runner.RunAsync(approved, ShouldCreateRestorePoint(safeguards), onProgress, null, ct, safeguards.CloseOpenApps).ConfigureAwait(false);
         await _verifier.VerifyAsync(batch.Items, postScanApps: null).ConfigureAwait(false);
 
         if (batch.RestorePointWarning is not null) report.SafetyWarnings.Add(batch.RestorePointWarning);
@@ -116,7 +125,7 @@ public sealed class MaintenanceExecutionService
         }
 
         var planItem = new MaintenancePlanItem { Order = 1, Update = item, Reason = "User triggered single-item upgrade" };
-        var batch = await _runner.RunAsync([planItem], ShouldCreateRestorePoint(safeguards), null, null, ct).ConfigureAwait(false);
+        var batch = await _runner.RunAsync([planItem], ShouldCreateRestorePoint(safeguards), null, null, ct, safeguards.CloseOpenApps).ConfigureAwait(false);
         await _verifier.VerifyAsync(batch.Items, postScanApps: null).ConfigureAwait(false);
 
         var result = batch.Items[0];
@@ -164,6 +173,7 @@ public sealed class MaintenanceExecutionService
         Source = result.Update.Source,
         Outcome = result.Outcome.ToString(),
         Verified = result.Verified,
+        NeedsReopen = result.NeedsReopen,
         Details = result.Details
     };
 

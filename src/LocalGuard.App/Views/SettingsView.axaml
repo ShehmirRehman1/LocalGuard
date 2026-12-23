@@ -143,7 +143,7 @@
               </Border>
               <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                 <TextBlock Text="In-App Refresh While in Tray" Classes="lg-body" FontWeight="Medium" />
-                <TextBlock Text="Only runs while LocalGuard is open." Classes="lg-caption" />
+                <TextBlock Text="Only runs while LocalGuard is open. It stays silent, except when attackers use a hole in one of your apps." TextWrapping="Wrap" Classes="lg-caption" />
                 <Button Classes="lg-link"
                         Content="Manage Windows Scheduled Tasks →"
                         HorizontalAlignment="Left"

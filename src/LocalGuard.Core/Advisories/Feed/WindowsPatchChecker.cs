@@ -3,7 +3,8 @@ using LocalGuard.Core.Models;
 
 namespace LocalGuard.Core.Advisories.Feed;
 
-public sealed record WindowsPatchResult(WindowsPatchState State, VulnerabilityAdvisoryMatch? Match);
+/// <summary><paramref name="ProductId"/> and <paramref name="Version"/> are null when the list has no records for this Windows version.</summary>
+public sealed record WindowsPatchResult(WindowsPatchState State, VulnerabilityAdvisoryMatch? Match, string? ProductId = null, string? Version = null);
 
 /// <summary>Compares the Windows build number with the security list. Every monthly patch raises that number.</summary>
 public static partial class WindowsPatchChecker
@@ -20,13 +21,27 @@ public static partial class WindowsPatchChecker
         var product = feed.Products.Find(p => p.OsBuild is { } build && os.Build.StartsWith($"{build}.", StringComparison.Ordinal));
         if (product is null || product.Holes.Count == 0) return new WindowsPatchResult(WindowsPatchState.NotInList, null);
 
-        var match = HoleMatcher.FindHoles(new InstalledApplication { Name = product.Name, Version = $"10.0.{os.Build}" }, product);
-        if (match is null) return new WindowsPatchResult(WindowsPatchState.UpToDate, null);
+        var version = $"10.0.{os.Build}";
+        var match = HoleMatcher.FindHoles(new InstalledApplication { Name = product.Name, Version = version }, product);
+        if (match is null) return new WindowsPatchResult(WindowsPatchState.UpToDate, null, product.Id, version);
 
         match.IsWindowsItself = true;
         match.Summary = $"Windows is missing patches. {match.Summary}";
         (match.FixState, match.Remediation) = Advise(os, updates, product);
-        return new WindowsPatchResult(WindowsPatchState.PatchesMissing, match);
+        return new WindowsPatchResult(WindowsPatchState.PatchesMissing, match, product.Id, version);
+    }
+
+    /// <summary>Adds the answer about Windows. Holes of a Windows release that is no longer on this PC are gone with it.</summary>
+    public static void AddWindows(this HoleCoverage coverage, WindowsPatchResult result, HoleFeed feed)
+    {
+        ArgumentNullException.ThrowIfNull(coverage);
+        ArgumentNullException.ThrowIfNull(result);
+        ArgumentNullException.ThrowIfNull(feed);
+        coverage.Windows = result.State;
+        if (result is not { ProductId: { } product, Version: { } version }) return;
+
+        coverage.AddChecked(product, version);
+        coverage.AbsentProducts.UnionWith(feed.Products.Where(p => p.OsBuild is not null && p.Id != product).Select(p => p.Id));
     }
 
     private static (HoleFixState, string) Advise(OsInfo os, UpdateSummary updates, HoleProduct product)

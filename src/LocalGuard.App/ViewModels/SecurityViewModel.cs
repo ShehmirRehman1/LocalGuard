@@ -49,6 +49,7 @@ public sealed partial class SecurityViewModel : ObservableObject
     public ObservableCollection<SecurityCheckResult> FilteredSecurityChecks { get; } = [];
     public ObservableCollection<VulnerabilityAdvisoryMatch> AdvisoryMatches { get; } = [];
     public ObservableCollection<VulnerabilityAdvisoryMatch> FilteredAdvisoryMatches { get; } = [];
+    public ObservableCollection<ClosedHoleGroup> FilteredClosedHoles { get; } = [];
     public ObservableCollection<AsrRuleStatus> AsrRules { get; } = [];
     public ObservableCollection<AsrRuleStatus> FilteredAsrRules { get; } = [];
     public ObservableCollection<StartupEntry> StartupEntries { get; } = [];
@@ -171,6 +172,7 @@ public sealed partial class SecurityViewModel : ObservableObject
     private void ReevaluateAdvisories(DeviceScanSnapshot snapshot)
     {
         _advisories.ApplyTo(snapshot.SecurityPosture, snapshot.SoftwareInventory, snapshot.OsInfo, snapshot.Updates);
+        _db.RecordHoles(snapshot.SecurityPosture, snapshot.Coverage, DateTimeOffset.UtcNow);
         ViewModelHelpers.ReplaceCollection(AdvisoryMatches, snapshot.SecurityPosture.AdvisoryMatches);
         UpdateAdvisoryTexts(snapshot.SecurityPosture);
         ApplySecurityFilter();
@@ -255,6 +257,11 @@ public sealed partial class SecurityViewModel : ObservableObject
             a.ProductName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
             a.Summary.Contains(q, StringComparison.OrdinalIgnoreCase) ||
             a.CveIds.Any(id => id.Contains(q, StringComparison.OrdinalIgnoreCase))));
+
+        ViewModelHelpers.ReplaceCollection(FilteredClosedHoles, (_snapshot?.SecurityPosture.ClosedHoles ?? []).Where(h =>
+            string.IsNullOrEmpty(q) ||
+            h.ProductName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+            h.CveIds.Any(id => id.Contains(q, StringComparison.OrdinalIgnoreCase))));
 
         ViewModelHelpers.ReplaceCollection(FilteredAsrRules, AsrRules.Where(r =>
             string.IsNullOrEmpty(q) ||

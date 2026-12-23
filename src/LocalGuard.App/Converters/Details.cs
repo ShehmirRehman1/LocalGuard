@@ -18,10 +18,14 @@ public static class Details
     public static readonly IValueConverter Listener = Line<NetworkListenerEntry>(l => Join($"{l.Protocol} {l.LocalAddress}", $"process {l.ProcessId}"));
     public static readonly IValueConverter ScheduledTask = Line<ScheduledTaskEntry>(TaskLine);
     public static readonly IValueConverter DriverFile = Line<KernelDriverFile>(d => Join(d.IsRunning ? "Running" : "Not running", d.ShortHash.Length > 0 ? $"fingerprint {d.ShortHash}" : "fingerprint could not be read"));
-    public static readonly IValueConverter Hole = Line<VulnerabilityAdvisoryMatch>(m => Join(m.FixedInVersion is { } version ? $"Fixed in version {version}" : null, m.PackageId, m.Source));
+    public static readonly IValueConverter Hole = Line<VulnerabilityAdvisoryMatch>(m => Join(m.FixedInVersion is { } version ? $"Fixed in version {version}" : null, m.FoundUtc is { } found ? $"on this PC since {Day(found)}" : null, m.PackageId, m.Source));
     public static readonly IValueConverter HoleCount = Line<VulnerabilityAdvisoryMatch>(m => m.ExploitedCveIds.Count == 0 ? $"Show all {m.CveIds.Count} hole numbers" : $"Show all {m.CveIds.Count} hole numbers, {m.ExploitedCveIds.Count} used in attacks");
     public static readonly IValueConverter HoleNumbers = Line<VulnerabilityAdvisoryMatch>(HoleLines);
+    public static readonly IValueConverter ClosedHoles = Line<ClosedHoleGroup>(h => $"{h.CveIds.Count} security hole{(h.CveIds.Count == 1 ? string.Empty : "s")} {(h.Outcome == HoleOutcome.ListCorrected ? "taken back" : "closed")}{(h.ExploitedCveIds.Count == 0 ? string.Empty : $", {h.ExploitedCveIds.Count} used in attacks")}");
+    public static readonly IValueConverter ClosedHoleReason = Line<ClosedHoleGroup>(h => Join(h.DescribeReason(), $"first seen {Day(h.FoundUtc)}", $"gone {Day(h.ClosedUtc)}"));
+    public static readonly IValueConverter ClosedHoleNumbers = Line<ClosedHoleGroup>(h => string.Join(", ", h.CveIds));
     public static readonly IValueConverter Released = Line<PendingUpdateItem>(u => $"{(u.ReleasedUtc is { } day ? day.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.CurrentCulture) : "Date not given by its source")}{(u.IsPreRelease ? " · test version" : string.Empty)}");
+    public static readonly IValueConverter Uncovered = Line<UncoveredApp>(a => a.Explain());
     public static readonly IValueConverter Distro = Line<WslDistroInfo>(d => Join($"WSL v{d.Version}", d.IsDefault ? "Default" : null));
     public static readonly IValueConverter AiTool = Line<AiToolInfo>(t => Join(t.Command, t.ResolvedPath));
     public static readonly IValueConverter McpServer = Line<McpServerInfo>(s => Join($"{s.ArgCount} argument(s)", $"{s.EnvVarCount} setting(s) passed to it, never read"));
@@ -41,6 +45,8 @@ public static class Details
         coverage is { Checks.Count: > 0 } && coverage.WhyUnknown(fact!) is null);
 
     public static string When(DateTimeOffset time) => (string)UtcToLocalDisplayConverter.Instance.Convert(time, typeof(string), null, CultureInfo.CurrentCulture);
+
+    private static string Day(DateTimeOffset time) => time.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.CurrentCulture);
 
     public static string WhenExactly(DateTimeOffset time) => time.ToLocalTime().ToString("MMM d, h:mm:ss tt", CultureInfo.CurrentCulture);
 

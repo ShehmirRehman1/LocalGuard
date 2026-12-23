@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- **Holes that are gone:** Security > Vulnerabilities shows since when a hole is on this PC, and lists the holes that went away in the last year with both dates, both versions and the reason: the app changed version, was removed, or the list was corrected. If an app list or version could not be read, nothing is called gone.
+- **Open apps during updates:** the confirmation names apps that are open. If you allow it, LocalGuard asks them to close, waits up to 45 seconds, and opens them again after the update. It never forces an app to close: one that stays open is skipped. Off until you tick it.
+- **"Close and open again":** when the old version of an app is still running after its update, LocalGuard says so.
+- **Apps LocalGuard cannot update:** after an online scan the Updates page and the HTML report name desktop apps that no source knows for certain, with what is known about newer versions. A namesake from another maker is never offered.
+- **Alert for attacks:** the check that runs while LocalGuard is in the tray shows a Windows notification when attackers use a hole in one of your apps. Each hole is told once. Everything else stays silent.
 - **Checks page:** Activity > Checks lists every check of the last scan with its result, reason and limits, the internet servers contacted, and what LocalGuard never checks.
 - **Log page:** Activity > Log shows LocalGuard's own log, newest first, with search and a filter for warnings and errors.
 - **More details on every page:** all hole numbers per app and which are used in attacks, whether a driver is signed, how long Windows gets security updates, spare blocks and write errors of drives, battery capacity, the next run and author of scheduled tasks, driver files, AI skill folders, and release dates of updates.
@@ -42,6 +47,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Database upgrade steps:** there is one schema. A file with another layout, or a damaged one, is deleted and a new one is started. No copy is kept.
 
 ### Fixed
+- **History and settings are kept:** since the last database change in this unreleased version, LocalGuard deleted its own history and settings at every second start.
 - **A restarted database is announced:** when the local database was damaged or had an older layout, the app now says that it was started again. Before, that message was shown nowhere.
 - **"None found" is only said after a finished check:** empty lists of crashes, shutdowns, graphics cards, WSL and others now say when they were not checked, and why.
 - **True permission labels:** rollbacks, Defender scans and updates, and scheduled scans were shown as needing no administrator permission. The audit trail now records whether permission was really used.

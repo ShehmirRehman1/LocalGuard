@@ -34,6 +34,10 @@ public sealed class UpdateItemResult(MaintenancePlanItem item, IPackageManagerAd
 
     /// <summary>The old version is still installed although the package manager reported success.</summary>
     public bool ChangedNothing { get; set; }
+
+    /// <summary>When the batch began. A program that is older than this still runs the old version.</summary>
+    public DateTimeOffset BatchStartedUtc { get; set; }
+    public bool NeedsReopen { get; set; }
 }
 
 public sealed record UpdateBatchResult(IReadOnlyList<UpdateItemResult> Items, bool Cancelled, string? RestorePointWarning);
@@ -42,7 +46,8 @@ public sealed record UpdateBatchResult(IReadOnlyList<UpdateItemResult> Items, bo
 public sealed record UpdateSafeguards(
     bool CreateRestorePoint = true,
     bool? SystemRestoreEnabled = null,
-    double MinFreeSystemDriveGb = UpdateSafeguards.DefaultMinFreeSystemDriveGb)
+    double MinFreeSystemDriveGb = UpdateSafeguards.DefaultMinFreeSystemDriveGb,
+    bool CloseOpenApps = false)
 {
     public const double DefaultMinFreeSystemDriveGb = 2.0;
 
@@ -56,7 +61,7 @@ public sealed record UpdateSafeguards(
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            RunContext.Log.Error("Updates", "The installer log could not be read", ex);
+            RunContext.Log.Error("Updates", "The free space of the system drive could not be read", ex);
             return null;
         }
     }

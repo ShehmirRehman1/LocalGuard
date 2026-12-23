@@ -117,6 +117,7 @@ LocalGuard operates **offline by default**. It makes **zero** background telemet
 In addition:
 - **Local Package Managers / OS Updates:** Running *Check for Updates* or *Update Selected* invokes locally installed tools (`winget`, `choco`, `npm`, `pip`, Windows Update, etc.), which contact their own official repositories.
 - **Release dates:** `ReleaseDateLookup.cs` asks when a version came out, through `PackageRegistryHttpClient.cs` and the hosts above, and runs `winget show` for WinGet packages. It runs only during an online check, and not at all when waiting is set to 0 days.
+- **Apps LocalGuard cannot update:** `WinGetAdapter.Uncovered.cs` runs `winget list` and `winget search --source winget` during an online check. WinGet searches its downloaded copy of the list on this PC. The Microsoft Store source is left out, because it would receive the app names.
 - **Drive health:** `NvmeHealthReader.cs` opens each drive with no read or write rights and asks only for its health page. The drive serial number is hashed to tell drives apart; the serial itself is never stored or exported.
 - **Protection changes:** `ProtectionCatalog.cs` lists every Windows setting `ProtectionTurnOn` and `ProtectionUndo` may write. The helper takes only an entry name and, for an undo, a number that entry allows. The old value is saved on this PC before the change.
 - **Automatic sign-in check:** LocalGuard looks whether Windows has a readable saved password, and reports only yes or no. The password is never shown, logged or stored.

@@ -113,10 +113,13 @@ public sealed class DeviceScanOrchestrator
         onProgress?.Invoke(includeOnlineChecks
             ? "Checking online updates across installed managers…"
             : "Finishing local health summary…");
-        var updates = await _updates.CheckUpdatesAsync(
-            includeOnlineChecks,
-            diagnostics.RunningLockProcesses,
-            cancellationToken).ConfigureAwait(false);
+        var updatesTask = _updates.CheckUpdatesAsync(includeOnlineChecks, diagnostics.RunningLockProcesses, cancellationToken);
+        var uncoveredTask = includeOnlineChecks ? _updates.FindUncoveredAsync(software.Applications, cancellationToken) : Task.FromResult(new List<UncoveredApp>());
+        await Task.WhenAll(updatesTask, uncoveredTask).ConfigureAwait(false);
+        var updates = await updatesTask.ConfigureAwait(false);
+        updates.Uncovered = await uncoveredTask.ConfigureAwait(false);
+
+        InstallFolders.Apply(updates.PendingUpdates, software.Applications);
 
         if (includeOnlineChecks)
         {
@@ -158,6 +161,7 @@ public sealed class DeviceScanOrchestrator
         snapshot.Findings = findings;
         ledger.ApplyFindings(findings);
         snapshot.Coverage = ledger.ToCoverage();
+        RememberHoles(snapshot);
 
         var trendInput = new List<DeviceScanSnapshot>(history.Count + 1) { snapshot };
         trendInput.AddRange(history);
@@ -186,6 +190,15 @@ public sealed class DeviceScanOrchestrator
             Outcome = snapshot.Coverage.IsComplete ? "Complete" : "Partial", DurationMs = snapshot.DurationMs
         });
         return (snapshot, diff);
+    }
+
+    private void RememberHoles(DeviceScanSnapshot snapshot)
+    {
+        _db.RecordHoles(snapshot.SecurityPosture, snapshot.Coverage, snapshot.TimestampUtc);
+        foreach (var closed in snapshot.SecurityPosture.ClosedHoles.Where(h => h.ClosedUtc == snapshot.TimestampUtc))
+        {
+            _logger.Info("Security", $"{closed.CveIds.Count} hole(s) in {closed.ProductName} are gone ({closed.Outcome}): {closed.FromVersion} -> {closed.ToVersion}");
+        }
     }
 
     private void RememberDriveHealth(HardwareInfo hardware)

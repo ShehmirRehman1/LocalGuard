@@ -84,6 +84,45 @@ public sealed class UpdateSummary
 
     /// <summary>Display names of package managers that could not answer, so their updates are unknown.</summary>
     public List<string> FailedChecks { get; set; } = [];
+
+    /// <summary>Installed desktop apps that LocalGuard cannot update, because no source knows them for certain.</summary>
+    public List<UncoveredApp> Uncovered { get; set; } = [];
+}
+
+public enum UncoveredReason
+{
+    NoCertainMatch = 0,
+
+    /// <summary>The same app from the same maker is in WinGet, and this copy is not older.</summary>
+    UpToDate = 1,
+    NewerExists = 2,
+
+    /// <summary>WinGet has an app of this name, but its maker does not fit.</summary>
+    OtherMaker = 3,
+    VersionUnreadable = 4,
+    CouldNotSearch = 5
+}
+
+public sealed class UncoveredApp
+{
+    public string Name { get; set; } = string.Empty;
+    public string Version { get; set; } = string.Empty;
+    public string Publisher { get; set; } = string.Empty;
+    public UncoveredReason Reason { get; set; }
+
+    /// <summary>The app of the same name in WinGet, or empty.</summary>
+    public string OfferedId { get; set; } = string.Empty;
+    public string OfferedVersion { get; set; } = string.Empty;
+
+    public string Explain() => Reason switch
+    {
+        UncoveredReason.UpToDate => $"You have the newest version WinGet knows ({OfferedVersion}).",
+        UncoveredReason.NewerExists => $"Version {OfferedVersion} exists. Update it inside the app or from its maker's website.",
+        UncoveredReason.OtherMaker => $"WinGet has an app with this name ({OfferedId}, version {OfferedVersion}), but it may be from another maker. Look for updates inside the app.",
+        UncoveredReason.VersionUnreadable => $"Its version could not be compared. The newest one WinGet knows is {OfferedVersion}.",
+        UncoveredReason.CouldNotSearch => "The search for this app failed, so nothing is known about its updates.",
+        _ => "WinGet has no certain match for it. Look for updates inside the app or on its maker's website."
+    };
 }
 
 public sealed class PendingUpdateItem
@@ -100,6 +139,9 @@ public sealed class PendingUpdateItem
     public bool IsTruncated { get; set; }
     public bool IsPreRelease { get; set; }
     public string? ReleaseNotesUrl { get; set; }
+
+    /// <summary>The folder this app has for itself, or null when that is not certain. Used to see whether the app is open.</summary>
+    public string? InstallFolder { get; set; }
 
     /// <summary>When this version came out, or null when its source does not say.</summary>
     public DateTimeOffset? ReleasedUtc { get; set; }
@@ -176,6 +218,9 @@ public sealed class BatchExecutionItem
     public string Source { get; set; } = string.Empty;
     public string Outcome { get; set; } = string.Empty;
     public bool Verified { get; set; }
+
+    /// <summary>The new version is installed, but the old one is still running.</summary>
+    public bool NeedsReopen { get; set; }
     public string Details { get; set; } = string.Empty;
 }
 

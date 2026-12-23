@@ -10,7 +10,7 @@ namespace LocalGuard.Platform.Execution;
 /// Checks each update against what is really installed instead of trusting the package manager's exit code, and saves
 /// rollback records for everything that changed. Runs even after a cancellation, because applied updates stay applied.
 /// </summary>
-public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger)
+public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IOpenApps openApps)
 {
     private static readonly TimeSpan CheckTimeout = TimeSpan.FromMinutes(2);
 
@@ -38,6 +38,7 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger)
             }
 
             Evaluate(result, confirmed);
+            CheckOldVersionStillRuns(result);
             RecordRollback(result);
             RememberOutcome(result);
         }
@@ -94,6 +95,15 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger)
 
         result.Verified = problem is null;
         if (problem is not null) result.Details = $"{result.Details} {problem}".Trim();
+    }
+
+    /// <summary>A hole is only closed for real once the old version stops running.</summary>
+    private void CheckOldVersionStillRuns(UpdateItemResult result)
+    {
+        if (result.Outcome != UpdateOutcome.Succeeded || result.ChangedNothing || result.Update.InstallFolder is not { } folder) return;
+        if (!openApps.Find(folder).Any(a => a.StartedUtc < result.BatchStartedUtc)) return;
+        result.NeedsReopen = true;
+        result.Details = $"{result.Details} The old version is still running. Close {result.Update.Name} and open it again to finish.".Trim();
     }
 
     /// <summary>Counts failed attempts, so that an update that never works is not retried forever.</summary>

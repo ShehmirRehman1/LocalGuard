@@ -14,6 +14,9 @@ public sealed class SecurityPosture
     /// <summary>What the security list could and could not check, or null when no list was downloaded yet.</summary>
     public HoleCoverage? HoleCoverage { get; set; }
 
+    /// <summary>Holes that went away in the last year, newest first.</summary>
+    public List<ClosedHoleGroup> ClosedHoles { get; set; } = [];
+
     /// <summary>Null when the hosts file could not be read.</summary>
     public int? CustomHostsEntriesCount { get; set; }
     public List<string> CustomHostsEntries { get; set; } = [];
@@ -147,6 +150,42 @@ public sealed class VulnerabilityAdvisoryMatch
     /// <summary>The version that closes every open hole, or null when no such version was published.</summary>
     public string? FixedInVersion { get; set; }
     public HoleFixState FixState { get; set; } = HoleFixState.NotChecked;
+
+    /// <summary>When LocalGuard first saw the oldest of these holes on this PC, or null when it keeps no record of them.</summary>
+    public DateTimeOffset? FoundUtc { get; set; }
+}
+
+/// <summary>Why a hole is no longer on this PC.</summary>
+public enum HoleOutcome
+{
+    Open = 0,
+    VersionChanged = 1,
+    AppRemoved = 2,
+
+    /// <summary>Nothing changed on the PC. The security list no longer counts the hole for this version.</summary>
+    ListCorrected = 3
+}
+
+/// <summary>Holes of one product that went away in the same scan.</summary>
+public sealed class ClosedHoleGroup
+{
+    public string ProductName { get; set; } = string.Empty;
+    public string FromVersion { get; set; } = string.Empty;
+
+    /// <summary>Empty when the app was removed.</summary>
+    public string ToVersion { get; set; } = string.Empty;
+    public DateTimeOffset FoundUtc { get; set; }
+    public DateTimeOffset ClosedUtc { get; set; }
+    public HoleOutcome Outcome { get; set; }
+    public List<string> CveIds { get; set; } = [];
+    public List<string> ExploitedCveIds { get; set; } = [];
+
+    public string DescribeReason() => Outcome switch
+    {
+        HoleOutcome.AppRemoved => $"Version {FromVersion} is no longer on this PC",
+        HoleOutcome.ListCorrected => $"Nothing changed on this PC. The security list no longer counts this for version {FromVersion}",
+        _ => $"Version {FromVersion} is now {ToVersion}"
+    };
 }
 
 public enum HoleFixState
@@ -175,6 +214,17 @@ public sealed class HoleCoverage
     /// <summary>Apps nobody publishes hole records for, or that LocalGuard does not recognise yet. Unknown, not safe.</summary>
     public List<string> AppsWithoutData { get; set; } = [];
     public List<string> AppsWithUnreadableVersion { get; set; } = [];
+
+    // What the history of holes needs, by product id of the list. Not part of the scan itself.
+    internal Dictionary<string, List<string>> CheckedVersions { get; } = new(StringComparer.Ordinal);
+    internal HashSet<string> UnreadableProducts { get; } = new(StringComparer.Ordinal);
+    internal HashSet<string> AbsentProducts { get; } = new(StringComparer.Ordinal);
+
+    internal void AddChecked(string productId, string version)
+    {
+        if (!CheckedVersions.TryGetValue(productId, out var versions)) CheckedVersions[productId] = versions = [];
+        versions.Add(version);
+    }
 }
 
 public sealed class ServiceSecurityEntry

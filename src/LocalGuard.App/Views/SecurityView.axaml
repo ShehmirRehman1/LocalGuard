@@ -283,6 +283,35 @@
       <Expander Header="{Binding UncheckedAppsTitle}" IsVisible="{Binding HasUncheckedApps}" HorizontalAlignment="Stretch" Margin="0,10,0,0">
         <SelectableTextBlock Text="{Binding UncheckedAppsText}" Classes="lg-muted" TextWrapping="Wrap" />
       </Expander>
+
+      <TextBlock Text="GONE IN THE LAST YEAR" Classes="lg-group-label" Margin="0,18,0,6" />
+      <Border Classes="lg-inset-group">
+        <StackPanel Spacing="0">
+          <Border Classes="lg-inset-row-last"
+                  IsVisible="{Binding FilteredClosedHoles.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
+            <TextBlock Text="{Binding Coverage, Converter={x:Static conv:Details.Empty}, ConverterParameter='SecurityPosture.ClosedHoles|Nothing yet. When an update closes a known hole, it is listed here with the date and both versions.'}" Classes="lg-muted" TextWrapping="Wrap" />
+          </Border>
+
+          <ItemsControl ItemsSource="{Binding FilteredClosedHoles}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:ClosedHoleGroup">
+                <Border Classes="lg-inset-row">
+                  <StackPanel Spacing="4">
+                    <WrapPanel Orientation="Horizontal">
+                      <TextBlock Text="{Binding ProductName}" Classes="lg-body" FontWeight="SemiBold" Margin="0,0,8,0" />
+                      <TextBlock Text="{Binding Converter={x:Static conv:Details.ClosedHoles}}" Classes="lg-body" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding Converter={x:Static conv:Details.ClosedHoleReason}}" Classes="lg-caption" TextWrapping="Wrap" />
+                    <Expander Classes="lg-disclosure" Header="Show hole numbers" HorizontalAlignment="Stretch">
+                      <SelectableTextBlock Text="{Binding Converter={x:Static conv:Details.ClosedHoleNumbers}}" Classes="lg-mono" TextWrapping="Wrap" />
+                    </Expander>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
     </StackPanel>
 
     <!-- Sub-View 3: Exploit Protection (Single canonical home for ASR Audit enable) -->

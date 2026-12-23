@@ -77,7 +77,7 @@ public sealed class LocalAdvisoryService
                 if (ReadList(check) is not { } feed) return;
                 var windows = WindowsPatchChecker.Check(osInfo, updates, feed);
                 if (windows.Match is not null) matches.Add(windows.Match);
-                if (posture.HoleCoverage is { } coverage) coverage.Windows = windows.State;
+                posture.HoleCoverage?.AddWindows(windows, feed);
                 if (windows.State == WindowsPatchState.NotInList) check.CouldNotCheck("The security list has no records for this Windows version.");
             });
             Checks.Run("security.holes.drivers", check =>

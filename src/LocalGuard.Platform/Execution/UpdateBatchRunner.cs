@@ -11,7 +11,7 @@ namespace LocalGuard.Platform.Execution;
 /// The single place where approved updates are applied. The Updates page, the Pipeline page, the CLI, and scheduled
 /// runs all go through here so that restore points, cancellation, and partial results behave identically.
 /// </summary>
-public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegistry registry)
+public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegistry registry, IOpenApps openApps)
 {
     private const string RestorePointStepId = "restore-point";
 
@@ -20,15 +20,106 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
         bool createRestorePoint,
         Action<BatchProgressEvent>? onProgress,
         Action<string, string>? onLog,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool closeOpenApps = false)
     {
         ArgumentNullException.ThrowIfNull(approvedItems);
 
         var results = approvedItems
             .Select((item, i) => new UpdateItemResult(item, registry.FindAdapter(item.Update.Source), i + 1))
             .ToList();
-        var elevated = results.Where(r => r.Update.SuggestedBrokerAction.HasValue).ToList();
-        var standard = results.Where(r => !r.Update.SuggestedBrokerAction.HasValue).ToList();
+        var startedUtc = DateTimeOffset.UtcNow;
+        foreach (var result in results) result.BatchStartedUtc = startedUtc;
+
+        var closed = new List<(UpdateItemResult Result, OpenApp App)>();
+        try
+        {
+            var ready = closeOpenApps ? await CloseOpenAppsAsync(results, closed, onProgress, onLog, ct).ConfigureAwait(false) : results;
+            return await RunReadyAsync(results, ready, createRestorePoint, onProgress, onLog, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            ReopenApps(closed, onLog);
+        }
+    }
+
+    /// <summary>Returns the updates that can run. Apps that stay open keep their old version for now.</summary>
+    private async Task<List<UpdateItemResult>> CloseOpenAppsAsync(
+        List<UpdateItemResult> results,
+        List<(UpdateItemResult Result, OpenApp App)> closed,
+        Action<BatchProgressEvent>? onProgress,
+        Action<string, string>? onLog,
+        CancellationToken ct)
+    {
+        var ready = new List<UpdateItemResult>();
+        foreach (var result in results)
+        {
+            var open = result.Update.InstallFolder is { } folder && !ct.IsCancellationRequested ? openApps.Find(folder) : [];
+            var windows = open.Where(a => a.HasWindow).ToList();
+            if (windows.Count == 0)
+            {
+                ready.Add(result);
+                continue;
+            }
+
+            Report(onProgress, result, results.Count, "Closing", $"Asking {result.Update.Name} to close. If it asks about unsaved work, please answer it.");
+            onLog?.Invoke("Info", $"Asking {result.Update.Name} to close...");
+            var hasClosed = false;
+            try
+            {
+                hasClosed = await openApps.CloseAsync(windows, ct).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // Quiet: the updates that did not start are recorded as stopped
+            }
+
+            // An app that only hid its window is shown again too
+            var stillShown = hasClosed ? [] : openApps.Find(result.Update.InstallFolder!).Where(a => a.HasWindow).Select(a => a.ProgramFile).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            closed.AddRange(windows.DistinctBy(a => a.ProgramFile, StringComparer.OrdinalIgnoreCase).Where(a => !stillShown.Contains(a.ProgramFile)).Select(a => (result, a)));
+            if (hasClosed)
+            {
+                ready.Add(result);
+                continue;
+            }
+
+            if (ct.IsCancellationRequested) continue;
+            result.Outcome = UpdateOutcome.Skipped;
+            result.Details = $"{result.Update.Name} is still open, so it was not updated. Close it yourself, then update it again.";
+            onLog?.Invoke("Warn", result.Details);
+            Report(onProgress, result, results.Count, "Skipped", result.Details);
+        }
+
+        return ready;
+    }
+
+    private void ReopenApps(List<(UpdateItemResult Result, OpenApp App)> closed, Action<string, string>? onLog)
+    {
+        foreach (var (result, app) in closed)
+        {
+            // Some installers open the app themselves
+            if (openApps.Find(result.Update.InstallFolder!).Any(a => a.HasWindow && a.ProgramFile.Equals(app.ProgramFile, StringComparison.OrdinalIgnoreCase))) continue;
+            if (openApps.Reopen(app))
+            {
+                onLog?.Invoke("Info", $"Opened {result.Update.Name} again.");
+                continue;
+            }
+
+            result.Details = $"{result.Details} {result.Update.Name} could not be opened again. Please open it yourself.".Trim();
+            onLog?.Invoke("Warn", result.Details);
+        }
+    }
+
+    private async Task<UpdateBatchResult> RunReadyAsync(
+        List<UpdateItemResult> results,
+        List<UpdateItemResult> ready,
+        bool createRestorePoint,
+        Action<BatchProgressEvent>? onProgress,
+        Action<string, string>? onLog,
+        CancellationToken ct)
+    {
+        var elevated = ready.Where(r => r.Update.SuggestedBrokerAction.HasValue).ToList();
+        var standard = ready.Where(r => !r.Update.SuggestedBrokerAction.HasValue).ToList();
 
         var cancelled = false;
         string? restorePointWarning = null;

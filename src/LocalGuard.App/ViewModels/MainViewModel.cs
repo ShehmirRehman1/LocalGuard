@@ -109,6 +109,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _db = db;
         _broker = broker;
         _logger = logger;
+        _attackAlerts = new AttackAlertSender(db, async (title, body) => (await notifications.SendNotificationAsync(title, body)).Succeeded);
         _ownsAppUpdateService = appUpdateService is null;
         _appUpdateService = appUpdateService ?? new AppUpdateService(logger);
         _maintenanceLockName = string.IsNullOrWhiteSpace(maintenanceLockName)
@@ -559,6 +560,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 HealthStatus.Critical => $"Check finished in {durationText} · Critical issue detected ({snapshot.Findings.Count} finding(s))",
                 _ => $"Check finished in {durationText} · {snapshot.SoftwareInventory.Applications.Count} apps scanned"
             };
+            var closed = snapshot.SecurityPosture.ClosedHoles.Where(h => h.ClosedUtc == snapshot.TimestampUtc && h.Outcome != HoleOutcome.ListCorrected).ToList();
+            if (closed.Count > 0) summary = $"{summary} · {closed.Sum(h => h.CveIds.Count)} security hole(s) closed in {string.Join(", ", closed.Select(h => h.ProductName))}";
             SetStatusQuietOrToast(summary);
             NotifyToast(summary, BrokerErrorTranslator.ClassifyStatusMessage(snapshot.OverallStatus == HealthStatus.Healthy ? "complete" : snapshot.OverallStatus.ToString()));
             if (_logger.LostLines > 0) NotifyToast($"The log is incomplete. {_logger.LostLines} line(s) could not be written: {_logger.LastProblem}", ToastSeverity.Warning);
@@ -839,6 +842,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void ApplySnapshot(DeviceScanSnapshot snapshot, SnapshotDiff? diff)
     {
+        _lastScan = snapshot;
         var localTime = snapshot.TimestampUtc.ToLocalTime();
         _lastScanLocalTime = localTime;
         LastScanDisplay = $"{localTime:MMM d, yyyy h:mm tt}";
@@ -958,6 +962,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                     new SecurityCheckResult { Id = "rdp", Title = "Remote Desktop Exposure", Status = HealthStatus.Healthy, PlainSummary = "Remote Desktop is turned off." },
                     new SecurityCheckResult { Id = "guest", Title = "Guest Account Status", Status = HealthStatus.Healthy, PlainSummary = "Built-in Guest account is disabled." },
                     new SecurityCheckResult { Id = "updates", Title = "Automatic Security Updates", Status = HealthStatus.Healthy, PlainSummary = "Windows Update service is active and configured." }
+                ],
+                ClosedHoles =
+                [
+                    new ClosedHoleGroup
+                    {
+                        ProductName = "Example Browser", FromVersion = "141.0", ToVersion = "143.0", Outcome = HoleOutcome.VersionChanged,
+                        FoundUtc = DateTimeOffset.UtcNow.AddDays(-9), ClosedUtc = DateTimeOffset.UtcNow.AddDays(-2),
+                        CveIds = ["CVE-2026-0001", "CVE-2026-0002", "CVE-2026-0003"], ExploitedCveIds = ["CVE-2026-0001"]
+                    }
                 ]
             },
             SoftwareInventory = new SoftwareInventory

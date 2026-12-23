@@ -30,6 +30,7 @@ public sealed class RegistryUpdateProvider : IUpdateProvider
             const string reason = "This scan did not use the internet, so nobody was asked for updates.";
             _registry.SkipUpdateChecks(reason);
             Checks.Run("updates.summary", check => check.Skipped(reason));
+            if (OperatingSystem.IsWindows()) Checks.Run("updates.uncovered", check => check.Skipped(reason));
             return summary;
         }
 
@@ -48,5 +49,31 @@ public sealed class RegistryUpdateProvider : IUpdateProvider
             if (summary.FailedChecks.Count > 0) check.Partly($"No answer from {string.Join(", ", summary.FailedChecks)}.");
         });
         return summary;
+    }
+
+    public async Task<List<UncoveredApp>> FindUncoveredAsync(IReadOnlyList<InstalledApplication> installed, CancellationToken cancellationToken)
+    {
+        var found = new List<UncoveredApp>();
+        if (!OperatingSystem.IsWindows()) return found;
+        await Checks.RunAsync("updates.uncovered", async check =>
+        {
+            if (_registry.FindAdapter("WinGet") is not WinGetAdapter winget || !await winget.IsAvailableAsync(cancellationToken).ConfigureAwait(false))
+            {
+                check.CouldNotCheck("This needs WinGet, which is not installed on this PC.");
+                return;
+            }
+
+            var (apps, problem) = await winget.FindUncoveredAsync(installed, cancellationToken).ConfigureAwait(false);
+            if (apps is null)
+            {
+                check.CouldNotCheck(problem!);
+                return;
+            }
+
+            found = apps;
+            check.Found(apps.Count);
+            if (problem is not null) check.Partly(problem);
+        }).ConfigureAwait(false);
+        return found;
     }
 }

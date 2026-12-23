@@ -23,6 +23,9 @@ public interface IUpdateProvider
         bool includeOnlineChecks,
         IReadOnlyList<RunningLockProcess> runningLocks,
         CancellationToken cancellationToken);
+
+    /// <summary>Installed desktop apps that LocalGuard cannot update. Only asked during online scans.</summary>
+    Task<List<UncoveredApp>> FindUncoveredAsync(IReadOnlyList<InstalledApplication> installed, CancellationToken cancellationToken) => Task.FromResult(new List<UncoveredApp>());
 }
 
 public interface IDiagnosticsProvider

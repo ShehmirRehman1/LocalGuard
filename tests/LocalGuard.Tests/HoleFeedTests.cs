@@ -443,6 +443,18 @@ public sealed class HoleFeedTests : IDisposable
     }
 
     [Fact]
+    public void DatabaseIsKept_WhenTheAppStartsAgain()
+    {
+        var path = Path.Combine(_dir, "kept.db");
+        new LocalGuard.Core.Storage.LocalGuardDb(path).SetSetting("a", "b");
+
+        var secondStart = new LocalGuard.Core.Storage.LocalGuardDb(path);
+
+        Assert.Equal("b", secondStart.GetSetting("a"));
+        Assert.Null(secondStart.LastRecoveryWarning);
+    }
+
+    [Fact]
     public void DatabaseWithAnotherLayout_IsDeletedAndStartedAgain()
     {
         var path = Path.Combine(_dir, "app.db");
