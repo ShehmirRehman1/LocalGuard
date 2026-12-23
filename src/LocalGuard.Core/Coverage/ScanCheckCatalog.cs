@@ -112,6 +112,10 @@ public static class ScanCheckCatalog
             Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["SecurityPosture.AdvisoryMatches", "SecurityPosture.HoleCoverage", "SecurityPosture.ClosedHoles"], Rules = ["advisory."],
             HowToFix = "Run an online scan, which downloads the security list."
         },
+        new("security.support", "Apps that no longer get security fixes", SecurityArea)
+        {
+            Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["SecurityPosture.AdvisoryMatches"], Rules = ["advisory.NO-MORE-FIXES"], HowToFix = "Run an online scan, which downloads the security list."
+        },
         new("security.holes.windows", "Missing Windows security updates", SecurityArea)
         {
             IsJudged = true, Facts = ["SecurityPosture.AdvisoryMatches", "SecurityPosture.HoleCoverage", "SecurityPosture.ClosedHoles"], Rules = ["advisory.windows"], HowToFix = "Run an online scan, which downloads the security list."

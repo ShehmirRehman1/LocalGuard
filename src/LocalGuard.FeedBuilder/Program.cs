@@ -8,7 +8,7 @@ namespace LocalGuard.FeedBuilder;
 
 /// <summary>
 /// Builds and signs the daily security list.
-/// Usage: LocalGuard.FeedBuilder &lt;data/advisories folder&gt; &lt;folder with nvdcve-2.0-*.json.gz, kev.json, epss.csv.gz, cves.zip, loldrivers.json&gt; &lt;output file&gt; [previous list]
+/// Usage: LocalGuard.FeedBuilder &lt;data/advisories folder&gt; &lt;folder with nvdcve-2.0-*.json.gz, kev.json, epss.csv.gz, cves.zip, loldrivers.json, endoflife.json&gt; &lt;output file&gt; [previous list]
 /// The private signing key (PEM) comes from the LOCALGUARD_FEED_KEY environment variable.
 /// To look for more apps: LocalGuard.FeedBuilder find-apps &lt;data/advisories folder&gt; &lt;same input folder&gt; &lt;WinGet's index.db&gt;. Read the result before committing it.
 /// </summary>
@@ -74,6 +74,10 @@ internal static class Program
         var feed = factory.Build(exploited, likelihood, DateTimeOffset.UtcNow);
         feed.AbusedDrivers = AbusedDriverReader.Read(await ReadAsync<List<LolDriver>>(Path.Combine(args[1], "loldrivers.json")).ConfigureAwait(false));
         var problems = factory.FindProblems(feed, newestSource, exploited.Count, previous);
+        problems.AddRange(SupportReader.Add(
+            feed,
+            await ReadAsync<List<SupportSource>>(Path.Combine(args[0], "support.json")).ConfigureAwait(false),
+            await ReadAsync<EndOfLifeFile>(Path.Combine(args[1], "endoflife.json")).ConfigureAwait(false)));
         problems.AddRange(HoleFeedFactory.FindMissingYears(years, newestSource.Year).Select(y => $"NVD data for {y} is missing."));
         if (makerRecords < withoutVersions.Count / 2) problems.Add($"The CVE list has only {makerRecords} of {withoutVersions.Count} records.");
         if (problems.Count > 0)

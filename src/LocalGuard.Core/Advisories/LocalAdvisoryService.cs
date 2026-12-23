@@ -70,6 +70,16 @@ public sealed class LocalAdvisoryService
             if (result.Coverage.AppsWithUnreadableVersion.Count > 0) check.Partly($"The version of {result.Coverage.AppsWithUnreadableVersion.Count} app(s) could not be read: {string.Join(", ", result.Coverage.AppsWithUnreadableVersion)}.");
             if (result.Coverage.AppsWithoutData.Count > 0) check.Limit($"{result.Coverage.AppsWithoutData.Count} of {result.Coverage.AppsTotal} apps are not in the security list. For them nothing is known, which does not mean they are safe.");
         });
+        Checks.Run("security.support", check =>
+        {
+            if (ReadList(check) is not { } feed) return;
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            SupportChecker.CorrectAdvice(matches, feed, today);
+            var result = SupportChecker.Check(inventory, feed, today);
+            matches.AddRange(result.Matches);
+            check.Found(result.AppsKnown);
+            if (result.AppsKnown < result.AppsTotal) check.Limit($"The list has end dates for {result.AppsKnown} of {result.AppsTotal} apps. For the others it is not known whether their makers still fix them.");
+        });
         if (isWindows)
         {
             Checks.Run("security.holes.windows", check =>

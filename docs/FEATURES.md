@@ -24,7 +24,8 @@ Programs that no package manager owns are listed only. LocalGuard cannot update 
 
 | Feature | State |
 | :--- | :--- |
-| Match installed apps to known holes by exact version, on the PC. The signed list covers 840 apps: 65 set up by hand, 775 connected by a program and read through once | Tested |
+| Match installed apps to known holes by exact version, on the PC. The signed list covers 854 apps with hole records: 79 set up by hand, 775 connected by a program and read through once | Tested |
+| Warn about apps and versions whose maker stopped fixing them, with the date and where to go next. Dates are known for 42 apps, among them Office, Java, Python, Node.js, Flash and Skype | Tested |
 | Say whether Windows itself is missing security patches, and how many known holes that leaves open | Tested |
 | Find drivers that attackers are known to use, by the exact content of the file | Tested |
 | Show how likely an attack is in the next 30 days | Tested |

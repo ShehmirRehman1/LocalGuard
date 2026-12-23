@@ -7,7 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
-- **Security list covers 840 apps instead of 65:** a program connects WinGet's public app list with the public hole records. An app counts only when its maker, its name and its version numbering all fit. Findings for these apps say that the app was recognised by name and maker. When Windows shows a shortened version, the app is listed as not checked, not as vulnerable.
+- **Apps that no longer get security fixes:** LocalGuard warns when the maker stopped an app, such as Flash, Skype or Office 2016, or a version line, such as Python 3.9. It gives the date and says what to use instead. The dates come with the daily security list.
+- **Security list covers 854 apps instead of 65:** a program connects WinGet's public app list with the public hole records. An app counts only when its maker, its name and its version numbering all fit. Findings for these apps say that the app was recognised by name and maker. When Windows shows a shortened version, the app is listed as not checked, not as vulnerable.
 - **Holes that are gone:** Security > Vulnerabilities shows since when a hole is on this PC, and lists the holes that went away in the last year with both dates, both versions and the reason: the app changed version, was removed, or the list was corrected. If an app list or version could not be read, nothing is called gone.
 - **Open apps during updates:** the confirmation names apps that are open. If you allow it, LocalGuard asks them to close, waits up to 45 seconds, and opens them again after the update. It never forces an app to close: one that stays open is skipped. Off until you tick it.
 - **"Close and open again":** when the old version of an app is still running after its update, LocalGuard says so.

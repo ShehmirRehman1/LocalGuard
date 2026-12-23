@@ -216,7 +216,7 @@ public sealed partial class HonestRecordsTests
 
     private static string SourceFile(string relative) => Path.Combine(RepositoryRoot(), relative);
 
-    private static string RepositoryRoot()
+    internal static string RepositoryRoot()
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
         while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "LocalGuard.sln"))) folder = folder.Parent;

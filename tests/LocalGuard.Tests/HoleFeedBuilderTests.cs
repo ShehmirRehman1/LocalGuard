@@ -221,12 +221,14 @@ public sealed class HoleFeedBuilderTests
         while (!File.Exists(Path.Combine(root, "LocalGuard.sln"))) root = Path.GetDirectoryName(root)!;
         var products = JsonSerializer.Deserialize<List<ProductSource>>(File.ReadAllText(Path.Combine(root, "data", "advisories", "products.json")), Options)!;
 
+        var support = File.ReadAllText(Path.Combine(root, "data", "advisories", "support.json"));
+
         Assert.Equal(products.Count, products.Select(p => p.Id).Distinct().Count());
         Assert.All(products, p =>
         {
-            Assert.NotEmpty(p.Cpes);
+            Assert.True(p.Cpes.Count > 0 || support.Contains($"\"product\": \"{p.Id}\"", StringComparison.Ordinal), $"{p.Id} has neither hole records nor end dates");
             Assert.All(p.Cpes, c => Assert.Matches("^[^:@]+:[^:@]+(@.+)?$", c));
-            Assert.Equal(p.OsBuild is null, p.NamePrefixes.Count > 0); // Windows is recognised by its build, never by an app name
+            Assert.Equal(p.OsBuild is null, p.NamePrefixes.Count + p.ExactNames.Count > 0); // Windows is recognised by its build, never by an app name
         });
         var ids = products.SelectMany(p => p.PackageIds).ToList();
         Assert.Equal(ids.Count, ids.Distinct(StringComparer.OrdinalIgnoreCase).Count());

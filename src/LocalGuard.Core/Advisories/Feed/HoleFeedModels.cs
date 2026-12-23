@@ -61,6 +61,9 @@ public sealed class HoleProduct
     /// <summary>Set for Windows itself: the build number, such as 26300, that these holes belong to.</summary>
     public int? OsBuild { get; set; }
     public List<HoleRange> Holes { get; set; } = [];
+
+    /// <summary>Until when the maker fixes holes, or null when that is not known.</summary>
+    public SupportInfo? Support { get; set; }
 }
 
 /// <summary>Holes that share the same affected versions.</summary>

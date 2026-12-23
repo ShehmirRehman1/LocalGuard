@@ -30,12 +30,7 @@ public static class HoleMatcher
         var coverage = new HoleCoverage { ListGeneratedUtc = feed.GeneratedUtc };
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        // Entries with a package id come first so a duplicate registry entry never hides the updatable one.
-        var apps = inventory.Applications.Where(IsApp)
-            .OrderBy(a => string.IsNullOrWhiteSpace(a.PackageId))
-            .Select(a => (App: a, Product: FindProduct(a, feed)))
-            .ToList();
-        var knownToWindows = apps.Where(a => a.Product is not null && !IsChocolatey(a.App)).Select(a => a.Product!.Id).ToHashSet(StringComparer.Ordinal);
+        var apps = Recognise(inventory, feed);
 
         // Windows itself is not an app, so its products are handled by WindowsPatchChecker
         var installed = apps.Where(a => a.Product is not null).Select(a => a.Product!.Id).ToHashSet(StringComparer.Ordinal);
@@ -55,12 +50,8 @@ public static class HoleMatcher
                 continue;
             }
 
-            // Chocolatey keeps its own record, which goes stale when the app updates itself or is removed another way.
             var (lowest, highest) = HoleVersionSchemes.ReadInstalled(app.Version, product.VersionScheme);
-            if ((IsChocolatey(app) && knownToWindows.Contains(product.Id)) || !seen.Add($"{product.Id}|{VersionKey(highest)}"))
-            {
-                continue;
-            }
+            if (!seen.Add($"{product.Id}|{VersionKey(highest)}")) continue;
 
             coverage.AppsTotal++;
             var (open, unclear) = FindOpen(product, lowest, highest);
@@ -77,6 +68,21 @@ public static class HoleMatcher
         }
 
         return new HoleEvaluation(matches, coverage);
+    }
+
+    /// <summary>The apps on this PC, each with its entry in the list or null.</summary>
+    internal static List<(InstalledApplication App, HoleProduct? Product)> Recognise(SoftwareInventory inventory, HoleFeed feed)
+    {
+        // Entries with a package id come first so a duplicate registry entry never hides the updatable one.
+        var apps = inventory.Applications.Where(IsApp)
+            .OrderBy(a => string.IsNullOrWhiteSpace(a.PackageId))
+            .Select(a => (App: a, Product: FindProduct(a, feed)))
+            .ToList();
+
+        // Chocolatey keeps its own record, which goes stale when the app updates itself or is removed another way.
+        var knownToWindows = apps.Where(a => a.Product is not null && !IsChocolatey(a.App)).Select(a => a.Product!.Id).ToHashSet(StringComparer.Ordinal);
+        apps.RemoveAll(a => a.Product is not null && IsChocolatey(a.App) && knownToWindows.Contains(a.Product.Id));
+        return apps;
     }
 
     /// <summary>Known holes in one version of an app, or null when that version cannot be read.</summary>
@@ -126,7 +132,7 @@ public static class HoleMatcher
     private static bool IsChocolatey(InstalledApplication app) => app.Source.StartsWith("Chocolatey", StringComparison.OrdinalIgnoreCase);
 
     // Some sources only know the package id, such as "7zip.7zip".
-    private static string DisplayName(InstalledApplication app, HoleProduct? product) =>
+    internal static string DisplayName(InstalledApplication app, HoleProduct? product) =>
         product is not null && app.Name.Equals(app.PackageId, StringComparison.OrdinalIgnoreCase) ? product.Name : app.Name;
 
     private static bool IdMatches(string? packageId, string pattern)

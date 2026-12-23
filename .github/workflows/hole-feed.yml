@@ -42,6 +42,7 @@ jobs:
           fetch kev.json https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json
           fetch epss.csv.gz https://epss.empiricalsecurity.com/epss_scores-current.csv.gz
           fetch loldrivers.json https://www.loldrivers.io/api/drivers.json
+          fetch endoflife.json https://endoflife.date/api/v1/products/full
           gh release download --repo CVEProject/cvelistV5 --pattern '*_all_CVEs_at_midnight.zip.zip' --output all.zip
           unzip -q all.zip cves.zip
           rm all.zip
@@ -71,5 +72,5 @@ jobs:
         run: |
           gh release view hole-data > /dev/null 2>&1 || gh release create hole-data --prerelease \
             --title "Daily security list" \
-            --notes "Data file that LocalGuard downloads to check your apps on your own PC. It is not an app release. Contains data from the NVD, the CVE Program, CISA KEV, FIRST EPSS and LOLDrivers (Apache 2.0). This product uses NVD data but is not endorsed or certified by the NVD."
+            --notes "Data file that LocalGuard downloads to check your apps on your own PC. It is not an app release. Contains data from the NVD, the CVE Program, CISA KEV, FIRST EPSS, LOLDrivers (Apache 2.0) and endoflife.date (MIT). This product uses NVD data but is not endorsed or certified by the NVD."
           gh release upload hole-data hole-feed.lghf --clobber

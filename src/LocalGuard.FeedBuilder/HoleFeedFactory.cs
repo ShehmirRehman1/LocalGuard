@@ -11,7 +11,7 @@ namespace LocalGuard.FeedBuilder;
 public sealed partial class HoleFeedFactory
 {
     public const string Attribution =
-        "Contains data from the NVD, the CVE Program, CISA KEV, FIRST EPSS and LOLDrivers (Apache 2.0). This product uses NVD data but is not endorsed or certified by the NVD.";
+        "Contains data from the NVD, the CVE Program, CISA KEV, FIRST EPSS, LOLDrivers (Apache 2.0) and endoflife.date (MIT). This product uses NVD data but is not endorsed or certified by the NVD.";
 
     private readonly List<ProductSource> _products;
     private readonly Dictionary<string, List<(ProductSource Product, string[] Editions)>> _byCpe = new(StringComparer.OrdinalIgnoreCase);
