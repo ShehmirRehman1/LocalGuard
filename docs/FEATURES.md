@@ -44,14 +44,14 @@ The daily job that publishes the signed list has not run yet, so the app cannot 
 
 | Feature | State |
 | :--- | :--- |
-| 25 checks: antivirus, tamper and unwanted-app protection, firewall, UAC, SmartScreen, Secure Boot, TPM, BitLocker, memory integrity, LSA protection, SMBv1, Windows Update, Remote Desktop, exploit protection, dangerous driver blocking, passwords in memory, old network sign-in, installer rights, remote registry, printer drivers, open shared folders, protected permission prompt, Defender cloud check, automatic sign-in, built-in accounts | Tested |
+| 33 checks: antivirus, tamper and unwanted-app protection, firewall, UAC, SmartScreen, Secure Boot, TPM, BitLocker, memory integrity, LSA protection, SMBv1, Windows Update, Remote Desktop, exploit protection, dangerous driver blocking, passwords in memory, old network sign-in, installer rights, remote registry, printer drivers, open shared folders, protected permission prompt, Defender cloud check, automatic Windows updates, protection against processor holes, weak password copies, readable network passwords, account names shown to strangers, shares without a sign-in, error handling of older programs, safe search for program parts, automatic sign-in, built-in accounts | Tested |
 | One more check with permission: risky places the antivirus was told to ignore | Not proven live |
 | Defender attack surface reduction rules, each with its current mode | Tested |
-| Startup programs, services and scheduled tasks, with signature checks. 33 kinds of places, with a warning for those that are empty on a normal PC | Tested |
+| Startup programs, services and scheduled tasks, with signature checks. 54 kinds of places, with a warning for those that are empty on a normal PC | Tested |
 | Programs listening on the network, and custom hosts file entries | Tested |
 | Turn on: firewall, unwanted-app blocking, LSA protection, core attack surface rules in audit mode. Turn off SMBv1 | Not proven live |
-| Fix 9 of these checks with one click, and undo it later | Not proven live |
-| Turn on 6 extra protections, each with what may stop working and an undo: dangerous websites, ransomware folder protection, AutoPlay, network name requests, script files, Remote Assistance | Not proven live |
+| Fix 17 of these checks with one click, and undo it later | Not proven live |
+| Turn on 18 extra protections, each with what may stop working and an undo: dangerous websites, ransomware folder protection, AutoPlay, network name requests, script files, Remote Assistance, stricter Defender cloud check, lock screen messages, suggested hotspots, printer access, and 8 Defender attack rules (programs from email, Office files starting programs, script downloads, disguised scripts, sign-in secrets, drivers with known holes, unknown programs from USB sticks, ransomware) | Not proven live |
 | Defender quick scan and signature update | Not proven live |
 
 ## Update

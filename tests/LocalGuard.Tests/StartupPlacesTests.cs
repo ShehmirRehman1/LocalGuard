@@ -37,7 +37,11 @@ public sealed class StartupPlacesTests
     private const string SystemFolder = @"C:\Windows\System32";
 
     private static List<StartupEntry> Read(FakeRegistry registry, string publisher = "Example Corp") =>
-        new StartupPlaces(registry, _ => (true, publisher), SystemFolder).Read();
+        new StartupPlaces(registry, path => IsOnSignInScreen(path) ? (true, "Microsoft Windows") : (true, publisher), SystemFolder).Read();
+
+    // Every PC has these, and HiddenStartupPlacesTests covers them
+    private static bool IsOnSignInScreen(string path) =>
+        Path.GetFileNameWithoutExtension(path).ToUpperInvariant() is "SETHC" or "UTILMAN" or "OSK" or "MAGNIFY" or "NARRATOR" or "DISPLAYSWITCH" or "ATBROKER";
 
     [Fact]
     public void CleanWindows_ShowsNothingUnusual()

@@ -6,15 +6,25 @@ using LocalGuard.Core.Security;
 namespace LocalGuard.Platform.Windows;
 
 /// <param name="IsInCharge">False when another antivirus replaces Microsoft Defender, which makes these settings meaningless.</param>
-public sealed record DefenderPreferences(bool IsInCharge, int? NetworkProtection, int? FolderProtection, int? CloudProtection)
+/// <param name="AttackRules">Mode of each attack rule that is set, or null when Defender did not say.</param>
+public sealed record DefenderPreferences(bool IsInCharge, int? NetworkProtection, int? FolderProtection, int? CloudProtection, int? CloudBlockLevel = null, IReadOnlyDictionary<string, int>? AttackRules = null)
 {
     public int? Get(string valueName) => valueName switch
     {
         "EnableNetworkProtection" => NetworkProtection,
         "EnableControlledFolderAccess" => FolderProtection,
         "MAPSReporting" => CloudProtection,
+        "CloudBlockLevel" => CloudBlockLevel,
         _ => null
     };
+
+    /// <summary>Null when Defender answers with a remark instead of rule numbers, as it does for some values without administrator rights.</summary>
+    internal static Dictionary<string, int>? ReadAttackRules(string[]? ids, Array? modes)
+    {
+        if (ids is null || ids.Length == 0) return [];
+        if (modes?.Length != ids.Length || !Array.TrueForAll(ids, id => Guid.TryParse(id, out _))) return null;
+        return ids.Select((id, i) => (Id: id, Mode: Convert.ToInt32(modes.GetValue(i), CultureInfo.InvariantCulture))).DistinctBy(r => r.Id, StringComparer.OrdinalIgnoreCase).ToDictionary(r => r.Id, r => r.Mode, StringComparer.OrdinalIgnoreCase);
+    }
 }
 
 /// <summary>Compares the protection catalog with this PC.</summary>
@@ -38,10 +48,11 @@ public sealed class ProtectionReader(IRegistryReader registry)
             return;
         }
 
-        var value = setting.IsDefenderPreference
-            ? defender.Get(setting.ValueName)
+        var isAttackRule = setting.AttackRule.Length > 0;
+        var value = isAttackRule ? defender.AttackRules?.Where(r => r.Key.Equals(setting.AttackRule, StringComparison.OrdinalIgnoreCase)).Select(r => (int?)r.Value).FirstOrDefault()
+            : setting.IsDefenderPreference ? defender.Get(setting.ValueName)
             : ToNumber(registry.GetValue(RegistryArea.Machine, setting.KeyPath, setting.ValueName));
-        var isUnreadable = check.HasFailures || (setting.IsDefenderPreference && value is null);
+        var isUnreadable = check.HasFailures || (isAttackRule ? defender.AttackRules is null : setting.IsDefenderPreference && value is null);
         var reason = setting.IsDefenderPreference ? "Microsoft Defender did not answer, so this could not be checked." : "Windows did not show this setting, so it could not be checked.";
         if (isUnreadable) check.CouldNotCheck(reason);
 
@@ -52,7 +63,8 @@ public sealed class ProtectionReader(IRegistryReader registry)
     private SecurityCheckResult Describe(ProtectionSetting setting, int? value)
     {
         var isOn = setting.IsOn(value) ||
-            (setting.WeakOnlyWithUserValue && setting.IsOn(ToNumber(registry.GetValue(RegistryArea.User, setting.KeyPath, setting.ValueName))));
+            (setting.WeakOnlyWithUserValue && setting.IsOn(ToNumber(registry.GetValue(RegistryArea.User, setting.KeyPath, setting.ValueName)))) ||
+            (setting.WeakOnlyWithValue is { } other && ToNumber(registry.GetValue(RegistryArea.Machine, setting.KeyPath, other)) is null or 0);
         return new SecurityCheckResult
         {
             Id = $"protection.{setting.Id}",

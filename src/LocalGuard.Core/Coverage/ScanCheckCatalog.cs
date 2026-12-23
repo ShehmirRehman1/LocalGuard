@@ -29,7 +29,6 @@ public static class ScanCheckCatalog
         "Other accounts on this PC are not checked, only the signed-in one and settings that apply to everyone.",
         "Routers, printers and other devices in your network are not checked.",
         "Open network ports are listed for TCP only, not for UDP.",
-        "Add-ins that start with Microsoft Office are not listed.",
         "Security holes nobody has published yet cannot be found."
     ];
 

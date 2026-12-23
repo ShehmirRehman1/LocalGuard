@@ -69,6 +69,8 @@ LocalGuard performs **no** background telemetry. When a user explicitly refreshe
 | **[Scoop](https://github.com/ScoopInstaller/Scoop)** | Unlicense or MIT | How its recipes name the newest file, its hash and the page it was found on (`ScoopReader.cs`) |
 | **[Winget-AutoUpdate](https://github.com/Romanitho/Winget-AutoUpdate)** | MIT | Idea only: ask the package manager again after each update, and act when it did not work |
 | **[Xeol](https://github.com/xeol-io/xeol)** | Apache-2.0 | Idea only: compare a version with a version line by as many parts as the line has |
+| **[HardeningKitty](https://github.com/scipag/HardeningKitty)** | MIT | Registry paths and safe values of Windows protections (`ProtectionCatalog.*.cs`). Chosen for home PCs and described anew |
+| **[Harden Windows Security](https://github.com/HotCakeX/Harden-Windows-Security)** | MIT | Second source for the same values, and the numbers of the Defender attack rules |
 
 ---
 

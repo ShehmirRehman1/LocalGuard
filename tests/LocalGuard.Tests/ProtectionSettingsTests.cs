@@ -28,7 +28,7 @@ public sealed class ProtectionSettingsTests : IDisposable
     private static SecurityPosture Read(FakeRegistry registry, DefenderPreferences? defender = null)
     {
         var posture = new SecurityPosture();
-        new ProtectionReader(registry).AddTo(posture, defender ?? new DefenderPreferences(true, 0, 0, 2));
+        new ProtectionReader(registry).AddTo(posture, defender ?? new DefenderPreferences(true, 0, 0, 2, 0, DefenderPreferences.ReadAttackRules(null, null)));
         return posture;
     }
 
@@ -80,6 +80,57 @@ public sealed class ProtectionSettingsTests : IDisposable
     }
 
     [Fact]
+    public void ProcessorProtection_IsOffOnlyWhenWindowsReadsTheSwitch()
+    {
+        const string path = @"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management";
+        HealthStatus Status(FakeRegistry r) => Read(r).Checks.Single(c => c.ProtectionId == "processor-holes").Status;
+
+        var registry = new FakeRegistry().Set(RegistryArea.Machine, path, "FeatureSettingsOverride", 3);
+        Assert.Equal(HealthStatus.Healthy, Status(registry));
+        Assert.Equal(HealthStatus.AttentionRequired, Status(registry.Set(RegistryArea.Machine, path, "FeatureSettingsOverrideMask", 3)));
+        Assert.Equal(HealthStatus.Healthy, Status(registry.Set(RegistryArea.Machine, path, "FeatureSettingsOverride", 72)));
+    }
+
+    [Theory]
+    [InlineData("automatic-updates", @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoUpdate", 1)]
+    [InlineData("old-password-copy", @"SYSTEM\CurrentControlSet\Control\Lsa", "NoLMHash", 0)]
+    [InlineData("readable-network-password", @"SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters", "EnablePlainTextPassword", 1)]
+    [InlineData("account-names", @"SYSTEM\CurrentControlSet\Control\Lsa", "RestrictAnonymousSAM", 0)]
+    [InlineData("nameless-access", @"SYSTEM\CurrentControlSet\Services\LanManServer\Parameters", "RestrictNullSessAccess", 0)]
+    [InlineData("crash-takeover", @"SYSTEM\CurrentControlSet\Control\Session Manager\kernel", "DisableExceptionChainValidation", 1)]
+    [InlineData("library-search", @"SYSTEM\CurrentControlSet\Control\Session Manager", "SafeDllSearchMode", 0)]
+    public void SafeDefaultThatWasSwitchedOff_IsReported(string id, string path, string name, int value)
+    {
+        var check = Read(new FakeRegistry().Set(RegistryArea.Machine, path, name, value)).Checks.Single(c => c.ProtectionId == id);
+        Assert.NotEqual(HealthStatus.Healthy, check.Status);
+        Assert.Equal(BrokerActionId.ProtectionTurnOn, check.SuggestedBrokerAction);
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(2, false)] // only records
+    [InlineData(5, false)]
+    [InlineData(6, true)]
+    public void AttackRule_IsOnOnlyWhenItStopsSomething(int mode, bool isOn)
+    {
+        const string rule = "BE9BA2D9-53EA-4CDC-84E5-9B1EEEE46550";
+        var posture = Read(new FakeRegistry(), new DefenderPreferences(true, 0, 0, 2, 0, DefenderPreferences.ReadAttackRules([rule], new byte[] { (byte)mode })));
+
+        Assert.Equal(isOn, posture.ExtraProtections.Single(e => e.Id == "rule-mail-programs").IsOn);
+        Assert.False(posture.ExtraProtections.Single(e => e.Id == "rule-ransomware").IsOn);
+    }
+
+    [Fact]
+    public void AttackRules_AreUnknownWhenDefenderHidesThem()
+    {
+        Assert.Empty(DefenderPreferences.ReadAttackRules(null, null)!);
+        Assert.Null(DefenderPreferences.ReadAttackRules(["N/A: Must be an administrator to view"], new byte[] { 1 }));
+        Assert.Null(DefenderPreferences.ReadAttackRules(["be9ba2d9-53ea-4cdc-84e5-9b1eeee46550"], null));
+        Assert.Null(Read(new FakeRegistry(), new DefenderPreferences(true, 0, 0, 2, 0, null)).ExtraProtections.Single(e => e.Id == "rule-mail-programs").IsOn);
+    }
+
+    [Fact]
     public void AutomaticSignIn_IsReported_WithoutEverCopyingThePassword()
     {
         const string winlogon = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon";
@@ -114,6 +165,9 @@ public sealed class ProtectionSettingsTests : IDisposable
     [InlineData(BrokerActionId.ProtectionUndo, "plain-passwords", "7", false)]
     [InlineData(BrokerActionId.ProtectionUndo, "plain-passwords", "1 /f & calc", false)]
     [InlineData(BrokerActionId.ProtectionUndo, "network-protection", ProtectionCatalog.NotSet, false)]
+    [InlineData(BrokerActionId.ProtectionUndo, "rule-mail-programs", ProtectionCatalog.NotSet, true)]
+    [InlineData(BrokerActionId.ProtectionUndo, "rule-mail-programs", "2", true)]
+    [InlineData(BrokerActionId.ProtectionUndo, "rule-mail-programs", "3", false)]
     public void Broker_AcceptsOnlyListedSettingsAndValues(BrokerActionId action, string? id, string? previous, bool valid) =>
         Assert.Equal(valid, BrokerExecutor.ValidateRequest(new BrokerRequest { Action = action, TargetId = id, TargetVersion = previous }).IsValid);
 
@@ -128,6 +182,11 @@ public sealed class ProtectionSettingsTests : IDisposable
         Assert.Equal(["delete", $@"HKLM\{WDigest}", "/v", "UseLogonCredential", "/f"], ProtectionCommands.Build(BrokerActionId.ProtectionUndo, "plain-passwords", ProtectionCatalog.NotSet, sys).Args);
         Assert.Equal("1", ProtectionCommands.Build(BrokerActionId.ProtectionUndo, "plain-passwords", "1", sys).Args[7]);
         Assert.Equal(["-NoProfile", "-Command", "Set-MpPreference -EnableNetworkProtection 1"], ProtectionCommands.Build(BrokerActionId.ProtectionTurnOn, "network-protection", null, sys).Args);
+
+        const string rule = "be9ba2d9-53ea-4cdc-84e5-9b1eeee46550";
+        Assert.Equal($"Add-MpPreference -AttackSurfaceReductionRules_Ids {rule} -AttackSurfaceReductionRules_Actions 1", ProtectionCommands.Build(BrokerActionId.ProtectionTurnOn, "rule-mail-programs", null, sys).Args[2]);
+        Assert.Equal($"Remove-MpPreference -AttackSurfaceReductionRules_Ids {rule}", ProtectionCommands.Build(BrokerActionId.ProtectionUndo, "rule-mail-programs", ProtectionCatalog.NotSet, sys).Args[2]);
+        Assert.Equal($"Add-MpPreference -AttackSurfaceReductionRules_Ids {rule} -AttackSurfaceReductionRules_Actions 2", ProtectionCommands.Build(BrokerActionId.ProtectionUndo, "rule-mail-programs", "2", sys).Args[2]);
     }
 
     [Fact]

@@ -19,7 +19,11 @@ internal static class ProtectionCommands
 
         if (setting.IsDefenderPreference)
         {
-            return (Path.Combine(systemFolder, "WindowsPowerShell", "v1.0", "powershell.exe"), ["-NoProfile", "-Command", $"Set-MpPreference -{setting.ValueName} {value}"]);
+            // Every part comes from the catalog in this program. Of the request, only a checked number gets in.
+            var command = setting.AttackRule.Length == 0 ? $"Set-MpPreference -{setting.ValueName} {value}"
+                : value is null ? $"Remove-MpPreference -{setting.ValueName}_Ids {setting.AttackRule}"
+                : $"Add-MpPreference -{setting.ValueName}_Ids {setting.AttackRule} -{setting.ValueName}_Actions {value}";
+            return (Path.Combine(systemFolder, "WindowsPowerShell", "v1.0", "powershell.exe"), ["-NoProfile", "-Command", command]);
         }
 
         var key = $@"HKLM\{setting.KeyPath}";

@@ -6,7 +6,7 @@ namespace LocalGuard.Platform.Windows;
 /// Reads the less known places from which programs start with Windows. Those that are empty on a normal PC,
 /// or hold one fixed value, are marked unusual because malware likes them.
 /// </summary>
-public sealed class StartupPlaces(IRegistryReader registry, Func<string, (bool? IsSigned, string? Publisher)> verify, string systemFolder)
+public sealed partial class StartupPlaces(IRegistryReader registry, Func<string, (bool? IsSigned, string? Publisher)> verify, string systemFolder)
 {
     private const string NtVersion = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
     private const string NtVersion32 = @"SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion";
@@ -30,6 +30,7 @@ public sealed class StartupPlaces(IRegistryReader registry, Func<string, (bool? 
     ];
 
     private readonly List<StartupEntry> _entries = [];
+    private readonly Dictionary<string, (bool? IsSigned, string? Publisher)> _verified = new(StringComparer.OrdinalIgnoreCase);
 
     public List<StartupEntry> Read()
     {
@@ -39,7 +40,8 @@ public sealed class StartupPlaces(IRegistryReader registry, Func<string, (bool? 
         ReadHijackedPrograms();
         ReadForcedExtensions();
         ReadOrdinaryPlaces();
-        return [.. _entries];
+        ReadHiddenPlaces();
+        return [.. _entries.DistinctBy(e => (e.Location, e.Name, e.Command))];
     }
 
     private void ReadSignIn()
@@ -196,7 +198,7 @@ public sealed class StartupPlaces(IRegistryReader registry, Func<string, (bool? 
 
     private void Add(string name, string command, string location, string why)
     {
-        var (isSigned, publisher) = verify(Resolve(command));
+        var (isSigned, publisher) = Verify(Resolve(command));
         _entries.Add(new StartupEntry
         {
             Name = name, Command = command, Location = location, IsAuthenticodeSigned = isSigned, Publisher = publisher,
@@ -204,7 +206,17 @@ public sealed class StartupPlaces(IRegistryReader registry, Func<string, (bool? 
         });
     }
 
-    private bool IsMicrosoft(string command) => verify(Resolve(command)).Publisher?.Contains("Microsoft", StringComparison.OrdinalIgnoreCase) == true;
+    private bool IsMicrosoft(string command) => Verify(Resolve(command)) is (true, var publisher) && IsMicrosoftName(publisher);
+
+    // Microsoft's hardware lab signs files of other makers too
+    private static bool IsMicrosoftName(string? publisher) =>
+        publisher?.StartsWith("Microsoft ", StringComparison.OrdinalIgnoreCase) == true && !publisher.Contains("Hardware Compatibility", StringComparison.OrdinalIgnoreCase);
+
+    private (bool? IsSigned, string? Publisher) Verify(string path)
+    {
+        if (!_verified.TryGetValue(path, out var known)) _verified[path] = known = verify(path);
+        return known;
+    }
 
     /// <summary>Finds the program file in a command line. A bare file name means the Windows system folder.</summary>
     private string Resolve(string command)

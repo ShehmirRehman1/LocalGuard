@@ -19,8 +19,9 @@ internal static class WindowsSecurityExtras
         try
         {
             foreach (var status in Query(DefenderScope, "SELECT AntivirusEnabled FROM MSFT_MpComputerStatus", "AntivirusEnabled")) isInCharge = status[0] is not false;
-            var rows = Query(DefenderScope, "SELECT EnableNetworkProtection, EnableControlledFolderAccess, MAPSReporting FROM MSFT_MpPreference", "EnableNetworkProtection", "EnableControlledFolderAccess", "MAPSReporting");
-            if (rows.Count > 0) return new DefenderPreferences(isInCharge, Number(rows[0][0]), Number(rows[0][1]), Number(rows[0][2]));
+            var rows = Query(DefenderScope, "SELECT EnableNetworkProtection, EnableControlledFolderAccess, MAPSReporting, CloudBlockLevel, AttackSurfaceReductionRules_Ids, AttackSurfaceReductionRules_Actions FROM MSFT_MpPreference",
+                "EnableNetworkProtection", "EnableControlledFolderAccess", "MAPSReporting", "CloudBlockLevel", "AttackSurfaceReductionRules_Ids", "AttackSurfaceReductionRules_Actions");
+            if (rows.Count > 0) return new DefenderPreferences(isInCharge, Number(rows[0][0]), Number(rows[0][1]), Number(rows[0][2]), Number(rows[0][3]), DefenderPreferences.ReadAttackRules(rows[0][4] as string[], rows[0][5] as Array));
         }
         catch (Exception ex) when (ex is ManagementException or COMException or UnauthorizedAccessException)
         {
