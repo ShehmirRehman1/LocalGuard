@@ -53,7 +53,17 @@ internal static class RegistryKeyBackup
             if (existing is not null) throw new IOException("The app has made new settings since. They were not replaced.");
         }
 
-        Write(parent, path, JsonSerializer.Deserialize<SavedKey>(File.ReadAllText(file)) ?? throw new IOException("The saved settings cannot be read."));
+        var saved = JsonSerializer.Deserialize<SavedKey>(File.ReadAllText(file)) ?? throw new IOException("The saved settings cannot be read.");
+        try
+        {
+            Write(parent, path, saved);
+        }
+        catch
+        {
+            // Half of the settings would look like new ones of the app and block the next try
+            parent.DeleteSubKeyTree(path, throwOnMissingSubKey: false);
+            throw;
+        }
     }
 
     private static SavedKey Read(RegistryKey key, string name, int level)

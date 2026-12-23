@@ -5,11 +5,13 @@ namespace LocalGuard.Core.Concurrency;
 /// </summary>
 public sealed class ProcessLockHandle : IDisposable
 {
+    private readonly string _name;
     private Mutex? _mutex;
     private int _disposed;
 
-    internal ProcessLockHandle(Mutex mutex)
+    internal ProcessLockHandle(Mutex mutex, string name)
     {
+        _name = name;
         _mutex = mutex;
     }
 
@@ -18,6 +20,7 @@ public sealed class ProcessLockHandle : IDisposable
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
         var mutex = Interlocked.Exchange(ref _mutex, null);
         if (mutex is null) return;
+        LocalGuardProcessLocks.Forget(_name);
         try
         {
             mutex.ReleaseMutex();
@@ -40,6 +43,14 @@ public static class LocalGuardProcessLocks
 {
     public const string GuiSingleInstanceLockName = "LocalGuard.Gui.SingleInstance";
     public const string MaintenanceExecutionLockName = "LocalGuard.Maintenance.Execution";
+
+    // Windows gives a lock again to the thread that already has it, so this program keeps its own list
+    private static readonly HashSet<string> HeldHere = new(StringComparer.OrdinalIgnoreCase);
+
+    internal static void Forget(string name)
+    {
+        lock (HeldHere) HeldHere.Remove(name);
+    }
 
     public static ProcessLockHandle? TryAcquire(string lockName, TimeSpan timeout)
     {
@@ -65,7 +76,16 @@ public static class LocalGuardProcessLocks
                 return null;
             }
 
-            var handle = new ProcessLockHandle(mutex);
+            lock (HeldHere)
+            {
+                if (!HeldHere.Add(normalizedName))
+                {
+                    mutex.ReleaseMutex();
+                    return null;
+                }
+            }
+
+            var handle = new ProcessLockHandle(mutex, normalizedName);
             mutex = null;
             return handle;
         }

@@ -74,7 +74,7 @@ public sealed partial class HonestRecordsTests
     [InlineData("advisory.windows.CVE-2026-1.windows_11", "security.holes.windows")]
     [InlineData("advisory.osv.GHSA-1.left-pad", "security.holes.packages")]
     [InlineData("advisory.CVE-2026-1.example", "security.holes.apps")]
-    [InlineData("advisory.EOL-OS.windows", "os.identity")]
+    [InlineData("os.lifecycle.eol", "os.identity")]
     public void Holes_count_for_the_check_that_found_them(string rule, string check) => Assert.Equal(check, ScanCheckCatalog.ForRule(rule)!.Id);
 
     [Fact]

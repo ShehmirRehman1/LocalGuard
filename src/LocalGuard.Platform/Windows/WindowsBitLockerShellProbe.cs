@@ -112,10 +112,7 @@ internal static class WindowsBitLockerShellProbe
         3 => "BitLocker Encryption In Progress",
         4 => "BitLocker Decryption In Progress",
         5 => "BitLocker Protection Suspended",
-        6 => "BitLocker Locked",
-        7 => "BitLocker Waiting Activation / Unknown",
-        8 => "BitLocker Encrypted (Pre-activation)",
-        _ => $"BitLocker Shell Status Code {code}"
+        _ => $"Windows answered with the number {code}, which Microsoft does not explain anywhere"
     };
 
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = true)]

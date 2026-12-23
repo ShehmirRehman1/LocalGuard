@@ -50,7 +50,7 @@ public sealed partial class StartupPlaces(IRegistryReader registry, Func<string,
         foreach (var area in Enum.GetValues<RegistryArea>())
         {
             AddParts(Text(area, winlogon, "Shell"), "Windows shell", "Shell",
-                p => p.Equals("explorer.exe", StringComparison.OrdinalIgnoreCase), "Starts next to, or instead of, the Windows desktop.");
+                p => p.Equals("explorer.exe", StringComparison.OrdinalIgnoreCase) || Resolve(p).Equals($@"{Path.GetDirectoryName(systemFolder)}\explorer.exe", StringComparison.OrdinalIgnoreCase), "Starts next to, or instead of, the Windows desktop.");
             AddSingle(area, winlogon, "Taskman", "Windows shell", "Replaces a Windows program at sign-in. This place is empty on a normal PC.");
             foreach (var name in registry.GetValueNames(area, @"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run"))
             {
@@ -59,7 +59,7 @@ public sealed partial class StartupPlaces(IRegistryReader registry, Func<string,
         }
 
         AddParts(Text(RegistryArea.Machine, winlogon, "Userinit"), "Sign-in program", "Userinit",
-            p => p.Equals("userinit.exe", StringComparison.OrdinalIgnoreCase) || p.EndsWith(@"\system32\userinit.exe", StringComparison.OrdinalIgnoreCase),
+            p => Resolve(p).Equals($@"{systemFolder}\userinit.exe", StringComparison.OrdinalIgnoreCase),
             "Starts before the desktop, next to the normal Windows sign-in program.");
         AddSingle(RegistryArea.User, "Environment", "UserInitMprLogonScript", "Sign-in script", AtSignIn);
         AddSingle(RegistryArea.User, NtVersion + @"\Windows", "Load", "Old startup value", AtSignIn);
@@ -178,8 +178,9 @@ public sealed partial class StartupPlaces(IRegistryReader registry, Func<string,
         foreach (var name in registry.GetSubKeyNames(RegistryArea.Machine, Services))
         {
             if (Text(RegistryArea.Machine, $@"{Services}\{name}", "ImagePath")?.Contains("svchost.exe", StringComparison.OrdinalIgnoreCase) != true) continue;
-            var dll = Text(RegistryArea.Machine, $@"{Services}\{name}\Parameters", "ServiceDll");
-            if (dll is not null && !Resolve(dll).StartsWith(systemFolder, StringComparison.OrdinalIgnoreCase) && !IsMicrosoft(dll)) Add(name, dll, "Shared Windows service", string.Empty);
+            // Windows accepts both places
+            var dll = Text(RegistryArea.Machine, $@"{Services}\{name}\Parameters", "ServiceDll") ?? Text(RegistryArea.Machine, $@"{Services}\{name}", "ServiceDll");
+            if (dll is not null && !IsMicrosoft(dll)) Add(name, dll, "Shared Windows service", string.Empty);
         }
     }
 
@@ -198,7 +199,7 @@ public sealed partial class StartupPlaces(IRegistryReader registry, Func<string,
 
     private void Add(string name, string command, string location, string why)
     {
-        var (isSigned, publisher) = Verify(Resolve(command));
+        var (isSigned, publisher) = VerifyCommand(command);
         _entries.Add(new StartupEntry
         {
             Name = name, Command = command, Location = location, IsAuthenticodeSigned = isSigned, Publisher = publisher,
@@ -206,10 +207,10 @@ public sealed partial class StartupPlaces(IRegistryReader registry, Func<string,
         });
     }
 
-    private bool IsMicrosoft(string command) => Verify(Resolve(command)) is (true, var publisher) && IsMicrosoftName(publisher);
+    private bool IsMicrosoft(string command) => VerifyCommand(command) is (true, var publisher) && IsMicrosoftName(publisher);
 
     // Microsoft's hardware lab signs files of other makers too
-    private static bool IsMicrosoftName(string? publisher) =>
+    internal static bool IsMicrosoftName(string? publisher) =>
         publisher?.StartsWith("Microsoft ", StringComparison.OrdinalIgnoreCase) == true && !publisher.Contains("Hardware Compatibility", StringComparison.OrdinalIgnoreCase);
 
     private (bool? IsSigned, string? Publisher) Verify(string path)
@@ -218,28 +219,10 @@ public sealed partial class StartupPlaces(IRegistryReader registry, Func<string,
         return known;
     }
 
-    /// <summary>Finds the program file in a command line. A bare file name means the Windows system folder.</summary>
-    private string Resolve(string command)
-    {
-        var text = Environment.ExpandEnvironmentVariables(command.Trim());
-        if (text.StartsWith('"') && text.IndexOf('"', 1) is > 1 and var quote)
-        {
-            text = text[1..quote];
-        }
-        else
-        {
-            foreach (var ending in new[] { ".exe", ".dll", ".scr", ".bat", ".cmd" })
-            {
-                if (text.IndexOf(ending, StringComparison.OrdinalIgnoreCase) is > 0 and var at)
-                {
-                    text = text[..(at + ending.Length)];
-                    break;
-                }
-            }
-        }
+    private string Resolve(string command) => StartCommand.Program(command, systemFolder);
 
-        return text.Contains('\\', StringComparison.Ordinal) ? text : $@"{systemFolder}\{text}";
-    }
+    /// <summary>The signature of what is really started, which is not always the first program of the command.</summary>
+    private (bool? IsSigned, string? Publisher) VerifyCommand(string command) => StartCommand.Verify(command, systemFolder, Verify);
 
     private string? Text(RegistryArea area, string path, string name) =>
         registry.GetValue(area, path, name) is string text && !string.IsNullOrWhiteSpace(text) ? text.Trim() : null;

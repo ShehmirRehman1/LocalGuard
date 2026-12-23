@@ -62,8 +62,7 @@ internal static class WindowsKernelDrivers
     internal static string Normalize(string path)
     {
         if (path.StartsWith(@"\??\", StringComparison.Ordinal)) return path[4..];
-        return path.StartsWith(@"\SystemRoot\", StringComparison.OrdinalIgnoreCase)
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), path[@"\SystemRoot\".Length..])
-            : path;
+        if (path.StartsWith(@"\SystemRoot\", StringComparison.OrdinalIgnoreCase)) path = path[@"\SystemRoot\".Length..];
+        return Path.IsPathRooted(path) ? path : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), path);
     }
 }

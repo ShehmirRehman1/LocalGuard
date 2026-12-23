@@ -254,7 +254,7 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
         };
 
         const string probeJson = """
-            LOCALGUARD_PRIV_PROBE_JSON:{"Disks":[{"FriendlyName":"Example NVMe SSD","Wear":5,"Temperature":38},{"FriendlyName":"Example NVMe SSD","Wear":42,"Temperature":51}]}
+            LOCALGUARD_PRIV_PROBE_JSON:{"CapturedUtc":"2026-12-17T12:00:00Z","Disks":[{"FriendlyName":"Example NVMe SSD","Wear":5,"Temperature":38},{"FriendlyName":"Example NVMe SSD","Wear":42,"Temperature":51}]}
             """;
 
         Assert.True(PrivilegedProbeApplier.TryApplyJson(snapshot, probeJson));
@@ -408,7 +408,7 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
 
         var win11Future = new OsInfo { Platform = "Windows", Build = "27100" };
         OsLifecycleEvaluator.Evaluate(win11Future);
-        Assert.Equal(OsLifecycleStatus.Supported, win11Future.LifecycleStatus);
+        Assert.Equal(OsLifecycleStatus.Unknown, win11Future.LifecycleStatus);
 
         var win10Ltsc = new OsInfo { Platform = "Windows", Edition = "Windows 10 IoT Enterprise LTSC", Build = "19044" };
         OsLifecycleEvaluator.Evaluate(win10Ltsc);
@@ -608,7 +608,7 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
         var trends = TrendAnalysisService.Analyze([older, newer]);
         Assert.Contains(trends.Indicators, i => i.Metric.Contains("Free space (C:)", StringComparison.Ordinal) && i.Status == HealthStatus.AttentionRequired && i.Detail.Contains("-25.0 GB", StringComparison.Ordinal));
 
-        // SnapshotDiffService keeps distinct FindingKey and normalizes 'v' version prefix
+        // SnapshotDiffService tells different rules apart and normalizes 'v' version prefix
         var diff = SnapshotDiffService.Compare(
             new DeviceScanSnapshot
             {
@@ -624,7 +624,7 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
                 {
                     Applications = [new InstalledApplication { Name = "A", PackageId = "A", Source = "npm", Version = "1.0.0" }]
                 },
-                Findings = [new DiagnosticFinding { RuleId = "r1", Title = "New" }]
+                Findings = [new DiagnosticFinding { RuleId = "r2", Title = "New" }]
             });
         Assert.Empty(diff.UpdatedApplications);
         Assert.Single(diff.NewFindings);

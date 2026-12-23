@@ -287,6 +287,11 @@ public static partial class AiWorkspaceAdapter
                 return (false, $"MCP server '{server.Name}' not found under {sourceKey}.");
             }
 
+            if (rootNode[targetKey] is System.Text.Json.Nodes.JsonObject others && others.ContainsKey(server.Name))
+            {
+                return (false, $"There is already another MCP server named '{server.Name}' there, so nothing was changed.");
+            }
+
             var backupPath = $"{server.FilePath}.{DateTime.UtcNow:yyyyMMddHHmmss}.bak";
             File.Copy(server.FilePath, backupPath, overwrite: true);
 
@@ -301,6 +306,7 @@ public static partial class AiWorkspaceAdapter
             var serialized = rootNode.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
             tmpPath = $"{server.FilePath}.{Guid.NewGuid():N}.tmp";
             File.WriteAllText(tmpPath, serialized);
+            if (File.ReadAllText(server.FilePath) != rawJson) return (false, "Another program changed this file at the same moment, so nothing was changed. Try again.");
             File.Move(tmpPath, server.FilePath, overwrite: true);
             tmpPath = null;
             var nextState = server.IsEnabled ? "Disabled" : "Enabled";

@@ -63,7 +63,7 @@ public static partial class WorkstationManifestService
     public static string SerializeManifest(WorkstationManifest manifest)
     {
         ArgumentNullException.ThrowIfNull(manifest);
-        return SecretRedactor.Redact(JsonSerializer.Serialize(manifest, JsonOptions));
+        return PrivacyScrubber.RedactJson(JsonSerializer.Serialize(manifest, JsonOptions), JsonOptions);
     }
 
     public static WorkstationManifest? ParseManifestJson(string json)
@@ -127,10 +127,16 @@ public static partial class WorkstationManifestService
         };
 
         var matchedCurrentIndices = new HashSet<int>();
+        var packages = baseline.Packages ?? [];
 
-        foreach (var basePkg in baseline.Packages ?? [])
+        // Exact matches of the whole list come first, so that a missing Python 3.11 does not take the place of the 3.12 that is there
+        var exact = packages.ConvertAll(p => TakeMatch(currentPackageManaged, matchedCurrentIndices, app => IsSamePackage(p, app)));
+        for (var n = 0; n < packages.Count; n++)
         {
-            var matchIndex = FindMatchingInstalledIndex(basePkg, currentPackageManaged, matchedCurrentIndices);
+            var basePkg = packages[n];
+            var matchIndex = exact[n] >= 0 || string.IsNullOrWhiteSpace(basePkg.CanonicalId)
+                ? exact[n]
+                : TakeMatch(currentPackageManaged, matchedCurrentIndices, app => basePkg.CanonicalId.Equals(app.CanonicalId, StringComparison.OrdinalIgnoreCase));
             if (matchIndex < 0)
             {
                 report.MissingPackages.Add(new ManifestPackageEntry
@@ -145,7 +151,6 @@ public static partial class WorkstationManifestService
                 continue;
             }
 
-            matchedCurrentIndices.Add(matchIndex);
             var installed = currentPackageManaged[matchIndex];
 
             if (!string.Equals(NormalizeVersion(basePkg.Version), NormalizeVersion(installed.Version), StringComparison.OrdinalIgnoreCase))
@@ -186,34 +191,15 @@ public static partial class WorkstationManifestService
         return report;
     }
 
-    private static int FindMatchingInstalledIndex(
-        ManifestPackageEntry basePkg,
-        List<InstalledApplication> current,
-        HashSet<int> alreadyMatched)
+    private static bool IsSamePackage(ManifestPackageEntry entry, InstalledApplication app) =>
+        app.Source.Equals(entry.Source, StringComparison.OrdinalIgnoreCase) &&
+        (string.IsNullOrWhiteSpace(app.PackageId) ? app.Name : app.PackageId).Equals(entry.Id, StringComparison.OrdinalIgnoreCase);
+
+    private static int TakeMatch(List<InstalledApplication> current, HashSet<int> taken, Func<InstalledApplication, bool> fits)
     {
         for (var i = 0; i < current.Count; i++)
         {
-            if (alreadyMatched.Contains(i)) continue;
-            var app = current[i];
-            var appId = string.IsNullOrWhiteSpace(app.PackageId) ? app.Name : app.PackageId!;
-            if (app.Source.Equals(basePkg.Source, StringComparison.OrdinalIgnoreCase) &&
-                appId.Equals(basePkg.Id, StringComparison.OrdinalIgnoreCase))
-            {
-                return i;
-            }
-        }
-
-        if (!string.IsNullOrWhiteSpace(basePkg.CanonicalId))
-        {
-            for (var i = 0; i < current.Count; i++)
-            {
-                if (alreadyMatched.Contains(i)) continue;
-                if (!string.IsNullOrWhiteSpace(current[i].CanonicalId) &&
-                    current[i].CanonicalId!.Equals(basePkg.CanonicalId, StringComparison.OrdinalIgnoreCase))
-                {
-                    return i;
-                }
-            }
+            if (!taken.Contains(i) && fits(current[i]) && taken.Add(i)) return i;
         }
 
         return -1;

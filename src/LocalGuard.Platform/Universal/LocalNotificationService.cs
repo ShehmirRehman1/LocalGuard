@@ -80,7 +80,7 @@ public sealed class LocalNotificationService(ILocalGuardLogger? logger = null)
                 var res = await ProcessRunner.RunAsync("powershell.exe", ["-NoProfile", "-Command", psScript], 10_000, ct).ConfigureAwait(false);
                 if (res.Started && res.ExitCode == 0)
                 {
-                    return (true, "Displayed local Windows Toast notification.");
+                    return (true, "Windows took the notification. It hides it while Do not disturb is on.");
                 }
 
                 _logger.Warn("Notifications", $"Windows Toast returned exit {res.ExitCode}: {res.StdErr}");

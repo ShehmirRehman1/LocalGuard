@@ -278,13 +278,13 @@ public sealed partial class AppUpdateService : IDisposable
             {
                 var status = string.IsNullOrWhiteSpace(best.InstallerDownloadUrl) || string.IsNullOrWhiteSpace(best.ChecksumsDownloadUrl)
                     ? $"LocalGuard v{best.LatestVersion} is available on GitHub Releases."
-                    : $"LocalGuard v{best.LatestVersion} is available (SHA-256 verified installer ready).";
+                    : $"LocalGuard v{best.LatestVersion} is available. The installer is checked against its published SHA-256 after the download.";
                 return best with { StatusMessage = status };
             }
 
             return best with { StatusMessage = $"You're up to date (v{_currentVersion})." };
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        catch (Exception ex) when (ex is HttpRequestException or IOException or TaskCanceledException or JsonException)
         {
             _logger.Info("AppUpdate", $"Update check skipped: {ex.Message}");
             return new AppUpdateCheckResult

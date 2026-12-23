@@ -64,7 +64,7 @@ public sealed class PrivacyAndAccuracyTests : IDisposable
         };
 
         Assert.True(PrivilegedProbeApplier.TryApplyJson(snap,
-            "LOCALGUARD_PRIV_PROBE_JSON:{\"Disks\":[{\"FriendlyName\":\"Example SSD\",\"ReadErrorsTotal\":812,\"WriteErrorsTotal\":3,\"ReadErrorsUncorrected\":0,\"WriteErrorsUncorrected\":0}]}"));
+            "LOCALGUARD_PRIV_PROBE_JSON:{\"CapturedUtc\":\"2026-12-17T12:00:00Z\",\"Disks\":[{\"FriendlyName\":\"Example SSD\",\"ReadErrorsTotal\":812,\"WriteErrorsTotal\":3,\"ReadErrorsUncorrected\":0,\"WriteErrorsUncorrected\":0}]}"));
 
         Assert.Equal(0, snap.HardwareInfo.Disks[0].ReadErrorsUncorrected);
         Assert.Equal(0, snap.HardwareInfo.Disks[0].WriteErrorsUncorrected);

@@ -152,7 +152,9 @@ public sealed partial class StartupPlaces
             var own = Text(RegistryArea.User, $@"{classes}\{id}\InprocServer32", string.Empty);
             var real = own is null ? null : Text(RegistryArea.Machine, $@"{classes}\{id}\InprocServer32", string.Empty);
             if (real is null || Resolve(real).Equals(Resolve(own!), StringComparison.OrdinalIgnoreCase)) continue;
-            if (IsMicrosoft(own!) || !IsMicrosoft(real)) continue; // two versions of one other app are no attack on Windows
+            // Two files of Windows only load what another setting names, so their own signature proves nothing
+            var isLoader = Path.GetFileName(Resolve(own!)).ToUpperInvariant() is "SCROBJ.DLL" or "MSCOREE.DLL";
+            if ((IsMicrosoft(own!) && !isLoader) || !IsMicrosoft(real)) continue; // two versions of one other app are no attack on Windows
             Add(Text(RegistryArea.Machine, $@"{classes}\{id}", string.Empty) ?? id, own!, "Replaces a part of Windows", "Loaded instead of a part of Windows, for your account only. Malware uses this to stay hidden.");
         }
     }
@@ -201,7 +203,7 @@ public sealed partial class StartupPlaces
 
     private void AddUnlessNormal(RegistryArea area, string path, string valueName, string? normal, string location, string why)
     {
-        if (Text(area, path, valueName) is { } command && !Path.GetFileName(command).Equals(normal, StringComparison.OrdinalIgnoreCase)) Add(valueName.Length > 0 ? valueName : location, command, location, why);
+        if (Text(area, path, valueName) is { } command && !Resolve(command).Equals($@"{systemFolder}\{normal}", StringComparison.OrdinalIgnoreCase)) Add(valueName.Length > 0 ? valueName : location, command, location, why);
     }
 
     /// <summary>Adds a registered Windows part by its number, unless it is Microsoft's.</summary>
@@ -214,9 +216,9 @@ public sealed partial class StartupPlaces
     /// <summary>Adds a file unless Microsoft signed it. An entry whose file is gone starts nothing, so it is not called unusual.</summary>
     private void AddForeign(string name, string command, string location, string why)
     {
-        var (isSigned, publisher) = Verify(Resolve(command));
+        var (isSigned, publisher) = VerifyCommand(command);
         if (isSigned == true && IsMicrosoftName(publisher)) return;
-        Add(name, command, location, isSigned is null ? string.Empty : why);
+        Add(name, command, location, isSigned is null && !StartCommand.IsLauncher(Resolve(command)) ? string.Empty : why);
     }
 
     // Windows itself lets the account's own entry win

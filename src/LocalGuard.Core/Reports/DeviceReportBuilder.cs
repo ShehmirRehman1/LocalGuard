@@ -463,7 +463,7 @@ public static class DeviceReportBuilder
     public static string SerializeAiBriefJson(AiBriefDocument brief)
     {
         ArgumentNullException.ThrowIfNull(brief);
-        return SecretRedactor.Redact(JsonSerializer.Serialize(brief, BriefJsonOptions));
+        return PrivacyScrubber.RedactJson(JsonSerializer.Serialize(brief, BriefJsonOptions), BriefJsonOptions);
     }
 
     public static string BuildAiBriefClipboardPrompt(AiBriefDocument brief)
@@ -527,7 +527,7 @@ public static class DeviceReportBuilder
         if (disk.WearPercent.HasValue) parts.Add($"{disk.WearPercent.Value}% wear");
         if (disk.TemperatureCelsius.HasValue) parts.Add($"{disk.TemperatureCelsius.Value} °C");
         if (disk.PowerOnHours.HasValue) parts.Add($"{disk.PowerOnHours.Value:N0}h");
-        if (disk.ReadErrorsUncorrected is > 0) parts.Add($"{disk.ReadErrorsUncorrected.Value} err");
+        if ((disk.ReadErrorsUncorrected ?? 0) + (disk.WriteErrorsUncorrected ?? 0) is > 0 and var errors) parts.Add($"{errors} err");
         return parts.Count > 0 ? string.Join(" · ", parts) : disk.CapacityDisplay;
     }
 

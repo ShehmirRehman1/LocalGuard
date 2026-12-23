@@ -37,7 +37,16 @@ internal static class WindowsSecurityExtras
         var check = new SecurityCheckResult { Id = "accounts.builtin", Title = "Built-in Accounts" };
         try
         {
-            var active = Query(@"\\.\root\CIMV2", "SELECT SID, Disabled FROM Win32_UserAccount WHERE LocalAccount = TRUE", "SID", "Disabled")
+            var accounts = Query(@"\\.\root\CIMV2", "SELECT SID, Disabled FROM Win32_UserAccount WHERE LocalAccount = TRUE", "SID", "Disabled");
+            if (!accounts.Exists(a => a[0]?.ToString()?.EndsWith("-500", StringComparison.Ordinal) == true && a[1] is bool))
+            {
+                check.Status = HealthStatus.Unknown;
+                check.PlainSummary = "Windows did not list its built-in accounts, so they could not be checked.";
+                check.TechnicalDetails = $"{accounts.Count} local accounts listed, none of them the built-in Administrator";
+                return check;
+            }
+
+            var active = accounts
                 .Where(a => a[1] is false)
                 .Select(a => a[0]?.ToString() ?? string.Empty)
                 .ToList();
@@ -61,6 +70,30 @@ internal static class WindowsSecurityExtras
         }
 
         return check;
+    }
+
+    /// <summary>The setting only says what should run. This says what does. Null when Windows did not answer.</summary>
+    public static bool? IsMemoryIntegrityRunning(ILocalGuardLogger logger)
+    {
+        const uint memoryIntegrity = 2;
+        try
+        {
+            return Query(@"\\.\root\Microsoft\Windows\DeviceGuard", "SELECT SecurityServicesRunning FROM Win32_DeviceGuard", "SecurityServicesRunning") is [[uint[] running], ..] ? running.Contains(memoryIntegrity) : null;
+        }
+        catch (Exception ex) when (ex is ManagementException or COMException or UnauthorizedAccessException)
+        {
+            logger.Info("WindowsSecurity", $"Windows did not say which core protections run: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>Windows writes this entry at every start where the sign-in secrets are protected.</summary>
+    public static bool HasLsaStartedProtected()
+    {
+        var sinceStart = Environment.TickCount64 + (long)TimeSpan.FromMinutes(5).TotalMilliseconds;
+        var query = $"*[System[Provider[@Name='Microsoft-Windows-Wininit'] and (EventID=12) and TimeCreated[timediff(@SystemTime) <= {sinceStart}]]]";
+        var events = Universal.ProcessRunner.RunAsync("wevtutil.exe", ["qe", "System", $"/q:{query}", "/c:1", "/f:xml"], 8000).GetAwaiter().GetResult();
+        return events is { Started: true, ExitCode: 0 } && events.StdOut.Contains("<EventID", StringComparison.Ordinal);
     }
 
     /// <summary>Hidden triggers in Windows management (WMI) that start a program on an event.</summary>

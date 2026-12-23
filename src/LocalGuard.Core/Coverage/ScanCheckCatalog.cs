@@ -43,7 +43,7 @@ public static class ScanCheckCatalog
     [
         new("os.identity", "Windows, macOS or Linux version", Pc)
         {
-            Platforms = CheckPlatforms.All, IsJudged = true, Rules = ["os.lifecycle", "advisory.EOL-OS"],
+            Platforms = CheckPlatforms.All, IsJudged = true, Rules = ["os.lifecycle"],
             Facts = ["OsInfo.Platform", "OsInfo.Edition", "OsInfo.Version", "OsInfo.Build", "OsInfo.Architecture", "OsInfo.LifecycleStatus", "OsInfo.LifecycleNote"]
         },
         new("os.uptime", "Time since the last start", Pc) { IsJudged = true, Facts = ["OsInfo.Uptime"], Rules = ["decl.os.long-uptime"] },

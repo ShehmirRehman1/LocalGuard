@@ -50,8 +50,8 @@ public sealed class PhaseBHardwareSecurityAdvisoryTests
         Assert.Equal(HealthStatus.Healthy, tpm.Status);
         Assert.Contains("2.0", tpm.TechnicalDetails);
 
-        Assert.True(snap.SecurityPosture.ExploitProtectionEnabled);
-        Assert.Contains("CFG=True", snap.SecurityPosture.ExploitProtectionSummary);
+        Assert.False(snap.SecurityPosture.ExploitProtectionEnabled);
+        Assert.Contains("CFG=", snap.SecurityPosture.ExploitProtectionSummary);
     }
 
     [Fact]

@@ -63,6 +63,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Database upgrade steps:** there is one schema. A file with another layout, or a damaged one, is deleted and a new one is started. No copy is kept.
 
 ### Fixed
+- **Security page could say the wrong thing:** antivirus and firewall programs from other makers, BitLocker, exploit protection and credential protection are now read from what Windows really reports. When Windows does not say, the check is *Unknown* instead of a guess.
+- **Services inside shared Windows processes:** the program file a service really loads is now checked, not only the shared host that runs it.
+- **End of support dates:** they follow your Windows build and edition (Home, Pro, Enterprise, Education, LTSC). Windows Server and unknown builds are *Unknown*, no longer *supported*.
+- **Checks with several answers** no longer keep only the last one, so a part that failed cannot be hidden by a part that worked.
+- **"New" and "resolved" findings:** the same problem described with another number is no longer shown as one new and one solved problem.
+- **Old drive and firmware values** are only used together with the time they were read.
+- **Duplicates:** two copies of an app hold back an update only when both package managers would change the same installation. Before, separate installations could stay without updates.
+- **Setup lists** find the exact app before a similar name, and data saved on this PC keeps its form when secrets are removed from it.
+- **Package checks at osv.dev:** a damaged or incomplete answer is an error, no longer *nothing found*.
+- **Search path:** *Restore* keeps folders that programs added after the backup, a path with quoted folders is left alone, and LocalGuard checks that Windows really stored the change.
+- **Cache cleaning that is stopped half way** is still written down with what was emptied before.
+- **Output of tools in other languages** is read with the right character set.
 - **Updating one Ruby gem updated all of them:** the command was written so that Ruby ignored the name. Uninstalling a gem never worked for the same reason.
 - **Updates that were never found:** GitHub CLI extensions and Rust were read with a pattern that did not fit their real answers. Go tools inside a larger module, and PowerShell modules for Windows PowerShell, are now found too.
 - **Updates that did not exist:** Scoop rows about failed installs or held apps, older versions for people who use a pre-release, tools whose version is unknown, and tools you built yourself that share a name with something public are no longer offered as updates.

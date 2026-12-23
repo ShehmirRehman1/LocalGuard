@@ -1,3 +1,4 @@
+using System.Globalization;
 using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Models;
 
@@ -47,11 +48,8 @@ public static class SnapshotDiffService
             }
         }
 
-        var prevFindingKeys = previous.Findings.Select(FindingKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var currFindingKeys = current.Findings.Select(FindingKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        var newFindings = current.Findings.Where(f => !prevFindingKeys.Contains(FindingKey(f))).ToList();
-        var gone = previous.Findings.Where(f => !currFindingKeys.Contains(FindingKey(f))).ToLookup(f => FindOutage(current, f) is null);
+        var (newFindings, goneFindings) = CompareFindings(previous.Findings, current.Findings);
+        var gone = goneFindings.ToLookup(f => FindOutage(current, f) is null);
         var notComparable = unread.Select(source => $"Apps from {source}: the list could not be read in one of the two scans.")
             .Concat(gone[false].Select(f => $"{f.Title}: not checked this time, so it may still be there."))
             .ToList();
@@ -104,8 +102,35 @@ public static class SnapshotDiffService
 
     private static string SourceId(InstalledApplication app) => app.Source.Split(':')[0].Trim();
 
-    private static string FindingKey(DiagnosticFinding f) =>
-        $"{f.RuleId}|{f.Title}";
+    /// <summary>
+    /// Pairs the findings of the same rule. "5 updates wait" and "6 updates wait" are one problem that grew, not one that went away and a new one.
+    /// </summary>
+    private static (List<DiagnosticFinding> New, List<DiagnosticFinding> Gone) CompareFindings(List<DiagnosticFinding> previous, List<DiagnosticFinding> current)
+    {
+        var added = new List<DiagnosticFinding>();
+        var before = previous.ToList();
+        var changed = new List<DiagnosticFinding>();
+        foreach (var now in current)
+        {
+            var same = before.FindIndex(f => IsSameRule(f, now) && f.Title.Equals(now.Title, StringComparison.OrdinalIgnoreCase));
+            if (same >= 0) before.RemoveAt(same);
+            else changed.Add(now);
+        }
+
+        foreach (var now in changed)
+        {
+            var match = before.FindIndex(f => IsSameRule(f, now));
+            if (match < 0 || LeadingNumber(now.Title) > LeadingNumber(before[match].Title)) added.Add(now);
+            if (match >= 0) before.RemoveAt(match);
+        }
+
+        return (added, before);
+    }
+
+    private static bool IsSameRule(DiagnosticFinding first, DiagnosticFinding second) => first.RuleId.Equals(second.RuleId, StringComparison.OrdinalIgnoreCase);
+
+    private static long? LeadingNumber(string title) =>
+        long.TryParse(string.Concat(title.TakeWhile(char.IsAsciiDigit)), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : null;
 
     private static string NormalizeVersion(string? version) =>
         string.IsNullOrWhiteSpace(version) ? string.Empty : version.Trim().TrimStart('v', 'V');

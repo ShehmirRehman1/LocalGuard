@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Planning;
 using LocalGuard.Core.Storage;
 
 namespace LocalGuard.Core.Rules;
@@ -137,14 +138,14 @@ public static class DeclarativeRuleCatalog
                 value = snapshot.OsInfo.Uptime.Value.TotalDays;
                 return true;
             case "pending_update_count":
-                value = snapshot.Updates.PendingUpdates.Count;
+                value = snapshot.Updates.PendingUpdates.Count(u => !u.Source.Equals(UpdateHoldRules.DriverSource, StringComparison.OrdinalIgnoreCase)); // drivers are only an offer
                 return true;
             case "restore_point_count_when_enabled":
                 if (snapshot.RecoveryInfo is not { SystemRestoreEnabled: true, RestorePoints: { } points }) return false; // unknown is not zero
                 value = points.Count;
                 return true;
             case "exposed_listener_count":
-                value = snapshot.SecurityPosture.NetworkListeners.Count(l => l.IsExposedExternally);
+                value = snapshot.SecurityPosture.NetworkListeners.Where(l => l.IsExposedExternally).DistinctBy(l => (l.Protocol, l.Port, l.ProcessId)).Count(); // IPv4 and IPv6 are listed apart
                 return true;
             default:
                 return false;

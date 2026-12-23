@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Diagnostics;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Coverage;
@@ -7,8 +8,12 @@ using LocalGuard.Core.Security;
 
 namespace LocalGuard.Platform.Universal;
 
-public sealed class UniversalDiagnosticsAdapter(ILocalGuardLogger? logger = null, Func<IReadOnlyList<CachePlace>>? findPlaces = null) : IDiagnosticsProvider
+public sealed partial class UniversalDiagnosticsAdapter(ILocalGuardLogger? logger = null, Func<IReadOnlyList<CachePlace>>? findPlaces = null) : IDiagnosticsProvider
 {
+    // Port 9 only: 127.0.0.1:9000 is a normal address
+    [GeneratedRegex(@"127\.0\.0\.1:9(?!\d)", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    internal static partial Regex SinkholeRegex();
+
     private readonly Func<IReadOnlyList<CachePlace>> _findPlaces = findPlaces ?? CachePlaces.FindForThisUser;
     private readonly ILocalGuardLogger _logger = logger ?? NullLocalGuardLogger.Instance;
     private static readonly string[] KeyCommandsToCheck =
@@ -199,7 +204,7 @@ public sealed class UniversalDiagnosticsAdapter(ILocalGuardLogger? logger = null
                 continue;
             }
 
-            if (value.Contains("127.0.0.1:9", StringComparison.OrdinalIgnoreCase))
+            if (SinkholeRegex().IsMatch(value))
             {
                 report.BrokenEnvVars.Add(new BrokenEnvVar
                 {

@@ -81,7 +81,7 @@ public sealed class UxRedesignRegressionTests
         try
         {
             var cleaner = new SafeCacheCleaner(db, () => []);
-            var pathRepair = new PathRepairService(db);
+            var pathRepair = new PathRepairService(db, new FakeUserPath());
             var diag = new DiagnosticsViewModel(
                 cleaner,
                 pathRepair,
@@ -372,7 +372,7 @@ public sealed class UxRedesignRegressionTests
             var batchCalls = 0;
             BrokerBatchRequest? captured = null;
             var cleaner = new SafeCacheCleaner(db, () => []);
-            var pathRepair = new PathRepairService(db);
+            var pathRepair = new PathRepairService(db, new FakeUserPath());
 
             var diag = new DiagnosticsViewModel(
                 cleaner,

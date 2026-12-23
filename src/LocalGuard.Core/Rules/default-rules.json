@@ -64,8 +64,8 @@
     "metricKey": "exposed_listener_count",
     "operator": ">=",
     "threshold": 15,
-    "title": "High count of wildcard-listening network services",
-    "summaryTemplate": "{value} processes are listening on all interfaces (0.0.0.0 / ::).",
+    "title": "Many programs accept connections from the network",
+    "summaryTemplate": "{value} network ports on this PC accept connections from other devices (0.0.0.0 / ::).",
     "recommendation": "Inspect Active TCP Listeners in Security and verify none are unintended public services.",
     "safety": "ReadOnly"
   }

@@ -1,3 +1,4 @@
+using LocalGuard.Core.Advisories;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Planning;
 
@@ -138,8 +139,8 @@ public static class DiagnosticRuleEngine
                 RuleId = "security.network.exposed-listeners",
                 Category = "Security",
                 Severity = FindingSeverity.Info,
-                Title = $"{exposedListeners.Count} network service(s) listening on all interfaces",
-                PlainSummary = "Processes are listening on wildcard addresses (0.0.0.0 / ::) rather than localhost only; firewall rules govern external reachability.",
+                Title = $"{exposedListeners.Select(l => (l.Port, l.ProcessId)).Distinct().Count()} program connection(s) are open to your network",
+                PlainSummary = "These programs wait for connections from other devices, not only from this PC. The firewall decides who gets through.",
                 TechnicalDetails = string.Join(Environment.NewLine, exposedListeners.Select(l => $"{l.Protocol} {l.LocalAddress}:{l.Port} -> {l.ProcessName}[{l.ProcessId}]")),
                 Recommendation = "Review listening services in Security to confirm none are unintended background servers.",
                 Safety = SafetyClassification.ReadOnly
@@ -166,7 +167,8 @@ public static class DiagnosticRuleEngine
     {
         foreach (var match in posture.AdvisoryMatches)
         {
-            if (match.Confidence == AdvisoryConfidence.High)
+            // The end of Windows itself has its own finding
+            if (match.Confidence == AdvisoryConfidence.High && match.AdvisoryId != LocalAdvisoryService.EndOfWindowsId)
             {
                 findings.Add(new DiagnosticFinding
                 {
@@ -564,7 +566,7 @@ public static class DiagnosticRuleEngine
     {
         findings.AddRange(updates.CrashingSinceUpdate.Select(app => new DiagnosticFinding
         {
-            RuleId = "reliability.after-update",
+            RuleId = $"reliability.after-update.{SanitizeId(app.Name)}",
             Category = "Reliability",
             Severity = FindingSeverity.Medium,
             Title = $"{app.Name} crashes since its update",

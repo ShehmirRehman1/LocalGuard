@@ -132,7 +132,7 @@ public sealed partial class LocalGuardDb
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         Initialize();
-        var json = SecretRedactor.Redact(JsonSerializer.Serialize(snapshot, JsonOptions));
+        var json = PrivacyScrubber.RedactJson(JsonSerializer.Serialize(snapshot, JsonOptions));
 
         using var conn = OpenConnection();
         using var tx = conn.BeginTransaction();
@@ -504,7 +504,7 @@ public sealed partial class LocalGuardDb
             VALUES (1, $ts, $json);
             """;
         cmd.Parameters.AddWithValue("$ts", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
-        cmd.Parameters.AddWithValue("$json", SecretRedactor.Redact(json));
+        cmd.Parameters.AddWithValue("$json", PrivacyScrubber.RedactJson(json));
         cmd.ExecuteNonQuery();
     }
 
@@ -514,9 +514,7 @@ public sealed partial class LocalGuardDb
         using var conn = OpenConnection();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = "SELECT payload_json FROM privileged_hardware_cache WHERE id = 1;";
-        var val = cmd.ExecuteScalar() as string;
-        if (!string.IsNullOrWhiteSpace(val)) return val;
-        return GetSetting("hardware.priv_probe_json");
+        return cmd.ExecuteScalar() as string;
     }
 
     public void SaveManifestBaseline(string id, string name, string platform, string manifestJson)
@@ -533,7 +531,7 @@ public sealed partial class LocalGuardDb
         cmd.Parameters.AddWithValue("$name", SecretRedactor.Redact(name));
         cmd.Parameters.AddWithValue("$ts", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
         cmd.Parameters.AddWithValue("$platform", platform);
-        cmd.Parameters.AddWithValue("$json", SecretRedactor.Redact(manifestJson));
+        cmd.Parameters.AddWithValue("$json", PrivacyScrubber.RedactJson(manifestJson));
         cmd.ExecuteNonQuery();
     }
 

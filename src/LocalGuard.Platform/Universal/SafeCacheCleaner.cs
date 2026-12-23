@@ -34,7 +34,19 @@ public sealed class SafeCacheCleaner(LocalGuardDb db, Func<IReadOnlyList<CachePl
             }
 
             var before = await Task.Run(() => CachePlaces.MeasureMb(place, _logger, CancellationToken.None), CancellationToken.None).ConfigureAwait(false);
-            var (deleted, note, isDone) = await EmptyAsync(place, ct).ConfigureAwait(false);
+            int deleted;
+            string note;
+            bool isDone;
+            try
+            {
+                (deleted, note, isDone) = await EmptyAsync(place, ct).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // Quiet: what was emptied before must still be recorded, and the summary says that it was stopped
+                (deleted, note, isDone) = (0, $"{place.Title}: stopped", false);
+            }
+
             var after = await Task.Run(() => CachePlaces.MeasureMb(place, _logger, CancellationToken.None), CancellationToken.None).ConfigureAwait(false);
 
             removed += deleted;
@@ -117,7 +129,7 @@ public sealed class SafeCacheCleaner(LocalGuardDb db, Func<IReadOnlyList<CachePl
         if (IsBehindLink(folder))
         {
             logger.Warn("SafeCacheCleaner", $"'{folder}' is a link or lies behind one, so it is left alone");
-            return (0, 0);
+            return (0, 1);
         }
 
         var cutoff = minAge is { } age ? DateTime.UtcNow - age : DateTime.MaxValue;

@@ -19,6 +19,7 @@ public sealed class LocalAdvisoryService
 #pragma warning disable S1075 // Official public read-only security advisory feed
     public const string OsvQueryBatchUrl = "https://api.osv.dev/v1/querybatch";
 #pragma warning restore S1075
+    internal const string EndOfWindowsId = "EOL-OS-SUPPORT";
     private const int MaxAdvisoryPayloadBytes = 32 * 1024 * 1024;
     private const int OsvBatchChunkSize = 100;
 
@@ -118,7 +119,7 @@ public sealed class LocalAdvisoryService
         {
             matches.Add(new VulnerabilityAdvisoryMatch
             {
-                AdvisoryId = "EOL-OS-SUPPORT",
+                AdvisoryId = EndOfWindowsId,
                 Source = "LocalGuard Lifecycle",
                 ProductName = $"{osInfo.Edition} {osInfo.Version}",
                 InstalledVersion = osInfo.Build,
@@ -215,7 +216,7 @@ public sealed class LocalAdvisoryService
             await WriteAtomicTextAsync(OsvCacheFilePath, cacheJson, cancellationToken).ConfigureAwait(false);
 
             _logger.Info("Advisories", $"OSV batch check checked {queryTargets.Count} packages and cached {findings.Count} advisory match(es)");
-            return (true, findings.Count, $"OSV checked {queryTargets.Count} open-source packages locally ({findings.Count} vulnerability match(es)).");
+            return (true, findings.Count, $"osv.dev checked {queryTargets.Count} open-source packages ({findings.Count} vulnerability match(es)).");
         }
         catch (Exception ex)
         {
@@ -277,6 +278,7 @@ public sealed class LocalAdvisoryService
         catch (Exception ex)
         {
             _logger.Warn("Advisories", "The saved answer from osv.dev could not be read", ex);
+            check.CouldNotCheck("The saved answer from osv.dev could not be read. Ask osv.dev again.");
         }
     }
 
@@ -322,15 +324,15 @@ public sealed class LocalAdvisoryService
     {
         var findings = new List<OsvCachedFinding>();
         using var doc = JsonDocument.Parse(responseJson);
-        if (!doc.RootElement.TryGetProperty("results", out var results) || results.ValueKind != JsonValueKind.Array)
+        if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("results", out var results) ||
+            results.ValueKind != JsonValueKind.Array || results.GetArrayLength() != queries.Count)
         {
-            return findings;
+            throw new InvalidDataException("osv.dev did not answer for every package.");
         }
 
         var idx = 0;
         foreach (var item in results.EnumerateArray())
         {
-            if (idx >= queries.Count) break;
             var query = queries[idx++];
 
             if (item.ValueKind != JsonValueKind.Object ||

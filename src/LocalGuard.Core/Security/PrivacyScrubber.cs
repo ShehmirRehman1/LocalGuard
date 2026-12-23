@@ -121,6 +121,10 @@ public static partial class PrivacyScrubber
         }
     }
 
+    /// <summary>Hides secrets in every string of a JSON text. Working on the raw text could miss escaped ones and break the JSON.</summary>
+    public static string RedactJson(string json, JsonSerializerOptions? options = null) =>
+        ScrubJson(JsonNode.Parse(json), machineName: null, anonymizePersonalInfo: false)?.ToJsonString(options) ?? "null";
+
     public static string ScrubNetworkValue(string? value, bool anonymizePersonalInfo = true)
     {
         if (string.IsNullOrWhiteSpace(value))

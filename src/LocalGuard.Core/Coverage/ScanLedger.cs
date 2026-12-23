@@ -68,12 +68,13 @@ public sealed class ScanLedger
         ArgumentNullException.ThrowIfNull(results);
         lock (_lock)
         {
-            foreach (var result in results)
+            // One check can have several answers, and a good one must not hide that another is missing
+            foreach (var answers in results.GroupBy(r => ScanCheckCatalog.ForResult(r.Id)?.Id, StringComparer.Ordinal))
             {
-                if (ScanCheckCatalog.ForResult(result.Id) is not { } check || !_entries.TryGetValue(check.Id, out var entry)) continue;
-                (entry.Record.Outcome, entry.Record.Reason) = result.Status == HealthStatus.Unknown
-                    ? (CheckOutcome.CouldNotCheck, string.IsNullOrWhiteSpace(result.PlainSummary) ? "No answer." : result.PlainSummary)
-                    : (CheckOutcome.Ok, string.Empty);
+                if (answers.Key is null || !_entries.TryGetValue(answers.Key, out var entry)) continue;
+                var missing = answers.Where(r => r.Status == HealthStatus.Unknown).Select(r => string.IsNullOrWhiteSpace(r.PlainSummary) ? "No answer." : r.PlainSummary).Distinct(StringComparer.Ordinal).ToList();
+                if (missing.Count > 0) (entry.Record.Outcome, entry.Record.Reason) = (answers.Any(r => r.Status != HealthStatus.Unknown) ? CheckOutcome.Partial : CheckOutcome.CouldNotCheck, string.Join(" ", missing));
+                else if (entry.Record.Outcome != CheckOutcome.Partial) (entry.Record.Outcome, entry.Record.Reason) = (CheckOutcome.Ok, string.Empty);
             }
         }
     }

@@ -1,5 +1,6 @@
 using LocalGuard.Core.Advisories;
 using System.Globalization;
+using LocalGuard.Core.Identity;
 using LocalGuard.Core.Models;
 
 namespace LocalGuard.Core.Planning;
@@ -19,9 +20,6 @@ public static class UpdatePlanner
         "putty",
         "7zip.7zip",
         "7zip",
-        "Google.Chrome",
-        "Microsoft.Edge",
-        "Mozilla.Firefox",
         "WiresharkFoundation.Wireshark",
         "cURL.cURL",
         "curl"
@@ -206,7 +204,11 @@ public static class UpdatePlanner
         {
             if (overlap.Installations.Count < 2) continue;
 
-            var preferred = SelectPreferredInstallation(overlap.Installations);
+            // Only these are certain to be one copy that is listed twice. A separate copy, such as one from npm, keeps its holes until it is updated itself
+            var listedTwice = overlap.CanonicalId.StartsWith(SoftwareIdentityResolver.SameFolderPrefix, StringComparison.Ordinal)
+                ? overlap.Installations
+                : overlap.Installations.Where(i => IsFrom(i, "WinGet") || IsFrom(i, "Chocolatey")).ToList();
+            var preferred = SelectPreferredInstallation(listedTwice);
             if (preferred is null) continue;
 
             var preferredManager = NormalizeSourcePrefix(preferred.Source);
@@ -215,7 +217,7 @@ public static class UpdatePlanner
                 continue;
             }
 
-            foreach (var inst in overlap.Installations)
+            foreach (var inst in listedTwice)
             {
                 var instMgr = NormalizeSourcePrefix(inst.Source);
                 if (instMgr.Equals(preferredManager, StringComparison.OrdinalIgnoreCase)) continue;
@@ -263,6 +265,7 @@ public static class UpdatePlanner
         item.Source.Equals("WindowsUpdate", StringComparison.OrdinalIgnoreCase) ||
         item.Source.Equals("macOSSoftwareUpdate", StringComparison.OrdinalIgnoreCase) ||
         KnownSecurityIds.Contains(item.Id.Trim()) ||
+        UpdateHoldRules.IsBrowser(item.Id) ||
         advisoryMatchedProducts.Contains(item.Name) ||
         advisoryMatchedProducts.Contains(item.Id) ||
         HasWholeWord(item.Name, "Security") ||

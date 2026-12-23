@@ -79,6 +79,13 @@ public static class OsLifecycleEvaluator
             return;
         }
 
+        if (os.Edition.Contains("Server", StringComparison.OrdinalIgnoreCase))
+        {
+            os.LifecycleStatus = OsLifecycleStatus.Unknown;
+            os.LifecycleNote = $"LocalGuard has no end dates for {os.Edition} (build {os.Build}).";
+            return;
+        }
+
         if (build < 10240)
         {
             os.LifecycleStatus = OsLifecycleStatus.EndOfLife;
@@ -112,63 +119,48 @@ public static class OsLifecycleEvaluator
             return;
         }
 
-        var normalizedVer = os.Version.Trim().ToUpperInvariant();
-        if (string.IsNullOrWhiteSpace(normalizedVer))
-        {
-            normalizedVer = build switch
-            {
-                22000 => "21H2",
-                22621 => "22H2",
-                22631 => "23H2",
-                26100 => "24H2",
-                26200 => "25H2",
-                _ => string.Empty
-            };
-        }
-
-        DateOnly? eolDate = normalizedVer switch
-        {
-            "21H2" => new DateOnly(2023, 10, 10),
-            "22H2" => new DateOnly(2024, 10, 8),
-            "23H2" => new DateOnly(2025, 11, 11),
-            "24H2" => new DateOnly(2026, 10, 13),
-            "25H2" => new DateOnly(2027, 10, 12),
-            "26H1" or "26H2" => new DateOnly(2028, 10, 10),
-            _ => build switch
-            {
-                <= 22000 => new DateOnly(2023, 10, 10),
-                <= 22621 => new DateOnly(2024, 10, 8),
-                <= 22631 => new DateOnly(2025, 11, 11),
-                26100 => new DateOnly(2026, 10, 13),
-                26200 => new DateOnly(2027, 10, 12),
-                > 26200 => new DateOnly(2028, 10, 10),
-                _ => null
-            }
-        };
-
-        if (eolDate is null)
+        if (FindRelease(build) is not { } release)
         {
             os.LifecycleStatus = OsLifecycleStatus.Unknown;
-            os.LifecycleNote = $"Windows 11 build {os.Build} lifecycle status could not be determined automatically.";
+            os.LifecycleNote = $"LocalGuard has no end date for Windows 11 build {os.Build}. It can be a preview or newer than this LocalGuard.";
             return;
         }
 
-        if (today > eolDate.Value)
+        var isLongTerm = os.Edition.Contains("LTSC", StringComparison.OrdinalIgnoreCase);
+        if (isLongTerm && release.LongTerm is null)
         {
-            os.LifecycleStatus = OsLifecycleStatus.EndOfLife;
-            os.LifecycleNote = $"Windows 11 {normalizedVer} (build {os.Build}) Home/Pro servicing ended on {InWords(eolDate.Value)}. Upgrade to a current feature release.";
+            os.LifecycleStatus = OsLifecycleStatus.Unknown;
+            os.LifecycleNote = $"LocalGuard has no end date for {os.Edition} (build {os.Build}).";
+            return;
         }
-        else if (eolDate.Value.DayNumber - today.DayNumber <= 90)
+
+        var lastDay = isLongTerm ? release.LongTerm!.Value : IsCompanyEdition(os.Edition) ? release.Company : release.HomeAndPro;
+        var name = $"Windows 11 {release.Name} (build {os.Build})";
+        (os.LifecycleStatus, os.LifecycleNote) = (lastDay.DayNumber - today.DayNumber) switch
         {
-            os.LifecycleStatus = OsLifecycleStatus.ApproachingEol;
-            os.LifecycleNote = $"Windows 11 {normalizedVer} servicing ends soon ({InWords(eolDate.Value)}).";
-        }
-        else
-        {
-            os.LifecycleStatus = OsLifecycleStatus.Supported;
-            os.LifecycleNote = $"Windows 11 {normalizedVer} (build {os.Build}) is actively supported until at least {InWords(eolDate.Value)}.";
-        }
+            < 0 => (OsLifecycleStatus.EndOfLife, $"{name} gets no security updates since {InWords(lastDay)}. Update to a newer Windows version."),
+            <= 90 => (OsLifecycleStatus.ApproachingEol, $"{name} gets security updates only until {InWords(lastDay)}."),
+            _ => (OsLifecycleStatus.Supported, $"{name} gets security updates until {InWords(lastDay)}.")
+        };
     }
+
+    // The last days with updates, from learn.microsoft.com/lifecycle
+    private static (string Name, DateOnly HomeAndPro, DateOnly Company, DateOnly? LongTerm)? FindRelease(int build) => build switch
+    {
+        22000 => ("21H2", new DateOnly(2023, 10, 10), new DateOnly(2024, 10, 8), null),
+        22621 => ("22H2", new DateOnly(2024, 10, 8), new DateOnly(2025, 10, 14), null),
+        22631 => ("23H2", new DateOnly(2025, 11, 11), new DateOnly(2026, 11, 10), null),
+        26100 => ("24H2", new DateOnly(2026, 10, 13), new DateOnly(2027, 10, 12), new DateOnly(2029, 10, 9)),
+        26200 => ("25H2", new DateOnly(2027, 10, 12), new DateOnly(2028, 10, 10), null),
+        26300 => ("26H2", new DateOnly(2028, 10, 10), new DateOnly(2029, 10, 9), null),
+        28000 => ("26H1", new DateOnly(2028, 3, 14), new DateOnly(2029, 3, 13), null),
+        _ => null
+    };
+
+    // Pro Education follows Home and Pro
+    private static bool IsCompanyEdition(string edition) =>
+        edition.Contains("Enterprise", StringComparison.OrdinalIgnoreCase) ||
+        (edition.Contains("Education", StringComparison.OrdinalIgnoreCase) && !edition.Contains("Pro", StringComparison.OrdinalIgnoreCase));
 
     private static string InWords(DateOnly day) => day.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture);
 

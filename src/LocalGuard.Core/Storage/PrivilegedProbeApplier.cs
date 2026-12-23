@@ -41,18 +41,11 @@ public static class PrivilegedProbeApplier
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Object) return false;
 
-            if (root.TryGetProperty("CapturedUtc", out var capEl) &&
-                capEl.ValueKind == JsonValueKind.String &&
-                DateTimeOffset.TryParse(capEl.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var captured))
-            {
-                snapshot.HardwareInfo.PrivilegedProbeTimestampUtc = captured;
-            }
-            else
-            {
-                snapshot.HardwareInfo.PrivilegedProbeTimestampUtc = DateTimeOffset.UtcNow;
-            }
+            snapshot.HardwareInfo.PrivilegedProbeTimestampUtc =
+                DateTimeOffset.TryParse(TryGetScalarAsString(root, "CapturedUtc"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var captured) ? captured : null;
 
-            if (root.TryGetProperty("Disks", out var disksEl) && disksEl.ValueKind == JsonValueKind.Array)
+            // Drive values without a date could be old, so they do not count
+            if (snapshot.HardwareInfo.PrivilegedProbeTimestampUtc is not null && root.TryGetProperty("Disks", out var disksEl) && disksEl.ValueKind == JsonValueKind.Array)
             {
                 var matchedIndices = new HashSet<int>();
                 foreach (var diskJson in disksEl.EnumerateArray())
@@ -93,28 +86,31 @@ public static class PrivilegedProbeApplier
             if (root.TryGetProperty("Tpm", out var tpmEl) && tpmEl.ValueKind == JsonValueKind.Object)
             {
                 var spec = TryGetScalarAsString(tpmEl, "SpecVersion") ?? "Unknown";
-                var enabled = tpmEl.TryGetProperty("IsEnabled", out var enEl) && enEl.ValueKind == JsonValueKind.True;
-                var activated = tpmEl.TryGetProperty("IsActivated", out var acEl) && acEl.ValueKind == JsonValueKind.True;
-                var owned = tpmEl.TryGetProperty("IsOwned", out var owEl) && owEl.ValueKind == JsonValueKind.True;
+                var enabled = TryGetBool(tpmEl, "IsEnabled");
+                var activated = TryGetBool(tpmEl, "IsActivated");
+                var status = AllOf(enabled, activated) switch { true => HealthStatus.Healthy, false => HealthStatus.AttentionRequired, null => HealthStatus.Unknown };
 
                 var existingTpm = snapshot.SecurityPosture.Checks.FirstOrDefault(c => c.Id == "tpm");
-                var tpmCheck = existingTpm ?? new SecurityCheckResult { Id = "tpm", Title = "Trusted Platform Module (TPM)" };
-                tpmCheck.Status = enabled && activated ? HealthStatus.Healthy : HealthStatus.AttentionRequired;
-                tpmCheck.PlainSummary = enabled && activated
-                    ? $"TPM hardware security module is enabled and active (Spec {spec})."
-                    : "TPM is present but not fully enabled/activated.";
-                tpmCheck.TechnicalDetails = $"Enabled={enabled}; Activated={activated}; Owned={owned}; SpecVersion={spec} (Privileged Probe)";
-                if (existingTpm is null) snapshot.SecurityPosture.Checks.Add(tpmCheck);
+                if (existingTpm is null || status != HealthStatus.Unknown)
+                {
+                    var tpmCheck = existingTpm ?? new SecurityCheckResult { Id = "tpm", Title = "Trusted Platform Module (TPM)" };
+                    tpmCheck.Status = status;
+                    tpmCheck.PlainSummary = status switch
+                    {
+                        HealthStatus.Healthy => $"TPM hardware security module is enabled and active (Spec {spec}).",
+                        HealthStatus.Unknown => "Windows did not say whether the TPM is enabled and active.",
+                        _ => "TPM is present but not fully enabled/activated."
+                    };
+                    tpmCheck.TechnicalDetails = $"Enabled={Say(enabled)}; Activated={Say(activated)}; Owned={Say(TryGetBool(tpmEl, "IsOwned"))}; SpecVersion={spec} (Privileged Probe)";
+                    if (existingTpm is null) snapshot.SecurityPosture.Checks.Add(tpmCheck);
+                }
             }
 
             if (root.TryGetProperty("ExploitProtection", out var epEl) && epEl.ValueKind == JsonValueKind.Object)
             {
-                var dep = epEl.TryGetProperty("DepEnabled", out var dEl) && dEl.ValueKind == JsonValueKind.True;
-                var aslr = epEl.TryGetProperty("AslrBottomUp", out var aEl) && aEl.ValueKind == JsonValueKind.True;
-                var cfg = epEl.TryGetProperty("CfgEnabled", out var cEl) && cEl.ValueKind == JsonValueKind.True;
-                var sehop = epEl.TryGetProperty("SehopEnabled", out var sEl) && sEl.ValueKind == JsonValueKind.True;
-                snapshot.SecurityPosture.ExploitProtectionEnabled = dep || cfg;
-                snapshot.SecurityPosture.ExploitProtectionSummary = $"DEP={dep}, BottomUpASLR={aslr}, CFG={cfg}, SEHOP={sehop}";
+                var (dep, aslr, cfg, sehop) = (TryGetBool(epEl, "DepEnabled"), TryGetBool(epEl, "AslrBottomUp"), TryGetBool(epEl, "CfgEnabled"), TryGetBool(epEl, "SehopEnabled"));
+                snapshot.SecurityPosture.ExploitProtectionEnabled = AllOf(dep, aslr, cfg, sehop);
+                snapshot.SecurityPosture.ExploitProtectionSummary = $"DEP={Say(dep)}, BottomUpASLR={Say(aslr)}, CFG={Say(cfg)}, SEHOP={Say(sehop)}";
             }
 
             if (root.TryGetProperty("DefenderExclusions", out var excluded) && excluded.ValueKind == JsonValueKind.Object)
@@ -137,6 +133,13 @@ public static class PrivilegedProbeApplier
         obj.TryGetProperty(prop, out var list) && list.ValueKind == JsonValueKind.Array
             ? [.. list.EnumerateArray().Where(v => v.ValueKind == JsonValueKind.String).Select(v => v.GetString()!)]
             : [];
+
+    private static bool? TryGetBool(JsonElement obj, string prop) => obj.TryGetProperty(prop, out var el) && el.ValueKind is JsonValueKind.True or JsonValueKind.False ? el.GetBoolean() : null;
+
+    /// <summary>One "no" decides. Without a "no", every value must be known.</summary>
+    private static bool? AllOf(params ReadOnlySpan<bool?> values) => values.Contains(false) ? false : values.Contains(null) ? null : true;
+
+    private static string Say(bool? value) => value?.ToString() ?? "unknown";
 
     private static string? TryGetScalarAsString(JsonElement obj, string prop)
     {

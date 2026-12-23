@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
@@ -20,15 +19,20 @@ public sealed record PathCleanupPreview(
 /// Provides preview, backup-first user-scope PATH deduplication/pruning, and instant rollback
 /// without touching system-wide machine PATH or arbitrary registry locations.
 /// </summary>
-public sealed class PathRepairService(LocalGuardDb db, ILocalGuardLogger? logger = null)
+public sealed class PathRepairService
 {
     private const string BackupPathKey = "path.backup.user.latest";
     private const string BackupKindKey = "path.backup.user.kind";
     private const string BackupTimestampKey = "path.backup.user.timestamp_utc";
     private const string InitialBackupKey = "path.backup.user.initial";
 
-    private readonly LocalGuardDb _db = db;
-    private readonly ILocalGuardLogger _logger = logger ?? NullLocalGuardLogger.Instance;
+    private readonly LocalGuardDb _db;
+    private readonly IUserPathStore _store;
+    private readonly ILocalGuardLogger _logger;
+
+    /// <param name="store">Always given by the caller, so that a test can never change the real search path of the PC it runs on.</param>
+    public PathRepairService(LocalGuardDb db, IUserPathStore store, ILocalGuardLogger? logger = null) =>
+        (_db, _store, _logger) = (db, store, logger ?? NullLocalGuardLogger.Instance);
 
     public bool HasBackup() => !string.IsNullOrWhiteSpace(_db.GetSetting(BackupPathKey));
 
@@ -44,6 +48,9 @@ public sealed class PathRepairService(LocalGuardDb db, ILocalGuardLogger? logger
         {
             return (string.Empty, 0, 0, []);
         }
+
+        // A quoted folder may contain the separator. Taking such a path apart would break it.
+        if (rawPath.Split('"').Where((_, i) => i % 2 == 1).Any(quoted => quoted.Contains(OperatingSystem.IsWindows() ? ';' : ':'))) return (rawPath, 0, 0, []);
 
         var sep = OperatingSystem.IsWindows() ? ';' : ':';
         var comparer = ignoreCase ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
@@ -115,7 +122,7 @@ public sealed class PathRepairService(LocalGuardDb db, ILocalGuardLogger? logger
                 RemovedEntries: ["Automatic PATH editing is currently supported for User PATH on Windows."]);
         }
 
-        var (original, _) = ReadRawUserPath();
+        var (original, _) = _store.Read();
         var (cleaned, dupes, missing, removed) = BuildCleanedPath(original, Directory.Exists, ignoreCase: true);
         return new PathCleanupPreview(
             Supported: true,
@@ -133,7 +140,7 @@ public sealed class PathRepairService(LocalGuardDb db, ILocalGuardLogger? logger
             return (false, "Automatic User PATH cleanup is only supported on Windows.");
         }
 
-        var (original, originalKind) = ReadRawUserPath();
+        var (original, originalKind) = _store.Read();
         var (proposed, dupes, missing, _) = BuildCleanedPath(original, Directory.Exists, ignoreCase: true);
         if (dupes == 0 && missing == 0)
         {
@@ -157,7 +164,7 @@ public sealed class PathRepairService(LocalGuardDb db, ILocalGuardLogger? logger
             var targetKind = (originalKind == RegistryValueKind.ExpandString || proposed.Contains('%'))
                 ? RegistryValueKind.ExpandString
                 : RegistryValueKind.String;
-            WriteUserPath(proposed, targetKind);
+            WriteAndCheck(proposed, targetKind);
 
             var summary = $"Cleaned User PATH: removed {dupes} duplicate(s) and {missing} missing folder(s) (backup saved for rollback).";
             _logger.Info("PathRepair", summary);
@@ -200,9 +207,13 @@ public sealed class PathRepairService(LocalGuardDb db, ILocalGuardLogger? logger
             var targetKind = (string.Equals(savedKind, "ExpandString", StringComparison.OrdinalIgnoreCase) || backup.Contains('%'))
                 ? RegistryValueKind.ExpandString
                 : RegistryValueKind.String;
-            WriteUserPath(backup, targetKind);
-            var backupTs = _db.GetSetting(BackupTimestampKey) ?? "unknown time";
-            var summary = $"Restored previous User PATH from backup captured at {backupTs}.";
+            // Programs installed since then have added their own folders, which must stay
+            var known = backup.Split(';', StringSplitOptions.TrimEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var newer = _store.Read().Value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(e => !known.Contains(e)).ToList();
+            if (newer.Count > 0) backup = $"{backup.TrimEnd(';')};{string.Join(';', newer)}";
+            WriteAndCheck(backup, newer.Exists(e => e.Contains('%')) ? RegistryValueKind.ExpandString : targetKind);
+            var savedAt = DateTimeOffset.TryParse(_db.GetSetting(BackupTimestampKey), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var time) ? $" saved on {time.ToLocalTime().ToString("MMM d, yyyy, h:mm tt", CultureInfo.CurrentCulture)}" : string.Empty;
+            var summary = $"Restored the previous search path{savedAt}.{(newer.Count > 0 ? $" {newer.Count} folder(s) added since then were kept." : string.Empty)}";
             _logger.Info("PathRepair", summary);
             _db.AppendAudit(new AuditRecord
             {
@@ -225,43 +236,9 @@ public sealed class PathRepairService(LocalGuardDb db, ILocalGuardLogger? logger
     }
 
     [SupportedOSPlatform("windows")]
-    private static (string Value, RegistryValueKind Kind) ReadRawUserPath()
+    private void WriteAndCheck(string value, RegistryValueKind kind)
     {
-        using var envKey = Registry.CurrentUser.OpenSubKey("Environment", writable: false);
-        if (envKey is null) return (string.Empty, RegistryValueKind.String);
-
-        var rawVal = envKey.GetValue("Path", string.Empty, RegistryValueOptions.DoNotExpandEnvironmentNames)?.ToString() ?? string.Empty;
-        RegistryValueKind kind;
-        try
-        {
-            kind = envKey.GetValueKind("Path");
-        }
-        catch (IOException)
-        {
-            // Quiet: there is no user path yet, so there is no kind either
-            kind = rawVal.Contains('%') ? RegistryValueKind.ExpandString : RegistryValueKind.String;
-        }
-        return (rawVal, kind);
+        _store.Write(value, kind);
+        if (_store.Read().Value != value) throw new IOException("Windows did not keep the new search path.");
     }
-
-    [SupportedOSPlatform("windows")]
-    private static void WriteUserPath(string value, RegistryValueKind kind)
-    {
-        using var envKey = Registry.CurrentUser.OpenSubKey("Environment", writable: true)
-            ?? throw new InvalidOperationException("Cannot open HKCU\\Environment for writing.");
-        envKey.SetValue("Path", value, kind);
-        _ = SendMessageTimeoutW((IntPtr)0xffff, 0x001A, IntPtr.Zero, "Environment", 0x0002, 1000, out _);
-    }
-
-    [SupportedOSPlatform("windows")]
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern IntPtr SendMessageTimeoutW(
-        IntPtr hWnd,
-        uint msg,
-        IntPtr wParam,
-        string lParam,
-        uint fuFlags,
-        uint uTimeout,
-        out IntPtr lpdwResult);
 }

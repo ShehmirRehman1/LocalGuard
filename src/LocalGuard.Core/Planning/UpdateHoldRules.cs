@@ -71,10 +71,12 @@ public sealed record UpdateHoldRules(
         return $"{origin} LocalGuard waits {WaitDays} day(s) in case a new version turns out broken or tampered with. Ready on {Day(ready.ToLocalTime())}.";
     }
 
+    internal static bool IsBrowser(string packageId) => Browsers.Contains(packageId.Trim());
+
     private static bool ClosesHoles(PendingUpdateItem item, IReadOnlyCollection<VulnerabilityAdvisoryMatch> holes) =>
         item.Source.Equals("WindowsUpdate", StringComparison.OrdinalIgnoreCase) ||
         item.Source.Equals("macOSSoftwareUpdate", StringComparison.OrdinalIgnoreCase) ||
-        Browsers.Contains(item.Id.Trim()) ||
+        IsBrowser(item.Id) ||
         holes.Any(h =>
             h.FixState is HoleFixState.UpdateClosesIt or HoleFixState.UpdateMayCloseIt or HoleFixState.UpdateIsNotEnough &&
             (item.Id.Equals(h.PackageId, StringComparison.OrdinalIgnoreCase) || item.Name.Equals(h.ProductName, StringComparison.OrdinalIgnoreCase)));

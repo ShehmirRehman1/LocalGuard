@@ -43,6 +43,7 @@ public static class AntivirusExclusions
     private static bool IsRiskyPath(string path)
     {
         var clean = path.Trim().TrimEnd('\\', '*');
+        if (clean.Split('\\') is [_, var parent, _] && parent.Equals("Users", StringComparison.OrdinalIgnoreCase)) return true; // everything of one person
         return clean.Length <= 2 || RiskyFolderNames.Contains(LastPart(clean).Trim('%'), StringComparer.OrdinalIgnoreCase);
     }
 

@@ -171,18 +171,13 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
         ReadProcessorLoad(hw, logger);
         try
         {
-            using var cpu = new ManagementObjectSearcher("SELECT Name, NumberOfLogicalProcessors FROM Win32_Processor");
+            using var cpu = new ManagementObjectSearcher("SELECT Name FROM Win32_Processor");
             using var results = cpu.Get();
-            using var enumerator = results.GetEnumerator();
-            if (enumerator.MoveNext() && enumerator.Current is ManagementObject obj)
+            foreach (ManagementObject obj in results)
             {
                 using (obj)
                 {
                     hw.CpuName = obj["Name"]?.ToString()?.Trim() ?? string.Empty;
-                    if (int.TryParse(obj["NumberOfLogicalProcessors"]?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var threads) && threads > 0)
-                    {
-                        hw.LogicalCores = threads;
-                    }
                 }
             }
         }

@@ -240,6 +240,9 @@ public static class SoftwareIdentityResolver
         }
     }
 
+    /// <summary>Start of the id of an overlap that was found because two managers name the same install folder.</summary>
+    internal const string SameFolderPrefix = "path:";
+
     public static List<SoftwareOverlap> DetectOverlaps(IReadOnlyList<InstalledApplication> apps)
     {
         AnnotateCanonicalIds(apps);
@@ -299,8 +302,10 @@ public static class SoftwareIdentityResolver
                     CanonicalId = group.Key,
                     DisplayName = display,
                     Installations = items,
-                    Explanation = $"{display} is tracked by multiple package managers ({string.Join(", ", distinctPackageManagers)}). Updating via both can cause version mismatches or file conflicts.",
-                    Recommendation = $"Choose one primary manager (for example, {distinctPackageManagers[0]}) and pin or remove the duplicate entry in the other manager."
+                    Explanation = distinctPackageManagers.TrueForAll(m => m.Equals("WinGet", StringComparison.OrdinalIgnoreCase) || m.Equals("Chocolatey", StringComparison.OrdinalIgnoreCase))
+                        ? $"{display} is tracked by multiple package managers ({string.Join(", ", distinctPackageManagers)}). Updating via both can cause version mismatches or file conflicts."
+                        : $"{display} is tracked by multiple package managers ({string.Join(", ", distinctPackageManagers)}). These can be separate copies, so LocalGuard updates each of them.",
+                    Recommendation = $"Keep the copy you use (for example, the one from {distinctPackageManagers[0]}) and remove the others, so that no old copy with security holes stays behind."
                 });
             }
         }
@@ -323,7 +328,7 @@ public static class SoftwareIdentityResolver
             {
                 overlaps.Add(new SoftwareOverlap
                 {
-                    CanonicalId = $"path:{group.Key}",
+                    CanonicalId = SameFolderPrefix + group.Key,
                     DisplayName = items[0].Name,
                     Installations = items,
                     Explanation = $"Multiple managers ({string.Join(", ", managers)}) appear to target the same installation directory ({group.Key}).",

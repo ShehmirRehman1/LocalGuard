@@ -23,7 +23,6 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
         {
             var registry = new WindowsRegistryReader(_logger);
             SecurityAnswers.Answer(posture, "security.antivirus", CheckAntivirusAndDefender);
-            SecurityAnswers.Answer(posture, "security.antivirus-hardening", CheckDefenderTamperAndPua);
             Checks.Run("security.antivirus-exceptions", check => check.CouldNotCheck("Windows shows this list only to an administrator."));
             SecurityAnswers.Answer(posture, "security.firewall", CheckFirewall);
             SecurityAnswers.Answer(posture, "security.uac", CheckUac);
@@ -36,10 +35,12 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             SecurityAnswers.Answer(posture, "security.smbv1", CheckSmbV1Protocol);
             SecurityAnswers.Answer(posture, "security.windows-update", CheckWindowsUpdateHealth);
             SecurityAnswers.Answer(posture, "security.remote-desktop", CheckRemoteDesktop);
-            SecurityAnswers.Answer(posture, "security.exploit-protection", () => CheckExploitProtection(posture));
+            SecurityAnswers.Answer(posture, "security.exploit-protection", () => ExploitProtection.Describe(registry.GetValue(RegistryArea.Machine, @"SYSTEM\CurrentControlSet\Control\Session Manager\kernel", "MitigationOptions") as byte[], posture));
             SecurityAnswers.Answer(posture, "security.accounts", () => WindowsSecurityExtras.CheckBuiltInAccounts(_logger));
 
             var defender = WindowsSecurityExtras.ReadDefenderPreferences(_logger);
+            if (defender.IsInCharge) SecurityAnswers.Answer(posture, "security.antivirus-hardening", CheckDefenderTamperAndPua);
+            else Checks.Run("security.antivirus-hardening", check => check.NotApplicable("Another antivirus replaces Microsoft Defender, which these settings belong to."));
             var protections = new ProtectionReader(registry);
             protections.AddTo(posture, defender);
             SecurityAnswers.Answer(posture, "security.automatic-sign-in", protections.CheckAutomaticSignIn);
@@ -83,103 +84,27 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
 
     private SecurityCheckResult CheckAntivirusAndDefender()
     {
-        var avProducts = new List<string>();
+        DefenderState? defender = null;
         try
         {
-            var scope = new ManagementScope(@"\\.\root\SecurityCenter2");
-            using var searcher = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT displayName, productState FROM AntiVirusProduct"));
-            using var results = searcher.Get();
-            foreach (ManagementObject obj in results)
-            {
-                using (obj)
-                {
-                    var name = obj["displayName"]?.ToString();
-                    if (!string.IsNullOrWhiteSpace(name)) avProducts.Add(name);
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.Warn("WindowsSecurity", "SecurityCenter2 AntiVirusProduct WMI query failed", ex);
-        }
-
-        try
-        {
-            var defScope = new ManagementScope(@"\\.\root\Microsoft\Windows\Defender");
-            using var searcher = new ManagementObjectSearcher(defScope, new ObjectQuery(
+            using var searcher = new ManagementObjectSearcher(new ManagementScope(@"\\.\root\Microsoft\Windows\Defender"), new ObjectQuery(
                 "SELECT AntivirusEnabled, RealTimeProtectionEnabled, AntivirusSignatureAge, AntivirusSignatureVersion FROM MSFT_MpComputerStatus"));
             using var results = searcher.Get();
-            using var enumerator = results.GetEnumerator();
-            if (enumerator.MoveNext() && enumerator.Current is ManagementObject obj)
+            foreach (ManagementObject row in results)
             {
-                using (obj)
+                using (row)
                 {
-                    var avEnabled = obj["AntivirusEnabled"] as bool? ?? false;
-                    var rtEnabled = obj["RealTimeProtectionEnabled"] as bool? ?? false;
-                    var sigAge = int.TryParse(obj["AntivirusSignatureAge"]?.ToString(), out var age) ? age : -1;
-                    var sigVer = obj["AntivirusSignatureVersion"]?.ToString() ?? "Unknown";
-
-                    if (!avEnabled || !rtEnabled)
-                    {
-                        return new SecurityCheckResult
-                        {
-                            Id = "defender.realtime",
-                            Title = "Antivirus & Real-Time Protection",
-                            Status = avProducts.Count > 1 ? HealthStatus.AttentionRequired : HealthStatus.Critical,
-                            PlainSummary = avProducts.Count > 1
-                                ? $"Microsoft Defender real-time protection is off, though another security product is registered ({string.Join(", ", avProducts)})."
-                                : "Microsoft Defender real-time protection is disabled.",
-                            TechnicalDetails = $"RegisteredAV={string.Join(", ", avProducts)}; DefenderEnabled={avEnabled}; RealTime={rtEnabled}; SigAgeDays={sigAge}",
-                            RecommendedActionText = "Open Windows Security or update Defender security intelligence.",
-                            SuggestedBrokerAction = BrokerActionId.DefenderUpdateSignatures,
-                            Safety = SafetyClassification.Elevated
-                        };
-                    }
-
-                    if (sigAge > 3)
-                    {
-                        return new SecurityCheckResult
-                        {
-                            Id = "defender.definitions",
-                            Title = "Antivirus & Real-Time Protection",
-                            Status = HealthStatus.AttentionRequired,
-                            PlainSummary = $"Microsoft Defender is active, but security intelligence definitions are {sigAge} day(s) old.",
-                            TechnicalDetails = $"SignatureVersion={sigVer}; SignatureAgeDays={sigAge}; RegisteredAV={string.Join(", ", avProducts)}",
-                            RecommendedActionText = "Update Microsoft Defender security intelligence definitions.",
-                            SuggestedBrokerAction = BrokerActionId.DefenderUpdateSignatures,
-                            Safety = SafetyClassification.Elevated
-                        };
-                    }
-
-                    return new SecurityCheckResult
-                    {
-                        Id = "defender.realtime",
-                        Title = "Antivirus & Real-Time Protection",
-                        Status = HealthStatus.Healthy,
-                        PlainSummary = "Microsoft Defender real-time protection is active and definitions are current.",
-                        TechnicalDetails = $"SignatureVersion={sigVer}; SignatureAgeDays={sigAge}; RegisteredAV={string.Join(", ", avProducts)}"
-                    };
+                    defender = new DefenderState(row["AntivirusEnabled"] as bool?, row["RealTimeProtectionEnabled"] as bool?,
+                        int.TryParse(row["AntivirusSignatureAge"]?.ToString(), out var age) ? age : null, row["AntivirusSignatureVersion"]?.ToString() ?? "no answer");
                 }
             }
         }
         catch (Exception ex)
         {
-            _logger.Warn("WindowsSecurity", "MSFT_MpComputerStatus WMI query failed", ex);
+            _logger.Warn("WindowsSecurity", "Microsoft Defender did not answer", ex);
         }
 
-        if (avProducts.Count > 0)
-        {
-            return new SecurityCheckResult
-            {
-                Id = "av.registered",
-                Title = "Antivirus Protection",
-                Status = HealthStatus.Healthy,
-                PlainSummary = $"{string.Join(", ", avProducts)} is registered as the antivirus of this PC. Windows did not say whether it is up to date.",
-                TechnicalDetails = $"SecurityCenter2 AntiVirusProduct: {string.Join(", ", avProducts)}"
-            };
-        }
-
-        return UnknownCheck("av.unknown", "Antivirus Protection", "Neither Windows Security nor Microsoft Defender answered.");
+        return DefenderState.Describe(SecurityProduct.Read("AntiVirusProduct", _logger), defender);
     }
 
     private SecurityCheckResult CheckDefenderTamperAndPua()
@@ -187,7 +112,6 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
         bool? tamperProtected = null;
         bool? behaviorMonitor = null;
         int? puaProtection = null;
-        int asrCount = 0;
 
         try
         {
@@ -208,7 +132,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             }
 
             using (var prefSearcher = new ManagementObjectSearcher(defScope, new ObjectQuery(
-                "SELECT PUAProtection, AttackSurfaceReductionRules_Ids FROM MSFT_MpPreference")))
+                "SELECT PUAProtection FROM MSFT_MpPreference")))
             {
                 using var prefResults = prefSearcher.Get();
                 using var prefEnum = prefResults.GetEnumerator();
@@ -220,10 +144,6 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                         {
                             puaProtection = pua;
                         }
-                        if (obj["AttackSurfaceReductionRules_Ids"] is string[] rules)
-                        {
-                            asrCount = rules.Length;
-                        }
                     }
                 }
             }
@@ -234,7 +154,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             return UnknownCheck("defender.hardening", "Defender Tamper & PUA Protection", "Microsoft Defender did not answer.");
         }
 
-        var details = $"IsTamperProtected={tamperProtected?.ToString() ?? "Unknown"}; BehaviorMonitor={behaviorMonitor?.ToString() ?? "Unknown"}; PUAProtection={puaProtection?.ToString() ?? "Unknown"}; ASRRules={asrCount}";
+        var details = $"IsTamperProtected={tamperProtected?.ToString() ?? "Unknown"}; BehaviorMonitor={behaviorMonitor?.ToString() ?? "Unknown"}; PUAProtection={puaProtection?.ToString() ?? "Unknown"}";
 
         if (puaProtection == 0)
         {
@@ -343,6 +263,18 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 unknown.Add(name);
                 details.Add($"{name}=Unknown");
             }
+        }
+
+        if (disabled.Count > 0 && SecurityProduct.Read("FirewallProduct", _logger)?.Find(f => f.IsOn && !f.IsFromWindows) is { } other)
+        {
+            return new SecurityCheckResult
+            {
+                Id = "firewall",
+                Title = "Windows Firewall",
+                Status = HealthStatus.Healthy,
+                PlainSummary = $"{other.Name} is the firewall of this PC. It replaces the one in Windows, which is off for {string.Join(", ", disabled)} networks.",
+                TechnicalDetails = string.Join("; ", details)
+            };
         }
 
         if (disabled.Count > 0)
@@ -555,9 +487,9 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
 
         // Standard-user Shell property probe (System.Volume.BitLockerProtection)
         var (shellCode, shellDesc) = WindowsBitLockerShellProbe.TryGetSystemDriveStatus(_logger);
-        if (shellCode is int code && code is >= 1 and <= 8)
+        if (shellCode is int code && code is >= 1 and <= 5)
         {
-            var isProtected = code is 1 or 3 or 8;
+            var isProtected = code is 1 or 3;
             return new SecurityCheckResult
             {
                 Id = "bitlocker",
@@ -622,24 +554,27 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
         };
     }
 
-    private static SecurityCheckResult CheckCoreIsolation()
+    private SecurityCheckResult CheckCoreIsolation()
     {
         try
         {
             using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity");
             var val = key?.GetValue("Enabled");
-            var enabled = val is not null && Convert.ToInt32(val) == 1;
-
+            var isSet = val is not null && Convert.ToInt32(val) == 1;
+            var isRunning = WindowsSecurityExtras.IsMemoryIntegrityRunning(_logger);
+            var isOn = isRunning ?? isSet;
             return new SecurityCheckResult
             {
                 Id = "hvci",
                 Title = "Core Isolation (Memory Integrity)",
-                Status = enabled ? HealthStatus.Healthy : HealthStatus.AttentionRequired,
-                PlainSummary = enabled
-                    ? "Memory Integrity (HVCI) is enabled to protect core Windows processes."
-                    : "Memory Integrity (Core Isolation) is not enabled.",
-                TechnicalDetails = $"HypervisorEnforcedCodeIntegrity\\Enabled={val ?? "not set"}",
-                RecommendedActionText = enabled ? null : "Check Windows Security > Device security > Core isolation."
+                Status = isOn ? HealthStatus.Healthy : HealthStatus.AttentionRequired,
+                PlainSummary = isOn
+                    ? "Memory integrity is on, so harmful drivers have a much harder time getting into the core of Windows."
+                    : isSet
+                        ? "Memory integrity is switched on, but it does not run. A restart may be missing, or an old driver blocks it."
+                        : "Memory integrity is off.",
+                TechnicalDetails = $"HypervisorEnforcedCodeIntegrity\\Enabled={val ?? "not set"}; running={isRunning?.ToString() ?? "no answer"}",
+                RecommendedActionText = isOn ? null : "Check Windows Security > Device security > Core isolation."
             };
         }
         catch (Exception ex) { return UnknownCheck("hvci", "Core Isolation (Memory Integrity)", ex.Message); }
@@ -652,7 +587,9 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Lsa");
             var val = key?.GetValue("RunAsPPL");
             var ppl = val is not null ? Convert.ToInt32(val, System.Globalization.CultureInfo.InvariantCulture) : 0;
-            var enabled = ppl is 1 or 2;
+            // Windows can switch this on by itself without writing the setting. The entry it makes at start is the proof.
+            var isRunning = ppl is not (1 or 2) && WindowsSecurityExtras.HasLsaStartedProtected();
+            var enabled = ppl is 1 or 2 || isRunning;
 
             return new SecurityCheckResult
             {
@@ -662,7 +599,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 PlainSummary = enabled
                     ? "Local Security Authority (LSA) Protected Process Light is enabled to guard credentials against dumping."
                     : "Local Security Authority (LSA) Protection (RunAsPPL) is not enabled.",
-                TechnicalDetails = $"Lsa\\RunAsPPL={val ?? "not set"}",
+                TechnicalDetails = $"Lsa\\RunAsPPL={val ?? "not set"}{(isRunning ? "; started protected (Wininit event 12)" : string.Empty)}",
                 RecommendedActionText = enabled ? null : "Enable Local Security Authority protection (RunAsPPL) via LocalGuard's elevated broker.",
                 SuggestedBrokerAction = enabled ? null : BrokerActionId.EnableLsaRunAsPpl,
                 Safety = enabled ? SafetyClassification.ReadOnly : SafetyClassification.Elevated
@@ -758,6 +695,20 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 };
             }
 
+            using var policy = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU");
+            if (policy?.GetValue("NoAutoUpdate") is 1)
+            {
+                return new SecurityCheckResult
+                {
+                    Id = "windowsupdate.health",
+                    Title = "Windows Update Service & Servicing",
+                    Status = HealthStatus.AttentionRequired,
+                    PlainSummary = "A policy on this PC switches automatic Windows updates off.",
+                    TechnicalDetails = $"wuauserv\\Start={startInt}; WindowsUpdate\\AU\\NoAutoUpdate=1",
+                    RecommendedActionText = "Install Windows updates by hand here, or remove the policy. On a work PC, ask who looks after it."
+                };
+            }
+
             return new SecurityCheckResult
             {
                 Id = "windowsupdate.health",
@@ -781,8 +732,9 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             using var rdp = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Terminal Server");
             using var nla = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp");
             if (rdp is null) return UnknownCheck("rdp", "Remote Desktop", "The Windows setting could not be found.");
-            var deny = Convert.ToInt32(rdp.GetValue("fDenyTSConnections") ?? 1);
-            var nlaEnabled = Convert.ToInt32(nla?.GetValue("UserAuthentication") ?? 1) == 1;
+            using var policy = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services"); // wins over the normal setting
+            var deny = Convert.ToInt32(policy?.GetValue("fDenyTSConnections") ?? rdp.GetValue("fDenyTSConnections") ?? 1);
+            var nlaEnabled = Convert.ToInt32(policy?.GetValue("UserAuthentication") ?? nla?.GetValue("UserAuthentication") ?? 1) == 1;
 
             if (deny == 0 && !nlaEnabled)
             {
@@ -892,7 +844,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                         }
                         if (!string.IsNullOrWhiteSpace(resolvedTarget))
                         {
-                            (isSigned, publisher) = WindowsAuthenticodeVerifier.VerifyFile(resolvedTarget, _logger);
+                            (isSigned, publisher) = InspectCommandSignature($"\"{resolvedTarget}\" {lnkDetails?.Arguments}");
                         }
                     }
 
@@ -953,38 +905,10 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                         continue;
                     }
 
-                    var exePath = ExtractExecutablePath(rawImagePath);
-                    if (string.IsNullOrWhiteSpace(exePath)) continue;
-
-                    string normalizedExe;
-                    try
-                    {
-                        normalizedExe = Path.GetFullPath(exePath);
-                    }
-                    catch (Exception pathEx) when (pathEx is ArgumentException or NotSupportedException or PathTooLongException)
-                    {
-                        normalizedExe = exePath; // Quiet: the raw path is kept and shown instead
-                    }
-
-                    var sys32 = AppendDirSep(Environment.SystemDirectory);
-                    var sysWow = AppendDirSep(Environment.GetFolderPath(Environment.SpecialFolder.SystemX86));
-                    var progFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-                    var commonAppData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
-                    var isInboxLocation =
-                        normalizedExe.StartsWith(sys32, StringComparison.OrdinalIgnoreCase) ||
-                        (!string.IsNullOrEmpty(sysWow) && normalizedExe.StartsWith(sysWow, StringComparison.OrdinalIgnoreCase)) ||
-                        (!string.IsNullOrEmpty(commonAppData) && normalizedExe.StartsWith(Path.Combine(commonAppData, "Microsoft", "Windows Defender") + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) ||
-                        (!string.IsNullOrEmpty(progFiles) && normalizedExe.StartsWith(Path.Combine(progFiles, "Windows Defender") + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) ||
-                        (!string.IsNullOrEmpty(progFiles) && normalizedExe.StartsWith(Path.Combine(progFiles, "WSL") + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
-
-                    if (isInboxLocation)
-                    {
-                        fromWindows++;
-                        continue;
-                    }
-
+                    var exePath = StartCommand.Program(rawImagePath, Environment.SystemDirectory);
                     var (isSigned, publisher) = InspectCommandSignature(rawImagePath);
-                    if (isSigned == true && publisher is not null && publisher.Contains("Microsoft Windows", StringComparison.OrdinalIgnoreCase))
+                    // The folder alone proves nothing, because an administrator can put any file there
+                    if (StartupPlaces.IsMicrosoftName(publisher) && (IsInWindowsFolder(exePath) || publisher!.StartsWith("Microsoft Windows", StringComparison.OrdinalIgnoreCase)))
                     {
                         fromWindows++;
                         continue;
@@ -1008,7 +932,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             }
 
             check.Found(posture.ThirdPartyServices.Count);
-            check.Limit($"Only services that start by themselves are read. {fromWindows} that belong to Windows or run from its folder are counted but not listed.");
+            check.Limit($"Only services that start by themselves are read. {fromWindows} that Microsoft signed as a part of Windows are counted but not listed.");
         }
         catch (Exception ex)
         {
@@ -1018,59 +942,13 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
 
     private (bool? IsSigned, string? Publisher) InspectCommandSignature(string command)
     {
-        var exePath = ExtractExecutablePath(command);
-        return WindowsAuthenticodeVerifier.VerifyFile(exePath, _logger);
+        return StartCommand.Verify(command, Environment.SystemDirectory, path => WindowsAuthenticodeVerifier.VerifyFile(path, _logger));
     }
 
-    private static string? ExtractExecutablePath(string command)
-    {
-        if (string.IsNullOrWhiteSpace(command)) return null;
-        var expanded = Environment.ExpandEnvironmentVariables(command.Trim());
-        if (expanded.StartsWith('"'))
-        {
-            var endQuote = expanded.IndexOf('"', 1);
-            if (endQuote > 1) return expanded[1..endQuote];
-        }
+    private static bool IsInWindowsFolder(string file) =>
+        file.StartsWith(AppendDirSep(Environment.GetFolderPath(Environment.SpecialFolder.Windows)), StringComparison.OrdinalIgnoreCase);
 
-        var exeIdx = expanded.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
-        if (exeIdx > 0) return expanded[..(exeIdx + 4)];
-
-        var space = expanded.IndexOf(' ');
-        return space > 0 ? expanded[..space] : expanded;
-    }
-
-    private static SecurityCheckResult CheckExploitProtection(SecurityPosture posture)
-    {
-        try
-        {
-            using var kernelKey = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Session Manager\kernel");
-            var mitigationRaw = kernelKey?.GetValue("MitigationOptions") as byte[];
-            var auditRaw = kernelKey?.GetValue("MitigationAuditOptions") as byte[];
-
-            var configured = mitigationRaw is { Length: > 0 } && mitigationRaw.Any(b => b != 0);
-            posture.ExploitProtectionEnabled = configured;
-            posture.ExploitProtectionSummary = configured
-                ? $"System Exploit Protection policy configured ({mitigationRaw!.Length} bytes)"
-                : "Default OS Exploit Protection baseline (no custom system MitigationOptions override)";
-
-            return new SecurityCheckResult
-            {
-                Id = "exploit.protection",
-                Title = "Windows Exploit Protection (DEP / ASLR / CFG)",
-                Status = HealthStatus.Healthy,
-                PlainSummary = configured
-                    ? "System-wide Exploit Protection mitigations are explicitly hardened beyond Windows defaults."
-                    : "Standard Windows Exploit Protection baseline is active.",
-                TechnicalDetails = $"Kernel\\MitigationOptions={(mitigationRaw is null ? "Default" : $"{mitigationRaw.Length}B")}; AuditOptions={(auditRaw is null ? "None" : $"{auditRaw.Length}B")}"
-            };
-        }
-        catch (Exception ex)
-        {
-            return UnknownCheck("exploit.protection", "Windows Exploit Protection", ex.Message);
-        }
-    }
-
-    private void CollectDefenderAsrRules(SecurityPosture posture, DefenderPreferences defender, CheckScope check)
+    private static void CollectDefenderAsrRules(SecurityPosture posture, DefenderPreferences defender, CheckScope check)
     {
         if (!defender.IsInCharge)
         {
@@ -1078,42 +956,13 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             return;
         }
 
-        try
+        if (defender.AttackRules is null)
         {
-            var defScope = new ManagementScope(@"\\.\root\Microsoft\Windows\Defender");
-            using var prefSearcher = new ManagementObjectSearcher(defScope, new ObjectQuery(
-                "SELECT AttackSurfaceReductionRules_Ids, AttackSurfaceReductionRules_Actions FROM MSFT_MpPreference"));
-            using var prefResults = prefSearcher.Get();
-            using var enumerator = prefResults.GetEnumerator();
-            if (enumerator.MoveNext() && enumerator.Current is ManagementObject obj)
-            {
-                using (obj)
-                {
-                    var ids = obj["AttackSurfaceReductionRules_Ids"] as string[];
-                    var actions = obj["AttackSurfaceReductionRules_Actions"] as byte[];
-                    if (ids is not null && ids.Length > 0)
-                    {
-                        for (var i = 0; i < ids.Length; i++)
-                        {
-                            var ruleId = ids[i]?.Trim() ?? string.Empty;
-                            if (string.IsNullOrWhiteSpace(ruleId)) continue;
-                            var actionByte = actions is not null && i < actions.Length ? actions[i] : (byte)255;
-                            posture.AsrRules.Add(new AsrRuleStatus
-                            {
-                                RuleId = ruleId,
-                                RuleName = MapAsrRuleName(ruleId),
-                                Mode = MapAsrActionMode(actionByte)
-                            });
-                        }
-                    }
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.Warn("WindowsSecurity", "Attack surface reduction rules could not be read", ex);
+            check.CouldNotCheck("Microsoft Defender did not list its rules. It shows some of them only to an administrator.");
+            return;
         }
 
+        posture.AsrRules.AddRange(defender.AttackRules.Select(r => new AsrRuleStatus { RuleId = r.Key, RuleName = MapAsrRuleName(r.Key), Mode = MapAsrActionMode(r.Value) }));
         check.Found(posture.AsrRules.Count);
     }
 
@@ -1141,7 +990,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
         _ => $"Attack Surface Reduction Rule ({ruleId})"
     };
 
-    public static string MapAsrActionMode(byte action) => action switch
+    public static string MapAsrActionMode(int action) => action switch
     {
         1 => "Block",
         2 => "Audit",
@@ -1190,10 +1039,8 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
 
             if (!seen.Add(taskName)) continue;
             var actionCmd = cols[8];
-            var exePath = ExtractExecutablePath(actionCmd);
-            var (isSigned, publisher) = !string.IsNullOrWhiteSpace(exePath)
-                ? WindowsAuthenticodeVerifier.VerifyFile(exePath, logger)
-                : (null, null);
+            var exePath = StartCommand.Program(actionCmd, Environment.SystemDirectory);
+            var (isSigned, publisher) = StartCommand.Verify(actionCmd, Environment.SystemDirectory, path => WindowsAuthenticodeVerifier.VerifyFile(path, logger));
 
             list.Add(new ScheduledTaskEntry
             {
@@ -1203,7 +1050,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 State = cols[3],
                 Author = cols[7],
                 Action = actionCmd,
-                ResolvedTargetPath = exePath,
+                ResolvedTargetPath = File.Exists(exePath) ? exePath : null,
                 IsAuthenticodeSigned = isSigned,
                 Publisher = publisher
             });
@@ -1219,7 +1066,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
     private static async Task<List<NetworkListenerEntry>> CollectNetworkListenersAsync(CheckScope check, CancellationToken ct)
     {
         var list = new List<NetworkListenerEntry>();
-        var res = await ProcessRunner.RunAsync("netstat.exe", ["-ano", "-p", "TCP"], 15000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("netstat.exe", ["-ano"], 15000, ct).ConfigureAwait(false);
         if (!res.Started || res.ExitCode != 0 || string.IsNullOrWhiteSpace(res.StdOut))
         {
             check.CouldNotCheck($"The list of open connections could not be read ({ProcessRunner.Describe(res)}).");
@@ -1259,7 +1106,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 procCache[pid] = procName;
             }
 
-            var exposed = addr is "0.0.0.0" or "::" or "[::]";
+            var exposed = !System.Net.IPAddress.TryParse(addr.Trim('[', ']').Split('%')[0], out var ip) || !System.Net.IPAddress.IsLoopback(ip);
             list.Add(new NetworkListenerEntry
             {
                 Protocol = "TCP",

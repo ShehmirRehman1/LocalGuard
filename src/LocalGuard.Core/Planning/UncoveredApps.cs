@@ -32,6 +32,9 @@ public static partial class UncoveredApps
              name.Equals(CleanName(other.Name), StringComparison.OrdinalIgnoreCase)));
     }
 
+    // 1.1.1k and 1.1.1w have the same numbers but are different versions
+    private static string LettersAfterNumbers(string version) => string.Concat(version.Where((c, i) => char.IsAsciiLetter(c) && i > 0 && char.IsAsciiDigit(version[i - 1])));
+
     public static UncoveredReason Judge(string installedVersion, string? publisher, string offeredId, string offeredVersion)
     {
         ArgumentNullException.ThrowIfNull(offeredId);
@@ -40,6 +43,7 @@ public static partial class UncoveredApps
         var isSameMaker = publisherWords.Contains(maker, StringComparer.OrdinalIgnoreCase) || string.Concat(publisherWords).Equals(maker, StringComparison.OrdinalIgnoreCase);
         if (!isSameMaker) return UncoveredReason.OtherMaker;
         if (!LooseVersion.TryCompare(installedVersion, offeredVersion, out var order)) return UncoveredReason.VersionUnreadable;
+        if (order == 0 && !LettersAfterNumbers(installedVersion).Equals(LettersAfterNumbers(offeredVersion), StringComparison.OrdinalIgnoreCase)) return UncoveredReason.VersionUnreadable;
         if (order >= 0) return UncoveredReason.UpToDate;
 
         // Windows often shows a shorter number: 2026.2 can be 2026.2.3.7, so this says nothing about which one is newer
