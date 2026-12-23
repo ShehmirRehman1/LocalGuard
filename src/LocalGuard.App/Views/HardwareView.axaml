@@ -63,6 +63,18 @@
         <Border Classes="lg-inset-group">
           <StackPanel Spacing="0">
             <Border Classes="lg-inset-row">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Border Grid.Column="0" Classes="lg-icon-box" Background="{Binding WindowsStatus, Converter={x:Static conv:HealthStatusToTintBackgroundConverter.Instance}}">
+                  <LucideIcon Kind="ShieldCheck" Size="14" Foreground="{Binding WindowsStatus, Converter={x:Static conv:HealthStatusToBrushConverter.Instance}}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding WindowsTitle}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding WindowsSubtitle}" Classes="lg-caption" TextWrapping="Wrap" />
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <Border Classes="lg-inset-row">
               <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                 <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgAccentTintBg}">
                   <LucideIcon Kind="Cpu" Size="14" Foreground="{DynamicResource LgAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -107,7 +119,9 @@
                 </Border>
                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                   <TextBlock Text="Power &amp; Battery" Classes="lg-body" FontWeight="Medium" />
-                  <TextBlock Text="{Binding BatterySummaryText}" Classes="lg-caption" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding BatterySummaryText}" Classes="lg-caption" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding BatteryCapacityText}" Classes="lg-caption" TextWrapping="Wrap"
+                             IsVisible="{Binding BatteryCapacityText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
               </Grid>
             </Border>
@@ -139,6 +153,7 @@
                             <TextBlock Text="{Binding MediaType}" Classes="lg-caption" />
                             <TextBlock Text="{Binding BusType}" Classes="lg-caption" IsVisible="{Binding BusType, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                           </StackPanel>
+                          <TextBlock Text="{Binding Converter={x:Static conv:Details.Drive}}" Classes="lg-caption" Classes.lg-text-warning="{Binding HasDriveWarning}" TextWrapping="Wrap" />
                         </StackPanel>
                         <TextBlock Grid.Column="2"
                                    Text="{Binding Converter={x:Static conv:DiskTelemetryCompactConverter.Instance}}"
@@ -189,7 +204,7 @@
                         <TextBlock Text="{Binding Headline}" Classes="lg-body" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding Details}" Classes="lg-caption" TextWrapping="Wrap" />
                       </StackPanel>
-                      <TextBlock Grid.Column="2" Text="{Binding ReadingCount, StringFormat='{}{0} day(s) recorded'}" Classes="lg-caption" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding Converter={x:Static conv:Details.DriveHistory}}" Classes="lg-caption" VerticalAlignment="Center" />
                     </Grid>
                   </Border>
                 </DataTemplate>
@@ -245,7 +260,7 @@
           <StackPanel Spacing="0">
             <Border Classes="lg-inset-row-last"
                     IsVisible="{Binding Gpus.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
-              <TextBlock Text="No GPU details reported. Click Probe Firmware &amp; SMART for full hardware metadata." Classes="lg-muted" />
+              <TextBlock Text="{Binding Coverage, Converter={x:Static conv:Details.Empty}, ConverterParameter='HardwareInfo.Gpus|No graphics card found.'}" Classes="lg-muted" TextWrapping="Wrap" />
             </Border>
             <ItemsControl ItemsSource="{Binding Gpus}">
               <ItemsControl.ItemTemplate>
@@ -273,7 +288,7 @@
           <StackPanel Spacing="0">
             <Border Classes="lg-inset-row-last"
                     IsVisible="{Binding RamModules.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
-              <TextBlock Text="No individual memory module records reported." Classes="lg-muted" />
+              <TextBlock Text="{Binding Coverage, Converter={x:Static conv:Details.Empty}, ConverterParameter='HardwareInfo.RamModules|This PC does not report its memory modules one by one.'}" Classes="lg-muted" TextWrapping="Wrap" />
             </Border>
             <ItemsControl ItemsSource="{Binding RamModules}">
               <ItemsControl.ItemTemplate>
@@ -311,6 +326,7 @@
                       <StackPanel Grid.Column="0" Spacing="2">
                         <TextBlock Text="{Binding Name}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding IpAddresses}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Converter={x:Static conv:Details.NetworkAdapter}}" Classes="lg-caption" TextTrimming="CharacterEllipsis" />
                       </StackPanel>
                       <TextBlock Grid.Column="1" Text="{Binding SpeedMbps, StringFormat='{}{0} Mbps', TargetNullValue='Speed unknown'}" Classes="lg-mono" VerticalAlignment="Center" />
                       <Border Grid.Column="2" Classes="lg-pill"
@@ -369,7 +385,10 @@
 
       <StackPanel Spacing="0">
         <Grid ColumnDefinitions="*,240" Margin="0,0,0,6">
-          <TextBlock Grid.Column="0" Text="INSTALLED DEVICE DRIVERS" Classes="lg-group-label" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
+            <TextBlock Text="INSTALLED DEVICE DRIVERS" Classes="lg-group-label" />
+            <TextBlock Text="{Binding DriversCountDisplay}" Classes="lg-caption" />
+          </StackPanel>
           <Border Grid.Column="1" Classes="lg-search-box" VerticalAlignment="Center">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
               <LucideIcon Grid.Column="0" Kind="Search" Size="13" Foreground="{DynamicResource LgTextMuted}" VerticalAlignment="Center" />
@@ -422,10 +441,25 @@
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
-              <DataGridTemplateColumn Header="Age" SortMemberPath="AgeYears" Width="65">
+              <DataGridTemplateColumn Header="Signature" SortMemberPath="IsSigned" Width="100">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate x:DataType="models:DriverInfo">
-                    <TextBlock Text="{Binding AgeYears, StringFormat='{}{0:F1}y'}" Classes="lg-mono" VerticalAlignment="Center" Margin="8,4" />
+                    <TextBlock Text="{Binding IsSigned, Converter={x:Static conv:BoolToSignedTextConverter.Instance}}" Classes="lg-caption"
+                               Foreground="{Binding IsSigned, Converter={x:Static conv:BoolToSignedBrushConverter.Instance}}" VerticalAlignment="Center" Margin="8,4" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTemplateColumn Header="Dated" SortMemberPath="DriverDate" Width="100">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="models:DriverInfo">
+                    <TextBlock Text="{Binding DriverDate}" Classes="lg-mono" VerticalAlignment="Center" Margin="8,4" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTemplateColumn Header="Age" SortMemberPath="AgeYears" Width="80">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="models:DriverInfo">
+                    <TextBlock Text="{Binding AgeYears, StringFormat='{}{0:F1}y', TargetNullValue='Unknown'}" Classes="lg-mono" VerticalAlignment="Center" Margin="8,4" />
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
@@ -444,16 +478,20 @@
           <StackPanel Spacing="0">
             <Border Classes="lg-inset-row-last"
                     IsVisible="{Binding UnexpectedShutdowns.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <LucideIcon Kind="CircleCheck" Size="16" Foreground="{DynamicResource LgSuccess}" />
-                <TextBlock Text="No unexpected power-loss shutdowns recorded." Classes="lg-muted" />
-              </StackPanel>
+              <Grid ColumnDefinitions="Auto,*">
+                <LucideIcon Grid.Column="0" Kind="CircleCheck" Size="16" Margin="0,0,8,0" Foreground="{DynamicResource LgSuccess}"
+                            IsVisible="{Binding Coverage, Converter={x:Static conv:Details.IsKnown}, ConverterParameter=HardwareInfo.UnexpectedShutdownEvents}" />
+                <TextBlock Grid.Column="1" Text="{Binding Coverage, Converter={x:Static conv:Details.Empty}, ConverterParameter='HardwareInfo.UnexpectedShutdownEvents|No unexpected power-loss shutdowns recorded.'}" Classes="lg-muted" TextWrapping="Wrap" />
+              </Grid>
             </Border>
             <ItemsControl ItemsSource="{Binding UnexpectedShutdowns}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="models:ReliabilityEvent">
                   <Border Classes="lg-inset-row">
-                    <TextBlock Text="{Binding Summary}" Classes="lg-body lg-text-warning" TextWrapping="Wrap" />
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{Binding Summary}" Classes="lg-body lg-text-warning" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Converter={x:Static conv:Details.Crash}}" Classes="lg-caption" />
+                    </StackPanel>
                   </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -468,10 +506,11 @@
           <StackPanel Spacing="0">
             <Border Classes="lg-inset-row-last"
                     IsVisible="{Binding RecentCrashes.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <LucideIcon Kind="CircleCheck" Size="16" Foreground="{DynamicResource LgSuccess}" />
-                <TextBlock Text="No recent app crashes recorded." Classes="lg-muted" />
-              </StackPanel>
+              <Grid ColumnDefinitions="Auto,*">
+                <LucideIcon Grid.Column="0" Kind="CircleCheck" Size="16" Margin="0,0,8,0" Foreground="{DynamicResource LgSuccess}"
+                            IsVisible="{Binding Coverage, Converter={x:Static conv:Details.IsKnown}, ConverterParameter=HardwareInfo.RecentCrashes}" />
+                <TextBlock Grid.Column="1" Text="{Binding Coverage, Converter={x:Static conv:Details.Empty}, ConverterParameter='HardwareInfo.RecentCrashes|No recent app crashes recorded.'}" Classes="lg-muted" TextWrapping="Wrap" />
+              </Grid>
             </Border>
             <ItemsControl ItemsSource="{Binding RecentCrashes}">
               <ItemsControl.ItemTemplate>
@@ -480,6 +519,7 @@
                     <StackPanel Spacing="2">
                       <TextBlock Text="{Binding ProductName}" Classes="lg-body" FontWeight="SemiBold" />
                       <TextBlock Text="{Binding Summary}" Classes="lg-muted" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Converter={x:Static conv:Details.Crash}}" Classes="lg-caption" />
                     </StackPanel>
                   </Border>
                 </DataTemplate>

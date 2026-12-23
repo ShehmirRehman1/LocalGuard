@@ -19,7 +19,6 @@ public sealed partial class OverviewViewModel : ObservableObject
     private const string DuplicatePrefix = "Multiple managers or conflicting installs for ";
 
     private readonly Func<BrokerActionId, string?, string, Task> _runBroker;
-    private readonly Func<Task> _cleanCaches;
     private readonly Action<string>? _navigate;
     private readonly Action? _runQuickScan;
     private readonly Action<string, string?>? _navigateSubView;
@@ -27,7 +26,6 @@ public sealed partial class OverviewViewModel : ObservableObject
     [ObservableProperty] private bool _hasScanned;
     [ObservableProperty] private bool _isTechnicalMode;
     [ObservableProperty] private HealthStatus _overallStatus = HealthStatus.Unknown;
-    [ObservableProperty] private int _healthScore;
     [ObservableProperty] private string _healthRingText = "—";
     [ObservableProperty] private double _healthScoreSweepAngle;
     [ObservableProperty] private string _heroHeadlineText = "Check your PC's health";
@@ -55,7 +53,6 @@ public sealed partial class OverviewViewModel : ObservableObject
     [ObservableProperty] private bool _pendingRebootVisible;
     [ObservableProperty] private string _pendingRebootSummaryText = string.Empty;
     [ObservableProperty] private bool _hasTrends;
-    [ObservableProperty] private string _trendSummaryText = string.Empty;
 
     [ObservableProperty] private DiagnosticFinding? _selectedFinding;
     [ObservableProperty] private AttentionListItem? _selectedAttentionItem;
@@ -66,6 +63,7 @@ public sealed partial class OverviewViewModel : ObservableObject
     [ObservableProperty] private bool _showAllFindings;
     [ObservableProperty] private bool _hasMoreFindings;
     [ObservableProperty] private string _findingsToggleLabel = "Show all";
+    [ObservableProperty] private string _trendCaption = string.Empty;
     [ObservableProperty] private string _coverageHeadlineText = string.Empty;
     [ObservableProperty] private string _coverageDetailText = string.Empty;
     [ObservableProperty] private bool _isCoverageIncomplete;
@@ -73,7 +71,6 @@ public sealed partial class OverviewViewModel : ObservableObject
     [ObservableProperty] private string _attentionEmptySubtitle = "Run a local scan to inspect security, duplicates, PATH, and storage health.";
 
     public ObservableCollection<DiagnosticFinding> Findings { get; } = [];
-    public ObservableCollection<DiagnosticFinding> VisibleFindings { get; } = [];
     public ObservableCollection<AttentionListItem> VisibleAttentionItems { get; } = [];
 
     /// <summary>Checks without a full answer, with the reason.</summary>
@@ -82,13 +79,11 @@ public sealed partial class OverviewViewModel : ObservableObject
 
     public OverviewViewModel(
         Func<BrokerActionId, string?, string, Task> runBroker,
-        Func<Task> cleanCaches,
         Action<string>? navigate = null,
         Action? onRunQuickScan = null,
         Action<string, string?>? onNavigateSubView = null)
     {
         _runBroker = runBroker;
-        _cleanCaches = cleanCaches;
         _navigate = navigate;
         _runQuickScan = onRunQuickScan;
         _navigateSubView = onNavigateSubView;
@@ -170,12 +165,15 @@ public sealed partial class OverviewViewModel : ObservableObject
     private void ShowCoverage(ScanCoverage coverage)
     {
         CoverageHeadlineText = coverage.Headline;
-        CoverageDetailText = coverage.IsComplete ? "The full report lists every check." : "Open this to see which ones and why. They are not part of the score.";
+        CoverageDetailText = coverage.IsComplete ? "See what each check found, and what LocalGuard never checks." : "Open this to see which ones and why. They are not part of the score.";
         IsCoverageIncomplete = !coverage.IsComplete;
         ViewModelHelpers.ReplaceCollection(CoverageGaps, coverage.Gaps);
         AttentionEmptyTitle = coverage.IsComplete ? "No issues need attention" : "No issues in what could be checked";
         AttentionEmptySubtitle = coverage.IsComplete ? "Every check finished and found nothing to do." : coverage.Headline;
     }
+
+    [RelayCommand]
+    private void ShowEveryCheck() => _navigateSubView?.Invoke("Activity", "Checks");
 
     [RelayCommand]
     private void NavigateToSection(string? section)
@@ -206,7 +204,6 @@ public sealed partial class OverviewViewModel : ObservableObject
         var cacheMb = snapshot.Diagnostics.TotalReclaimableCacheMb;
 
         var score = DeviceReportBuilder.ComputeHealthScore(snapshot);
-        HealthScore = score;
         HealthRingText = score.ToString();
         HealthScoreSweepAngle = score * 3.6;
 
@@ -260,16 +257,16 @@ public sealed partial class OverviewViewModel : ObservableObject
 
         PendingRebootVisible = snapshot.OsInfo.PendingReboot == true;
         PendingRebootSummaryText = PendingRebootVisible
-            ? "Windows has updates waiting for a restart. Restarting clears file locks before installing more updates."
+            ? $"{string.Join(" ", snapshot.OsInfo.PendingRebootReasons)} Restart before installing more updates.".TrimStart()
             : string.Empty;
 
         HeroSubtitleText = PendingRebootVisible
             ? $"{snapshot.OsInfo.Edition} · {shortUptime} · Restart recommended"
             : $"{snapshot.OsInfo.Edition} · {shortUptime}";
 
-        TrendSummaryText = snapshot.TrendReport.Summary;
         ViewModelHelpers.ReplaceCollection(TrendIndicators, snapshot.TrendReport.Indicators);
         HasTrends = TrendIndicators.Count > 0;
+        TrendCaption = $"{snapshot.TrendReport.Summary} Based on {snapshot.TrendReport.SnapshotsAnalyzed} scans.";
 
         ShowCoverage(snapshot.Coverage);
 
@@ -293,10 +290,7 @@ public sealed partial class OverviewViewModel : ObservableObject
         FindingsToggleLabel = ShowAllFindings
             ? $"Show top {defaultCount} issues"
             : $"Show all {Findings.Count} issues ({remaining} more)";
-        var slice = (ShowAllFindings ? Findings : Findings.Take(defaultCount)).ToList();
-        ViewModelHelpers.ReplaceCollection(VisibleFindings, slice);
-
-        var items = slice.Select(ToAttentionItem).ToList();
+        var items = (ShowAllFindings ? Findings : Findings.Take(defaultCount)).Select(ToAttentionItem).ToList();
         ViewModelHelpers.ReplaceCollection(VisibleAttentionItems, items);
     }
 
@@ -337,12 +331,6 @@ public sealed partial class OverviewViewModel : ObservableObject
     private void ToggleShowAllFindings() => ShowAllFindings = !ShowAllFindings;
 
     [RelayCommand]
-    private void SelectFinding(DiagnosticFinding? finding) => SelectedFinding = finding;
-
-    [RelayCommand]
-    private void ClearSelectedFinding() => SelectedFinding = null;
-
-    [RelayCommand]
     private Task ExecutePrimaryHeroActionAsync()
     {
         if (PrimaryActionMode == "Scan" && _runQuickScan is not null)
@@ -361,9 +349,6 @@ public sealed partial class OverviewViewModel : ObservableObject
     [RelayCommand]
     private Task RunCreateRestorePointAsync() =>
         _runBroker(BrokerActionId.CreateRestorePoint, null, "Create System Restore point");
-
-    [RelayCommand]
-    private Task CleanSafeCachesAsync() => _cleanCaches();
 
     [RelayCommand]
     private async Task RunFindingActionAsync(DiagnosticFinding? finding)

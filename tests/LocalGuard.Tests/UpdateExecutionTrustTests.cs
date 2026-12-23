@@ -122,7 +122,7 @@ public sealed class UpdateExecutionTrustTests : IDisposable
         adapter.Installed["alpha"] = "1.0.0";
         adapter.Installed["beta"] = "1.0.0";
 
-        var report = await Service(new FakeBroker(), adapter).ExecutePlanAsync(Plan(User("alpha"), User("beta"), User("gamma")), null, cts.Token);
+        var report = await Service(new FakeBroker(), adapter).ExecutePlanAsync(Plan(User("alpha"), User("beta"), User("gamma")), ct: cts.Token);
 
         Assert.Equal(["Succeeded", "Cancelled", "Cancelled"], report.Items.Select(i => i.Outcome));
         Assert.True(report.Items[0].Verified);

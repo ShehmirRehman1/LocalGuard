@@ -49,3 +49,17 @@ LocalGuard.Broker    (Standalone elevated worker — depends ONLY on Core; valid
 
 - `DatabaseSchema` holds the only table layout. LocalGuard is a prototype, so change the tables in place and raise `Version`. Do not add migration steps or import paths for old formats.
 - A database file with another version, or a damaged one, is deleted and a new one is created. No `.bak` copies are kept.
+
+---
+
+## 7. Nothing Hidden
+
+What is collected or built has to reach a screen. `NothingHiddenTests` reads the built programs and fails when:
+
+- a value of a scan is not read by any screen or turned into a finding,
+- an admin action cannot be started from the app,
+- a public member is never used.
+
+Show it or delete it. If neither is right, add it to the list in the test with the reason. An entry that is no longer needed fails too.
+
+An empty list says "none found" only when its check finished. Use `Details.Empty` with the name of the scan value.

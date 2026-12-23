@@ -40,6 +40,8 @@ public sealed partial class ActivityViewModel : ObservableObject
     public ObservableCollection<AuditRecord> AuditEvents { get; } = [];
     public ObservableCollection<AuditRecord> FilteredAuditEvents { get; } = [];
     public ObservableCollection<DeviceScanSnapshot> ScanHistory { get; } = [];
+    public ChecksViewModel Checks { get; } = new();
+    public LogViewModel Log { get; }
 
     public ActivityViewModel(
         LocalGuardDb db,
@@ -55,6 +57,7 @@ public sealed partial class ActivityViewModel : ObservableObject
         _getAnonymizeAiExports = getAnonymizeAiExports ?? (() => true);
         _copyToClipboard = copyToClipboard ?? (_ => Task.FromResult(true));
         _onNotify = onNotify;
+        Log = new LogViewModel(logger, Notify);
         Directory.CreateDirectory(ReportsDirectoryPath);
     }
 
@@ -68,7 +71,13 @@ public sealed partial class ActivityViewModel : ObservableObject
         _snapshot = snapshot;
         _latestDiff = diff;
         ApplyDiff(diff);
+        Checks.Show(snapshot);
         ReloadHistoryAndAudit();
+    }
+
+    partial void OnActiveSubViewChanged(string value)
+    {
+        if (value == "Log") Log.ReloadCommand.Execute(null);
     }
 
     private void ApplyDiff(SnapshotDiff? diff)

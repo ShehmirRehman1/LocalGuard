@@ -43,23 +43,14 @@ public sealed class MaintenanceExecutionService
         _freeSystemDriveGb = freeSystemDriveGb ?? UpdateSafeguards.ReadFreeSystemDriveGb;
     }
 
-    public Task<BatchExecutionReport> ExecutePlanAsync(MaintenancePlan plan, CancellationToken ct = default) =>
-        ExecutePlanAsync(plan, null, ct);
-
-    public Task<BatchExecutionReport> ExecutePlanAsync(
-        MaintenancePlan plan,
-        Action<BatchProgressEvent>? onProgress,
-        CancellationToken ct = default) =>
-        ExecutePlanAsync(plan, onProgress, new UpdateSafeguards(), ct);
-
     public async Task<BatchExecutionReport> ExecutePlanAsync(
         MaintenancePlan plan,
-        Action<BatchProgressEvent>? onProgress,
-        UpdateSafeguards safeguards,
-        CancellationToken ct)
+        Action<BatchProgressEvent>? onProgress = null,
+        UpdateSafeguards? safeguards = null,
+        CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(plan);
-        ArgumentNullException.ThrowIfNull(safeguards);
+        safeguards ??= new UpdateSafeguards();
 
         var report = new BatchExecutionReport { StartedUtc = DateTimeOffset.UtcNow };
         foreach (var item in plan.Items.Where(i => i.Disposition != PlanItemDisposition.WillUpdate).OrderBy(i => i.Order))
@@ -100,16 +91,13 @@ public sealed class MaintenanceExecutionService
         return report;
     }
 
-    public Task<BatchExecutionItem> UpgradeSingleItemAsync(PendingUpdateItem item, CancellationToken ct = default) =>
-        UpgradeSingleItemAsync(item, new UpdateSafeguards(), ct);
-
     public async Task<BatchExecutionItem> UpgradeSingleItemAsync(
         PendingUpdateItem item,
-        UpdateSafeguards safeguards,
-        CancellationToken ct)
+        UpdateSafeguards? safeguards = null,
+        CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(item);
-        ArgumentNullException.ThrowIfNull(safeguards);
+        safeguards ??= new UpdateSafeguards();
 
         if (item.IsBlockedByRunningProcess)
         {

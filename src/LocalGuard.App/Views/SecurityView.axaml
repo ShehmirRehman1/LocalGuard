@@ -259,12 +259,19 @@
                       <TextBlock Text="{Binding AdvisoryId}" Classes="lg-mono lg-text-risk" FontWeight="SemiBold" Margin="0,0,10,0" />
                       <TextBlock Text="{Binding ProductName}" Classes="lg-body" FontWeight="SemiBold" Margin="0,0,8,0" />
                       <TextBlock Text="{Binding InstalledVersion}" Classes="lg-mono" Margin="0,0,8,0" />
+                      <TextBlock Text="{Binding Severity}" Classes="lg-caption" FontWeight="SemiBold" Margin="0,0,8,0"
+                                 Foreground="{Binding Severity, Converter={x:Static conv:SeverityToBrushConverter.Instance}}" />
                       <TextBlock Text="{Binding Confidence, StringFormat='Confidence: {0}'}" Classes="lg-caption" Margin="0,0,8,0" />
                     </WrapPanel>
                     <TextBlock Text="{Binding Summary}" Classes="lg-body" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding AttackChanceText}" Classes="lg-caption" TextWrapping="Wrap"
                                IsVisible="{Binding AttackChanceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <TextBlock Text="{Binding Remediation}" Classes="lg-muted" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Converter={x:Static conv:Details.Hole}}" Classes="lg-caption" TextWrapping="Wrap" />
+                    <Expander Classes="lg-disclosure" Header="{Binding Converter={x:Static conv:Details.HoleCount}}" HorizontalAlignment="Stretch"
+                              IsVisible="{Binding CveIds.Count, Converter={x:Static conv:IntGreaterThanZeroToBoolConverter.Instance}}">
+                      <SelectableTextBlock Text="{Binding Converter={x:Static conv:Details.HoleNumbers}}" Classes="lg-mono" TextWrapping="Wrap" />
+                    </Expander>
                   </StackPanel>
                 </Border>
               </DataTemplate>
@@ -299,7 +306,7 @@
 
           <Border Classes="lg-inset-row-last"
                   IsVisible="{Binding FilteredAsrRules.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
-            <TextBlock Text="No custom Attack Surface Reduction rules are active. Click Enable Audit Rules to safely monitor risky scripts without blocking apps." Classes="lg-muted" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Coverage, Converter={x:Static conv:Details.Empty}, ConverterParameter='SecurityPosture.AsrRules|No custom Attack Surface Reduction rules are active. Click Enable Audit Rules to safely monitor risky scripts without blocking apps.'}" Classes="lg-muted" TextWrapping="Wrap" />
           </Border>
 
           <ItemsControl ItemsSource="{Binding FilteredAsrRules}">
@@ -368,7 +375,7 @@
           <StackPanel Spacing="0" Margin="-18,4,-18,-10">
             <Border Classes="lg-inset-row-last"
                     IsVisible="{Binding FilteredStartupEntries.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
-              <TextBlock Text="No startup programs match your filter." Classes="lg-muted" />
+              <TextBlock Text="{Binding Coverage, Converter={x:Static conv:Details.Empty}, ConverterParameter='SecurityPosture.StartupEntries|No startup programs match your filter.'}" Classes="lg-muted" TextWrapping="Wrap" />
             </Border>
             <ItemsControl ItemsSource="{Binding FilteredStartupEntries}">
               <ItemsControl.ItemTemplate>
@@ -378,7 +385,7 @@
                       <StackPanel Grid.Column="0" Spacing="1">
                         <TextBlock Text="{Binding Name}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding Command}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding Location}" Classes="lg-caption" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Converter={x:Static conv:Details.Startup}}" Classes="lg-caption" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding WhyUnusual, StringFormat='Unusual place: {0}'}" Classes="lg-caption lg-text-warning" TextWrapping="Wrap" IsVisible="{Binding IsUnusual}" />
                       </StackPanel>
                       <TextBlock Grid.Column="1" Text="{Binding Publisher}" Classes="lg-caption" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
@@ -421,7 +428,7 @@
           <StackPanel Spacing="0" Margin="-18,4,-18,-10">
             <Border Classes="lg-inset-row-last"
                     IsVisible="{Binding FilteredThirdPartyServices.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
-              <TextBlock Text="No third-party auto-start services match your filter." Classes="lg-muted" />
+              <TextBlock Text="{Binding Coverage, Converter={x:Static conv:Details.Empty}, ConverterParameter='SecurityPosture.ThirdPartyServices|No third-party auto-start services match your filter.'}" Classes="lg-muted" TextWrapping="Wrap" />
             </Border>
             <ItemsControl ItemsSource="{Binding FilteredThirdPartyServices}">
               <ItemsControl.ItemTemplate>
@@ -431,6 +438,7 @@
                       <StackPanel Grid.Column="0" Spacing="1">
                         <TextBlock Text="{Binding DisplayName}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding ImagePath}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Converter={x:Static conv:Details.Service}}" Classes="lg-caption" TextTrimming="CharacterEllipsis" />
                       </StackPanel>
                       <TextBlock Grid.Column="1" Text="{Binding Publisher}" Classes="lg-caption" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                       <Border Grid.Column="2" Classes="lg-pill"
@@ -472,7 +480,7 @@
           <StackPanel Spacing="0" Margin="-18,4,-18,-10">
             <Border Classes="lg-inset-row-last"
                     IsVisible="{Binding FilteredNetworkListeners.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
-              <TextBlock Text="No active network listeners match your filter." Classes="lg-muted" />
+              <TextBlock Text="{Binding Coverage, Converter={x:Static conv:Details.Empty}, ConverterParameter='SecurityPosture.NetworkListeners|No active network listeners match your filter.'}" Classes="lg-muted" TextWrapping="Wrap" />
             </Border>
             <ItemsControl ItemsSource="{Binding FilteredNetworkListeners}">
               <ItemsControl.ItemTemplate>
@@ -481,7 +489,7 @@
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
                       <StackPanel Grid.Column="0" Spacing="1">
                         <TextBlock Text="{Binding ProcessName}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding LocalAddress}" Classes="lg-mono" />
+                        <TextBlock Text="{Binding Converter={x:Static conv:Details.Listener}}" Classes="lg-mono" />
                       </StackPanel>
                       <TextBlock Grid.Column="1" Text="{Binding Port, StringFormat='Port {0}'}" Classes="lg-mono" FontWeight="SemiBold" Foreground="{DynamicResource LgTextPrimary}" VerticalAlignment="Center" />
                       <Border Grid.Column="2" Classes="lg-pill"
@@ -513,7 +521,7 @@
           <StackPanel Spacing="0" Margin="-18,4,-18,-10">
             <Border Classes="lg-inset-row-last"
                     IsVisible="{Binding FilteredScheduledTasks.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
-              <TextBlock Text="No non-Microsoft scheduled tasks match your filter." Classes="lg-muted" />
+              <TextBlock Text="{Binding Coverage, Converter={x:Static conv:Details.Empty}, ConverterParameter='SecurityPosture.ScheduledTasks|No non-Microsoft scheduled tasks match your filter.'}" Classes="lg-muted" TextWrapping="Wrap" />
             </Border>
             <ItemsControl ItemsSource="{Binding FilteredScheduledTasks}">
               <ItemsControl.ItemTemplate>
@@ -523,6 +531,7 @@
                       <StackPanel Grid.Column="0" Spacing="1">
                         <TextBlock Text="{Binding TaskName}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding Action}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Converter={x:Static conv:Details.ScheduledTask}}" Classes="lg-caption" TextWrapping="Wrap" />
                       </StackPanel>
                       <TextBlock Grid.Column="1" Text="{Binding State}" Classes="lg-caption" VerticalAlignment="Center" />
                       <Border Grid.Column="2" Classes="lg-pill"
@@ -554,7 +563,7 @@
           <StackPanel Spacing="0" Margin="-18,4,-18,-10">
             <Border Classes="lg-inset-row-last"
                     IsVisible="{Binding FilteredCustomHostsEntries.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
-              <TextBlock Text="No custom entries in your local hosts file." Classes="lg-muted" />
+              <TextBlock Text="{Binding Coverage, Converter={x:Static conv:Details.Empty}, ConverterParameter='SecurityPosture.CustomHostsEntries|No custom entries in your local hosts file.'}" Classes="lg-muted" TextWrapping="Wrap" />
             </Border>
             <ItemsControl ItemsSource="{Binding FilteredCustomHostsEntries}">
               <ItemsControl.ItemTemplate>
@@ -565,6 +574,33 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+          </StackPanel>
+        </Expander>
+      </Border>
+
+      <Border Classes="lg-inset-group">
+        <Expander Classes="lg-disclosure" IsExpanded="False" HorizontalAlignment="Stretch" Padding="18,10">
+          <Expander.Header>
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <TextBlock Text="Driver Files" Classes="lg-subhead" />
+              <Border Classes="lg-counter">
+                <TextBlock Text="{Binding FilteredDriverFiles.Count}" Classes="lg-badge-text" Foreground="{DynamicResource LgTextBody}" />
+              </Border>
+            </StackPanel>
+          </Expander.Header>
+          <StackPanel Spacing="8">
+            <TextBlock Text="Drivers have full control over Windows. Each file is compared with a list of drivers that attackers are known to use. A match appears under Vulnerabilities."
+                       Classes="lg-caption" TextWrapping="Wrap" />
+            <ListBox Classes="lg-list" MaxHeight="320" ItemsSource="{Binding FilteredDriverFiles}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="models:KernelDriverFile">
+                  <StackPanel Spacing="1">
+                    <TextBlock Text="{Binding Path}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Converter={x:Static conv:Details.DriverFile}}" Classes="lg-caption" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
           </StackPanel>
         </Expander>
       </Border>

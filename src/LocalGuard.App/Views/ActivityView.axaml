@@ -3,6 +3,7 @@
              xmlns:vm="using:LocalGuard.App.ViewModels"
              xmlns:models="using:LocalGuard.Core.Models"
              xmlns:conv="using:LocalGuard.App.Converters"
+             xmlns:views="using:LocalGuard.App.Views"
              x:Class="LocalGuard.App.Views.ActivityView"
              x:DataType="vm:ActivityViewModel">
 
@@ -23,6 +24,14 @@
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=History}"
                   Content="Scan History"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="History" />
+          <Button Classes="lg-segment"
+                  Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Checks}"
+                  Content="Checks"
+                  Command="{Binding SelectSubViewCommand}" CommandParameter="Checks" />
+          <Button Classes="lg-segment"
+                  Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Log}"
+                  Content="Log"
+                  Command="{Binding SelectSubViewCommand}" CommandParameter="Log" />
         </StackPanel>
       </Border>
 
@@ -328,6 +337,12 @@
         </Grid>
       </Border>
     </StackPanel>
+
+    <views:ChecksView DataContext="{Binding Checks}"
+                      IsVisible="{Binding $parent[UserControl].((vm:ActivityViewModel)DataContext).ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Checks}" />
+
+    <views:LogView DataContext="{Binding Log}"
+                   IsVisible="{Binding $parent[UserControl].((vm:ActivityViewModel)DataContext).ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Log}" />
   </StackPanel>
 
 </UserControl>

@@ -28,17 +28,15 @@ public sealed class RegistryUpdateProvider : IUpdateProvider
         if (!includeOnlineChecks)
         {
             const string reason = "This scan did not use the internet, so nobody was asked for updates.";
-            summary.Notes.Add(reason);
             _registry.SkipUpdateChecks(reason);
             Checks.Run("updates.summary", check => check.Skipped(reason));
             return summary;
         }
 
-        var (updates, notes, diagnostics) = await _registry.CheckAllOutdatedAsync(runningLocks, cancellationToken).ConfigureAwait(false);
+        var (updates, diagnostics) = await _registry.CheckAllOutdatedAsync(runningLocks, cancellationToken).ConfigureAwait(false);
         _lastAdapterDiagnostics = diagnostics.ToArray();
         if (_fillReleaseDates is not null) await _fillReleaseDates(updates, cancellationToken).ConfigureAwait(false);
         summary.PendingUpdates = updates;
-        summary.Notes.AddRange(notes);
         summary.FailedChecks = diagnostics
             .Where(d => !d.Succeeded)
             .Select(d => _registry.FindAdapter(d.AdapterId)?.DisplayName ?? d.AdapterId)

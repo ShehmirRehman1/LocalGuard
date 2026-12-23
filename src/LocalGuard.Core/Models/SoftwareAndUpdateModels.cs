@@ -5,7 +5,6 @@ public sealed class SoftwareInventory
     public List<InstalledApplication> Applications { get; set; } = [];
     public List<SoftwareOverlap> Overlaps { get; set; } = [];
     public List<string> DetectedManagers { get; set; } = [];
-    public List<string> DiscoveryNotes { get; set; } = [];
     public List<WslDistroInfo> WslDistros { get; set; } = [];
     public AiWorkspaceInfo AiWorkspace { get; set; } = new();
 }
@@ -53,7 +52,6 @@ public sealed class McpServerInfo
     public int EnvVarCount { get; set; }
     public bool IsEnabled { get; set; } = true;
     public bool CanToggleInApp => FilePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
-    public bool HasRedactedEnvVars => EnvVarCount > 0;
 }
 
 public sealed class InstalledApplication
@@ -83,7 +81,6 @@ public sealed class UpdateSummary
 {
     public bool OnlineChecksPerformed { get; set; }
     public List<PendingUpdateItem> PendingUpdates { get; set; } = [];
-    public List<string> Notes { get; set; } = [];
 
     /// <summary>Display names of package managers that could not answer, so their updates are unknown.</summary>
     public List<string> FailedChecks { get; set; } = [];

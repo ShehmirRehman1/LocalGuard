@@ -260,8 +260,6 @@ public sealed class PhaseFAppUpdatesAndGuiParityTests
                 (_, _, _) => Task.CompletedTask,
                 (_, _, _, _) => Task.CompletedTask,
                 (_, _, _, _) => Task.FromResult(false),
-                () => Task.CompletedTask,
-                () => { },
                 () => true,
                 () => { },
                 () => Task.CompletedTask,

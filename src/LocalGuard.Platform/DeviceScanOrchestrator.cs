@@ -5,7 +5,6 @@ using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Advisories;
 using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Diff;
-using LocalGuard.Core.Graph;
 using LocalGuard.Core.Identity;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
@@ -154,8 +153,6 @@ public sealed class DeviceScanOrchestrator
         RememberDriveHealth(hardware);
         if (includeOnlineChecks) _db.TrackUpdates(updates.PendingUpdates, snapshot.TimestampUtc);
 
-        snapshot.KnowledgeGraph = WorkstationKnowledgeGraphService.Build(snapshot);
-
         var (overall, findings) = DiagnosticRuleEngine.Evaluate(snapshot);
         snapshot.OverallStatus = overall;
         snapshot.Findings = findings;
@@ -168,7 +165,6 @@ public sealed class DeviceScanOrchestrator
 
         snapshot.DurationMs = sw.ElapsedMilliseconds;
         _db.SaveSnapshot(snapshot, maxSnapshotsRetained);
-        _db.SaveKnowledgeGraph(snapshot.Id, snapshot.KnowledgeGraph);
 
         var diff = previous is null ? null : SnapshotDiffService.Compare(previous, snapshot);
 

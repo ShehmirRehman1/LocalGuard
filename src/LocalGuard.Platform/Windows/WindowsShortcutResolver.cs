@@ -16,9 +16,6 @@ public static class WindowsShortcutResolver
 {
     private const long MaxShortcutBytes = 1024 * 1024;
 
-    public static string? ResolveTargetPath(string lnkPath) =>
-        ResolveDetails(lnkPath)?.TargetPath;
-
     public static ShortcutDetails? ResolveDetails(string lnkPath)
     {
         if (string.IsNullOrWhiteSpace(lnkPath) || !File.Exists(lnkPath)) return null;
@@ -35,9 +32,6 @@ public static class WindowsShortcutResolver
             return null;
         }
     }
-
-    public static string? ParseTargetPath(ReadOnlySpan<byte> data) =>
-        ParseShortcutDetails(data)?.TargetPath;
 
     public static ShortcutDetails? ParseShortcutDetails(ReadOnlySpan<byte> data)
     {

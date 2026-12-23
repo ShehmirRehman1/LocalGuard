@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
@@ -16,18 +17,17 @@ public sealed partial class HardwareViewModel : ObservableObject
 
     private DeviceScanSnapshot? _snapshot;
 
-    [ObservableProperty] private bool _hasScanned;
-    [ObservableProperty] private string _hardwareHeaderText = "Hardware";
-    [ObservableProperty] private string _liveUtilizationText = "Run a scan to inspect CPU and memory usage.";
-    [ObservableProperty] private BatteryHealthInfo? _batteryInfo;
+    [ObservableProperty] private ScanCoverage _coverage = new();
     [ObservableProperty] private string _batterySummaryText = "Not scanned yet.";
     [ObservableProperty] private string _batteryCapacityText = string.Empty;
     [ObservableProperty] private string _driverSearchQuery = string.Empty;
     [ObservableProperty] private bool _hasDriverSearchQuery;
     [ObservableProperty] private string _driversCountDisplay = "0 drivers";
     [ObservableProperty] private string _driversEmptyMessage = "Not scanned yet. Run a local scan from the sidebar to list device drivers.";
-    [ObservableProperty] private bool _isTechnicalMode;
     [ObservableProperty] private string _activeSubView = "Storage";
+    [ObservableProperty] private string _windowsTitle = "Windows";
+    [ObservableProperty] private string _windowsSubtitle = "Run a scan to see its version and how long it gets security updates";
+    [ObservableProperty] private HealthStatus _windowsStatus = HealthStatus.Unknown;
     [ObservableProperty] private string _cpuSpecTitle = "Processor";
     [ObservableProperty] private string _cpuSpecSubtitle = "Run a scan to inspect CPU details";
     [ObservableProperty] private string _cpuUtilizationBadge = "—";
@@ -76,9 +76,19 @@ public sealed partial class HardwareViewModel : ObservableObject
 
     public void UpdateFromSnapshot(DeviceScanSnapshot snapshot)
     {
+        Coverage = snapshot.Coverage;
         _snapshot = snapshot;
-        HasScanned = true;
-        HardwareHeaderText = $"{snapshot.HardwareInfo.Manufacturer} {snapshot.HardwareInfo.Model}".Trim();
+
+        var os = snapshot.OsInfo;
+        WindowsTitle = $"{os.Edition} {os.Version}".Trim();
+        WindowsSubtitle = $"Build {os.Build} · {os.Architecture} · {os.LifecycleNote}";
+        WindowsStatus = os.LifecycleStatus switch
+        {
+            OsLifecycleStatus.Supported => HealthStatus.Healthy,
+            OsLifecycleStatus.ApproachingEol => HealthStatus.AttentionRequired,
+            OsLifecycleStatus.EndOfLife => HealthStatus.Critical,
+            _ => HealthStatus.Unknown
+        };
 
         var cpuStr = snapshot.HardwareInfo.CpuUtilizationPercent.HasValue
             ? $"{snapshot.HardwareInfo.CpuUtilizationPercent:F0}% load"
@@ -105,15 +115,15 @@ public sealed partial class HardwareViewModel : ObservableObject
             ? snapshot.HardwareInfo.Manufacturer
             : snapshot.HardwareInfo.Motherboard;
         BoardSpecTitle = string.IsNullOrWhiteSpace(board) ? "Motherboard & BIOS" : board;
-        BoardSpecSubtitle = string.IsNullOrWhiteSpace(snapshot.HardwareInfo.BiosVersion)
-            ? "BIOS version requires Admin probe"
-            : $"BIOS {snapshot.HardwareInfo.BiosVersion} ({snapshot.HardwareInfo.BiosReleaseDate})";
+        var pc = $"{snapshot.HardwareInfo.Manufacturer} {snapshot.HardwareInfo.Model}".Trim();
+        BoardSpecSubtitle = (pc.Length > 0 ? $"PC model {pc} · " : string.Empty) + (string.IsNullOrWhiteSpace(snapshot.HardwareInfo.BiosVersion)
+            ? "BIOS version could not be read"
+            : $"BIOS {snapshot.HardwareInfo.BiosVendor} {snapshot.HardwareInfo.BiosVersion} ({snapshot.HardwareInfo.BiosReleaseDate})");
 
         ProbeStatusCaption = snapshot.HardwareInfo.PrivilegedProbeTimestampUtc.HasValue
             ? $"Firmware checked {snapshot.HardwareInfo.PrivilegedProbeTimestampUtc.Value.ToLocalTime():MMM d, h:mm tt}"
             : "Standard mode · Click Probe Firmware & SMART for full counters";
 
-        BatteryInfo = snapshot.HardwareInfo.Battery;
         if (snapshot.HardwareInfo.Battery is { IsPresent: true } bat)
         {
             var pct = bat.ChargePercent.HasValue ? $"{bat.ChargePercent}%" : "N/A";
@@ -121,11 +131,11 @@ public sealed partial class HardwareViewModel : ObservableObject
             BatterySummaryText = $"{bat.Status} · {pct} charged · {wear}";
             BatteryCapacityText = bat.DesignCapacityMwh.HasValue && bat.FullChargeCapacityMwh.HasValue
                 ? $"Full Charge: {bat.FullChargeCapacityMwh:N0} mWh / Design: {bat.DesignCapacityMwh:N0} mWh"
-                : string.Empty;
+                : "Its original and present capacity could not be read";
         }
         else
         {
-            BatterySummaryText = "No battery detected (desktop or AC-powered).";
+            BatterySummaryText = snapshot.Coverage.WhyUnknown("HardwareInfo.Battery") is { } why ? $"Could not be checked. {why}" : "No battery detected (desktop or AC-powered).";
             BatteryCapacityText = string.Empty;
         }
 
@@ -248,7 +258,7 @@ public sealed partial class HardwareViewModel : ObservableObject
 
         var agingCount = _snapshot.HardwareInfo.Drivers.Count(d => d.IsAgingThirdPartyDriver);
         foreach (var d in filtered) FilteredDrivers.Add(d);
-        DriversCountDisplay = $"{filtered.Count} of {_snapshot.HardwareInfo.Drivers.Count} ({agingCount} >3y)";
+        DriversCountDisplay = $"{filtered.Count} of {_snapshot.HardwareInfo.Drivers.Count} drivers · {agingCount} not from Microsoft and over 3 years old";
         DriversEmptyMessage = !string.IsNullOrEmpty(q)
             ? $"No drivers match \"{q}\"."
             : "Detailed driver inventory requires an elevated check or is unavailable on this host.";

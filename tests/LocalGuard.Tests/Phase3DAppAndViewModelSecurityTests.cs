@@ -18,6 +18,33 @@ namespace LocalGuard.Tests;
 
 public sealed class Phase3DAppAndViewModelSecurityTests
 {
+#if DEBUG
+    [Fact]
+    public void The_showcase_data_fills_every_page()
+    {
+        using var env = new AppTestEnv();
+
+        env.Main.LoadSyntheticDemoSnapshot();
+
+        Assert.True(env.Main.Activity.Checks.HasChecks);
+        Assert.NotEmpty(env.Main.Hardware.Disks);
+        Assert.NotEmpty(env.Main.Security.FilteredSecurityChecks);
+    }
+#endif
+
+    [Fact]
+    public void A_database_that_had_to_be_started_again_is_said_until_dismissed()
+    {
+        using var damaged = new AppTestEnv(withDamagedDatabase: true);
+        using var healthy = new AppTestEnv();
+
+        Assert.Contains("deleted", damaged.Main.StorageWarningText, StringComparison.Ordinal);
+        Assert.Empty(healthy.Main.StorageWarningText);
+
+        damaged.Main.DismissStorageWarningCommand.Execute(null);
+        Assert.Empty(damaged.Main.StorageWarningText);
+    }
+
     [Fact]
     public async Task MainViewModel_ConfirmAction_FailsClosedWhenDelegateIsNull()
     {
@@ -64,7 +91,7 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         env.Main.ReleaseBusy();
 
         Assert.Equal(0, env.OsHw.CallCount);
-        await env.Main.RunScanCommand.ExecuteAsync(null);
+        await env.Main.RunQuickLocalScanCommand.ExecuteAsync(null);
         Assert.Equal(1, env.OsHw.CallCount);
         Assert.False(env.Main.IsScanning);
 
@@ -223,7 +250,7 @@ public sealed class Phase3DAppAndViewModelSecurityTests
             return Task.FromResult(false);
         };
 
-        await env.Main.RunScanCommand.ExecuteAsync(null);
+        await env.Main.RunQuickLocalScanCommand.ExecuteAsync(null);
         await env.Main.Diagnostics.CleanUserPathCommand.ExecuteAsync(null);
         await env.Main.Diagnostics.RestoreUserPathCommand.ExecuteAsync(null);
         await env.Main.Pipeline.RunFullSafePipelineCommand.ExecuteAsync(null);
@@ -263,7 +290,7 @@ public sealed class Phase3DAppAndViewModelSecurityTests
     public async Task ViewModels_HandleClearedNullSearchStringsWithoutThrowing()
     {
         using var env = new AppTestEnv();
-        await env.Main.RunScanCommand.ExecuteAsync(null);
+        await env.Main.RunQuickLocalScanCommand.ExecuteAsync(null);
 
         env.Main.Updates.UpdateSearchQuery = null!;
         env.Main.Applications.AppSearchQuery = null!;
@@ -324,11 +351,13 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         public StubBrokerClient Broker { get; } = new();
         public MainViewModel Main { get; }
 
-        public AppTestEnv()
+        public AppTestEnv(bool withDamagedDatabase = false)
         {
             _tempDir = Path.Combine(Path.GetTempPath(), $"lg-app-test-{Guid.NewGuid():N}");
             Directory.CreateDirectory(_tempDir);
-            Db = new LocalGuardDb(Path.Combine(_tempDir, "localguard.db"));
+            var database = Path.Combine(_tempDir, "localguard.db");
+            if (withDamagedDatabase) File.WriteAllText(database, "this is not a database");
+            Db = new LocalGuardDb(database);
             Db.SetUpdateWaitDays(0);
 
             var advisories = new LocalAdvisoryService(_tempDir);

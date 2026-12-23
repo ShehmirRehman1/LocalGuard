@@ -15,10 +15,6 @@ public static partial class BrokerExecutor
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._+-]*$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafePackageIdRegex();
 
-    // Homebrew supports optional tap/formula (max 2 slashes), never leading '/' and never '.rb'
-    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._+-]*(?:/[A-Za-z0-9][A-Za-z0-9._+-]*){0,2}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
-    private static partial Regex SafeHomebrewFormulaRegex();
-
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._-]*$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafeSimpleIdentifierRegex();
 
@@ -90,18 +86,6 @@ public static partial class BrokerExecutor
         if (!Enum.IsDefined(action))
         {
             return (false, "Action is not in the BrokerActionId allowlist.");
-        }
-
-        if (action == BrokerActionId.HomebrewUpgradePackage)
-        {
-            if (string.IsNullOrWhiteSpace(targetId) || targetId.Length > 128 ||
-                targetId.Contains("..", StringComparison.Ordinal) ||
-                targetId.Contains('…') ||
-                targetId.EndsWith(".rb", StringComparison.OrdinalIgnoreCase) ||
-                !SafeHomebrewFormulaRegex().IsMatch(targetId))
-            {
-                return (false, "Homebrew TargetId is missing or contains disallowed characters.");
-            }
         }
 
         if (action is BrokerActionId.WingetInstallPackage
@@ -598,7 +582,6 @@ public static partial class BrokerExecutor
         {
             return action switch
             {
-                BrokerActionId.HomebrewUpgradePackage => (ResolveFirstExisting(["/opt/homebrew/bin/brew", "/usr/local/bin/brew"]), ["upgrade", "--", targetId!], null, true, null),
                 BrokerActionId.MacSoftwareUpdateInstall => ("/usr/sbin/softwareupdate", targetId is null ? ["--install", "--all"] : ["--install", targetId], null, true, null),
                 _ => (null, [], null, false, null)
             };
@@ -614,7 +597,6 @@ public static partial class BrokerExecutor
 
             return action switch
             {
-                BrokerActionId.AptUpdateMetadata => (aptGet, ["update"], aptEnv, true, null),
                 BrokerActionId.AptUpgradePackage => (aptGet, ["install", "-y", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "--", targetId!], aptEnv, true, null),
                 BrokerActionId.AptRollbackPackage => (aptGet, ["install", "-y", "--allow-downgrades", "--", $"{targetId}={targetVersion}"], aptEnv, true, null),
                 BrokerActionId.AptRemovePackage => (aptGet, ["remove", "-y", "--", targetId!], aptEnv, true, null),

@@ -9,7 +9,7 @@ namespace LocalGuard.Core.Storage;
 /// </summary>
 public static class DatabaseSchema
 {
-    public const int Version = 7;
+    public const int Version = 8;
 
     private const string Tables = """
         CREATE TABLE scan_snapshots (
@@ -104,26 +104,6 @@ public static class DatabaseSchema
             reason TEXT NOT NULL,
             PRIMARY KEY (source, package_id)
         );
-
-        CREATE TABLE knowledge_nodes (
-            id TEXT PRIMARY KEY,
-            snapshot_id TEXT NOT NULL,
-            node_type TEXT NOT NULL,
-            label TEXT NOT NULL,
-            metadata_json TEXT NOT NULL
-        );
-
-        CREATE TABLE knowledge_edges (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            snapshot_id TEXT NOT NULL,
-            source_node_id TEXT NOT NULL,
-            target_node_id TEXT NOT NULL,
-            relation TEXT NOT NULL,
-            details TEXT NOT NULL
-        );
-
-        CREATE INDEX idx_knowledge_edges_snap
-            ON knowledge_edges (snapshot_id);
 
         CREATE TABLE privileged_hardware_cache (
             id INTEGER PRIMARY KEY CHECK (id = 1),

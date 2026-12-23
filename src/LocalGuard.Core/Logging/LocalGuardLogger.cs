@@ -31,6 +31,9 @@ public interface ILocalGuardLogger
     void Log(LogEvent entry);
     IReadOnlyList<string> ReadRecentEntries(int maxLines = 250);
 
+    /// <summary>Where the log files are, or null when nothing is written to disk.</summary>
+    string? LogDirectory => null;
+
     /// <summary>Lines that could not be written since this app started.</summary>
     long LostLines => 0;
 

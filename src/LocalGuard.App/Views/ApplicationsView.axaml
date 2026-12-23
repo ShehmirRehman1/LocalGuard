@@ -177,6 +177,7 @@
                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                       <TextBlock Text="{Binding DisplayName}" Classes="lg-body" FontWeight="Medium" />
                       <TextBlock Text="{Binding SummarySubtitle}" Classes="lg-caption" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding CapabilitiesText}" Classes="lg-caption" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                     <Border Grid.Column="1" Classes="lg-pill"
                             Background="{Binding IsInstalled, Converter={x:Static conv:BoolToStatusTintBackgroundConverter.Instance}}"
@@ -234,7 +235,7 @@
           <StackPanel Spacing="0">
             <Border Classes="lg-inset-row-last"
                     IsVisible="{Binding OverlapRows.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
-              <TextBlock Text="No duplicate software installations detected." Classes="lg-muted" />
+              <TextBlock Text="{Binding Coverage, Converter={x:Static conv:Details.Empty}, ConverterParameter='SoftwareInventory.Overlaps|No duplicate software installations detected.'}" Classes="lg-muted" TextWrapping="Wrap" />
             </Border>
             <ItemsControl ItemsSource="{Binding OverlapRows}">
               <ItemsControl.ItemTemplate>
@@ -335,7 +336,7 @@
           <StackPanel Spacing="0">
             <Border Classes="lg-inset-row-last"
                     IsVisible="{Binding AiTools.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
-              <TextBlock Text="No AI coding CLIs detected." Classes="lg-muted" />
+              <TextBlock Text="{Binding Coverage, Converter={x:Static conv:Details.Empty}, ConverterParameter='SoftwareInventory.AiWorkspace|No AI coding CLIs detected.'}" Classes="lg-muted" TextWrapping="Wrap" />
             </Border>
             <ItemsControl ItemsSource="{Binding AiTools}">
               <ItemsControl.ItemTemplate>
@@ -344,7 +345,7 @@
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
                       <StackPanel Grid.Column="0" Spacing="1">
                         <TextBlock Text="{Binding Name}" Classes="lg-body" FontWeight="Medium" />
-                        <TextBlock Text="{Binding ResolvedPath}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Converter={x:Static conv:Details.AiTool}}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
                       </StackPanel>
                       <TextBlock Grid.Column="1" Text="{Binding Manager}" Classes="lg-caption" VerticalAlignment="Center" />
                       <Border Grid.Column="2" Classes="lg-pill"
@@ -390,13 +391,34 @@
         </Border>
       </StackPanel>
 
+      <StackPanel Spacing="0"
+                  IsVisible="{Binding AiSkillDirs.Count, Converter={x:Static conv:IntGreaterThanZeroToBoolConverter.Instance}}">
+        <TextBlock Text="AI SKILL AND PLUGIN FOLDERS" Classes="lg-group-label" />
+        <Border Classes="lg-inset-group">
+          <ItemsControl ItemsSource="{Binding AiSkillDirs}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <Border Classes="lg-inset-row">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock Grid.Column="0" Text="{Binding}" Classes="lg-mono" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="lg-btn-subtle lg-btn-compact" Content="Open Folder"
+                            Command="{Binding $parent[UserControl].((vm:ApplicationsViewModel)DataContext).OpenDirectoryCommand}"
+                            CommandParameter="{Binding}" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+      </StackPanel>
+
       <StackPanel Spacing="0">
         <TextBlock Text="LINUX (WSL) DISTRIBUTIONS" Classes="lg-group-label" />
         <Border Classes="lg-inset-group">
           <StackPanel Spacing="0">
             <Border Classes="lg-inset-row-last"
                     IsVisible="{Binding WslDistros.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
-              <TextBlock Text="No WSL distributions detected on this PC." Classes="lg-muted" />
+              <TextBlock Text="{Binding Coverage, Converter={x:Static conv:Details.Empty}, ConverterParameter='SoftwareInventory.WslDistros|No WSL distributions detected on this PC.'}" Classes="lg-muted" TextWrapping="Wrap" />
             </Border>
             <ItemsControl ItemsSource="{Binding WslDistros}">
               <ItemsControl.ItemTemplate>
@@ -405,7 +427,7 @@
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
                       <StackPanel Grid.Column="0" Spacing="1">
                         <TextBlock Text="{Binding Name}" Classes="lg-body" FontWeight="Medium" />
-                        <TextBlock Text="{Binding Version, StringFormat='WSL v{0}'}" Classes="lg-caption" />
+                        <TextBlock Text="{Binding Converter={x:Static conv:Details.Distro}}" Classes="lg-caption" />
                       </StackPanel>
                       <TextBlock Grid.Column="1" Text="{Binding State}" Classes="lg-caption" VerticalAlignment="Center" />
                       <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact"
@@ -427,7 +449,7 @@
           <StackPanel Spacing="0">
             <Border Classes="lg-inset-row-last"
                     IsVisible="{Binding McpServers.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
-              <TextBlock Text="No local MCP server definitions discovered." Classes="lg-muted" />
+              <TextBlock Text="{Binding Coverage, Converter={x:Static conv:Details.Empty}, ConverterParameter='SoftwareInventory.AiWorkspace|No local MCP server definitions discovered.'}" Classes="lg-muted" TextWrapping="Wrap" />
             </Border>
             <ItemsControl ItemsSource="{Binding McpServers}">
               <ItemsControl.ItemTemplate>
@@ -437,6 +459,7 @@
                       <StackPanel Grid.Column="0" Spacing="1">
                         <TextBlock Text="{Binding Name}" Classes="lg-body" FontWeight="Medium" />
                         <TextBlock Text="{Binding Command}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Converter={x:Static conv:Details.McpServer}}" Classes="lg-caption" />
                       </StackPanel>
                       <TextBlock Grid.Column="1" Text="{Binding SourceConfig}" Classes="lg-caption" VerticalAlignment="Center" />
                       <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact"

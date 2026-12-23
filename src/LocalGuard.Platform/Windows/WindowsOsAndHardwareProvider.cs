@@ -336,7 +336,6 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
                     var name = obj["Name"]?.ToString()?.Trim();
                     if (string.IsNullOrWhiteSpace(name)) continue;
 
-                    hw.GpuNames.Add(name);
                     var drvDate = string.Empty;
                     var rawDate = obj["DriverDate"]?.ToString();
                     if (!string.IsNullOrWhiteSpace(rawDate))

@@ -81,7 +81,6 @@ public sealed class BrokerAndPlatformTests
         Assert.Equal("npx", servers[0].Command);
         Assert.Equal(2, servers[0].ArgCount);
         Assert.Equal(1, servers[0].EnvVarCount);
-        Assert.True(servers[0].HasRedactedEnvVars);
 
         var toml = """
             [mcp_servers.context7]

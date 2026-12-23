@@ -31,7 +31,6 @@ public sealed class HardwareInfo
     public double? MemoryUtilizationPercent { get; set; }
     public DateTimeOffset? PrivilegedProbeTimestampUtc { get; set; }
     public List<RamModuleInfo> RamModules { get; set; } = [];
-    public List<string> GpuNames { get; set; } = [];
     public List<GpuInfo> Gpus { get; set; } = [];
     public List<NetworkAdapterInfo> NetworkAdapters { get; set; } = [];
     public List<DriverInfo> Drivers { get; set; } = [];
@@ -92,7 +91,6 @@ public sealed class DriverInfo
     public bool? IsSigned { get; set; }
     public double? AgeYears { get; set; }
     public bool IsAgingThirdPartyDriver => AgeYears is >= 3.0 && !Provider.Contains("Microsoft", StringComparison.OrdinalIgnoreCase);
-    public string VendorGuidance => IsAgingThirdPartyDriver ? $"Check {Provider} support or Windows Optional Updates" : string.Empty;
 }
 
 public sealed class ThermalReading
@@ -135,11 +133,6 @@ public sealed class DiskHealthInfo
     public string CapacityDisplay => IsLogicalVolume
         ? $"Free: {FreeSpaceGb:F1} / {TotalSizeGb:F1} GB"
         : $"{TotalSizeGb:F1} GB total";
-
-    public string WearDisplay => WearPercent.HasValue ? $"Wear: {WearPercent}%" : "Wear: N/A";
-    public string TempDisplay => TemperatureCelsius.HasValue ? $"{TemperatureCelsius}°C" : "Temp: N/A";
-    public string PowerOnHoursDisplay => PowerOnHours.HasValue ? $"{PowerOnHours}h" : "Hours: N/A";
-    public string ReadErrorsDisplay => ReadErrorsUncorrected.HasValue ? $"ReadErr: {ReadErrorsUncorrected}" : "Err: N/A";
 }
 
 /// <summary>One day's health values of one drive.</summary>

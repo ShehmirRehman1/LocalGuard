@@ -113,6 +113,7 @@ Release dates come from each package source, so a publisher could state a wrong 
 | Tray icon, background checks and notifications | Not proven live |
 | History of scans and actions, with comparison between scans | Tested |
 | Every scan records what was checked, what could not be, and why. Home and all reports show it | Tested |
+| A page with every check, its result and reason, and a page with the log | Tested |
 | Full reports (HTML and JSON) with everything a scan collected | Tested |
 | Short reports (PDF, text, Markdown) that say what they leave out, an app list (CSV), and a support bundle with the full log | Tested |
 | Log of every scan, check, command, internet request and change, kept 90 days | Tested |

@@ -28,11 +28,10 @@ public sealed class LinuxSoftwareInventoryProvider : ISoftwareInventoryProvider
 
         await Task.WhenAll(adaptersTask, aiTask).ConfigureAwait(false);
 
-        var (apps, managers, notes, diagnostics) = await adaptersTask.ConfigureAwait(false);
+        var (apps, managers, diagnostics) = await adaptersTask.ConfigureAwait(false);
         _lastAdapterDiagnostics = diagnostics.ToArray();
 
         inventory.DetectedManagers = managers;
-        inventory.DiscoveryNotes = notes;
         inventory.AiWorkspace = await aiTask.ConfigureAwait(false);
         inventory.Applications.AddRange(apps);
         return inventory;

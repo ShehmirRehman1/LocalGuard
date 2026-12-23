@@ -25,8 +25,7 @@ public sealed class UxRedesignRegressionTests
         try
         {
             var overview = new OverviewViewModel(
-                (_, _, _) => Task.CompletedTask,
-                () => Task.CompletedTask);
+                (_, _, _) => Task.CompletedTask);
 
             Assert.False(overview.HasScanned);
             Assert.Equal("—", overview.HealthRingText);
@@ -217,12 +216,10 @@ public sealed class UxRedesignRegressionTests
                 }
             });
 
-            Assert.Equal(2, updates.SelectedApprovedCount);
             Assert.Equal("Update Selected (2)", updates.ApprovedActionLabel);
             Assert.True(updates.CanApplyUpdates);
 
             updates.FilteredPlanRows[0].IsSelected = false;
-            Assert.Equal(1, updates.SelectedApprovedCount);
             Assert.Equal("Update Selected (1)", updates.ApprovedActionLabel);
 
             updates.PinFromPlanCommand.Execute(itemB);
@@ -244,7 +241,6 @@ public sealed class UxRedesignRegressionTests
 
         var overview = new OverviewViewModel(
             (_, _, _) => Task.CompletedTask,
-            () => Task.CompletedTask,
             navigate: s => navSection = s,
             onNavigateSubView: (s, sub) =>
             {
@@ -259,7 +255,7 @@ public sealed class UxRedesignRegressionTests
             Title = "Duplicate Python installation",
             Recommendation = "Keep newest installation and remove duplicates."
         };
-        overview.SelectFindingCommand.Execute(overlapFinding);
+        overview.SelectedFinding = overlapFinding;
         Assert.Equal("Applications", overview.SelectedFindingTargetSection);
         Assert.Equal("Overlaps", overview.SelectedFindingTargetSubView);
         Assert.True(overview.SelectedFindingHasAction);
@@ -273,7 +269,7 @@ public sealed class UxRedesignRegressionTests
             Title = "Duplicate PATH entries detected",
             Recommendation = "Clean User PATH duplicates."
         };
-        overview.SelectFindingCommand.Execute(pathFinding);
+        overview.SelectedFinding = pathFinding;
         Assert.Equal("Diagnostics", overview.SelectedFindingTargetSection);
         Assert.Equal("Path", overview.SelectedFindingTargetSubView);
         await overview.RunFindingActionCommand.ExecuteAsync(pathFinding);

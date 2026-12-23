@@ -18,8 +18,6 @@ public sealed class LiveUpdateTimelineItem
     public string Source { get; init; } = string.Empty;
     public string State { get; init; } = string.Empty;
     public string Detail { get; init; } = string.Empty;
-    public bool IsFailure => State.Equals("Failed", StringComparison.OrdinalIgnoreCase);
-    public bool IsSuccess => State.Equals("Succeeded", StringComparison.OrdinalIgnoreCase);
 }
 
 public sealed partial class SelectablePlanItemViewModel : ObservableObject
@@ -30,7 +28,6 @@ public sealed partial class SelectablePlanItemViewModel : ObservableObject
     public PendingUpdateItem Update => PlanItem.Update;
     public string Key => $"{Update.Source}:{Update.Id}";
     public PlanItemDisposition Disposition => PlanItem.Disposition;
-    public string Reason => PlanItem.Reason;
     public bool IsOptional => Disposition == PlanItemDisposition.OptionalDriver;
     public bool CanSelect => (Disposition == PlanItemDisposition.WillUpdate || IsOptional) && !Update.IsBlockedByRunningProcess;
 
@@ -76,22 +73,18 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     private CancellationTokenSource? _batchCts;
 
     [ObservableProperty] private MaintenanceProfile _selectedProfile;
-    [ObservableProperty] private bool _hasScanned;
     [ObservableProperty] private bool _hasOnlineUpdateCheck;
     [ObservableProperty] private string _planSummaryText = "Check online to see available app and Windows updates.";
     [ObservableProperty] private string _lastBatchSummaryText = "No updates installed in this session yet.";
     [ObservableProperty] private string _updateSearchQuery = string.Empty;
     [ObservableProperty] private bool _hasUpdateSearchQuery;
-    [ObservableProperty] private bool _isTechnicalMode;
     [ObservableProperty] private string _activeSubView = "Pending";
     [ObservableProperty] private MaintenancePlanItem? _selectedPlanItem;
     [ObservableProperty] private SelectablePlanItemViewModel? _selectedPlanRow;
     [ObservableProperty] private string _pendingTabLabel = "Available";
     [ObservableProperty] private string _rulesTabLabel = "Rules";
-    [ObservableProperty] private string _skippedTabLabel = "Rules";
     [ObservableProperty] private string _approvedActionLabel = "Update Selected";
     [ObservableProperty] private bool _canApplyUpdates;
-    [ObservableProperty] private int _selectedApprovedCount;
     [ObservableProperty] private bool _isBatchExecuting;
     [ObservableProperty] private bool _showExecutionTimeline;
     [ObservableProperty] private string _liveProgressHeadline = string.Empty;
@@ -255,7 +248,6 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     private void RecalculateSelectedCounts()
     {
         var count = FilteredPlanRows.Count(r => r.CanSelect && r.IsSelected);
-        SelectedApprovedCount = count;
         CanApplyUpdates = count > 0 && !IsBatchExecuting;
         ApprovedActionLabel = count > 0 ? $"Update Selected ({count})" : "Update Selected";
     }
@@ -274,14 +266,11 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     public void UpdateFromSnapshot(DeviceScanSnapshot snapshot)
     {
         _snapshot = snapshot;
-        HasScanned = true;
         HasOnlineUpdateCheck = snapshot.Updates.OnlineChecksPerformed;
         ViewModelHelpers.ReplaceCollection(PendingUpdates, snapshot.Updates.PendingUpdates);
         ReloadRules();
         RebuildPlan();
     }
-
-    public void ReloadSkippedVersions() => ReloadRules();
 
     public void ReloadRules()
     {
@@ -290,7 +279,6 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         ViewModelHelpers.ReplaceCollection(ExcludedIds, _getExclusions());
         var totalRules = SkippedVersions.Count + PinnedPackages.Count + ExcludedIds.Count;
         RulesTabLabel = totalRules > 0 ? $"Rules ({totalRules})" : "Rules";
-        SkippedTabLabel = RulesTabLabel;
     }
 
     [RelayCommand]
@@ -302,7 +290,6 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         }
     }
 
-    [RelayCommand]
     public void RebuildPlan()
     {
         ReloadRules();

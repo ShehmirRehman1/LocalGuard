@@ -7,7 +7,7 @@
              x:DataType="vm:DiagnosticsViewModel">
 
   <StackPanel Spacing="18" HorizontalAlignment="Stretch">
-    <!-- Responsive Two-Tier Toolbar (3 Clean Focused Tabs — Knowledge Graph removed!) -->
+    <!-- Responsive Two-Tier Toolbar -->
     <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
       <Border Classes="lg-segmented-host" Margin="0,0,12,8" VerticalAlignment="Center">
         <StackPanel Orientation="Horizontal" Spacing="2">
@@ -231,7 +231,7 @@
           <StackPanel Spacing="0">
             <Border Classes="lg-inset-row-last"
                     IsVisible="{Binding CommandShadows.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
-              <TextBlock Text="No shadowed commands found across PATH." Classes="lg-muted" />
+              <TextBlock Text="{Binding Coverage, Converter={x:Static conv:Details.Empty}, ConverterParameter='Diagnostics.CommandShadows|No shadowed commands found across PATH.'}" Classes="lg-muted" TextWrapping="Wrap" />
             </Border>
             <ItemsControl ItemsSource="{Binding CommandShadows}">
               <ItemsControl.ItemTemplate>
@@ -266,7 +266,7 @@
           <StackPanel Spacing="0">
             <Border Classes="lg-inset-row-last"
                     IsVisible="{Binding DuplicatePathEntries.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
-              <TextBlock Text="No duplicate PATH entries detected." Classes="lg-muted" />
+              <TextBlock Text="{Binding Coverage, Converter={x:Static conv:Details.Empty}, ConverterParameter='Diagnostics.DuplicatePathEntries|No duplicate PATH entries detected.'}" Classes="lg-muted" TextWrapping="Wrap" />
             </Border>
             <ItemsControl ItemsSource="{Binding DuplicatePathEntries}">
               <ItemsControl.ItemTemplate>
@@ -306,7 +306,7 @@
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <StackPanel Grid.Column="0" Spacing="2">
               <TextBlock Text="{Binding RepairStatusTitle}" Classes="lg-subhead" />
-              <TextBlock Text="{Binding RepairStatusSummary}" Classes="lg-muted" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding RepairStatusSummary}" Classes="lg-muted" Classes.lg-text-warning="{Binding RepairFailed}" TextWrapping="Wrap" />
             </StackPanel>
             <Button Grid.Column="1" Classes="lg-btn-subtle lg-btn-compact"
                     Content="Dismiss"

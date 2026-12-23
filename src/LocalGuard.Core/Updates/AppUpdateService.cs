@@ -86,7 +86,6 @@ public sealed partial class AppUpdateService : IDisposable
         _downloadClient.DefaultRequestHeaders.UserAgent.ParseAdd($"LocalGuard/{_currentVersion}");
     }
 
-    public string CurrentVersion => _currentVersion;
 
     public static bool IsSafeInstallerFileName(string? fileName) =>
         !string.IsNullOrWhiteSpace(fileName) && SafeInstallerFileNameRegex().IsMatch(fileName.Trim());

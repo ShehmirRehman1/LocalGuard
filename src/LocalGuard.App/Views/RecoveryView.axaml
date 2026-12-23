@@ -56,7 +56,7 @@
                 </Border>
                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                   <TextBlock Text="Detected Restore Points" Classes="lg-body" FontWeight="Medium" />
-                  <TextBlock Text="No Windows restore points visible without Admin access." Classes="lg-caption" />
+                  <TextBlock Text="{Binding Coverage, Converter={x:Static conv:Details.Empty}, ConverterParameter='RecoveryInfo.RestorePoints|No Windows restore points found.'}" Classes="lg-caption" TextWrapping="Wrap" />
                 </StackPanel>
               </Grid>
             </Border>

@@ -286,7 +286,7 @@
 
             <Border Classes="lg-divider" />
 
-            <Grid ColumnDefinitions="78,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="8">
+            <Grid ColumnDefinitions="78,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="8">
               <TextBlock Grid.Row="0" Grid.Column="0" Text="Manager" Classes="lg-caption" />
               <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Update.Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-body" TextWrapping="Wrap" />
 
@@ -296,8 +296,11 @@
               <TextBlock Grid.Row="2" Grid.Column="0" Text="Latest" Classes="lg-caption" />
               <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Update.AvailableVersion, Converter={x:Static conv:VersionDisplayConverter.Instance}}" Classes="lg-body lg-text-accent" FontWeight="SemiBold" TextWrapping="Wrap" />
 
-              <TextBlock Grid.Row="3" Grid.Column="0" Text="Note" Classes="lg-caption" />
-              <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Reason}" Classes="lg-muted" TextWrapping="Wrap" />
+              <TextBlock Grid.Row="3" Grid.Column="0" Text="Released" Classes="lg-caption" />
+              <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Update, Converter={x:Static conv:Details.Released}}" Classes="lg-body" TextWrapping="Wrap" />
+
+              <TextBlock Grid.Row="4" Grid.Column="0" Text="Note" Classes="lg-caption" />
+              <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Reason}" Classes="lg-muted" TextWrapping="Wrap" />
             </Grid>
 
             <TextBlock Text="{Binding Update.BlockingReason}"

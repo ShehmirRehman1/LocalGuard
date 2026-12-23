@@ -1,6 +1,5 @@
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Planning;
-using LocalGuard.Core.Graph;
 
 namespace LocalGuard.Core.Rules;
 
@@ -18,7 +17,7 @@ public static class DiagnosticRuleEngine
         EvaluateSoftwareOverlaps(snapshot.SoftwareInventory, findings);
         EvaluateDiagnostics(snapshot.Diagnostics, findings);
         EvaluateUpdates(snapshot.Updates, findings);
-        EvaluateKnowledgeGraph(snapshot.KnowledgeGraph, findings);
+        EvaluateRuntimeUpgrades(snapshot, findings);
         findings.AddRange(DeclarativeRuleCatalog.Evaluate(snapshot));
 
         findings = findings
@@ -521,7 +520,7 @@ public static class DiagnosticRuleEngine
                 Title = $"{diagnostics.RunningLockProcesses.Count} active tool process(es) may lock updates",
                 PlainSummary = "Running terminals or AI coding tools can lock their binaries during upgrades and should be closed or skipped until idle.",
                 TechnicalDetails = string.Join(Environment.NewLine,
-                    diagnostics.RunningLockProcesses.Select(p => $"{p.ProcessName}[{p.ProcessId}]: {p.ImpactNote}")),
+                    diagnostics.RunningLockProcesses.Select(p => $"{p.ProcessName}[{p.ProcessId}]: {p.ImpactNote} {p.ExecutablePath}".TrimEnd())),
                 Recommendation = "Close active sessions before upgrading those specific tools.",
                 Safety = SafetyClassification.ReadOnly
             });
@@ -574,22 +573,19 @@ public static class DiagnosticRuleEngine
         });
     }
 
-    private static void EvaluateKnowledgeGraph(WorkstationKnowledgeGraph graph, List<DiagnosticFinding> findings)
+    private static void EvaluateRuntimeUpgrades(DeviceScanSnapshot snapshot, List<DiagnosticFinding> findings)
     {
-        foreach (var warn in graph.CompatibilityWarnings)
+        findings.AddRange(RuntimeUpgradeRisk.Find(snapshot).Select(risk => new DiagnosticFinding
         {
-            findings.Add(new DiagnosticFinding
-            {
-                RuleId = $"graph.compat.{SanitizeId(warn.RuntimeName)}.{SanitizeId(warn.AvailableVersion)}",
-                Category = "Compatibility",
-                Severity = FindingSeverity.High,
-                Title = $"Runtime upgrade impact warning: {warn.RuntimeName}",
-                PlainSummary = warn.Summary,
-                TechnicalDetails = $"Runtime={warn.RuntimeName}; Current={warn.CurrentVersion}; Target={warn.AvailableVersion}; DependentPackages={warn.AffectedPackageCount}",
-                Recommendation = "Verify dependent global tools or pin versions before upgrading the base runtime.",
-                Safety = SafetyClassification.PotentiallyDisruptive
-            });
-        }
+            RuleId = $"updates.compat.{SanitizeId(risk.Runtime)}.{SanitizeId(risk.AvailableVersion)}",
+            Category = "Compatibility",
+            Severity = FindingSeverity.High,
+            Title = $"Runtime upgrade impact warning: {risk.Runtime}",
+            PlainSummary = risk.Summary,
+            TechnicalDetails = $"Runtime={risk.Runtime}; Current={risk.CurrentVersion}; Target={risk.AvailableVersion}; DependentPackages={risk.DependentTools}",
+            Recommendation = "Verify dependent global tools or pin versions before upgrading the base runtime.",
+            Safety = SafetyClassification.PotentiallyDisruptive
+        }));
     }
 
     private static HealthStatus DetermineOverallStatus(SecurityPosture posture, List<DiagnosticFinding> findings)

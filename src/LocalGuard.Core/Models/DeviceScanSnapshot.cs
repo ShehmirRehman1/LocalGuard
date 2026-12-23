@@ -23,7 +23,6 @@ public sealed class DeviceScanSnapshot
     public UpdateSummary Updates { get; set; } = new();
     public RecoveryInfo RecoveryInfo { get; set; } = new();
     public TrendReport TrendReport { get; set; } = new();
-    public WorkstationKnowledgeGraph KnowledgeGraph { get; set; } = new();
 
     public List<AdapterHealthRecord> AdapterDiagnostics { get; set; } = [];
     public List<DiagnosticFinding> Findings { get; set; } = [];

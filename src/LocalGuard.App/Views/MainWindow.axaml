@@ -262,6 +262,14 @@
         <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Disabled">
           <Border Padding="{StaticResource LgPagePadding}">
             <StackPanel Spacing="18" MaxWidth="{Binding CurrentSectionMaxWidth}" HorizontalAlignment="Stretch">
+              <Border Classes="lg-callout-warning" IsVisible="{Binding StorageWarningText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                  <TextBlock Grid.Column="0" Text="{Binding StorageWarningText}" Classes="lg-caption" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Classes="lg-btn-ghost" Content="Dismiss" AutomationProperties.Name="Dismiss storage warning"
+                          Command="{Binding DismissStorageWarningCommand}" VerticalAlignment="Center" />
+                </Grid>
+              </Border>
+
               <!-- Pure Contextual Page Title (Zero Repeated Global Chrome Buttons) -->
               <StackPanel Spacing="2">
                 <TextBlock Text="{Binding CurrentSectionTitle}" Classes="lg-large-title" />

@@ -5,7 +5,6 @@ using System.Text;
 using System.Text.Json;
 using LocalGuard.Core.Advisories;
 using LocalGuard.Core.Diff;
-using LocalGuard.Core.Graph;
 using LocalGuard.Core.Identity;
 using LocalGuard.Core.Licensing;
 using LocalGuard.Core.Lifecycle;
@@ -580,12 +579,6 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
         _ = SoftwareIdentityResolver.DetectOverlaps(snap.SoftwareInventory.Applications);
         Assert.Null(snap.SoftwareInventory.Applications[0].CanonicalId);
         Assert.Equal("dotnet-sdk", snap.SoftwareInventory.Applications[1].CanonicalId);
-
-        var graph = WorkstationKnowledgeGraphService.Build(snap);
-        Assert.Contains(graph.Edges, e => e.SourceNodeId == "ai:opencode" && e.TargetNodeId == "cfg:opencode config" && e.Relation == "CONFIGURED_BY");
-        Assert.DoesNotContain(graph.Edges, e => e.SourceNodeId == "ai:claude" && e.TargetNodeId == "cfg:opencode config");
-        Assert.Contains(graph.Edges, e => e.SourceNodeId == "pkg:npm:@anthropic-ai/claude-code" && e.Relation == "LOCKED_BY");
-        Assert.DoesNotContain(graph.Edges, e => e.SourceNodeId == "pkg:npm:@openai/codex" && e.Relation == "LOCKED_BY");
 
         var (_, findings) = DiagnosticRuleEngine.Evaluate(snap);
         Assert.Contains(findings, f => f.RuleId.StartsWith("hardware.disk.critical.", StringComparison.Ordinal) && f.Severity == FindingSeverity.Critical);

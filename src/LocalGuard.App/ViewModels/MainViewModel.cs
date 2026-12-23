@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Advisories;
 using LocalGuard.Core.Concurrency;
+using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Diff;
 using LocalGuard.Core.Licensing;
 using LocalGuard.Core.Logging;
@@ -54,14 +55,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private double _currentSectionMaxWidth = 960;
     [ObservableProperty] private bool _isScanning;
     [ObservableProperty] private bool _includeOnlineChecks;
-    [ObservableProperty] private bool _isTechnicalMode;
+    [ObservableProperty] private string _storageWarningText = string.Empty;
     [ObservableProperty] private string _statusMessage = "Ready.";
     [ObservableProperty] private string _activeOperationText = string.Empty;
     [ObservableProperty] private string _activeOperationElapsedText = string.Empty;
     [ObservableProperty] private string _lastScanDisplay = "Never";
     [ObservableProperty] private string _relativeLastScanText = "Not checked yet";
     [ObservableProperty] private bool _isScanStale = true;
-    [ObservableProperty] private bool _hasScanned;
     [ObservableProperty] private int _pendingUpdatesCount;
     [ObservableProperty] private int _overlapsCount;
     [ObservableProperty] private int _securityAttentionCount;
@@ -150,7 +150,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             () => Updates.RebuildPlan(),
             SyncProfile,
             onNavigate: Navigate,
-            onTechnicalModeChanged: value => IsTechnicalMode = value,
+            onTechnicalModeChanged: SaveTechnicalMode,
             appUpdateService: _appUpdateService,
             onConfirmSpec: ConfirmActionSpecOrDefaultAsync,
             onNotify: (msg, sev) => NotifyToast(msg, sev),
@@ -180,7 +180,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         Overview = new OverviewViewModel(
             ExecuteBrokerAndRescanAsync,
-            () => Diagnostics.CleanSafeCachesAsync(),
             Navigate,
             onRunQuickScan: () => _ = RunQuickLocalScanAsync(),
             onNavigateSubView: Navigate);
@@ -238,8 +237,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             ExecuteBrokerAndRescanAsync,
             ExecuteBrokerWithVersionAndRescanAsync,
             ConfirmActionOrDefaultAsync,
-            () => Activity.ExportManifestAsync(),
-            () => Activity.ExportSupportBundle(),
             TryAcquireBusy,
             ReleaseBusy,
             () => RunScanCoreAsync(IncludeOnlineChecks),
@@ -267,10 +264,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             new CommandPaletteItem { Icon = LucideIconKind.Settings, Title = "Settings", Category = "Pages", ShortcutHint = "Preferences & license", Execute = () => Navigate("Settings") },
             new CommandPaletteItem { Icon = LucideIconKind.RefreshCw, Title = "Quick Local Check", Category = "Actions", ShortcutHint = "Offline · F5", Execute = () => _ = RunQuickLocalScanAsync() },
             new CommandPaletteItem { Icon = LucideIconKind.Globe, Title = "Check Online Updates", Category = "Actions", ShortcutHint = "All active managers", Execute = () => _ = RunOnlineUpdateScanAsync() },
-            new CommandPaletteItem { Icon = LucideIconKind.Copy, Title = "Copy AI Brief", Category = "Actions", ShortcutHint = "Privacy-scrubbed summary", Execute = () => _ = CopyAiBriefAsync() },
+            new CommandPaletteItem { Icon = LucideIconKind.Copy, Title = "Copy AI Brief", Category = "Actions", ShortcutHint = "Privacy-scrubbed summary", Execute = () => _ = Activity.CopyAiBriefAsync() },
             new CommandPaletteItem { Icon = LucideIconKind.Trash, Title = "Clean Safe Caches", Category = "Actions", ShortcutHint = "Reclaim storage", Execute = () => { Navigate("Diagnostics", "Cache"); _ = Diagnostics.CleanSafeCachesAsync(); } },
             new CommandPaletteItem { Icon = LucideIconKind.ShieldCheck, Title = "Create Restore Point", Category = "Actions", ShortcutHint = "Safety checkpoint", Execute = () => _ = Overview.RunCreateRestorePointCommand.ExecuteAsync(null) },
-            new CommandPaletteItem { Icon = LucideIconKind.FileText, Title = "Export HTML Report", Category = "Actions", ShortcutHint = "Save & open report", Execute = () => _ = ExportHtmlReportAsync() }
+            new CommandPaletteItem { Icon = LucideIconKind.FileText, Title = "Export HTML Report", Category = "Actions", ShortcutHint = "Save & open report", Execute = () => _ = Activity.ExportHtmlReportAsync() }
         ]);
         RefreshCommandPaletteFilter();
     }
@@ -504,36 +501,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         NotifyToast(value, severity);
     }
 
-    [RelayCommand]
-    private async Task CopyAiBriefAsync()
-    {
-        try
-        {
-            await Activity.CopyAiBriefAsync();
-        }
-        catch (Exception ex)
-        {
-            _logger.Error("Export", "Copy AI Brief failed", ex);
-            SetStatusQuietOrToast($"Copy AI Brief failed: {ex.Message}");
-            NotifyToast("Could not copy AI Brief to clipboard.", ToastSeverity.Error);
-        }
-    }
-
-    [RelayCommand]
-    private async Task ExportHtmlReportAsync()
-    {
-        try
-        {
-            await Activity.ExportHtmlReportAsync();
-        }
-        catch (Exception ex)
-        {
-            _logger.Error("Export", "HTML report export failed", ex);
-            SetStatusQuietOrToast($"HTML report export failed: {ex.Message}");
-            NotifyToast("Could not export HTML report.", ToastSeverity.Error);
-        }
-    }
-
     internal bool TryAcquireBusy()
     {
         if (Interlocked.CompareExchange(ref _busyGate, 1, 0) != 0) return false;
@@ -611,21 +578,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private async Task RunScanAsync()
-    {
-        if (!TryAcquireBusy()) return;
-        _activeScanCts = new CancellationTokenSource();
-        try
-        {
-            await RunScanCoreAsync(IncludeOnlineChecks, _activeScanCts.Token);
-        }
-        finally
-        {
-            _activeScanCts.Dispose();
-            _activeScanCts = null;
-            ReleaseBusy();
-        }
-    }
+    private void DismissStorageWarning() => StorageWarningText = string.Empty;
 
     [RelayCommand]
     private async Task RunQuickLocalScanAsync()
@@ -706,7 +659,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private Task<bool> ExecuteBrokerAndRescanAsync(BrokerActionId action, string? targetId, string reason) =>
         ExecuteBrokerWithVersionAndRescanAsync(action, targetId, targetVersion: null, reason);
 
-    partial void OnIsTechnicalModeChanged(bool value)
+    private void SaveTechnicalMode(bool value)
     {
         _db.SetSetting("ui.technical_mode", value ? "true" : "false");
         PropagateTechnicalMode(value);
@@ -715,9 +668,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void PropagateTechnicalMode(bool value)
     {
         Security.IsTechnicalMode = value;
-        Diagnostics.IsTechnicalMode = value;
-        Updates.IsTechnicalMode = value;
-        Hardware.IsTechnicalMode = value;
         Overview.IsTechnicalMode = value;
     }
 
@@ -872,7 +822,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         var techPref = _db.GetSetting("ui.technical_mode");
         var techMode = string.Equals(techPref, "true", StringComparison.OrdinalIgnoreCase);
-        IsTechnicalMode = techMode;
         Settings.ExpandTechnicalByDefault = techMode;
         PropagateTechnicalMode(techMode);
 
@@ -883,21 +832,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             var history = _db.GetRecentSnapshots(2);
             SnapshotDiff? diff = history.Count == 2 ? SnapshotDiffService.Compare(history[1], history[0]) : null;
             ApplySnapshot(latest, diff);
-            SetStatusQuietOrToast(!string.IsNullOrWhiteSpace(_db.LastRecoveryWarning)
-                ? _db.LastRecoveryWarning
-                : "Loaded previous local snapshot.");
         }
-        else if (!string.IsNullOrWhiteSpace(_db.LastRecoveryWarning))
-        {
-            SetStatusQuietOrToast(_db.LastRecoveryWarning);
-        }
+
+        StorageWarningText = _db.LastRecoveryWarning ?? string.Empty;
     }
 
     private void ApplySnapshot(DeviceScanSnapshot snapshot, SnapshotDiff? diff)
     {
         var localTime = snapshot.TimestampUtc.ToLocalTime();
         _lastScanLocalTime = localTime;
-        HasScanned = true;
         LastScanDisplay = $"{localTime:MMM d, yyyy h:mm tt}";
         RefreshFreshnessLabel();
 
@@ -937,6 +880,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             OsPlatform = "Windows",
             DurationMs = 4200,
             OverallStatus = HealthStatus.AttentionRequired,
+            Coverage = new ScanCoverage
+            {
+                Checks = [.. new[] { "os.identity", "os.uptime", "hardware.memory", "hardware.drives", "hardware.graphics", "security.firewall", "security.startup", "security.tasks", "software.ai-tools", "software.duplicates", "recovery.schedule" }
+                    .Select(id => ScanCheckCatalog.Find(id)!)
+                    .Select(c => new CheckRecord { Id = c.Id, Title = c.Title, Area = c.Area, Limit = c.Limit, Outcome = CheckOutcome.Ok })]
+            },
             OsInfo = new OsInfo
             {
                 Platform = "Windows",

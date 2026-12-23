@@ -61,7 +61,6 @@ public sealed class Milestone3FoundationAndFeaturesTests
             var baselines = db.GetManifestBaselines();
             Assert.Single(baselines);
             Assert.Equal("Clean Baseline", baselines[0].Name);
-            Assert.NotNull(db.GetManifestBaseline("base-1"));
 
             db.AppendCleanupHistory(new CleanupHistoryRecord
             {

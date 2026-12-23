@@ -2,6 +2,8 @@ using LocalGuard.Core.Logging;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LocalGuard.App.Converters;
+using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Planning;
 using LocalGuard.Core.Storage;
@@ -13,14 +15,10 @@ namespace LocalGuard.App.ViewModels;
 
 public sealed class AdapterEcosystemStatusRow
 {
-    public string Id { get; set; } = string.Empty;
     public string DisplayName { get; set; } = string.Empty;
     public bool IsInstalled { get; set; }
     public string StatusText { get; set; } = "Not Scanned";
     public string CapabilitiesText { get; set; } = string.Empty;
-    public int DiscoveredCount { get; set; }
-    public long DurationMs { get; set; }
-    public string Note { get; set; } = string.Empty;
     public string SummarySubtitle { get; set; } = string.Empty;
 }
 
@@ -60,8 +58,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject
     private readonly PackageAdapterRegistry _registry;
     private DeviceScanSnapshot? _snapshot;
 
-    [ObservableProperty] private bool _hasScanned;
-    [ObservableProperty] private string _detectedManagersText = "None detected yet";
+    [ObservableProperty] private ScanCoverage _coverage = new();
     [ObservableProperty] private string _appSearchQuery = string.Empty;
     [ObservableProperty] private bool _hasAppSearchQuery;
     [ObservableProperty] private string _selectedAppSource = "All";
@@ -164,12 +161,8 @@ public sealed partial class ApplicationsViewModel : ObservableObject
 
     public void UpdateFromSnapshot(DeviceScanSnapshot snapshot)
     {
+        Coverage = snapshot.Coverage;
         _snapshot = snapshot;
-        HasScanned = true;
-        DetectedManagersText = snapshot.SoftwareInventory.DetectedManagers.Count > 0
-            ? string.Join(", ", snapshot.SoftwareInventory.DetectedManagers.Select(Converters.SourceIdToDisplayNameConverter.Format))
-            : "None detected";
-
         ViewModelHelpers.ReplaceCollection(Overlaps, snapshot.SoftwareInventory.Overlaps);
         ViewModelHelpers.ReplaceCollection(OverlapRows, BuildOverlapRows(snapshot.SoftwareInventory.Overlaps));
         OverlapsTabLabel = Overlaps.Count > 0 ? $"Duplicates ({Overlaps.Count})" : "Duplicates";
@@ -251,14 +244,10 @@ public sealed partial class ApplicationsViewModel : ObservableObject
 
             rows.Add(new AdapterEcosystemStatusRow
             {
-                Id = adapter.Id,
                 DisplayName = adapter.DisplayName,
                 IsInstalled = isInstalled,
                 StatusText = status,
-                CapabilitiesText = adapter.Capabilities.ToString(),
-                DiscoveredCount = health?.ItemCount ?? 0,
-                DurationMs = health?.DurationMs ?? 0,
-                Note = health?.ErrorMessage ?? string.Empty,
+                CapabilitiesText = Details.Abilities(adapter.Capabilities),
                 SummarySubtitle = summarySubtitle
             });
         }

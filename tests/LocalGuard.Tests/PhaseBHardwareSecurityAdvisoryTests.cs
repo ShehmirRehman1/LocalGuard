@@ -74,7 +74,7 @@ public sealed class PhaseBHardwareSecurityAdvisoryTests
         BinaryPrimitives.WriteUInt32LittleEndian(buf.AsSpan(92, 4), linkInfoHeaderSize); // LocalBasePathOffset
         pathBytes.CopyTo(buf, 76 + (int)linkInfoHeaderSize);
 
-        var resolved = WindowsShortcutResolver.ParseTargetPath(buf);
+        var resolved = WindowsShortcutResolver.ParseShortcutDetails(buf)?.TargetPath;
         Assert.Equal(targetPath, resolved);
 
         Assert.Contains("LSASS", WindowsSecurityPostureProvider.MapAsrRuleName("9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2"));

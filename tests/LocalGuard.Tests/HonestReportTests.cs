@@ -145,7 +145,7 @@ public sealed class HonestReportTests
     [Fact]
     public void The_overview_shows_the_gaps_and_does_not_claim_everything_is_fine()
     {
-        var page = new OverviewViewModel((_, _, _) => Task.CompletedTask, () => Task.CompletedTask);
+        var page = new OverviewViewModel((_, _, _) => Task.CompletedTask);
 
         page.UpdateFromSnapshot(Scan(Check("security.tpm", CheckOutcome.CouldNotCheck, "x"), Check("security.firewall", CheckOutcome.Ok)));
 

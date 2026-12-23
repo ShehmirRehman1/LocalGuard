@@ -66,12 +66,13 @@
     <Border Classes="lg-inset-group" IsVisible="{Binding HasScanned}">
       <StackPanel Spacing="0">
         <Border Classes="lg-inset-row-last" IsVisible="{Binding !IsCoverageIncomplete}">
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
             <LucideIcon Grid.Column="0" Kind="ListChecks" Size="15" Foreground="{DynamicResource LgSuccess}" VerticalAlignment="Center" />
             <StackPanel Grid.Column="1" Spacing="1">
               <TextBlock Text="{Binding CoverageHeadlineText}" Classes="lg-body" FontWeight="Medium" />
               <TextBlock Text="{Binding CoverageDetailText}" Classes="lg-caption" TextWrapping="Wrap" />
             </StackPanel>
+            <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact" Content="See Every Check" Command="{Binding ShowEveryCheckCommand}" VerticalAlignment="Center" />
           </Grid>
         </Border>
         <Expander IsVisible="{Binding IsCoverageIncomplete}" HorizontalAlignment="Stretch" AutomationProperties.Name="Checks that could not be fully done">
@@ -84,6 +85,7 @@
               </StackPanel>
             </Grid>
           </Expander.Header>
+          <StackPanel Spacing="8">
           <ItemsControl ItemsSource="{Binding CoverageGaps}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="coverage:CheckRecord">
@@ -97,6 +99,8 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+            <Button Classes="lg-btn-subtle lg-btn-compact" Content="See Every Check" Command="{Binding ShowEveryCheckCommand}" HorizontalAlignment="Left" />
+          </StackPanel>
         </Expander>
       </StackPanel>
     </Border>
@@ -310,6 +314,7 @@
     <!-- Trends Section (Previously computed and discarded!) -->
     <StackPanel Spacing="0" IsVisible="{Binding HasTrends}">
       <TextBlock Text="RECENT TRENDS" Classes="lg-group-label" />
+      <TextBlock Text="{Binding TrendCaption}" Classes="lg-caption" TextWrapping="Wrap" Margin="0,0,0,6" />
       <Border Classes="lg-inset-group">
         <ItemsControl ItemsSource="{Binding TrendIndicators}">
           <ItemsControl.ItemTemplate>

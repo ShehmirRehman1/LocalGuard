@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalGuard.Core.Advisories;
+using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
 
@@ -20,6 +21,7 @@ public sealed partial class SecurityViewModel : ObservableObject
 
     private DeviceScanSnapshot? _snapshot;
 
+    [ObservableProperty] private ScanCoverage _coverage = new();
     [ObservableProperty] private bool _hasScanned;
     [ObservableProperty] private string _advisoryCatalogText = "Apps not checked yet";
     [ObservableProperty] private string _advisoriesEmptyTitle = "Not checked yet";
@@ -59,6 +61,7 @@ public sealed partial class SecurityViewModel : ObservableObject
     public ObservableCollection<NetworkListenerEntry> FilteredNetworkListeners { get; } = [];
     public ObservableCollection<string> CustomHostsEntries { get; } = [];
     public ObservableCollection<string> FilteredCustomHostsEntries { get; } = [];
+    public ObservableCollection<KernelDriverFile> FilteredDriverFiles { get; } = [];
 
     public SecurityViewModel(
         LocalAdvisoryService advisories,
@@ -97,11 +100,12 @@ public sealed partial class SecurityViewModel : ObservableObject
 
     public void UpdateFromSnapshot(DeviceScanSnapshot snapshot)
     {
+        Coverage = snapshot.Coverage;
         _snapshot = snapshot;
         HasScanned = true;
         UpdateAdvisoryTexts(snapshot.SecurityPosture);
         ExploitProtectionText = string.IsNullOrWhiteSpace(snapshot.SecurityPosture.ExploitProtectionSummary)
-            ? "Standard Windows exploit protection active"
+            ? "Exploit protection could not be read"
             : snapshot.SecurityPosture.ExploitProtectionSummary;
         AsrRulesSummaryText = snapshot.SecurityPosture.AsrRules.Count == 0
             ? "No custom Attack Surface Reduction rules configured"
@@ -249,7 +253,8 @@ public sealed partial class SecurityViewModel : ObservableObject
             string.IsNullOrEmpty(q) ||
             a.AdvisoryId.Contains(q, StringComparison.OrdinalIgnoreCase) ||
             a.ProductName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            a.Summary.Contains(q, StringComparison.OrdinalIgnoreCase)));
+            a.Summary.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+            a.CveIds.Any(id => id.Contains(q, StringComparison.OrdinalIgnoreCase))));
 
         ViewModelHelpers.ReplaceCollection(FilteredAsrRules, AsrRules.Where(r =>
             string.IsNullOrEmpty(q) ||
@@ -283,6 +288,10 @@ public sealed partial class SecurityViewModel : ObservableObject
 
         ViewModelHelpers.ReplaceCollection(FilteredCustomHostsEntries, CustomHostsEntries.Where(h =>
             string.IsNullOrEmpty(q) || h.Contains(q, StringComparison.OrdinalIgnoreCase)));
+
+        ViewModelHelpers.ReplaceCollection(FilteredDriverFiles, (_snapshot?.SecurityPosture.KernelDrivers ?? [])
+            .Where(d => string.IsNullOrEmpty(q) || d.Path.Contains(q, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(d => d.IsRunning).ThenBy(d => d.Path, StringComparer.OrdinalIgnoreCase));
     }
 
     [RelayCommand]

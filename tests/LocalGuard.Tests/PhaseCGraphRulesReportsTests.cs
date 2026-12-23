@@ -1,6 +1,5 @@
 using System.Text;
 using LocalGuard.Broker;
-using LocalGuard.Core.Graph;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Reports;
 using LocalGuard.Core.Rules;
@@ -14,7 +13,7 @@ namespace LocalGuard.Tests;
 public sealed class PhaseCGraphRulesReportsTests
 {
     [Fact]
-    public void Database_StoresPinsGraphAndHardwareCache()
+    public void Database_StoresPinsAndHardwareCache()
     {
         var dbPath = Path.Combine(Path.GetTempPath(), $"lg-v4-{Guid.NewGuid():N}.db");
         try
@@ -25,16 +24,6 @@ public sealed class PhaseCGraphRulesReportsTests
             db.SavePrivilegedHardwareProbe("""{"Disks":[]}""");
             Assert.Equal("""{"Disks":[]}""", db.GetPrivilegedHardwareProbe());
 
-            var graph = new WorkstationKnowledgeGraph
-            {
-                Nodes = [new KnowledgeNode { Id = "rt:nodejs", NodeType = "Runtime", Label = "Node.js" }],
-                Edges = [new KnowledgeEdge { SourceNodeId = "rt:nodejs", TargetNodeId = "rt:nodejs", Relation = "SELF", Details = "test" }]
-            };
-            db.SaveKnowledgeGraph("snap-1", graph);
-            var loaded = db.GetLatestKnowledgeGraph();
-            Assert.Single(loaded.Nodes);
-            Assert.Single(loaded.Edges);
-
             using var conn = new SqliteConnection($"Data Source={dbPath};Pooling=False");
             conn.Open();
             using var cmd = conn.CreateCommand();
@@ -43,8 +32,6 @@ public sealed class PhaseCGraphRulesReportsTests
             using var r = cmd.ExecuteReader();
             while (r.Read()) tables.Add(r.GetString(0));
             Assert.Contains("pinned_packages", tables);
-            Assert.Contains("knowledge_nodes", tables);
-            Assert.Contains("knowledge_edges", tables);
             Assert.Contains("privileged_hardware_cache", tables);
         }
         finally
@@ -54,7 +41,7 @@ public sealed class PhaseCGraphRulesReportsTests
     }
 
     [Fact]
-    public void KnowledgeGraph_Detects_NodeJs_Major_Upgrade_Compatibility_Risk()
+    public void A_new_major_NodeJs_version_warns_about_the_tools_built_for_the_old_one()
     {
         var snap = new DeviceScanSnapshot
         {
@@ -81,14 +68,28 @@ public sealed class PhaseCGraphRulesReportsTests
             }
         };
 
-        snap.KnowledgeGraph = WorkstationKnowledgeGraphService.Build(snap);
-        Assert.Contains(snap.KnowledgeGraph.Nodes, n => n.Id == "rt:nodejs");
-        Assert.Contains(snap.KnowledgeGraph.Edges, e => e.Relation == "DEPENDS_ON" && e.TargetNodeId == "rt:nodejs");
-        Assert.Single(snap.KnowledgeGraph.CompatibilityWarnings);
-        Assert.Equal("Node.js", snap.KnowledgeGraph.CompatibilityWarnings[0].RuntimeName);
+        Assert.Equal("Node.js", Assert.Single(RuntimeUpgradeRisk.Find(snap)).Runtime);
 
         var (_, findings) = DiagnosticRuleEngine.Evaluate(snap);
         Assert.Contains(findings, f => f.Category == "Compatibility" && f.Severity == FindingSeverity.High);
+    }
+
+    [Theory]
+    [InlineData("Python.Python.3.13", "pip", "3.13.1", "3.14.0", true)]
+    [InlineData("Python.Python.3.13", "pip", "3.13.1", "3.13.2", false)]
+    [InlineData("OpenJS.NodeJS", "npm", "22.1.0", "22.9.0", false)]
+    [InlineData("OpenJS.NodeJS", "WinGet", "22.1.0", "24.0.0", false)]
+    [InlineData("Microsoft.DotNet.SDK.10", "dotnet-tool", "9.0.1", "10.0.0", true)]
+    [InlineData("OpenJS.NodeJS", "npm", "Unknown", "24.0.0", false)]
+    public void Runtime_upgrades_warn_only_when_installed_tools_can_break(string id, string toolSource, string from, string to, bool warns)
+    {
+        var scan = new DeviceScanSnapshot
+        {
+            SoftwareInventory = new SoftwareInventory { Applications = [new InstalledApplication { Name = "tool", Source = toolSource }] },
+            Updates = new UpdateSummary { PendingUpdates = [new PendingUpdateItem { Id = id, Name = id, CurrentVersion = from, AvailableVersion = to }] }
+        };
+
+        Assert.Equal(warns, RuntimeUpgradeRisk.Find(scan).Any());
     }
 
     [Fact]

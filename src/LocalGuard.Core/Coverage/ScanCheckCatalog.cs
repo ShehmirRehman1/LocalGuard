@@ -37,7 +37,7 @@ public static class ScanCheckCatalog
     public static IReadOnlyList<string> DerivedFacts { get; } =
     [
         "Id", "TimestampUtc", "MachineName", "UserName", "OsPlatform", "IsElevated", "DurationMs", "Coverage", "Findings", "OverallStatus",
-        "AdapterDiagnostics", "TrendReport.*", "KnowledgeGraph.*"
+        "AdapterDiagnostics", "TrendReport.*"
     ];
 
     private static readonly List<ScanCheck> Fixed =
@@ -57,7 +57,7 @@ public static class ScanCheckCatalog
         new("hardware.system", "PC maker and model", Hardware) { Platforms = CheckPlatforms.Windows | CheckPlatforms.MacOS, Facts = ["HardwareInfo.Manufacturer", "HardwareInfo.Model", "HardwareInfo.Motherboard"] },
         new("hardware.processor", "Processor", Hardware) { Platforms = CheckPlatforms.All, Facts = ["HardwareInfo.CpuName", "HardwareInfo.LogicalCores", "HardwareInfo.CpuUtilizationPercent"] },
         new("hardware.memory", "Memory", Hardware) { Platforms = CheckPlatforms.All, Facts = ["HardwareInfo.TotalMemoryGb", "HardwareInfo.AvailableMemoryGb", "HardwareInfo.MemoryUtilizationPercent", "HardwareInfo.RamModules"] },
-        new("hardware.graphics", "Graphics cards", Hardware) { IsJudged = true, Facts = ["HardwareInfo.GpuNames", "HardwareInfo.Gpus"], Rules = ["hardware.gpu"] },
+        new("hardware.graphics", "Graphics cards", Hardware) { IsJudged = true, Facts = ["HardwareInfo.Gpus"], Rules = ["hardware.gpu"] },
         new("hardware.network", "Network adapters", Hardware) { Facts = ["HardwareInfo.NetworkAdapters"] },
         new("hardware.firmware", "BIOS", Hardware) { Facts = ["HardwareInfo.BiosVendor", "HardwareInfo.BiosVersion", "HardwareInfo.BiosReleaseDate"] },
         new("hardware.drives", "Drives and free space", Hardware) { Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["HardwareInfo.Disks"], Rules = ["hardware.disk.critical", "hardware.disk.low-space"] },
@@ -133,7 +133,7 @@ public static class ScanCheckCatalog
         new("software.ai-tools", "AI tools and their settings", Software) { Platforms = CheckPlatforms.All, Facts = ["SoftwareInventory.AiWorkspace"] },
         new("software.duplicates", "Apps installed twice", Software) { Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["SoftwareInventory.Overlaps"], Rules = ["software.overlap"] },
 
-        new("updates.summary", "Waiting updates", Updates) { Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["Updates.*"], Rules = ["updates.", "decl.updates", "graph.compat"] },
+        new("updates.summary", "Waiting updates", Updates) { Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["Updates.*"], Rules = ["updates.", "decl.updates"] },
 
         new("environment.path", "Command search path", Environment)
         {
@@ -167,7 +167,7 @@ public static class ScanCheckCatalog
     public static IEnumerable<ScanCheck> For(CheckPlatforms platform) => Fixed.Where(c => c.Platforms.HasFlag(platform));
 
     public static ScanCheck Installed(string managerId, string name) =>
-        new($"{SoftwarePrefix}{managerId}", $"Apps from {name}", Software) { Platforms = CheckPlatforms.All, Facts = ["SoftwareInventory.Applications", "SoftwareInventory.DetectedManagers", "SoftwareInventory.DiscoveryNotes"] };
+        new($"{SoftwarePrefix}{managerId}", $"Apps from {name}", Software) { Platforms = CheckPlatforms.All, Facts = ["SoftwareInventory.Applications", "SoftwareInventory.DetectedManagers"] };
 
     public static ScanCheck Outdated(string managerId, string name) =>
         new($"{UpdatePrefix}{managerId}", $"Updates from {name}", Updates) { Platforms = CheckPlatforms.All, Facts = ["Updates.*"], HowToFix = "Run an online scan again. If it keeps failing, open the log for the exact error." };

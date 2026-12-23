@@ -25,7 +25,6 @@ public partial class App : Application
     private TrayIcon? _trayIcon;
     private DispatcherTimer? _backgroundTimer;
 
-    public IServiceProvider? Services => _serviceProvider;
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 

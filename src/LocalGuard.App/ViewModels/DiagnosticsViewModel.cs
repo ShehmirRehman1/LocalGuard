@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalGuard.App.Converters;
+using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
 using LocalGuard.Platform;
@@ -56,8 +57,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
     private readonly Func<ActionConfirmationSpec, Task<bool>>? _onConfirmSpec;
     private readonly Action<string, ToastSeverity>? _onNotify;
 
-    [ObservableProperty] private bool _hasScanned;
-    [ObservableProperty] private string _reclaimableCacheText = "0 MB";
+    [ObservableProperty] private ScanCoverage _coverage = new();
     [ObservableProperty] private string _selectedCacheCleanupSummaryText = "0 MB selected";
     [ObservableProperty] private string _cleanPrimaryButtonLabel = "Clean Selected";
     [ObservableProperty] private bool _canCleanCaches;
@@ -66,14 +66,6 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
     [ObservableProperty] private bool _hasEmptyCaches;
     [ObservableProperty] private string _userPathPreviewText = "Check User PATH for duplicate or missing folders.";
     [ObservableProperty] private bool _hasUserPathBackup;
-    [ObservableProperty] private string _knowledgeGraphSummaryText = string.Empty;
-    [ObservableProperty] private string _knowledgeGraphSearchQuery = string.Empty;
-    [ObservableProperty] private bool _hasKnowledgeGraphSearchQuery;
-    [ObservableProperty] private string _selectedGraphCategory = "All";
-    [ObservableProperty] private int _graphNodesCount;
-    [ObservableProperty] private int _graphEdgesCount;
-    [ObservableProperty] private int _graphWarningsCount;
-    [ObservableProperty] private bool _isTechnicalMode;
     [ObservableProperty] private string _activeSubView = "Cache";
 
     // Inline System Repair status/output panel (eliminates 10-minute black box!)
@@ -82,22 +74,17 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
     [ObservableProperty] private string _repairStatusTitle = string.Empty;
     [ObservableProperty] private string _repairStatusSummary = string.Empty;
     [ObservableProperty] private string _repairStatusOutput = string.Empty;
-    [ObservableProperty] private bool _repairLastSucceeded = true;
+    [ObservableProperty] private bool _repairFailed;
 
     public ObservableCollection<PathDuplicate> DuplicatePathEntries { get; } = [];
     public ObservableCollection<CommandShadow> CommandShadows { get; } = [];
     public ObservableCollection<string> MissingPathDirs { get; } = [];
     public ObservableCollection<string> UserPathRemovedPreview { get; } = [];
-    public ObservableCollection<RunningLockProcess> RunningLockProcesses { get; } = [];
-    public ObservableCollection<BrokenEnvVar> BrokenEnvVars { get; } = [];
     public ObservableCollection<CacheFootprintItem> CacheFootprints { get; } = [];
     public ObservableCollection<CacheFootprintRowViewModel> NonEmptyCacheRows { get; } = [];
     public ObservableCollection<CacheFootprintRowViewModel> EmptyCacheRows { get; } = [];
     public ObservableCollection<CleanupHistoryRecord> CleanupHistory { get; } = [];
     public ObservableCollection<AdapterHealthRecord> AdapterDiagnostics { get; } = [];
-    public ObservableCollection<KnowledgeNode> FilteredKnowledgeGraphNodes { get; } = [];
-    public ObservableCollection<KnowledgeEdge> KnowledgeGraphEdges { get; } = [];
-    public ObservableCollection<RuntimeCompatibilityWarning> CompatibilityWarnings { get; } = [];
 
     public DiagnosticsViewModel(
         SafeCacheCleaner cacheCleaner,
@@ -138,14 +125,10 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
 
     public void UpdateFromSnapshot(DeviceScanSnapshot snapshot)
     {
-        HasScanned = true;
-        ReclaimableCacheText = $"{MbToHumanSizeConverter.FormatMb(snapshot.Diagnostics.TotalReclaimableCacheMb)} safe cache";
-
+        Coverage = snapshot.Coverage;
         ViewModelHelpers.ReplaceCollection(DuplicatePathEntries, snapshot.Diagnostics.DuplicatePathEntries);
         ViewModelHelpers.ReplaceCollection(CommandShadows, snapshot.Diagnostics.CommandShadows);
         ViewModelHelpers.ReplaceCollection(MissingPathDirs, snapshot.Diagnostics.MissingPathDirectories);
-        ViewModelHelpers.ReplaceCollection(RunningLockProcesses, snapshot.Diagnostics.RunningLockProcesses);
-        ViewModelHelpers.ReplaceCollection(BrokenEnvVars, snapshot.Diagnostics.BrokenEnvVars);
         ViewModelHelpers.ReplaceCollection(CacheFootprints, snapshot.Diagnostics.CacheFootprints);
         ViewModelHelpers.ReplaceCollection(AdapterDiagnostics, snapshot.AdapterDiagnostics);
 
@@ -200,15 +183,11 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         ViewModelHelpers.ReplaceCollection(CleanupHistory, _db.GetRecentCleanupHistory(25));
 
     [RelayCommand]
-    public Task CleanSafeCachesAsync() => CleanSelectedOrUnifiedAsync();
+    public Task CleanSafeCachesAsync() => CleanSelectedAsync();
 
-    [RelayCommand]
-    private async Task RunUnifiedMaintenanceCleanupAsync() =>
-        await CleanSelectedOrUnifiedAsync(forceIncludeSystem: true).ConfigureAwait(false);
-
-    private async Task<bool> CleanSelectedOrUnifiedAsync(bool forceIncludeSystem = false)
+    private async Task<bool> CleanSelectedAsync()
     {
-        var includeSys = (IncludeSystemCleanup || forceIncludeSystem) && OperatingSystem.IsWindows();
+        var includeSys = IncludeSystemCleanup && OperatingSystem.IsWindows();
         var selectedRows = NonEmptyCacheRows.Concat(EmptyCacheRows)
             .Where(r => r.IsSafeCache && r.IsSelectedForCleanup)
             .ToList();
@@ -432,7 +411,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         RepairStatusTitle = friendlyTitle;
         RepairStatusSummary = "Running… this may take a few minutes. Please keep this window open.";
         RepairStatusOutput = string.Empty;
-        RepairLastSucceeded = true;
+        RepairFailed = false;
 
         try
         {
@@ -450,7 +429,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
                 }
                 else
                 {
-                    RepairLastSucceeded = res.Succeeded;
+                    RepairFailed = !res.Succeeded;
                     RepairStatusSummary = res.Succeeded
                         ? "Completed successfully."
                         : BrokerErrorTranslator.ToUserMessage(action, res.Summary);
@@ -468,7 +447,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         catch (Exception ex)
         {
             RunContext.Log.Error("Diagnostics", "A repair failed", ex);
-            RepairLastSucceeded = false;
+            RepairFailed = true;
             RepairStatusSummary = BrokerErrorTranslator.ToUserMessage(action, ex.Message);
         }
         finally

@@ -519,103 +519,6 @@ public sealed partial class LocalGuardDb
         return GetSetting("hardware.priv_probe_json");
     }
 
-    public void SaveKnowledgeGraph(string snapshotId, WorkstationKnowledgeGraph graph)
-    {
-        ArgumentNullException.ThrowIfNull(snapshotId);
-        ArgumentNullException.ThrowIfNull(graph);
-        Initialize();
-        using var conn = OpenConnection();
-        using var tx = conn.BeginTransaction();
-
-        using (var delEdges = conn.CreateCommand())
-        {
-            delEdges.Transaction = tx;
-            delEdges.CommandText = "DELETE FROM knowledge_edges;";
-            delEdges.ExecuteNonQuery();
-        }
-        using (var delNodes = conn.CreateCommand())
-        {
-            delNodes.Transaction = tx;
-            delNodes.CommandText = "DELETE FROM knowledge_nodes;";
-            delNodes.ExecuteNonQuery();
-        }
-
-        foreach (var node in graph.Nodes)
-        {
-            using var cmd = conn.CreateCommand();
-            cmd.Transaction = tx;
-            cmd.CommandText = """
-                INSERT OR REPLACE INTO knowledge_nodes (id, snapshot_id, node_type, label, metadata_json)
-                VALUES ($id, $sid, $type, $label, $meta);
-                """;
-            cmd.Parameters.AddWithValue("$id", node.Id);
-            cmd.Parameters.AddWithValue("$sid", snapshotId);
-            cmd.Parameters.AddWithValue("$type", node.NodeType);
-            cmd.Parameters.AddWithValue("$label", SecretRedactor.Redact(node.Label));
-            cmd.Parameters.AddWithValue("$meta", SecretRedactor.Redact(node.MetadataJson));
-            cmd.ExecuteNonQuery();
-        }
-
-        foreach (var edge in graph.Edges)
-        {
-            using var cmd = conn.CreateCommand();
-            cmd.Transaction = tx;
-            cmd.CommandText = """
-                INSERT INTO knowledge_edges (snapshot_id, source_node_id, target_node_id, relation, details)
-                VALUES ($sid, $src, $dst, $rel, $det);
-                """;
-            cmd.Parameters.AddWithValue("$sid", snapshotId);
-            cmd.Parameters.AddWithValue("$src", edge.SourceNodeId);
-            cmd.Parameters.AddWithValue("$dst", edge.TargetNodeId);
-            cmd.Parameters.AddWithValue("$rel", edge.Relation);
-            cmd.Parameters.AddWithValue("$det", SecretRedactor.Redact(edge.Details));
-            cmd.ExecuteNonQuery();
-        }
-
-        tx.Commit();
-    }
-
-    public WorkstationKnowledgeGraph GetLatestKnowledgeGraph()
-    {
-        Initialize();
-        var graph = new WorkstationKnowledgeGraph();
-        using var conn = OpenConnection();
-
-        using (var cmd = conn.CreateCommand())
-        {
-            cmd.CommandText = "SELECT id, node_type, label, metadata_json FROM knowledge_nodes ORDER BY node_type, label;";
-            using var reader = cmd.ExecuteReader();
-            while (reader.Read())
-            {
-                graph.Nodes.Add(new KnowledgeNode
-                {
-                    Id = reader.GetString(0),
-                    NodeType = reader.GetString(1),
-                    Label = reader.GetString(2),
-                    MetadataJson = reader.GetString(3)
-                });
-            }
-        }
-
-        using (var cmd = conn.CreateCommand())
-        {
-            cmd.CommandText = "SELECT source_node_id, target_node_id, relation, details FROM knowledge_edges ORDER BY id;";
-            using var reader = cmd.ExecuteReader();
-            while (reader.Read())
-            {
-                graph.Edges.Add(new KnowledgeEdge
-                {
-                    SourceNodeId = reader.GetString(0),
-                    TargetNodeId = reader.GetString(1),
-                    Relation = reader.GetString(2),
-                    Details = reader.GetString(3)
-                });
-            }
-        }
-
-        return graph;
-    }
-
     public void SaveManifestBaseline(string id, string name, string platform, string manifestJson)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
@@ -658,30 +561,6 @@ public sealed partial class LocalGuardDb
             });
         }
         return list;
-    }
-
-    public ManifestBaselineRecord? GetManifestBaseline(string id)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(id);
-        Initialize();
-        using var conn = OpenConnection();
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = """
-            SELECT id, name, created_utc, platform, manifest_json
-            FROM manifest_baselines
-            WHERE id = $id;
-            """;
-        cmd.Parameters.AddWithValue("$id", id);
-        using var reader = cmd.ExecuteReader();
-        if (!reader.Read()) return null;
-        return new ManifestBaselineRecord
-        {
-            Id = reader.GetString(0),
-            Name = reader.GetString(1),
-            CreatedUtc = ParseTimestampSafe(reader.GetString(2)),
-            Platform = reader.GetString(3),
-            ManifestJson = reader.GetString(4)
-        };
     }
 
     public void DeleteManifestBaseline(string id)

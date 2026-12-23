@@ -57,8 +57,6 @@ public enum BrokerActionId
     PowerShellRollbackModule,
     PowerShellUninstallModule,
     MicrosoftStoreUninstallPackage,
-    HomebrewUpgradePackage,
-    AptUpdateMetadata,
     AptUpgradePackage,
     AptRollbackPackage,
     AptRemovePackage,

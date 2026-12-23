@@ -72,7 +72,7 @@ public sealed class PackageAdapterRegistry
             a.DisplayName.Equals(clean, StringComparison.OrdinalIgnoreCase));
     }
 
-    public async Task<(List<InstalledApplication> Apps, List<string> Managers, List<string> Notes, List<AdapterHealthRecord> Diagnostics)> DiscoverAllAsync(
+    public async Task<(List<InstalledApplication> Apps, List<string> Managers, List<AdapterHealthRecord> Diagnostics)> DiscoverAllAsync(
         CancellationToken ct)
     {
         var completed = await Task.WhenAll(GetSupportedAdapters().Select(adapter => AskAsync(
@@ -87,11 +87,10 @@ public sealed class PackageAdapterRegistry
         return (
             [.. results.SelectMany(r => r.Applications)],
             [.. results.Where(r => r.IsAvailable).Select(r => r.AdapterId).Distinct(StringComparer.OrdinalIgnoreCase)],
-            [.. results.Select(r => r.Note).OfType<string>().Where(n => n.Length > 0)],
             [.. completed.Select(c => c.Health)]);
     }
 
-    public async Task<(List<PendingUpdateItem> Updates, List<string> Notes, List<AdapterHealthRecord> Diagnostics)> CheckAllOutdatedAsync(
+    public async Task<(List<PendingUpdateItem> Updates, List<AdapterHealthRecord> Diagnostics)> CheckAllOutdatedAsync(
         IReadOnlyList<RunningLockProcess> runningLocks,
         CancellationToken ct)
     {
@@ -111,7 +110,7 @@ public sealed class PackageAdapterRegistry
             update.ReleaseNotesUrl ??= VersionStabilityFilter.BuildPackageInfoUrl(update.Source, update.Id);
         }
 
-        return (updates, [.. results.Select(r => r.Note).OfType<string>().Where(n => n.Length > 0)], [.. completed.Select(c => c.Health)]);
+        return (updates, [.. completed.Select(c => c.Health)]);
     }
 
     /// <summary>Records that no manager was asked for updates, so the scan does not look as if all of them had answered.</summary>

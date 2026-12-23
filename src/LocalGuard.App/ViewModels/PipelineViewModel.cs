@@ -58,7 +58,6 @@ public sealed partial class PipelineViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void SelectSubTab(string tab) => ActiveSubTab = tab;
 
-    public MaintenanceProfile[] ProfileOptions { get; } = Enum.GetValues<MaintenanceProfile>();
     public ObservableCollection<SelectableEcosystemItem> EcosystemFilters { get; } = [];
     public ObservableCollection<PipelineStageState> PipelineStages { get; } = new(ChronologicalPipelineEngine.CreateInitialStages());
     public ObservableCollection<MaintenancePlanItem> PlannedItems { get; } = [];

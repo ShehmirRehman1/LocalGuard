@@ -45,7 +45,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private string _licenseKeyInput = string.Empty;
     [ObservableProperty] private LicenseEntitlement _currentEntitlement;
-    [ObservableProperty] private string _selectedTheme;
     [ObservableProperty] private MaintenanceProfile _selectedProfile;
     [ObservableProperty] private UpdateWaitOption _selectedUpdateWait;
     [ObservableProperty] private bool _allowScheduledUpdatesOnMetered;
@@ -64,10 +63,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _isCheckingAppUpdate;
     [ObservableProperty] private bool _isDownloadingAppUpdate;
     [ObservableProperty] private bool _hasAppUpdateAvailable;
-    [ObservableProperty] private string _availableAppUpdateVersion = string.Empty;
     [ObservableProperty] private string _availableAppUpdateSummary = string.Empty;
 
-    public string[] ThemeOptions { get; } = ["macOS Dark"];
     public int[] BackgroundCheckOptions { get; } = [0, 6, 12, 24];
     public MaintenanceProfile[] ProfileOptions { get; } = Enum.GetValues<MaintenanceProfile>();
     public UpdateWaitOption[] UpdateWaitOptions { get; } = [.. UpdateHoldRules.WaitDayOptions.Select(d => new UpdateWaitOption(d))];
@@ -104,7 +101,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         _onNotify = onNotify;
         _onAppUpdateAvailable = onAppUpdateAvailable;
 
-        _selectedTheme = "macOS Dark";
         _selectedProfile = _db.GetMaintenanceProfile();
         _selectedUpdateWait = new UpdateWaitOption(_db.GetUpdateWaitDays());
         _allowScheduledUpdatesOnMetered = _db.GetAllowScheduledUpdatesOnMetered();
@@ -118,18 +114,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         _backgroundCheckIntervalHours = int.TryParse(_db.GetSetting("ui.bg_check_hours"), out var hrs) ? hrs : 0;
         _currentEntitlement = _licenseService.GetCurrentEntitlement();
         ViewModelHelpers.ReplaceCollection(ExcludedPackageIds, _db.GetExcludedPackageIds());
-        ApplyTheme();
-    }
-
-    partial void OnSelectedThemeChanged(string value)
-    {
-        const string lockedTheme = "macOS Dark";
-        if (!string.Equals(value, lockedTheme, StringComparison.Ordinal))
-        {
-            SelectedTheme = lockedTheme;
-            return;
-        }
-        _db.SetSetting("ui.theme", lockedTheme);
         ApplyTheme();
     }
 
@@ -298,7 +282,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             {
                 _availableAppUpdate = result;
                 HasAppUpdateAvailable = true;
-                AvailableAppUpdateVersion = result.LatestVersion ?? string.Empty;
                 AvailableAppUpdateSummary = result.ReleaseNotesSummary ?? string.Empty;
                 _onAppUpdateAvailable?.Invoke(result);
                 if (!silentIfUpToDate)
@@ -311,7 +294,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             {
                 _availableAppUpdate = null;
                 HasAppUpdateAvailable = false;
-                AvailableAppUpdateVersion = string.Empty;
                 AvailableAppUpdateSummary = string.Empty;
                 if (!silentIfUpToDate)
                 {

@@ -58,7 +58,6 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
             BrokerActionId.DnfUpgradePackage,
             BrokerActionId.PacmanUpgradePackage,
             BrokerActionId.SnapRefreshPackage,
-            BrokerActionId.HomebrewUpgradePackage,
             BrokerActionId.PowerShellUpdateModule,
             BrokerActionId.MicrosoftStoreUninstallPackage,
             BrokerActionId.WslDistroUpdate
@@ -76,7 +75,7 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
     }
 
     [Fact]
-    public void BrokerExecutor_Enforces_ExactLengthBoundaries_And_BrewSlashes()
+    public void BrokerExecutor_Enforces_ExactLengthBoundaries()
     {
         var max128 = new string('a', 128);
         var tooLong129 = new string('a', 129);
@@ -86,10 +85,6 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
         Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.PowerShellUpdateModule, TargetId = max128 }).IsValid);
         Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.PowerShellUpdateModule, TargetId = tooLong129 }).IsValid);
         Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.PowerShellUpdateModule, TargetId = "." }).IsValid);
-
-        // Homebrew allows tap/formula, never .rb or leading /
-        Assert.True(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.HomebrewUpgradePackage, TargetId = "homebrew/core/wget" }).IsValid);
-        Assert.False(BrokerExecutor.ValidateRequest(new BrokerRequest { Action = BrokerActionId.HomebrewUpgradePackage, TargetId = "evil.rb" }).IsValid);
 
         // Driver export slug boundary (64 vs 65) + '.' rejection
         var max64 = new string('b', 64);

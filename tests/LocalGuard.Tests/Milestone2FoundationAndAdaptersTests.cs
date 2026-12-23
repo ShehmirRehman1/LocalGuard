@@ -47,7 +47,7 @@ public sealed class Milestone2FoundationAndAdaptersTests
             ],
             NullLocalGuardLogger.Instance);
 
-        var (apps, managers, _, diagnostics) = await registry.DiscoverAllAsync(CancellationToken.None);
+        var (apps, managers, diagnostics) = await registry.DiscoverAllAsync(CancellationToken.None);
 
         Assert.Single(apps);
         Assert.Equal("GoodApp", apps[0].Name);

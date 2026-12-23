@@ -99,10 +99,10 @@ public sealed class AiBridgeAndReportTests
         var snap = BuildRichSampleSnapshot();
         var expected = DeviceReportBuilder.ComputeHealthScore(snap);
 
-        var vm = new OverviewViewModel((_, _, _) => Task.CompletedTask, () => Task.CompletedTask);
+        var vm = new OverviewViewModel((_, _, _) => Task.CompletedTask);
         vm.UpdateFromSnapshot(snap);
 
-        Assert.Equal(expected, vm.HealthScore);
+        Assert.Equal($"{expected}", vm.HealthRingText);
     }
 
     [Fact]

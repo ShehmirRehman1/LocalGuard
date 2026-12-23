@@ -30,6 +30,7 @@ Guidance for AI coding agents and contributors working in this repository. Keep 
 - Never execute arbitrary shell strings, never bypass the typed `BrokerActionId` allowlist, and never add undocumented outbound network endpoints.
 - **Zero silent `catch { }` blocks:** log through `ILocalGuardLogger` (redacted via `SecretRedactor`) or return a typed `HealthStatus.Unknown` / error record. When nothing is lost, say why in a `// Quiet: ...` comment.
 - **Honest records:** logs and reports must be complete, true and clear. Every scan value belongs to a check in `ScanCheckCatalog`, unknown is `null` and never `0` or "none", and reports are made only from `ReportData`. Read [`docs/HONEST_RECORDS.md`](docs/HONEST_RECORDS.md) first.
+- **Nothing hidden:** every scan value, admin action and public member is used or shown, or is listed with a reason in `NothingHiddenTests`.
 - **One adapter = one file + tests:** register new package managers once in `PackageAdapterRegistry` under `src/LocalGuard.Platform/Adapters/`.
 - **Prototype, no legacy:** there are no users yet. Replace old code outright: no compatibility shims, fallbacks, or import paths for old formats.
 - **One database schema:** `DatabaseSchema` holds the only table layout. Change it in place and raise `Version`; there are no migrations. A file with another version, or a damaged one, is deleted and started again. Never keep `.bak` copies.

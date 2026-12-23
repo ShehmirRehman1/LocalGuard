@@ -15,9 +15,6 @@ public sealed class SafeCacheCleaner
         _logger = logger ?? NullLocalGuardLogger.Instance;
     }
 
-    public Task<(bool Succeeded, double ReclaimedMb, string Summary)> CleanSafeCachesAsync(CancellationToken ct = default) =>
-        CleanSelectedCachesAsync(selectedCategoryIds: null, ct);
-
     public async Task<(bool Succeeded, double ReclaimedMb, string Summary)> CleanSelectedCachesAsync(
         IReadOnlyCollection<string>? selectedCategoryIds,
         CancellationToken ct = default)

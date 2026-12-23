@@ -278,7 +278,7 @@ internal static class Program
 
             Console.WriteLine(snapshot.Coverage.Headline);
             foreach (var gap in CoverageText.Gaps(snapshot.Coverage)) Console.WriteLine($"  Not fully checked: {gap}");
-            Console.WriteLine($"LocalGuard headless scan complete: Duration={snapshot.DurationMs}ms, Status={snapshot.OverallStatus}, Findings={snapshot.Findings.Count}, Apps={snapshot.SoftwareInventory.Applications.Count}, PendingUpdates={snapshot.Updates.PendingUpdates.Count}, GraphNodes={snapshot.KnowledgeGraph.Nodes.Count}, GraphEdges={snapshot.KnowledgeGraph.Edges.Count}, Report={htmlPath}, Pdf={pdfPath}");
+            Console.WriteLine($"LocalGuard headless scan complete: Duration={snapshot.DurationMs}ms, Status={snapshot.OverallStatus}, Findings={snapshot.Findings.Count}, Apps={snapshot.SoftwareInventory.Applications.Count}, PendingUpdates={snapshot.Updates.PendingUpdates.Count}, Report={htmlPath}, Pdf={pdfPath}");
             return 0;
         }
         catch (OperationCanceledException)

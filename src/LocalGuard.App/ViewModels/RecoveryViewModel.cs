@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Manifests;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
@@ -20,8 +21,6 @@ public sealed partial class RecoveryViewModel : ObservableObject
     private readonly Func<BrokerActionId, string?, string, Task> _runBroker;
     private readonly Func<BrokerActionId, string?, string?, string, Task> _runBrokerVersioned;
     private readonly Func<string, string, SafetyClassification, string, Task<bool>> _confirmAction;
-    private readonly Func<Task> _exportManifest;
-    private readonly Action _exportBundle;
     private readonly Func<bool> _tryAcquireBusy;
     private readonly Action _releaseBusy;
     private readonly Func<Task> _refreshScan;
@@ -30,6 +29,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
 
     private DeviceScanSnapshot? _snapshot;
 
+    [ObservableProperty] private ScanCoverage _coverage = new();
     [ObservableProperty] private string _systemRestoreSummaryText = "Unknown";
     [ObservableProperty] private string _scheduledScanSummaryText = "Not configured";
     [ObservableProperty] private string _driftSummaryText = "Save a Known-Good Baseline to detect drift or restore missing packages.";
@@ -122,8 +122,6 @@ public sealed partial class RecoveryViewModel : ObservableObject
         Func<BrokerActionId, string?, string, Task> runBroker,
         Func<BrokerActionId, string?, string?, string, Task> runBrokerVersioned,
         Func<string, string, SafetyClassification, string, Task<bool>> confirmAction,
-        Func<Task> exportManifest,
-        Action exportBundle,
         Func<bool> tryAcquireBusy,
         Action releaseBusy,
         Func<Task> refreshScan,
@@ -137,8 +135,6 @@ public sealed partial class RecoveryViewModel : ObservableObject
         _runBroker = runBroker;
         _runBrokerVersioned = runBrokerVersioned;
         _confirmAction = confirmAction;
-        _exportManifest = exportManifest;
-        _exportBundle = exportBundle;
         _tryAcquireBusy = tryAcquireBusy;
         _releaseBusy = releaseBusy;
         _refreshScan = refreshScan;
@@ -175,6 +171,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
 
     public void UpdateFromSnapshot(DeviceScanSnapshot snapshot)
     {
+        Coverage = snapshot.Coverage;
         _snapshot = snapshot;
         SystemRestoreSummaryText = snapshot.RecoveryInfo.SystemRestoreSummary;
         ScheduledScanSummaryText = snapshot.RecoveryInfo.ScheduledScanSummary;
@@ -582,18 +579,4 @@ public sealed partial class RecoveryViewModel : ObservableObject
 
     [RelayCommand] private Task DisableScheduledScanAsync() => _runBroker(BrokerActionId.RemoveScheduledScanTask, null, "Remove LocalGuard scheduled scan");
     [RelayCommand] private Task DisableAutoUpdateTaskAsync() => _runBroker(BrokerActionId.RemoveAutoUpdateTask, null, "Remove LocalGuard unattended auto-update task");
-    [RelayCommand]
-    private async Task ExportManifestAsync()
-    {
-        try
-        {
-            await _exportManifest();
-        }
-        catch (Exception ex)
-        {
-            RunContext.Log.Error("Recovery", "The manifest could not be exported", ex);
-            _setShellStatus($"Manifest export failed: {ex.Message}");
-        }
-    }
-    [RelayCommand] private void ExportSupportBundle() => _exportBundle();
 }

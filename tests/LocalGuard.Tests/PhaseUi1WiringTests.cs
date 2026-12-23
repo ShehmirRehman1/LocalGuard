@@ -249,10 +249,11 @@ public sealed class PhaseUi1WiringTests
                 ]
             });
 
-            var npmRow = Assert.Single(vm.AdapterStatuses, a => a.Id == "npm");
-            var pnpmRow = Assert.Single(vm.AdapterStatuses, a => a.Id == "pnpm");
+            var npmRow = Assert.Single(vm.AdapterStatuses, a => a.DisplayName.StartsWith("npm", StringComparison.Ordinal));
+            var pnpmRow = Assert.Single(vm.AdapterStatuses, a => a.DisplayName.StartsWith("pnpm", StringComparison.Ordinal));
             Assert.True(npmRow.IsInstalled);
-            Assert.Equal(4, npmRow.DiscoveredCount);
+            Assert.StartsWith("4 items", npmRow.SummarySubtitle);
+            Assert.StartsWith("Can ", npmRow.CapabilitiesText);
             Assert.Equal("Active", npmRow.StatusText);
             Assert.False(pnpmRow.IsInstalled);
             Assert.Equal("Not Installed", pnpmRow.StatusText);

@@ -55,12 +55,12 @@ public static class OsLifecycleEvaluator
         if (today > eolDate.Value)
         {
             os.LifecycleStatus = OsLifecycleStatus.EndOfLife;
-            os.LifecycleNote = $"macOS {os.Version} reached Apple security End-of-Life (~{eolDate.Value:yyyy-MM-dd}).";
+            os.LifecycleNote = $"macOS {os.Version} reached Apple security End-of-Life (~{InWords(eolDate.Value)}).";
         }
         else if (eolDate.Value.DayNumber - today.DayNumber <= 90)
         {
             os.LifecycleStatus = OsLifecycleStatus.ApproachingEol;
-            os.LifecycleNote = $"macOS {os.Version} Apple security support ends soon (~{eolDate.Value:yyyy-MM-dd}).";
+            os.LifecycleNote = $"macOS {os.Version} Apple security support ends soon (~{InWords(eolDate.Value)}).";
         }
         else
         {
@@ -156,19 +156,21 @@ public static class OsLifecycleEvaluator
         if (today > eolDate.Value)
         {
             os.LifecycleStatus = OsLifecycleStatus.EndOfLife;
-            os.LifecycleNote = $"Windows 11 {normalizedVer} (build {os.Build}) Home/Pro servicing ended on {eolDate.Value:yyyy-MM-dd}. Upgrade to a current feature release.";
+            os.LifecycleNote = $"Windows 11 {normalizedVer} (build {os.Build}) Home/Pro servicing ended on {InWords(eolDate.Value)}. Upgrade to a current feature release.";
         }
         else if (eolDate.Value.DayNumber - today.DayNumber <= 90)
         {
             os.LifecycleStatus = OsLifecycleStatus.ApproachingEol;
-            os.LifecycleNote = $"Windows 11 {normalizedVer} servicing ends soon ({eolDate.Value:yyyy-MM-dd}).";
+            os.LifecycleNote = $"Windows 11 {normalizedVer} servicing ends soon ({InWords(eolDate.Value)}).";
         }
         else
         {
             os.LifecycleStatus = OsLifecycleStatus.Supported;
-            os.LifecycleNote = $"Windows 11 {normalizedVer} (build {os.Build}) is actively supported until at least {eolDate.Value:yyyy-MM-dd}.";
+            os.LifecycleNote = $"Windows 11 {normalizedVer} (build {os.Build}) is actively supported until at least {InWords(eolDate.Value)}.";
         }
     }
+
+    private static string InWords(DateOnly day) => day.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture);
 
     private static string NormalizeVersion(string ver)
     {

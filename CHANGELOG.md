@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- **Checks page:** Activity > Checks lists every check of the last scan with its result, reason and limits, the internet servers contacted, and what LocalGuard never checks.
+- **Log page:** Activity > Log shows LocalGuard's own log, newest first, with search and a filter for warnings and errors.
+- **More details on every page:** all hole numbers per app and which are used in attacks, whether a driver is signed, how long Windows gets security updates, spare blocks and write errors of drives, battery capacity, the next run and author of scheduled tasks, driver files, AI skill folders, and release dates of updates.
 - **Fewer admin prompts:** apps that WinGet installed only for your account are updated, and rolled back, without administrator permission. If it is not certain, LocalGuard still asks.
 - **No surprise permission windows:** before Windows asks, LocalGuard says which program the window will name, whether it will be yellow, and why. This now covers every admin action, also creating a restore point and the Defender scan, which used to start right away.
 - **What was checked:** every scan keeps a result for each check: fine, problem, could not be checked, does not apply, or skipped, always with the reason. Home and every report show it, and the health score says how many checks it is based on.
@@ -31,12 +34,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Drive health over time:** each scan records drive wear, temperature and errors, and warns when a drive gets worse. NVMe drives are read without administrator permission.
 
 ### Removed
+- **Workstation map:** it was saved after every scan and shown nowhere. The warnings about runtime upgrades stay.
+- **Work that never reached a screen:** two unused admin actions, and values and buttons that nothing used. A test now fails when something is collected or built but not shown.
 - **Limits that nobody was told about:** lists of apps, startup entries, services, updates and packages are no longer cut off without saying so.
 - **`crash.log`:** crashes are written to the normal log.
 - **Old security sources:** the 45 hand-written version rules, the name-only CISA catalog matching, and the local rule file. The signed list is the only source for apps.
 - **Database upgrade steps:** there is one schema. A file with another layout, or a damaged one, is deleted and a new one is started. No copy is kept.
 
 ### Fixed
+- **A restarted database is announced:** when the local database was damaged or had an older layout, the app now says that it was started again. Before, that message was shown nowhere.
+- **"None found" is only said after a finished check:** empty lists of crashes, shutdowns, graphics cards, WSL and others now say when they were not checked, and why.
 - **True permission labels:** rollbacks, Defender scans and updates, and scheduled scans were shown as needing no administrator permission. The audit trail now records whether permission was really used.
 - **Unknown is no longer shown as fine or as zero:** values that could not be read, such as memory, restore points, hosts entries or a waiting restart, are now shown as unknown. "Up to date" is only said when every source answered.
 - **Restart notice:** leftover temporary files no longer count as a waiting restart.

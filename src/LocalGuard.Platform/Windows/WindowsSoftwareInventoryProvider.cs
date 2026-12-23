@@ -35,11 +35,10 @@ public sealed class WindowsSoftwareInventoryProvider : ISoftwareInventoryProvide
 
         await Task.WhenAll(regTask, adaptersTask, wslTask, aiTask).ConfigureAwait(false);
 
-        var (apps, managers, notes, diagnostics) = await adaptersTask.ConfigureAwait(false);
+        var (apps, managers, diagnostics) = await adaptersTask.ConfigureAwait(false);
         _lastAdapterDiagnostics = diagnostics.ToArray();
 
         inventory.DetectedManagers = managers;
-        inventory.DiscoveryNotes = notes;
         inventory.WslDistros = await wslTask.ConfigureAwait(false);
         inventory.AiWorkspace = await aiTask.ConfigureAwait(false);
 
