@@ -123,12 +123,11 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
         Assert.Contains("#2", err, StringComparison.Ordinal);
 
         Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleScanTask, TargetId = "daily@09:30" }).IsValid);
-        var args = BrokerSchedule.BuildScheduleTaskArgs(@"C:\Program Files\LocalGuard\LocalGuard.App.exe", "daily@09:30");
-        Assert.Contains("DAILY", args);
-        Assert.Contains("09:30", args);
-        Assert.Contains("LIMITED", args);
+        var script = BrokerSchedule.BuildScheduleScript(@"C:\Program Files\LocalGuard\LocalGuard.App.exe", "daily@09:30");
+        Assert.Contains("-Daily -At '09:30'", script, StringComparison.Ordinal);
+        Assert.Contains("-RunLevel Limited", script, StringComparison.Ordinal);
 
-        Assert.Throws<ArgumentException>(() => BrokerSchedule.BuildScheduleTaskArgs(@"C:\LocalGuard\LocalGuard.App.exe", "INVALID@99:99"));
+        Assert.Throws<ArgumentException>(() => BrokerSchedule.BuildScheduleScript(@"C:\LocalGuard\LocalGuard.App.exe", "INVALID@99:99"));
     }
 
     [Fact]
@@ -216,6 +215,7 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
         var recentFile = Path.Combine(sandboxTemp, "recent.tmp");
         File.WriteAllText(oldFile, "old");
         File.WriteAllText(recentFile, "new");
+        File.SetCreationTimeUtc(oldFile, DateTime.UtcNow.AddDays(-10));
         File.SetLastWriteTimeUtc(oldFile, DateTime.UtcNow.AddDays(-10));
         File.SetLastWriteTimeUtc(recentFile, DateTime.UtcNow);
         Directory.SetCreationTimeUtc(subDir, DateTime.UtcNow.AddDays(-10));

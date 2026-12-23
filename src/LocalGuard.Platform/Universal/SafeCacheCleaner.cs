@@ -158,7 +158,7 @@ public sealed class SafeCacheCleaner(LocalGuardDb db, Func<IReadOnlyList<CachePl
                     continue;
                 }
 
-                if (entry.LastWriteTimeUtc >= cutoff) continue;
+                if (FileAge.SinceUtc(entry) >= cutoff) continue;
                 try
                 {
                     entry.Delete();

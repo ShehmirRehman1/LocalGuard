@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Storage;
 
 namespace LocalGuard.Platform.Universal;
 
@@ -182,7 +183,7 @@ public static class CachePlaces
                 {
                     ct.ThrowIfCancellationRequested();
                     if (clock.Elapsed > MeasureLimit) throw new IOException($"It holds so many files that measuring takes longer than {MeasureLimit.TotalSeconds:F0} seconds.");
-                    if (file.LastWriteTimeUtc < cutoff) bytes += file.Length;
+                    if (FileAge.SinceUtc(file) < cutoff) bytes += file.Length;
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

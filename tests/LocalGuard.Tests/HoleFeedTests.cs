@@ -360,8 +360,11 @@ public sealed class HoleFeedTests : IDisposable
         var newest = new DateTimeOffset(2026, 12, 21, 6, 0, 0, TimeSpan.Zero);
         var store = new HoleFeedStore(_dir, publicKeySpki: Spki);
         Assert.Null(store.Current);
+        Assert.DoesNotContain("previous list", (await Download(store, [], HttpStatusCode.NotFound)).Message, StringComparison.Ordinal); // there is none
+        Assert.DoesNotContain("previous list", (await Download(store, [1, 2, 3])).Message, StringComparison.Ordinal);
 
         Assert.True((await Download(store, HoleFeedEnvelope.Pack(Feed(newest), _key))).Succeeded);
+        Assert.Contains("The previous list was kept.", (await Download(store, [], HttpStatusCode.NotFound)).Message, StringComparison.Ordinal);
 
         Assert.False((await Download(store, HoleFeedEnvelope.Pack(Feed(newest.AddDays(-1)), _key))).Succeeded);
         Assert.False((await Download(store, [1, 2, 3])).Succeeded);

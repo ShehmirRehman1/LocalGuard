@@ -189,9 +189,7 @@ public sealed class PhaseCGraphRulesReportsTests
             TargetId = "WEEKLY:SUN@10:00 & calc.exe"
         }).IsValid);
 
-        var args = BrokerSchedule.BuildScheduleTaskArgs(@"C:\LocalGuard\LocalGuard.App.exe", "DAILY@08:30");
-        Assert.Contains("DAILY", args);
-        Assert.Contains("08:30", args);
+        Assert.Contains("-Daily -At '08:30'", BrokerSchedule.BuildScheduleScript(@"C:\LocalGuard\LocalGuard.App.exe", "DAILY@08:30"), StringComparison.Ordinal);
 
         var snap = new DeviceScanSnapshot
         {

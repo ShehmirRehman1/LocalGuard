@@ -204,9 +204,7 @@ public sealed class PhaseFAppUpdatesAndGuiParityTests
     {
         const string exe = @"C:\Program Files\LocalGuard\LocalGuard.App.exe";
 
-        // Backwards compatible defaults
-        var defaultScanArgs = BrokerSchedule.BuildScheduleTaskArgs(exe, "DAILY@09:30", unattendedUpdate: false);
-        Assert.Contains("--headless-scan --online --notify", string.Join(' ', defaultScanArgs), StringComparison.Ordinal);
+        Assert.Contains("'--headless-scan --online --notify'", BrokerSchedule.BuildScheduleScript(exe, "DAILY@09:30", unattendedUpdate: false), StringComparison.Ordinal);
 
         // Explicit offline silent scan
         Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
@@ -214,10 +212,9 @@ public sealed class PhaseFAppUpdatesAndGuiParityTests
             Action = BrokerActionId.ScheduleScanTask,
             TargetId = "WEEKLY:MON@08:00|OFFLINE,SILENT"
         }).IsValid);
-        var offlineScanArgs = BrokerSchedule.BuildScheduleTaskArgs(exe, "WEEKLY:MON@08:00|OFFLINE,SILENT", unattendedUpdate: false);
-        var offlineTr = offlineScanArgs[Array.IndexOf(offlineScanArgs, "/TR") + 1];
-        Assert.DoesNotContain("--online", offlineTr, StringComparison.Ordinal);
-        Assert.DoesNotContain("--notify", offlineTr, StringComparison.Ordinal);
+        var offlineScan = BrokerSchedule.BuildScheduleScript(exe, "WEEKLY:MON@08:00|OFFLINE,SILENT", unattendedUpdate: false);
+        Assert.Contains("-Argument '--headless-scan'", offlineScan, StringComparison.Ordinal);
+        Assert.Contains("-Weekly -DaysOfWeek Monday -At '08:00'", offlineScan, StringComparison.Ordinal);
 
         // Auto-update with cleanup, notify & --only manager filter
         Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
@@ -225,12 +222,8 @@ public sealed class PhaseFAppUpdatesAndGuiParityTests
             Action = BrokerActionId.ScheduleUnattendedUpdateTask,
             TargetId = "WEEKLY:SUN@03:30|NOTIFY,CLEANUP,ONLY:WinGet+npm"
         }).IsValid);
-        var updateArgs = BrokerSchedule.BuildScheduleTaskArgs(exe, "WEEKLY:SUN@03:30|NOTIFY,CLEANUP,ONLY:WinGet+npm", unattendedUpdate: true);
-        var updateTr = updateArgs[Array.IndexOf(updateArgs, "/TR") + 1];
-        Assert.Contains("--headless-update", updateTr, StringComparison.Ordinal);
-        Assert.Contains("--only WinGet,npm", updateTr, StringComparison.Ordinal);
-        Assert.Contains("--cleanup", updateTr, StringComparison.Ordinal);
-        Assert.Contains("--notify", updateTr, StringComparison.Ordinal);
+        var update = BrokerSchedule.BuildScheduleScript(exe, "WEEKLY:SUN@03:30|NOTIFY,CLEANUP,ONLY:WinGet+npm", unattendedUpdate: true);
+        Assert.Contains("'--headless-update --profile conservative --only WinGet,npm --cleanup --notify'", update, StringComparison.Ordinal);
 
         // Fail-closed rejections
         Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleScanTask, TargetId = "DAILY@09:00|CLEANUP" }).IsValid);

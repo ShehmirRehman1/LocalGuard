@@ -184,7 +184,11 @@ internal static partial class BrokerSchedule
         return true;
     }
 
-    public static string[] BuildScheduleTaskArgs(string appExe, string? scheduleSpec, bool unattendedUpdate = false)
+    /// <summary>
+    /// Everything in it is fixed or was checked by <see cref="TryParseScheduleSpec"/>. Without the settings Windows would skip a run on battery,
+    /// break it off in the middle of an update when the charger is unplugged, and never make up for a run while the PC was off.
+    /// </summary>
+    public static string BuildScheduleScript(string appExe, string? scheduleSpec, bool unattendedUpdate = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(appExe);
 
@@ -193,47 +197,28 @@ internal static partial class BrokerSchedule
             throw new ArgumentException($"Invalid schedule specification '{scheduleSpec}'. {err}", nameof(scheduleSpec));
         }
 
-        var taskName = unattendedUpdate ? @"LocalGuard\AutoUpdate" : @"LocalGuard\ScheduledScan";
-        var argParts = new List<string>();
-        if (unattendedUpdate)
-        {
-            argParts.Add($"\"{appExe}\"");
-            argParts.Add("--headless-update");
-            argParts.Add("--profile");
-            argParts.Add("conservative");
-            if (parsed.OnlySources.Count > 0)
-            {
-                argParts.Add("--only");
-                argParts.Add(string.Join(",", parsed.OnlySources));
-            }
-            if (parsed.Cleanup) argParts.Add("--cleanup");
-            if (parsed.Notify) argParts.Add("--notify");
-        }
-        else
-        {
-            argParts.Add($"\"{appExe}\"");
-            argParts.Add("--headless-scan");
-            if (parsed.Online) argParts.Add("--online");
-            if (parsed.Notify) argParts.Add("--notify");
-        }
+        List<string> arguments = unattendedUpdate ? ["--headless-update", "--profile", "conservative"] : ["--headless-scan"];
+        if (unattendedUpdate && parsed.OnlySources.Count > 0) arguments.AddRange(["--only", string.Join(',', parsed.OnlySources)]);
+        if (unattendedUpdate && parsed.Cleanup) arguments.Add("--cleanup");
+        if (!unattendedUpdate && parsed.Online) arguments.Add("--online");
+        if (parsed.Notify) arguments.Add("--notify");
 
-        var cliArgs = string.Join(" ", argParts);
-
-        if (parsed.Cadence.Equals("DAILY", StringComparison.Ordinal))
-        {
-            return
-            [
-                "/Create", "/TN", taskName,
-                "/SC", "DAILY", "/ST", parsed.TimePart,
-                "/TR", cliArgs, "/RL", "LIMITED", "/F"
-            ];
-        }
-
+        var when = parsed.Day is null ? "-Daily" : $"-Weekly -DaysOfWeek {DayName(parsed.Day)}";
         return
-        [
-            "/Create", "/TN", taskName,
-            "/SC", "WEEKLY", "/D", parsed.Day!, "/ST", parsed.TimePart,
-            "/TR", cliArgs, "/RL", "LIMITED", "/F"
-        ];
+            "$ErrorActionPreference = 'Stop'; " +
+            $"$run = New-ScheduledTaskAction -Execute '{InsideQuotes(appExe)}' -Argument '{string.Join(' ', arguments)}'; " +
+            $"$when = New-ScheduledTaskTrigger {when} -At '{parsed.TimePart}'; " +
+            "$who = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited; " +
+            "$how = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable; " +
+            $"[void](Register-ScheduledTask -TaskPath '\\LocalGuard\\' -TaskName '{(unattendedUpdate ? "AutoUpdate" : "ScheduledScan")}' -Action $run -Trigger $when -Principal $who -Settings $how -Force); " +
+            "Write-Output 'The schedule was saved.'";
     }
+
+    private static string DayName(string day) => Enum.GetValues<DayOfWeek>().First(d => d.ToString().StartsWith(day, StringComparison.OrdinalIgnoreCase)).ToString();
+
+    /// <summary>PowerShell ends a text at any of these quotes, and two of them stand for one inside the text.</summary>
+    private static string InsideQuotes(string text) => QuoteRegex().Replace(text, "$0$0");
+
+    [GeneratedRegex(@"['\u2018\u2019\u201A\u201B]", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    private static partial Regex QuoteRegex();
 }

@@ -51,8 +51,8 @@ The daily job that publishes the signed list has not run yet, so the app cannot 
 | List browser extensions of 17 Chromium browsers and versions and of Firefox, with their origin and far-reaching permissions. Their code is not examined | Tested, reading works live with Chrome and Edge |
 | Programs listening on the network, and custom hosts file entries | Tested |
 | Turn on: firewall, unwanted-app blocking, LSA protection, core attack surface rules in audit mode. Turn off SMBv1 | Not proven live |
-| Fix 17 of these checks with one click, and undo it later | Not proven live |
-| Turn on 18 extra protections, each with what may stop working and an undo: dangerous websites, ransomware folder protection, AutoPlay, network name requests, script files, Remote Assistance, stricter Defender cloud check, lock screen messages, suggested hotspots, printer access, and 8 Defender attack rules (programs from email, Office files starting programs, script downloads, disguised scripts, sign-in secrets, drivers with known holes, unknown programs from USB sticks, ransomware) | Not proven live |
+| Fix 17 of these checks with one click, and undo it later | Proven live for 16. The Defender cloud check was already on |
+| Turn on 18 extra protections, each with what may stop working and an undo: dangerous websites, ransomware folder protection, AutoPlay, network name requests, script files, Remote Assistance, stricter Defender cloud check, lock screen messages, suggested hotspots, printer access, and 8 Defender attack rules (programs from email, Office files starting programs, script downloads, disguised scripts, sign-in secrets, drivers with known holes, unknown programs from USB sticks, ransomware) | Proven live: each one that was off was turned on and undone, and Windows had exactly the old values afterwards. What each protection then blocks was not tried |
 | Defender quick scan and signature update | Not proven live |
 
 ## Update
@@ -92,10 +92,10 @@ Release dates come from each package source, so a publisher could state a wrong 
 
 | Feature | State |
 | :--- | :--- |
-| Clean developer caches, temporary files over 7 days old and crash dumps over 14 days old, with sizes first | Tested |
-| Empty the caches of Chrome, Edge, Brave, Vivaldi, Opera, Firefox and Thunderbird, and of apps such as Discord, Slack or VS Code. Only when the app is closed. Cookies, sign-ins, passwords and history are never in the list | Tested with test folders, sizes measured live |
+| Clean developer caches, temporary files over 7 days old and crash dumps over 14 days old, with sizes first | Tested, temporary files proven live |
+| Empty the caches of Chrome, Edge, Brave, Vivaldi, Opera, Firefox and Thunderbird, and of apps such as Discord, Slack or VS Code. Only when the app is closed. Cookies, sign-ins, passwords and history are never in the list | Proven live with Edge, open and closed. The others are tested with test folders |
 | Empty prepared graphics of games, and old Windows error reports | Tested with test folders, sizes measured live |
-| Clean Windows temporary files, crash images, error reports and update leftovers, with administrator permission | Deleting tested with test folders, the whole action is not proven live |
+| Clean Windows temporary files, crash images, error reports and update leftovers, with administrator permission | Proven live. Only old files went; new files and everything behind links stayed |
 | Remove the previous Windows after a big update, through Windows' own Disk Cleanup, and check that it is gone | Not proven live |
 | Find the biggest files and folders of an account or a drive. Nothing is deleted | Tested, works live |
 | Check after an update whether the app still starts, and put the old version back if not | Proven live with two apps that were broken on purpose during their update: one damaged, one crashing. A scheduled run only names the problem |
@@ -124,7 +124,7 @@ Release dates come from each package source, so a publisher could state a wrong 
 
 | Feature | State |
 | :--- | :--- |
-| Scheduled scans and updates | Not proven live |
+| Scheduled scans and updates. When an update needs administrator rights, Windows asks at that moment | Proven live with WinGet. Making up for a missed run and running on battery are set in Windows, but were not tried |
 | Put off scheduled updates on battery or metered internet | Tested |
 | Tray icon and background checks | Not proven live |
 | Notification when attackers use a hole in one of your apps, once per hole. Needs the background check, which is off by default | When to alert: tested. Showing it: not proven live |

@@ -100,9 +100,9 @@ public sealed class PhaseEFreshnessAndParityTests
             TargetId = "DAILY@03:00"
         }).IsValid);
 
-        var args = BrokerSchedule.BuildScheduleTaskArgs(@"C:\LocalGuard\LocalGuard.App.exe", "DAILY@03:00", unattendedUpdate: true);
-        Assert.Contains(@"LocalGuard\AutoUpdate", args);
-        Assert.Contains(args, a => a.Contains("--headless-update", StringComparison.Ordinal));
+        var script = BrokerSchedule.BuildScheduleScript(@"C:\LocalGuard\LocalGuard.App.exe", "DAILY@03:00", unattendedUpdate: true);
+        Assert.Contains("-TaskName 'AutoUpdate'", script, StringComparison.Ordinal);
+        Assert.Contains("--headless-update", script, StringComparison.Ordinal);
     }
 
     [Fact]

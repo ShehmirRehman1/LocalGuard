@@ -129,7 +129,8 @@ public sealed class DeeperCleaningTests : IDisposable
         if (!OperatingSystem.IsWindows()) return;
         Put("local/Google/Chrome/User Data/Default/Cache", "x", 2 * 1024 * 1024);
         Put("local/Google/Chrome/User Data/Default", "History", 5 * 1024 * 1024);
-        File.SetLastWriteTimeUtc(Put("temp", "old.tmp", 1024 * 1024), DateTime.UtcNow.AddDays(-8));
+        MakeOld(Put("temp", "old.tmp", 1024 * 1024), 8);
+        File.SetLastWriteTimeUtc(Put("temp", "unpacked-today.dll", 1024 * 1024), DateTime.UtcNow.AddDays(-900));
         Put("temp", "new.tmp", 1024 * 1024);
 
         Assert.Equal(2, CachePlaces.MeasureMb(Find("browser-cache-chrome"), NullLocalGuardLogger.Instance, CancellationToken.None));
@@ -140,11 +141,10 @@ public sealed class DeeperCleaningTests : IDisposable
     public void HelperCleaning_LeavesNewFoldersLinksAndOpenFiles()
     {
         if (!OperatingSystem.IsWindows()) return;
-        var old = DateTime.UtcNow.AddDays(-20);
         var open = Put("win/in-use", "open.tmp");
         var readOnly = Put("win", "readonly.tmp");
         var outside = Put("outside", "keep.txt");
-        foreach (var file in new[] { open, readOnly, outside }) File.SetLastWriteTimeUtc(file, old);
+        foreach (var file in new[] { open, readOnly, outside }) MakeOld(file, 20);
         File.SetAttributes(readOnly, FileAttributes.ReadOnly);
         var newEmpty = Directory.CreateDirectory(Path.Combine(_root, "win", "new-empty")).FullName;
         using (var link = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", ["/c", "mklink", "/J", Path.Combine(_root, "win", "link"), Path.Combine(_root, "outside")]) { CreateNoWindow = true, RedirectStandardOutput = true })!) link.WaitForExit();
@@ -160,6 +160,31 @@ public sealed class DeeperCleaningTests : IDisposable
         Assert.True(Directory.Exists(newEmpty)); // a program may be about to use it
         Assert.Equal((0, 1), OldFileCleanup.Delete(Path.Combine(_root, "win", "link"), TimeSpan.FromDays(7), CancellationToken.None));
         Directory.Delete(Path.Combine(_root, "win", "link"));
+    }
+
+    /// <summary>An unpacked file keeps the date it had in the archive. Seen on a two hour old Windows, where 304 MB counted as older than a week.</summary>
+    [Fact]
+    public void AFileUnpackedToday_IsNotOld_HoweverOldItsContentIs()
+    {
+        var folder = Path.Combine(_root, "fresh");
+        var file = Put("fresh", "part-of-a-running-setup.dll");
+        File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddDays(-900));
+        if (File.GetCreationTimeUtc(file) < DateTime.UtcNow.AddDays(-1)) return; // this file system does not know when a file was made
+
+        Assert.Equal(0, SafeCacheCleaner.DeleteFiles(folder, TimeSpan.FromDays(7), NullLocalGuardLogger.Instance, CancellationToken.None).Deleted);
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Equal((0, 0), OldFileCleanup.Delete(folder, TimeSpan.FromDays(7), CancellationToken.None));
+            Assert.Equal((0, 0), OldFileCleanup.DeleteFile(file, TimeSpan.FromDays(7)));
+        }
+
+        Assert.True(File.Exists(file));
+    }
+
+    private static void MakeOld(string file, int days)
+    {
+        File.SetCreationTimeUtc(file, DateTime.UtcNow.AddDays(-days));
+        File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddDays(-days));
     }
 
     [Fact]

@@ -1,3 +1,5 @@
+using LocalGuard.Core.Storage;
+
 namespace LocalGuard.Broker;
 
 /// <summary>
@@ -27,7 +29,7 @@ internal static class OldFileCleanup
                     waiting.Push(entry.FullName);
                     if (entry.CreationTimeUtc < cutoff) oldFolders.Add(entry.FullName);
                 }
-                else if (entry.LastWriteTimeUtc < cutoff)
+                else if (FileAge.SinceUtc(entry) < cutoff)
                 {
                     if (TryDelete(entry.FullName, cutoff)) removed++;
                     else skipped++;
@@ -48,7 +50,7 @@ internal static class OldFileCleanup
     public static (int Removed, int Skipped) DeleteFile(string file, TimeSpan minAge)
     {
         var cutoff = DateTime.UtcNow - minAge;
-        if (!File.Exists(file) || File.GetLastWriteTimeUtc(file) >= cutoff) return (0, 0);
+        if (!File.Exists(file) || FileAge.SinceUtc(new FileInfo(file)) >= cutoff) return (0, 0);
         return TryDelete(file, cutoff) ? (1, 0) : (0, 1);
     }
 
@@ -70,7 +72,7 @@ internal static class OldFileCleanup
         try
         {
             using var handle = FileHandles.OpenForDelete(path);
-            if (!FileHandles.PathOf(handle).Equals(path, StringComparison.OrdinalIgnoreCase) || File.GetAttributes(handle).HasFlag(FileAttributes.ReparsePoint) || File.GetLastWriteTimeUtc(handle) >= cutoff) return false;
+            if (!FileHandles.PathOf(handle).Equals(path, StringComparison.OrdinalIgnoreCase) || File.GetAttributes(handle).HasFlag(FileAttributes.ReparsePoint) || FileAge.Later(File.GetCreationTimeUtc(handle), File.GetLastWriteTimeUtc(handle)) >= cutoff) return false;
             FileHandles.Delete(handle);
             return true;
         }

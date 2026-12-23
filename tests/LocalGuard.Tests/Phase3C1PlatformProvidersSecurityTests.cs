@@ -105,6 +105,7 @@ public sealed class Phase3C1PlatformProvidersSecurityTests : IDisposable
         File.WriteAllText(freshFile, "fresh");
         File.WriteAllText(outsideFile, "important");
 
+        File.SetCreationTimeUtc(oldFile, DateTime.UtcNow.AddDays(-10));
         File.SetLastWriteTimeUtc(oldFile, DateTime.UtcNow.AddDays(-10));
         File.SetLastWriteTimeUtc(freshFile, DateTime.UtcNow);
 

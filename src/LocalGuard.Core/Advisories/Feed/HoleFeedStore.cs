@@ -66,7 +66,7 @@ public sealed class HoleFeedStore
             if (!HoleFeedEnvelope.TryOpen(bytes, _publicKeySpki, out var feed, out var reason))
             {
                 _logger.Warn("Advisories", $"Rejected downloaded security list: {reason}");
-                return (false, $"{reason} The previous list was kept.");
+                return (false, $"{reason}{KeptText}");
             }
 
             if (Current is { } current && feed!.GeneratedUtc < current.GeneratedUtc)
@@ -89,9 +89,11 @@ public sealed class HoleFeedStore
                                    (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             _logger.Warn("Advisories", "Failed downloading security list", ex);
-            return (false, "The security list could not be downloaded. The previous list was kept.");
+            return (false, $"The security list could not be downloaded.{KeptText}");
         }
     }
+
+    private string KeptText => Current is null ? string.Empty : " The previous list was kept.";
 
     private HoleFeed? LoadFromDisk()
     {

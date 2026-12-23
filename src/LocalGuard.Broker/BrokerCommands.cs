@@ -157,13 +157,13 @@ internal static class BrokerCommands
                 {
                     var appExe = TrustedProgramLocator.ResolveAppExecutablePath();
                     if (appExe is null) return (null, [], null, false, "Could not locate LocalGuard.App.exe in a verified install directory.");
-                    return (schtasksExe, BrokerSchedule.BuildScheduleTaskArgs(appExe, targetId, unattendedUpdate: false), null, true, null);
+                    return (powershellExe, ["-NoProfile", "-Command", BrokerSchedule.BuildScheduleScript(appExe, targetId, unattendedUpdate: false)], null, true, null);
                 }
                 case BrokerActionId.ScheduleUnattendedUpdateTask:
                 {
                     var appExe = TrustedProgramLocator.ResolveAppExecutablePath();
                     if (appExe is null) return (null, [], null, false, "Could not locate LocalGuard.App.exe in a verified install directory.");
-                    return (schtasksExe, BrokerSchedule.BuildScheduleTaskArgs(appExe, targetId, unattendedUpdate: true), null, true, null);
+                    return (powershellExe, ["-NoProfile", "-Command", BrokerSchedule.BuildScheduleScript(appExe, targetId, unattendedUpdate: true)], null, true, null);
                 }
                 case BrokerActionId.RemoveScheduledScanTask:
                     return (schtasksExe, ["/Delete", "/TN", @"LocalGuard\ScheduledScan", "/F"], null, true, null);
