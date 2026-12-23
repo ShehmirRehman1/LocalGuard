@@ -27,6 +27,13 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IO
             var apps = postScanApps ?? await ReadInventoryAsync(result.Adapter, inventories, timeout.Token).ConfigureAwait(false);
             result.ObservedVersion = FindInstalledVersion(apps, result.Update);
 
+            if (result is { Outcome: UpdateOutcome.Failed, FoundNothingToUpdate: true, ObservedVersion: { } now } && IsComparable(now) && IsComparable(result.Update.AvailableVersion) &&
+                PackageRegistryHttpClient.CompareVersions(now, result.Update.AvailableVersion) >= 0)
+            {
+                result.Outcome = UpdateOutcome.Succeeded;
+                result.Details = $"Version {now} was already installed, usually as a part of another update.";
+            }
+
             bool? confirmed = null;
             if (result.Outcome != UpdateOutcome.Cancelled && result.Adapter is not null)
             {

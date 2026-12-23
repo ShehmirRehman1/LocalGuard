@@ -41,7 +41,8 @@ internal static class BrokerScripts
         "$ErrorActionPreference = 'Stop'; " +
         "function Get-Latest { Get-ComputerRestorePoint -ErrorAction SilentlyContinue | Sort-Object SequenceNumber | Select-Object -Last 1 }; " +
         "$before = Get-Latest; " +
-        $"Checkpoint-Computer -Description 'LocalGuard {now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}' -RestorePointType MODIFY_SETTINGS -WarningAction SilentlyContinue; " +
+        $"try {{ Checkpoint-Computer -Description 'LocalGuard {now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}' -RestorePointType MODIFY_SETTINGS -WarningAction SilentlyContinue }} " +
+        "catch { if ($_.FullyQualifiedErrorId -like 'ServiceDisabled*') { Write-Output 'System Protection is turned off in Windows, so no restore point can be made.' } else { Write-Output $_.Exception.Message }; exit 1 }; " +
         "$after = Get-Latest; " +
         "if (-not $after) { Write-Output 'No restore point exists after the request.'; exit 1 }; " +
         "if ($before -and $after.SequenceNumber -eq $before.SequenceNumber) { " +

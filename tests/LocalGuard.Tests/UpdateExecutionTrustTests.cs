@@ -7,6 +7,7 @@ using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
 using LocalGuard.Platform;
 using LocalGuard.Platform.Adapters;
+using LocalGuard.Platform.Execution;
 using LocalGuard.Platform.Pipeline;
 using Xunit;
 
@@ -69,6 +70,34 @@ public sealed class UpdateExecutionTrustTests : IDisposable
 
         Assert.False(Assert.Single(report.Items).Verified);
         Assert.Equal("Unverified", LastAudit().VerificationStatus);
+    }
+
+    /// <summary>Seen live: WinGet replaced itself in the middle, and the next app could not be updated because WinGet could not be started.</summary>
+    [Fact]
+    public async Task ExecutePlan_WinGetItself_IsUpdatedLast()
+    {
+        var broker = new FakeBroker();
+
+        await Service(broker, new FakeAdapter()).ExecutePlanAsync(Plan(Elevated("Microsoft.AppInstaller"), Elevated("alpha"), Elevated("beta")));
+
+        Assert.Equal(["alpha", "beta", "Microsoft.AppInstaller"], broker.Steps.Select(s => s.TargetId).OfType<string>());
+    }
+
+    /// <summary>Seen live: a runtime was already updated as a part of another app, and was then called a failed update.</summary>
+    [Theory]
+    [InlineData("2.0.0", nameof(UpdateOutcome.Succeeded))]
+    [InlineData("1.0.0", nameof(UpdateOutcome.Failed))]
+    public async Task ExecutePlan_NothingLeftToUpdate_IsJudgedByWhatIsInstalled(string installed, string expected)
+    {
+        var adapter = new FakeAdapter();
+        adapter.Installed["alpha"] = installed;
+        var broker = new FakeBroker { ExitCode = unchecked((int)0x8A15002B) };
+
+        var report = await Service(broker, adapter).ExecutePlanAsync(Plan(Elevated("alpha")));
+
+        var item = Assert.Single(report.Items);
+        Assert.Equal(expected == nameof(UpdateOutcome.Succeeded), item.Verified);
+        Assert.Equal(expected == nameof(UpdateOutcome.Succeeded) ? 0 : 1, _db.GetTrackedUpdates().Sum(t => t.Failures));
     }
 
     [Fact]
@@ -296,6 +325,7 @@ public sealed class UpdateExecutionTrustTests : IDisposable
         public List<BrokerBatchStep> Steps { get; } = [];
         public bool EmitOutputLines { get; init; }
         public string? CancelAfterTarget { get; init; }
+        public int ExitCode { get; init; }
 
         public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken cancellationToken) =>
             Task.FromResult(new BrokerResult { Succeeded = true });
@@ -309,8 +339,8 @@ public sealed class UpdateExecutionTrustTests : IDisposable
                 Steps.Add(step);
                 onStreamEvent?.Invoke(new BrokerStreamEvent { StepId = step.StepId, EventType = "StepStarted", Message = "Starting" });
                 if (EmitOutputLines) onStreamEvent?.Invoke(new BrokerStreamEvent { StepId = step.StepId, EventType = "OutputLine", Message = "Downloading" });
-                onStreamEvent?.Invoke(new BrokerStreamEvent { StepId = step.StepId, EventType = "StepCompleted", Succeeded = true, Message = "Done" });
-                result.StepResults.Add(new BrokerStepResult { StepId = step.StepId, Succeeded = true, Summary = "Done" });
+                onStreamEvent?.Invoke(new BrokerStreamEvent { StepId = step.StepId, EventType = "StepCompleted", Succeeded = ExitCode == 0, Message = "Done" });
+                result.StepResults.Add(new BrokerStepResult { StepId = step.StepId, Succeeded = ExitCode == 0, ExitCode = ExitCode, Summary = "Done" });
                 if (step.TargetId is not null && step.TargetId == CancelAfterTarget) throw new OperationCanceledException();
             }
             return Task.FromResult(result);

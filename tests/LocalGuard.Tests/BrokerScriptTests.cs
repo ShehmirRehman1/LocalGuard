@@ -67,6 +67,16 @@ public sealed class BrokerScriptTests
         Assert.True(exit == expectedExit, output);
     }
 
+    [Fact]
+    public async Task RestorePoint_SaysWhenSystemProtectionIsOff()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        const string stub = "function Checkpoint-Computer { [CmdletBinding()] param($Description, $RestorePointType) Write-Error -Message 'x' -ErrorId 'ServiceDisabled' }; function Get-ComputerRestorePoint { [CmdletBinding()] param() }; ";
+        var (exit, output) = await RunAsync(stub + BrokerScripts.BuildCreateRestorePoint(DateTime.Now));
+        Assert.Equal(1, exit);
+        Assert.Equal("System Protection is turned off in Windows, so no restore point can be made.", output.Trim());
+    }
+
     private static string UpdateStub(int resultCode, bool restart = false) => $$"""
         function New-Object { param($ComObject)
           if ($ComObject -eq 'Microsoft.Update.UpdateColl') { return ,(New-Item0) }

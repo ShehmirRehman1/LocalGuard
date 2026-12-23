@@ -9,6 +9,7 @@ using LocalGuard.Core.Reports;
 using LocalGuard.Core.Storage;
 using LocalGuard.Core.Updates;
 using LocalGuard.Platform;
+using LocalGuard.Platform.Execution;
 using LocalGuard.Platform.Pipeline;
 using LocalGuard.Platform.Universal;
 
@@ -99,6 +100,7 @@ internal static class Program
         if (res.Cancelled) return 130;
         if (!res.SafetyGuardPassed ||
             res.OverallStatus == HealthStatus.Critical ||
+            res.VerificationItems.Any(v => v.ExecutionOutcome == nameof(UpdateOutcome.Failed)) ||
             res.Stages.Any(s => s.Status == PipelineStageStatus.Failed))
         {
             return 1;

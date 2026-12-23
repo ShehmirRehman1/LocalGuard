@@ -121,6 +121,8 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
         Action<string, string>? onLog,
         CancellationToken ct)
     {
+        // WinGet cannot be started for a moment while it replaces itself, so its own update comes after all others
+        ready = [.. ready.OrderBy(r => r.Update.Id.Equals("Microsoft.AppInstaller", StringComparison.OrdinalIgnoreCase))];
         var elevated = ready.Where(r => r.Update.SuggestedBrokerAction.HasValue).ToList();
         var standard = ready.Where(r => !r.Update.SuggestedBrokerAction.HasValue).ToList();
 
@@ -215,7 +217,9 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
             foreach (var step in batch.StepResults)
             {
                 completed[step.StepId] = (step.Succeeded, SecretRedactor.Redact(step.Summary));
-                if (byStep.TryGetValue(step.StepId, out var result)) result.NeedsRestart = step.Succeeded && InstallerExitCodes.NeedsRestart(step.ExitCode);
+                if (!byStep.TryGetValue(step.StepId, out var result)) continue;
+                result.NeedsRestart = step.Succeeded && InstallerExitCodes.NeedsRestart(step.ExitCode);
+                result.FoundNothingToUpdate = InstallerExitCodes.NothingToUpdate(step.ExitCode);
             }
         }
         catch (OperationCanceledException)
@@ -281,6 +285,7 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
             result.Outcome = res.Succeeded ? UpdateOutcome.Succeeded : UpdateOutcome.Failed;
             result.Details = SecretRedactor.Redact(res.Summary);
             result.NeedsRestart = res.Succeeded && InstallerExitCodes.NeedsRestart(res.ExitCode);
+            result.FoundNothingToUpdate = InstallerExitCodes.NothingToUpdate(res.ExitCode);
         }
         catch (OperationCanceledException)
         {

@@ -7,4 +7,7 @@ public static class InstallerExitCodes
     private static readonly HashSet<int> DoneButRestartNeeded = [3010, 1641, unchecked((int)0x8A150109), unchecked((int)0x8A15010B)];
 
     public static bool NeedsRestart(int exitCode) => DoneButRestartNeeded.Contains(exitCode);
+
+    /// <summary>WinGet found no newer version to install. Often another update in the same run already brought it along.</summary>
+    public static bool NothingToUpdate(int exitCode) => exitCode == unchecked((int)0x8A15002B);
 }

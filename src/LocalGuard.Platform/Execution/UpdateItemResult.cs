@@ -35,6 +35,9 @@ public sealed class UpdateItemResult(MaintenancePlanItem item, IPackageManagerAd
     /// <summary>The old version is still installed although the package manager reported success.</summary>
     public bool ChangedNothing { get; set; }
 
+    /// <summary>The package manager found nothing left to update. What is installed then decides whether that is good or bad.</summary>
+    public bool FoundNothingToUpdate { get; set; }
+
     /// <summary>When the batch began. A program that is older than this still runs the old version.</summary>
     public DateTimeOffset BatchStartedUtc { get; set; }
     public bool NeedsReopen { get; set; }

@@ -37,7 +37,7 @@ public sealed class AccountAppsTests
         Assert.True(res.Succeeded);
         Assert.False(res.UsedAdmin);
         Assert.Equal(0, broker.Calls);
-        Assert.StartsWith("upgrade --id Mine.App --exact", Assert.Single(winget.Commands), StringComparison.Ordinal);
+        Assert.StartsWith("upgrade --id Mine.App --exact --source winget", Assert.Single(winget.Commands), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public sealed class AccountAppsTests
 
         Assert.True(res.Succeeded);
         Assert.Equal(usesAdmin, res.UsedAdmin);
-        Assert.Equal(!usesAdmin, winget.Commands.Exists(c => c.StartsWith("uninstall --id Some.App --exact", StringComparison.Ordinal)));
+        Assert.Equal(!usesAdmin, winget.Commands.Exists(c => c.StartsWith("uninstall --id Some.App --exact --source winget", StringComparison.Ordinal)));
     }
 
     [Fact]

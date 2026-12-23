@@ -328,6 +328,11 @@ public sealed class Phase3DAppAndViewModelSecurityTests
             OverallStatus = HealthStatus.AttentionRequired,
             Stages = [new PipelineStageState { Stage = PipelineStageId.Execute, Status = PipelineStageStatus.Failed }]
         }));
+        Assert.Equal(1, LocalGuard.App.Program.EvaluateCliUpdateExitCode(new PipelineRunResult
+        {
+            OverallStatus = HealthStatus.AttentionRequired,
+            VerificationItems = [new PipelineVerificationItem { ExecutionOutcome = "Succeeded" }, new PipelineVerificationItem { ExecutionOutcome = "Failed" }]
+        }));
         Assert.Equal(0, LocalGuard.App.Program.EvaluateCliUpdateExitCode(new PipelineRunResult
         {
             SafetyGuardPassed = true,

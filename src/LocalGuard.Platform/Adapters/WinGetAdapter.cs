@@ -3,6 +3,7 @@ using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
+using LocalGuard.Core.Updates;
 using LocalGuard.Platform.Universal;
 
 namespace LocalGuard.Platform.Adapters;
@@ -111,7 +112,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
         }
         else
         {
-            var res = await ProcessRunner.RunAsync("winget", ["upgrade", "--include-unknown", "--accept-source-agreements"], 35000, ct).ConfigureAwait(false);
+            var res = await ProcessRunner.RunAsync("winget", ["upgrade", "--source", "winget", "--include-unknown", "--accept-source-agreements"], 35000, ct).ConfigureAwait(false);
             if (DescribeUpgradeListFailure(res) is { } failure) return FailedCheck(failure);
 
             parsed = ParseUpgradeTable(res.StdOut, includeTruncatedIds: true);
@@ -147,7 +148,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
             "$mod = Get-Module -ListAvailable Microsoft.WinGet.Client | Select-Object -First 1; " +
             "if (-not $mod) { exit 2 }; " +
             "Import-Module Microsoft.WinGet.Client -ErrorAction Stop; " +
-            "$pkgs = Get-WinGetPackage | Where-Object { $_.IsUpdateAvailable -and $_.Source -ne 'msstore' } | ForEach-Object { " +
+            "$pkgs = Get-WinGetPackage | Where-Object { $_.IsUpdateAvailable -and $_.Source -eq 'winget' } | ForEach-Object { " +
             "[pscustomobject]@{ Name=$_.Name; Id=$_.Id; InstalledVersion=$_.InstalledVersion; AvailableVersion=($_.AvailableVersions | Select-Object -First 1) } }; " +
             "$pkgs | ConvertTo-Json -Compress";
 
@@ -175,7 +176,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
                         {
                             var searchRes = await ProcessRunner.RunAsync(
                                 "winget",
-                                ["list", "--id", prefix, "--accept-source-agreements"],
+                                ["list", "--id", prefix, "--source", "winget", "--accept-source-agreements"],
                                 12000,
                                 ct).ConfigureAwait(false);
                             var resolvedId = ExtractMatchingIdFromList(searchRes.StdOut, prefix);
@@ -191,7 +192,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
                     {
                         var showRes = await ProcessRunner.RunAsync(
                             "winget",
-                            ["show", "--id", cleanId, "--exact", "--accept-source-agreements"],
+                            ["show", "--id", cleanId, "--exact", "--source", "winget", "--accept-source-agreements"],
                             12000,
                             ct).ConfigureAwait(false);
                         var fullVer = ParseWinGetShowVersion(showRes.StdOut);
@@ -205,7 +206,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
                     {
                         var listRes = await ProcessRunner.RunAsync(
                             "winget",
-                            ["list", "--id", cleanId, "--exact", "--accept-source-agreements"],
+                            ["list", "--id", cleanId, "--exact", "--source", "winget", "--accept-source-agreements"],
                             12000,
                             ct).ConfigureAwait(false);
                         var exactVer = ParseExactInstalledVersion(listRes.StdOut, cleanId);
@@ -238,7 +239,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
         !IsSafePackageId(item.Id)
             ? Task.FromResult(InvalidTargetResult("WinGet package ID", item.Id))
             : item.SuggestedBrokerAction is null
-            ? RunForThisAccountAsync(["upgrade", "--id", item.Id.Trim(), "--exact", "--include-unknown"], $"Update of {item.Name}", onOutputLine, ct)
+            ? RunForThisAccountAsync(["upgrade", "--id", item.Id.Trim(), "--exact", "--source", WinGetSource.Of(item.Id), "--include-unknown"], $"Update of {item.Name}", onOutputLine, ct)
             : RunSingleBrokerStepAsync(
                 broker,
                 BrokerActionId.WingetUpgradePackage,
@@ -263,7 +264,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
         var version = targetVersion.Trim();
         if (await IsOnlyForThisAccountAsync(id, ct).ConfigureAwait(false))
         {
-            return await RunForThisAccountAsync(["install", "--id", id, "--version", version, "--exact", "--force"], $"Rollback of {id} to {version}", onOutputLine, ct).ConfigureAwait(false);
+            return await RunForThisAccountAsync(["install", "--id", id, "--version", version, "--exact", "--source", WinGetSource.Of(id), "--force"], $"Rollback of {id} to {version}", onOutputLine, ct).ConfigureAwait(false);
         }
 
         return await RunSingleBrokerStepAsync(
@@ -286,7 +287,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
         if (!IsSafePackageId(packageId)) return InvalidTargetResult("WinGet package ID", packageId);
         var id = packageId.Trim();
         return await IsOnlyForThisAccountAsync(id, ct).ConfigureAwait(false)
-            ? await RunForThisAccountAsync(["uninstall", "--id", id, "--exact"], $"Uninstall of {id}", onOutputLine, ct, isInstall: false).ConfigureAwait(false)
+            ? await RunForThisAccountAsync(["uninstall", "--id", id, "--exact", "--source", WinGetSource.Of(id)], $"Uninstall of {id}", onOutputLine, ct, isInstall: false).ConfigureAwait(false)
             : await RunSingleBrokerStepAsync(broker, BrokerActionId.WingetUninstallPackage, id, null, $"Uninstall {id}", $"WinGet uninstall {id}", onOutputLine, ct).ConfigureAwait(false);
     }
 

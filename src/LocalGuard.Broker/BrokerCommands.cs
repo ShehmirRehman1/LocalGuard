@@ -97,31 +97,12 @@ internal static class BrokerCommands
                         ["-NoProfile", "-Command", BrokerScripts.BuildCreateRestorePoint(DateTime.Now)],
                         null, true, null);
                 case BrokerActionId.WingetInstallPackage:
-                {
-                    var wingetExe = TrustedWingetLocator.Find();
-                    if (wingetExe is null) return (null, [], null, false, "Trusted winget.exe installation was not found.");
-                    return string.IsNullOrWhiteSpace(targetVersion)
-                        ? (wingetExe, ["install", "--id", targetId!, "--exact", "--accept-source-agreements", "--accept-package-agreements"], null, true, null)
-                        : (wingetExe, ["install", "--id", targetId!, "--version", targetVersion, "--exact", "--accept-source-agreements", "--accept-package-agreements"], null, true, null);
-                }
                 case BrokerActionId.WingetUpgradePackage:
-                {
-                    var wingetExe = TrustedWingetLocator.Find();
-                    if (wingetExe is null) return (null, [], null, false, "Trusted winget.exe installation was not found.");
-                    return (wingetExe, ["upgrade", "--id", targetId!, "--exact", "--include-unknown", "--accept-source-agreements", "--accept-package-agreements"], null, true, null);
-                }
                 case BrokerActionId.WingetRollbackPackage:
-                {
-                    var wingetExe = TrustedWingetLocator.Find();
-                    if (wingetExe is null) return (null, [], null, false, "Trusted winget.exe installation was not found.");
-                    return (wingetExe, ["install", "--id", targetId!, "--version", targetVersion!, "--exact", "--force", "--accept-source-agreements", "--accept-package-agreements"], null, true, null);
-                }
                 case BrokerActionId.WingetUninstallPackage:
-                {
-                    var wingetExe = TrustedWingetLocator.Find();
-                    if (wingetExe is null) return (null, [], null, false, "Trusted winget.exe installation was not found.");
-                    return (wingetExe, ["uninstall", "--id", targetId!, "--exact", "--accept-source-agreements"], null, true, null);
-                }
+                    return TrustedWingetLocator.Find() is { } wingetExe
+                        ? (wingetExe, WingetCommands.Arguments(action, targetId!, targetVersion), null, true, null)
+                        : (null, [], null, false, "Trusted winget.exe installation was not found.");
                 case BrokerActionId.ChocoInstallPackage:
                 {
                     var chocoExe = TrustedProgramLocator.ResolveTrustedChoco();

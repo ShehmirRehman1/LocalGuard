@@ -144,7 +144,7 @@ public sealed class MicrosoftStoreAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafePackageId(packageId)) return false;
-        var res = await ProcessRunner.RunAsync("winget", ["list", "--id", packageId.Trim(), "--exact", "--accept-source-agreements"], 10000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("winget", ["list", "--id", packageId.Trim(), "--exact", "--source", "msstore", "--accept-source-agreements"], 10000, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }
 }

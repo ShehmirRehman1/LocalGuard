@@ -63,6 +63,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Database upgrade steps:** there is one schema. A file with another layout, or a damaged one, is deleted and a new one is started. No copy is kept.
 
 ### Fixed
+- **Updates failed on a new Windows:** found by the first real run on a clean Windows 11. WinGet was not told where an app comes from, so it also asked the Microsoft Store, and when the Store did not answer it installed nothing at all. Every WinGet command now names its source. That also keeps another source from handing out an app under the same id.
+- **WinGet updates itself last:** it cannot be started for a moment while it replaces itself, and the next app in the list failed with "Access is denied".
+- **An update that another one brought along is no longer called failed:** what is installed afterwards decides.
+- **The command line reports failed updates:** the exit code was 0 even when updates had failed.
+- **Restore points:** when System Protection is off, LocalGuard says so in plain words instead of showing a PowerShell error.
 - **Updating one app:** when you refuse the permission window, or the old version was put back, LocalGuard says that instead of *Could not update*.
 - **Clicking while LocalGuard is busy** says so. Before, the click seemed to do nothing.
 - **A driver backup whose files could not be counted** shows *Not counted* instead of *0 packages*.

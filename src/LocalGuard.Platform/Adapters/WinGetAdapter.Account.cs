@@ -27,7 +27,7 @@ public sealed partial class WinGetAdapter
 
     private async Task<List<PendingUpdateItem>?> ListUpgradesAsync(string scope, CancellationToken ct)
     {
-        var res = await _winget(["list", "--scope", scope, "--upgrade-available", "--include-unknown", "--accept-source-agreements", "--disable-interactivity"], 35000, ct).ConfigureAwait(false);
+        var res = await _winget(["list", "--source", "winget", "--scope", scope, "--upgrade-available", "--include-unknown", "--accept-source-agreements", "--disable-interactivity"], 35000, ct).ConfigureAwait(false);
         if (DescribeUpgradeListFailure(res) is not { } failure) return ParseUpgradeTable(res.StdOut, includeTruncatedIds: true);
         Logger.Info(Id, $"The list of apps for scope '{scope}' could not be read: {failure}");
         return null;
@@ -59,7 +59,7 @@ public sealed partial class WinGetAdapter
                answers[1] is { Started: true, TimedOut: false, ExitCode: NoApplicationsFound };
 
         Task<ProcessRunResult> FindAsync(string scope) =>
-            _winget(["list", "--id", packageId, "--exact", "--scope", scope, "--accept-source-agreements", "--disable-interactivity"], 20000, ct);
+            _winget(["list", "--id", packageId, "--exact", "--source", WinGetSource.Of(packageId), "--scope", scope, "--accept-source-agreements", "--disable-interactivity"], 20000, ct);
     }
 
     private async Task<AdapterExecutionResult> RunForThisAccountAsync(string[] args, string label, Action<string>? onOutputLine, CancellationToken ct, bool isInstall = true)
