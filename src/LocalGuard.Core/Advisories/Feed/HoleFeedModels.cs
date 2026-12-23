@@ -16,6 +16,29 @@ public sealed class HoleFeed
     public string Attribution { get; set; } = string.Empty;
     public List<HoleProduct> Products { get; set; } = [];
     public List<AbusedDriver> AbusedDrivers { get; set; } = [];
+
+    /// <summary>The newest version of apps whose makers offer a normal installer.</summary>
+    public List<MakerRelease> MakerReleases { get; set; } = [];
+}
+
+/// <summary>An installer on its maker's own server, with the exact content it must have.</summary>
+public sealed class MakerRelease
+{
+    /// <summary>Name of the Scoop recipe that keeps watch over it.</summary>
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>Plain forms from <c>AppNameKey</c>. Both a name and a maker must fit the installed app.</summary>
+    public List<string> Names { get; set; } = [];
+    public List<string> Makers { get; set; } = [];
+    public string Version { get; set; } = string.Empty;
+    public string Url { get; set; } = string.Empty;
+    public string Sha256 { get; set; } = string.Empty;
+
+    /// <summary>The maker's page.</summary>
+    public string Page { get; set; } = string.Empty;
+
+    /// <summary>The day this version was first in the list. The maker may have published it earlier.</summary>
+    public DateOnly FirstSeen { get; set; }
 }
 
 /// <summary>A driver that attackers use to take control of Windows, recognised by the exact content of its file.</summary>

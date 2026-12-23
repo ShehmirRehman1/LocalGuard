@@ -8,7 +8,7 @@ namespace LocalGuard.FeedBuilder;
 
 /// <summary>
 /// Builds and signs the daily security list.
-/// Usage: LocalGuard.FeedBuilder &lt;data/advisories folder&gt; &lt;folder with nvdcve-2.0-*.json.gz, kev.json, epss.csv.gz, cves.zip, loldrivers.json, endoflife.json&gt; &lt;output file&gt; [previous list]
+/// Usage: LocalGuard.FeedBuilder &lt;data/advisories folder&gt; &lt;folder with nvdcve-2.0-*.json.gz, kev.json, epss.csv.gz, cves.zip, loldrivers.json, endoflife.json, scoop-main.tar.gz, scoop-extras.tar.gz, winget-index.db&gt; &lt;output file&gt; [previous list]
 /// The private signing key (PEM) comes from the LOCALGUARD_FEED_KEY environment variable.
 /// To look for more apps: LocalGuard.FeedBuilder find-apps &lt;data/advisories folder&gt; &lt;same input folder&gt; &lt;WinGet's index.db&gt;. Read the result before committing it.
 /// </summary>
@@ -73,6 +73,11 @@ internal static class Program
 
         var feed = factory.Build(exploited, likelihood, DateTimeOffset.UtcNow);
         feed.AbusedDrivers = AbusedDriverReader.Read(await ReadAsync<List<LolDriver>>(Path.Combine(args[1], "loldrivers.json")).ConfigureAwait(false));
+        feed.MakerReleases = MakerReleaseReader.Build(
+            [.. ScoopReader.ReadArchive(Path.Combine(args[1], "scoop-extras.tar.gz")), .. ScoopReader.ReadArchive(Path.Combine(args[1], "scoop-main.tar.gz"))],
+            WinGetIndexReader.Read(Path.Combine(args[1], "winget-index.db")),
+            previous,
+            DateOnly.FromDateTime(DateTime.UtcNow));
         var problems = factory.FindProblems(feed, newestSource, exploited.Count, previous);
         problems.AddRange(SupportReader.Add(
             feed,
@@ -94,7 +99,7 @@ internal static class Program
             await Console.Out.WriteLineAsync($"{product.Id,-22}{product.Holes.SelectMany(h => h.Ids).Distinct(StringComparer.Ordinal).Count(),6} holes {product.Holes.Count,5} ranges").ConfigureAwait(false);
         }
 
-        await Console.Out.WriteLineAsync($"Wrote {feed.Products.Count} apps, {HoleFeedFactory.CountHoles(feed)} holes, {feed.AbusedDrivers.Count} abused drivers, {bytes.Length / 1024} KB, source data from {newestSource:u}").ConfigureAwait(false);
+        await Console.Out.WriteLineAsync($"Wrote {feed.Products.Count} apps, {HoleFeedFactory.CountHoles(feed)} holes, {feed.AbusedDrivers.Count} abused drivers, {feed.MakerReleases.Count} releases from makers, {bytes.Length / 1024} KB, source data from {newestSource:u}").ConfigureAwait(false);
         return 0;
     }
 

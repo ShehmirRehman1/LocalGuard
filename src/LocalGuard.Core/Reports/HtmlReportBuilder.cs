@@ -266,6 +266,14 @@ public static class HtmlReportBuilder
         }
         sb.AppendLine("</div>");
 
+        if (snapshot.Updates.FromMakers.Count > 0)
+        {
+            sb.AppendLine("<div class=\"card\"><h3>Newer at the Maker</h3><p class=\"muted\">So far only the makers offer these versions.</p><table><thead><tr><th>App</th><th>Current</th><th>Available</th><th>Server</th><th>In the list since</th></tr></thead><tbody>");
+            foreach (var app in snapshot.Updates.FromMakers)
+                sb.AppendLine($"<tr><td><strong>{Enc(app.Name)}</strong><div class=\"muted\">{Enc(app.Publisher)}</div></td><td class=\"mono\">{Enc(app.InstalledVersion)}</td><td class=\"mono accent\">{Enc(app.NewVersion)}</td><td class=\"mono\">{Enc(app.Server)}</td><td>{app.FirstSeen.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}</td></tr>");
+            sb.AppendLine("</tbody></table></div>");
+        }
+
         if (snapshot.Updates.Uncovered.Count > 0)
         {
             sb.AppendLine("<div class=\"card\"><h3>Apps LocalGuard Cannot Update</h3><p class=\"muted\">No source that LocalGuard uses knows these for certain. Some may update themselves.</p><table><thead><tr><th>App</th><th>Version</th><th>What is known</th></tr></thead><tbody>");

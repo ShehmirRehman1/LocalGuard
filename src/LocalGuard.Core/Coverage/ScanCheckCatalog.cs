@@ -142,6 +142,10 @@ public static class ScanCheckCatalog
             Facts = ["Updates.Uncovered"], HowToFix = "Run an online scan again.",
             Limit = "Only desktop apps are listed. LocalGuard cannot see whether an app updates itself."
         },
+        new("updates.makers", "Newer versions at the makers", Updates)
+        {
+            Platforms = CheckPlatforms.All, Facts = ["Updates.FromMakers"], HowToFix = "Run an online scan, which downloads the security list."
+        },
         new("updates.summary", "Waiting updates", Updates) { Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["Updates.*"], Rules = ["updates.", "decl.updates"] },
 
         new("environment.path", "Command search path", Environment)

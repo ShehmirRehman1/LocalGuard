@@ -95,7 +95,7 @@ public sealed partial class ApplicationsViewModel
 
     private static string IdOf(InstalledApplication app) => string.IsNullOrWhiteSpace(app.PackageId) ? app.Name : app.PackageId;
 
-    private static ActionConfirmationSpec MakerSpec(InstalledApplication app, UninstallCommand command) => new()
+    private static ActionConfirmationSpec MakerSpec(InstalledApplication app, ProgramCommand command) => new()
     {
         Title = $"Uninstall {app.Name}",
         Target = $"{command.Program} {command.Arguments}".Trim(),

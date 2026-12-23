@@ -7,6 +7,7 @@ using LocalGuard.Core.Models;
 using LocalGuard.Core.Planning;
 using LocalGuard.Core.Storage;
 using LocalGuard.Platform;
+using LocalGuard.Platform.Makers;
 using LocalGuard.Platform.Execution;
 
 namespace LocalGuard.App.ViewModels;
@@ -122,7 +123,8 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         Action? onPinnedChanged = null,
         Action<string, ToastSeverity>? onNotify = null,
         Func<ActionConfirmationSpec, Task<bool>>? onConfirmSpec = null,
-        Action<string, string?>? onNavigate = null)
+        Action<string, string?>? onNavigate = null,
+        MakerUpdateService? makers = null)
     {
         _executor = executor;
         _db = db;
@@ -140,6 +142,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         _onNotify = onNotify;
         _onConfirmSpec = onConfirmSpec;
         _onNavigate = onNavigate;
+        _makers = makers;
 
         _selectedProfile = _db.GetMaintenanceProfile();
         _closeOpenApps = _db.GetCloseOpenAppsForUpdates();
@@ -269,6 +272,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         _snapshot = snapshot;
         HasOnlineUpdateCheck = snapshot.Updates.OnlineChecksPerformed;
         ViewModelHelpers.ReplaceCollection(PendingUpdates, snapshot.Updates.PendingUpdates);
+        ShowMakerUpdates(snapshot.Updates);
         ShowUncovered(snapshot.Updates);
         ReloadRules();
         RebuildPlan();

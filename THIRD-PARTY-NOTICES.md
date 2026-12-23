@@ -51,7 +51,23 @@ LocalGuard performs **no** background telemetry. When a user explicitly refreshe
 | Source | License / Terms | How LocalGuard Uses It |
 | :--- | :--- | :--- |
 | **[CISA Known Exploited Vulnerabilities (KEV) Catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)** | U.S. Public Domain | Cached locally to flag actively exploited vulnerabilities |
+| **[NVD](https://nvd.nist.gov/)** and **[CVE List](https://github.com/CVEProject/cvelistV5)** | Public domain / CVE terms of use | Known holes in the daily security list. This product uses NVD data but is not endorsed or certified by the NVD |
+| **[EPSS](https://www.first.org/epss/)** | Free to use with credit to FIRST | Chance of attack for each hole |
+| **[LOLDrivers](https://www.loldrivers.io/)** | Apache-2.0 | Names and shortened file hashes of drivers attackers use. Reduced from the original |
+| **[endoflife.date](https://endoflife.date/)** | MIT | Until when makers fix each version line |
+| **[Scoop Main](https://github.com/ScoopInstaller/Main) and [Extras](https://github.com/ScoopInstaller/Extras)** | Unlicense | Newest version, address and SHA-256 of installers on makers' own servers |
+| **[WinGet community catalog](https://github.com/microsoft/winget-pkgs)** | MIT | Names and makers of apps, to connect them with the records above |
 | **[OSV.dev](https://osv.dev/)** | Apache-2.0 | Opt-in batch queries by package name + version only (zero device identifiers) |
+
+---
+
+## Rules Adapted From Other Projects
+
+| Project | License | What was adapted |
+| :--- | :--- | :--- |
+| **[Bulk Crap Uninstaller](https://github.com/Klocman/Bulk-Crap-Uninstaller)** | Apache-2.0 | How uninstall commands are read, where leftovers are looked for, and which folders never belong to one app (`ProgramCommand.cs`, `LeftoverNames.cs`, `LeftoverFinder.cs`). Rewritten: only exact names count, and nothing is deleted |
+| **[Scoop](https://github.com/ScoopInstaller/Scoop)** | Unlicense or MIT | How its recipes name the newest file, its hash and the page it was found on (`ScoopReader.cs`) |
+| **[Xeol](https://github.com/xeol-io/xeol)** | Apache-2.0 | Idea only: compare a version with a version line by as many parts as the line has |
 
 ---
 

@@ -19,7 +19,7 @@ public sealed class LeftoverRulesTests
     [InlineData("\"C:\\Program Files\\Acme\\unins000.exe\" /mode=x \"a b\"", @"C:\Program Files\Acme\unins000.exe", "/mode=x \"a b\"")]
     [InlineData(@"C:\Program Files\Acme\unins000.exe /x", @"C:\Program Files\Acme\unins000.exe", "/x")]
     public void PlainCommands_AreRead(string text, string program, string arguments) =>
-        Assert.Equal(new UninstallCommand(program, arguments), UninstallCommand.Parse(text, Sys, f => f == @"C:\Program Files\Acme\unins000.exe"));
+        Assert.Equal(new ProgramCommand(program, arguments), ProgramCommand.Parse(text, Sys, f => f == @"C:\Program Files\Acme\unins000.exe"));
 
     [Theory]
     [InlineData(null)]
@@ -32,18 +32,18 @@ public sealed class LeftoverRulesTests
     [InlineData("un.exe /x")]
     [InlineData("msiexec.exe /i C:\\evil.msi")]
     [InlineData("\"C:\\Windows\\System32\\msiexec.exe\" /i C:\\evil.msi")]
-    public void AnythingElse_IsRefused(string? text) => Assert.Null(UninstallCommand.Parse(text, Sys, _ => true));
+    public void AnythingElse_IsRefused(string? text) => Assert.Null(ProgramCommand.Parse(text, Sys, _ => true));
 
     [Fact]
     public void UnquotedPath_NeverStopsAtAWrongProgram()
     {
         // The classic trick: C:\Program.exe would be started instead of the real one
-        var command = UninstallCommand.Parse(@"C:\Program Files\Acme\un.exe /x", Sys, f => f is @"C:\Program.exe" or @"C:\Program Files\Acme\un.exe");
+        var command = ProgramCommand.Parse(@"C:\Program Files\Acme\un.exe /x", Sys, f => f is @"C:\Program.exe" or @"C:\Program Files\Acme\un.exe");
         Assert.Equal(@"C:\Program Files\Acme\un.exe", command!.Program);
     }
 
     [Fact]
-    public void MissingUninstaller_IsRefused() => Assert.Null(UninstallCommand.Parse("\"C:\\Program Files\\Acme\\un.exe\"", Sys, _ => false));
+    public void MissingUninstaller_IsRefused() => Assert.Null(ProgramCommand.Parse("\"C:\\Program Files\\Acme\\un.exe\"", Sys, _ => false));
 
     // ---- which names belong to the app ----
 

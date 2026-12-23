@@ -25,6 +25,7 @@ public static class Details
     public static readonly IValueConverter ClosedHoleReason = Line<ClosedHoleGroup>(h => Join(h.DescribeReason(), $"first seen {Day(h.FoundUtc)}", $"gone {Day(h.ClosedUtc)}"));
     public static readonly IValueConverter ClosedHoleNumbers = Line<ClosedHoleGroup>(h => string.Join(", ", h.CveIds));
     public static readonly IValueConverter Released = Line<PendingUpdateItem>(u => $"{(u.ReleasedUtc is { } day ? day.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.CurrentCulture) : "Date not given by its source")}{(u.IsPreRelease ? " · test version" : string.Empty)}");
+    public static readonly IValueConverter FromMaker = Line<MakerUpdate>(u => $"From {u.Server} · in the list since {u.FirstSeen.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)}");
     public static readonly IValueConverter Uncovered = Line<UncoveredApp>(a => a.Explain());
     public static readonly IValueConverter Distro = Line<WslDistroInfo>(d => Join($"WSL v{d.Version}", d.IsDefault ? "Default" : null));
     public static readonly IValueConverter AiTool = Line<AiToolInfo>(t => Join(t.Command, t.ResolvedPath));

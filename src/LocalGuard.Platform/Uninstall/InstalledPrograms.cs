@@ -22,7 +22,7 @@ internal static class InstalledPrograms
     {
         string? Text(string name) => registry.GetValue(area, path, name)?.ToString()?.Trim() is { Length: > 0 } text ? text : null;
         return Text("DisplayName") is { } name
-            ? new RemovableApp($@"{area}\{path}", name, Text("DisplayVersion") ?? string.Empty, Text("Publisher") ?? string.Empty, Text("InstallLocation"), Text("UninstallString"), area == RegistryArea.Machine)
+            ? new RemovableApp($@"{area}\{path}", name, Text("DisplayVersion") ?? string.Empty, Text("Publisher") ?? string.Empty, Text("InstallLocation"), Text("UninstallString"), area == RegistryArea.Machine, Text("DisplayIcon"))
             : null;
     }
 }

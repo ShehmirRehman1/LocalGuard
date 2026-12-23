@@ -227,10 +227,10 @@ public sealed class UninstallTests : IDisposable
 
     // ---- running an uninstaller ----
 
-    private sealed class FakeProcess(StartResult start, params Action?[] steps) : IUninstallerProcess
+    private sealed class FakeProcess(StartResult start, params Action?[] steps) : IProgramRun
     {
         private int _step;
-        public StartResult Start(UninstallCommand command) => start;
+        public StartResult Start(ProgramCommand command) => start;
 
         public bool IsRunning()
         {
@@ -254,7 +254,7 @@ public sealed class UninstallTests : IDisposable
     {
         IRegistryReader registry = WithPaint();
         var app = InstalledPrograms.Read(registry).Single();
-        var command = new UninstallCommand("x.exe", "");
+        var command = new ProgramCommand("x.exe", "");
         ProgramUninstaller With(FakeProcess process) => new(new ChangingRegistry(() => registry), () => process, Quick, NullLocalGuardLogger.Instance);
         var endless = Enumerable.Repeat<Action?>(null, 100_000).ToArray();
 

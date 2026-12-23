@@ -15,6 +15,7 @@ using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
 using LocalGuard.Core.Updates;
 using LocalGuard.Platform;
+using LocalGuard.Platform.Makers;
 using LocalGuard.Platform.Adapters;
 using LocalGuard.Platform.Pipeline;
 using LocalGuard.Platform.Uninstall;
@@ -105,7 +106,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ILocalGuardLogger logger,
         string? maintenanceLockName = null,
         AppUpdateService? appUpdateService = null,
-        UninstallService? uninstaller = null)
+        UninstallService? uninstaller = null,
+        MakerUpdateService? makers = null)
     {
         _orchestrator = orchestrator;
         _db = db;
@@ -142,7 +144,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             onPinnedChanged: () => Applications?.ReloadPinnedPackages(),
             onNotify: (msg, sev) => NotifyToast(msg, sev),
             onConfirmSpec: ConfirmActionSpecOrDefaultAsync,
-            onNavigate: Navigate);
+            onNavigate: Navigate,
+            makers: makers);
 
         Settings = new SettingsViewModel(
             _db,

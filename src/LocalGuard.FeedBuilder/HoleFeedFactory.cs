@@ -150,6 +150,7 @@ public sealed partial class HoleFeedFactory
         var problems = new List<string>();
         if (feed.GeneratedUtc - newestSourceUtc > TimeSpan.FromDays(4)) problems.Add($"NVD data is too old ({newestSourceUtc:u}).");
         if (feed.AbusedDrivers.Sum(d => d.Hashes.Count) is var hashes && hashes < 1500) problems.Add($"The abused driver list has only {hashes} files.");
+        if (feed.MakerReleases.Count < 150) problems.Add($"There are only {feed.MakerReleases.Count} releases from makers.");
         if (exploitedCount < 1000) problems.Add($"CISA KEV has only {exploitedCount} entries.");
         problems.AddRange(_products
             .Where(p => p.MustHaveHoles && feed.Products.Find(f => f.Id == p.Id)!.Holes.Count == 0)

@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- **Updates straight from the maker:** when a maker offers a newer version than every package manager on this PC, the Updates page lists it under *Newer at the maker*. The daily security list carries the newest version, address and content hash of 282 such installers. LocalGuard downloads one only when you click, opens it only if its content is exactly the listed one and it is signed by the same name as your installed copy, and then checks the installed version. The maker's own installer window opens; nothing is installed silently.
 - **Uninstall any desktop app:** apps that no package manager owns can now be removed too. LocalGuard opens the uninstaller that came with the app, waits for it, and checks in the Windows list that the app is really gone. An uninstaller that is a script, or that LocalGuard cannot read, is not started; the Windows list of apps opens instead.
 - **Leftovers, with undo:** after an uninstall LocalGuard lists the program folder, dead shortcuts and settings the app left behind. Only exactly the same name counts, and nothing that another installed app may use. You choose what moves aside, can put it back, and only *Delete for Good* deletes it.
 - **Apps that no longer get security fixes:** LocalGuard warns when the maker stopped an app, such as Flash, Skype or Office 2016, or a version line, such as Python 3.9. It gives the date and says what to use instead. The dates come with the daily security list.

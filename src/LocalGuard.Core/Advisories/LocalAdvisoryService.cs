@@ -59,6 +59,13 @@ public sealed class LocalAdvisoryService
         var matches = new List<VulnerabilityAdvisoryMatch>();
         posture.HoleCoverage = null;
         var isWindows = osInfo.Platform.Equals("Windows", StringComparison.OrdinalIgnoreCase);
+        Checks.Run("updates.makers", check =>
+        {
+            if (ReadList(check) is not { } feed) return;
+            var known = MakerUpdateFinder.Find(inventory.Applications, updates, feed);
+            check.Found(known.AppsKnown);
+            check.Limit($"The list has the makers' newest version for {known.AppsKnown} of {known.AppsTotal} desktop apps.");
+        });
         Checks.Run("security.holes.apps", check =>
         {
             if (ReadList(check) is not { } feed) return;

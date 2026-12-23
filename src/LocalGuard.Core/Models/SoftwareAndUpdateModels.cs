@@ -87,6 +87,24 @@ public sealed class UpdateSummary
 
     /// <summary>Installed desktop apps that LocalGuard cannot update, because no source knows them for certain.</summary>
     public List<UncoveredApp> Uncovered { get; set; } = [];
+
+    /// <summary>Newer versions that so far only the makers offer.</summary>
+    public List<MakerUpdate> FromMakers { get; set; } = [];
+}
+
+/// <summary>An app whose maker has a newer version than every package manager here.</summary>
+public sealed class MakerUpdate
+{
+    public string Name { get; set; } = string.Empty;
+    public string Publisher { get; set; } = string.Empty;
+    public string InstalledVersion { get; set; } = string.Empty;
+    public string NewVersion { get; set; } = string.Empty;
+    public string Url { get; set; } = string.Empty;
+    public string Sha256 { get; set; } = string.Empty;
+    public string Page { get; set; } = string.Empty;
+    public DateOnly FirstSeen { get; set; }
+
+    public string Server => Uri.TryCreate(Url, UriKind.Absolute, out var url) ? url.Host : string.Empty;
 }
 
 public enum UncoveredReason

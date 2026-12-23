@@ -13,9 +13,9 @@ internal sealed record UninstallWaits(TimeSpan CheckEvery, TimeSpan ForTheList, 
 }
 
 /// <summary>Runs the uninstaller that came with an app and then checks whether the app is really gone. An exit code alone proves nothing.</summary>
-internal sealed class ProgramUninstaller(IRegistryReader registry, Func<IUninstallerProcess> newProcess, UninstallWaits waits, ILocalGuardLogger logger)
+internal sealed class ProgramUninstaller(IRegistryReader registry, Func<IProgramRun> newProcess, UninstallWaits waits, ILocalGuardLogger logger)
 {
-    public async Task<UninstallResult> RunAsync(RemovableApp app, UninstallCommand command, CancellationToken ct)
+    public async Task<UninstallResult> RunAsync(RemovableApp app, ProgramCommand command, CancellationToken ct)
     {
         var process = newProcess();
         var start = process.Start(command);
@@ -44,7 +44,7 @@ internal sealed class ProgramUninstaller(IRegistryReader registry, Func<IUninsta
 
     public bool IsInstalled(RemovableApp app) => InstalledPrograms.Read(registry).Exists(a => a.Key.Equals(app.Key, StringComparison.OrdinalIgnoreCase));
 
-    private bool IsRunning(IUninstallerProcess process)
+    private bool IsRunning(IProgramRun process)
     {
         try
         {

@@ -40,7 +40,7 @@ public sealed class UninstallService
         if (!OperatingSystem.IsWindows()) return;
         var places = LeftoverPlaces.ForThisPc();
         _registry = new WindowsRegistryReader(logger);
-        _uninstaller = new ProgramUninstaller(_registry, UninstallerProcess.For(logger), UninstallWaits.Normal, logger);
+        _uninstaller = new ProgramUninstaller(_registry, ProgramRun.For(logger), UninstallWaits.Normal, logger);
         _finder = new LeftoverFinder(places, _registry, TargetOf, logger);
         _shared = new SetAsideStore(Path.Combine(places.SharedPrograms[0], ProgramFolderRules.SetAsideFolderName));
     }
@@ -61,10 +61,10 @@ public sealed class UninstallService
     }
 
     /// <summary>The app's own uninstaller, or null when what is written down is not a plain program that LocalGuard would start.</summary>
-    public static UninstallCommand? CommandOf(RemovableApp app)
+    public static ProgramCommand? CommandOf(RemovableApp app)
     {
         ArgumentNullException.ThrowIfNull(app);
-        return UninstallCommand.Parse(app.UninstallText, Environment.SystemDirectory, File.Exists);
+        return ProgramCommand.Parse(app.UninstallText, Environment.SystemDirectory, File.Exists);
     }
 
     public async Task<UninstallResult> UninstallAsync(RemovableApp app, CancellationToken ct = default)

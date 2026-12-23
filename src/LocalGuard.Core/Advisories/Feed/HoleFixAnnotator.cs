@@ -20,16 +20,18 @@ public static class HoleFixAnnotator
                 (!string.IsNullOrWhiteSpace(match.PackageId) && u.Id.Equals(match.PackageId, StringComparison.OrdinalIgnoreCase)) ||
                 u.Name.Equals(match.ProductName, StringComparison.OrdinalIgnoreCase));
 
-            (match.FixState, var advice) = update is null
+            var maker = update is null ? updates.FromMakers.Find(u => u.Name.Equals(match.ProductName, StringComparison.OrdinalIgnoreCase)) : null;
+            var version = update?.AvailableVersion ?? maker?.NewVersion;
+            (match.FixState, var advice) = version is null
                 ? (HoleFixState.NoUpdateFound, "LocalGuard found no update for this copy. Check the maker's website, and avoid opening files or links you do not trust with it until then.")
-                : HoleMatcher.CountHoles(product, update.AvailableVersion) switch
+                : HoleMatcher.CountHoles(product, version) switch
                 {
-                    0 => (HoleFixState.UpdateClosesIt, $"The update to {update.AvailableVersion} closes all of them."),
-                    null => (HoleFixState.UpdateMayCloseIt, $"An update to {update.AvailableVersion} is available."),
-                    1 => (HoleFixState.UpdateIsNotEnough, $"Update to {update.AvailableVersion} anyway. 1 known hole is still open in that version."),
-                    var left => (HoleFixState.UpdateIsNotEnough, $"Update to {update.AvailableVersion} anyway. {left} known holes are still open in that version.")
+                    0 => (HoleFixState.UpdateClosesIt, $"The update to {version} closes all of them."),
+                    null => (HoleFixState.UpdateMayCloseIt, $"An update to {version} is available."),
+                    1 => (HoleFixState.UpdateIsNotEnough, $"Update to {version} anyway. 1 known hole is still open in that version."),
+                    var left => (HoleFixState.UpdateIsNotEnough, $"Update to {version} anyway. {left} known holes are still open in that version.")
                 };
-            match.Remediation = advice;
+            match.Remediation = maker is null ? advice : $"{advice} Only its maker offers it so far: see Updates, Newer at the maker.";
         }
     }
 }

@@ -169,6 +169,8 @@ public sealed class HoleFeedBuilderTests
 
     private static List<AbusedDriver> EnoughDrivers() => [new AbusedDriver { Hashes = [.. Enumerable.Range(0, 1500).Select(i => $"{i:X32}")] }];
 
+    private static List<MakerRelease> EnoughReleases() => [.. Enumerable.Range(0, 150).Select(i => new MakerRelease { Id = $"app{i}" })];
+
     [Fact]
     public void BrokenOrOldData_IsNotPublished()
     {
@@ -176,11 +178,12 @@ public sealed class HoleFeedBuilderTests
         product.MustHaveHoles = true;
         var factory = new HoleFeedFactory([product]);
         var feed = factory.Build(new HashSet<string>(), new Dictionary<string, double>(), Now);
-        Assert.Equal(4, factory.FindProblems(feed, Now.AddDays(-5), 10).Count);
+        Assert.Equal(5, factory.FindProblems(feed, Now.AddDays(-5), 10).Count);
 
         factory.Add(Cve("CVE-2026-0010", "acme:app:*:*:*:*:*:*:*:*", Before2));
         feed = factory.Build(new HashSet<string>(), new Dictionary<string, double>(), Now);
         feed.AbusedDrivers = EnoughDrivers();
+        feed.MakerReleases = EnoughReleases();
         Assert.Empty(factory.FindProblems(feed, Now.AddDays(-1), 1800));
 
         var yesterday = new HoleFeed { Products = [new HoleProduct { Id = "app", Holes = [new HoleRange { Ids = ["CVE-1", "CVE-2", "CVE-3"] }] }] };
@@ -195,6 +198,7 @@ public sealed class HoleFeedBuilderTests
         {
             GeneratedUtc = Now,
             AbusedDrivers = EnoughDrivers(),
+            MakerReleases = EnoughReleases(),
             Products =
             [
                 new HoleProduct { Id = "big", Name = "Big", Holes = [new HoleRange { Ids = [.. Enumerable.Range(0, 5000).Select(i => $"CVE-2020-{i}")] }] },

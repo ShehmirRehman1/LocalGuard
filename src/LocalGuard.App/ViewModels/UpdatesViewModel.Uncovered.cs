@@ -16,6 +16,7 @@ public sealed partial class UpdatesViewModel
     {
         // Apps with a known newer version come first, then those nobody knows
         ViewModelHelpers.ReplaceCollection(UncoveredApps, updates.Uncovered
+            .Where(a => !updates.FromMakers.Exists(m => m.Name.Equals(a.Name, StringComparison.OrdinalIgnoreCase)))
             .OrderByDescending(a => a.Reason == UncoveredReason.NewerExists)
             .ThenBy(a => a.Reason == UncoveredReason.UpToDate)
             .ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase));

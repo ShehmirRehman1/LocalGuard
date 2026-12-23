@@ -1,7 +1,7 @@
 namespace LocalGuard.Core.Uninstall;
 
 /// <summary>An entry of the Windows list of installed apps, with what is needed to remove it.</summary>
-public sealed record RemovableApp(string Key, string Name, string Version, string Publisher, string? InstallFolder, string? UninstallText, bool IsForAllUsers);
+public sealed record RemovableApp(string Key, string Name, string Version, string Publisher, string? InstallFolder, string? UninstallText, bool IsForAllUsers, string? IconFile = null);
 
 public enum UninstallOutcome
 {

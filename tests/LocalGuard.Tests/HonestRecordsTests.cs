@@ -158,6 +158,7 @@ public sealed partial class HonestRecordsTests
         if (type.IsEnum) return Enum.GetValues(type).GetValue(Enum.GetValues(type).Length - 1);
         if (type == typeof(DateTimeOffset)) return DateTimeOffset.UtcNow;
         if (type == typeof(DateTime)) return DateTime.UtcNow;
+        if (type == typeof(DateOnly)) return DateOnly.FromDateTime(DateTime.UtcNow);
         if (type == typeof(TimeSpan)) return TimeSpan.FromSeconds(number);
         if (type.IsPrimitive || type == typeof(decimal))
         {
