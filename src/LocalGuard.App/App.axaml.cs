@@ -26,6 +26,7 @@ public partial class App : Application
     private ServiceProvider? _serviceProvider;
     private TrayIcon? _trayIcon;
     private DispatcherTimer? _backgroundTimer;
+    private ShowRequest? _showRequests;
 
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
@@ -96,6 +97,14 @@ public partial class App : Application
             desktop.MainWindow = win;
             desktop.Exit += (_, _) => DisposeRuntimeResources();
             AttachTrayAndBackgroundTimer(desktop, win, mainVm, logger);
+            if (OperatingSystem.IsWindows()) _showRequests = ShowRequest.Listen(ShowRequest.Name, () => Dispatcher.UIThread.Post(() => ShowWindow(win)));
+            Dispatcher.UIThread.UnhandledException += (_, e) =>
+            {
+                // One failed button must not end the program while something else is running
+                logger.Error("App", "An action failed", e.Exception);
+                mainVm.ReportFailedAction(e.Exception);
+                e.Handled = true;
+            };
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -110,12 +119,7 @@ public partial class App : Application
         try
         {
             var openItem = new NativeMenuItem("Open LocalGuard");
-            openItem.Click += (_, _) =>
-            {
-                win.Show();
-                if (win.WindowState == WindowState.Minimized) win.WindowState = WindowState.Normal;
-                win.Activate();
-            };
+            openItem.Click += (_, _) => ShowWindow(win);
 
             var scanItem = new NativeMenuItem("Run Online Scan Now");
             scanItem.Click += async (_, _) =>
@@ -150,12 +154,7 @@ public partial class App : Application
                 Menu = trayMenu,
                 IsVisible = true
             };
-            tray.Clicked += (_, _) =>
-            {
-                win.Show();
-                if (win.WindowState == WindowState.Minimized) win.WindowState = WindowState.Normal;
-                win.Activate();
-            };
+            tray.Clicked += (_, _) => ShowWindow(win);
 
             _trayIcon = tray;
             if (Current is not null)
@@ -163,18 +162,13 @@ public partial class App : Application
                 TrayIcon.SetIcons(Current, [tray]);
             }
 
-            // Periodic lightweight background check timer (respects Settings.BackgroundCheckIntervalHours)
-            var timer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(30) };
-            var lastAutoRun = DateTimeOffset.UtcNow;
+            // Looks often, because a PC may be on for less than an hour. The check itself runs only when it is due.
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(10) };
             timer.Tick += async (_, _) =>
             {
                 try
                 {
-                    var intervalHrs = vm.Settings.BackgroundCheckIntervalHours;
-                    if (intervalHrs <= 0 || vm.IsScanning) return;
-                    if ((DateTimeOffset.UtcNow - lastAutoRun).TotalHours < intervalHrs) return;
-                    lastAutoRun = DateTimeOffset.UtcNow;
-                    await vm.RunBackgroundCheckAsync();
+                    if (vm.IsBackgroundCheckDue(DateTimeOffset.UtcNow)) await vm.RunBackgroundCheckAsync();
                 }
                 catch (Exception ex)
                 {
@@ -191,8 +185,17 @@ public partial class App : Application
         }
     }
 
+    private static void ShowWindow(MainWindow win)
+    {
+        win.Show();
+        if (win.WindowState == WindowState.Minimized) win.WindowState = WindowState.Normal;
+        win.Activate();
+    }
+
     private void DisposeRuntimeResources()
     {
+        if (OperatingSystem.IsWindows()) _showRequests?.Dispose();
+        _showRequests = null;
         if (_backgroundTimer is not null)
         {
             _backgroundTimer.Stop();

@@ -63,6 +63,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Database upgrade steps:** there is one schema. A file with another layout, or a damaged one, is deleted and a new one is started. No copy is kept.
 
 ### Fixed
+- **The check in the background** counts from the last online check, not from the start of the program. On a PC that is switched off every day it hardly ever ran.
+- **Starting LocalGuard a second time** brings the window that is already running to the front, also when it was hidden in the notification area.
+- **"10 failed" was shown as success** because only the last digit was read. Real error texts are also no longer replaced by a guess about the cause.
+- **One button that breaks no longer ends the program.** The problem is shown and written to the log.
+- **Cleaning with nothing ticked** says so instead of *completed*, and refusing the permission window is no longer shown as a failed repair.
+- **Opening files:** LocalGuard opens only its own kinds of reports, and *Open containing folder* works for startup entries that load a DLL or driver. Folders on other computers are not opened.
 - **Security page could say the wrong thing:** antivirus and firewall programs from other makers, BitLocker, exploit protection and credential protection are now read from what Windows really reports. When Windows does not say, the check is *Unknown* instead of a guess.
 - **Services inside shared Windows processes:** the program file a service really loads is now checked, not only the shared host that runs it.
 - **End of support dates:** they follow your Windows build and edition (Home, Pro, Enterprise, Education, LTSC). Windows Server and unknown builds are *Unknown*, no longer *supported*.

@@ -1,0 +1,143 @@
+using LocalGuard.App;
+using LocalGuard.App.ViewModels;
+using LocalGuard.Core.Models;
+using LocalGuard.Core.Storage;
+using LocalGuard.Platform;
+using LocalGuard.Platform.Universal;
+using Xunit;
+
+namespace LocalGuard.Tests;
+
+/// <summary>What the window tells the person must match what happened.</summary>
+public sealed class AppTruthTests : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("lg-app-truth-").FullName;
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    [Theory]
+    [InlineData("3 succeeded, 10 failed", ToastSeverity.Error)]
+    [InlineData("Finished with 20 errors", ToastSeverity.Error)]
+    [InlineData("5 succeeded, 0 failed", ToastSeverity.Success)]
+    [InlineData("Cleanup complete · 0 errors", ToastSeverity.Success)]
+    public void NumbersOfFailures_AreReadWhole(string message, ToastSeverity expected) =>
+        Assert.Equal(expected, BrokerErrorTranslator.ClassifyStatusMessage(message));
+
+    [Theory]
+    [InlineData("KB5012235 could not be installed.")]
+    [InlineData("The scan ended with code 5: Access is denied while reading a file.")]
+    [InlineData("A timeout of the update server stopped the installation.")]
+    [InlineData("DefenderQuickScan cancelled by user.")]
+    public void WhatTheActionSaid_IsNotReplacedByAGuess(string summary) =>
+        Assert.Equal(summary, BrokerErrorTranslator.ToUserMessage(BrokerActionId.DefenderQuickScan, summary));
+
+    [Fact]
+    public void RefusedPermission_IsCalledCancelled() =>
+        Assert.Contains("canceled", BrokerErrorTranslator.ToUserMessage(BrokerActionId.DefenderQuickScan, BrokerClient.PermissionRefused), StringComparison.Ordinal);
+
+    [Theory]
+    [InlineData("report.html", true)]
+    [InlineData("report.pdf", true)]
+    [InlineData("report.txt", true)]
+    [InlineData("page.url", false)]
+    [InlineData("console.msc", false)]
+    [InlineData("panel.cpl", false)]
+    [InlineData("help.chm", false)]
+    [InlineData("no-ending", false)]
+    public void OnlyReportFiles_AreOpened(string name, bool expected)
+    {
+        var file = Path.Combine(_folder, name);
+        File.WriteAllText(file, "synthetic");
+
+        Assert.Equal(expected, ShellLauncher.TryValidateLocalPath(file, _folder, mustBeDirectory: false, out _, out _));
+    }
+
+    [Fact]
+    public async Task Cleaning_WithNothingChosen_DoesNotClaimSuccess()
+    {
+        var messages = new List<(string Text, ToastSeverity Severity)>();
+        var confirmations = 0;
+        var diagnostics = NewDiagnostics(messages, onConfirm: () => confirmations++);
+
+        await diagnostics.CleanSafeCachesAsync();
+
+        Assert.Equal(0, confirmations);
+        Assert.Equal(ToastSeverity.Info, Assert.Single(messages).Severity);
+    }
+
+    [Fact]
+    public async Task Cleaning_ThatFails_ReleasesTheLockOnce()
+    {
+        var releases = 0;
+        var diagnostics = NewDiagnostics([], onRelease: () => releases++, places: () => throw new InvalidOperationException("synthetic"));
+        diagnostics.UpdateFromSnapshot(new DeviceScanSnapshot
+        {
+            Diagnostics = new DiagnosticsReport { CacheFootprints = [new CacheFootprintItem { CategoryId = "example", Category = "Example", SizeMb = 5, IsSafeCache = true, IsSelectedForCleanup = true }] }
+        });
+
+        await diagnostics.CleanSafeCachesAsync();
+
+        Assert.Equal(1, releases);
+    }
+
+    [Fact]
+    public async Task Repair_WithRefusedPermission_IsNotShownAsFailed()
+    {
+        var refused = new BrokerResult { Succeeded = false, ExitCode = -1, Summary = BrokerClient.PermissionRefused, RedactedOutput = BrokerClient.PermissionRefused };
+        var scans = 0;
+        var diagnostics = NewDiagnostics([], result: refused, onScan: () => scans++);
+
+        await diagnostics.RemovePreviousWindowsCommand.ExecuteAsync(null);
+
+        Assert.False(diagnostics.RepairFailed);
+        Assert.False(diagnostics.ShowRepairOutput);
+        Assert.Equal(0, scans);
+    }
+
+    [Fact]
+    public void ShowLocation_FindsTheProgramBehindEveryEntry()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        Assert.Equal(@"C:\Example App\driver.sys", SecurityViewModel.FileOf(@"\??\C:\Example App\driver.sys"));
+        Assert.Equal(@"C:\Example App\tool.dll", SecurityViewModel.FileOf(@"C:\Example App\tool.dll,Start"));
+        Assert.Equal(Path.Combine(Environment.SystemDirectory, "cmd.exe"), SecurityViewModel.FileOf("cmd /c echo"), ignoreCase: true);
+    }
+
+    [Fact]
+    public void SecondStart_AsksTheRunningProgramToShowItsWindow()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var name = $"LocalGuard.Test.Show.{Guid.NewGuid():N}";
+        using var shown = new ManualResetEventSlim();
+
+        Assert.False(ShowRequest.Send(name));
+        using (ShowRequest.Listen(name, shown.Set))
+        {
+            Assert.True(ShowRequest.Send(name));
+            Assert.True(shown.Wait(TimeSpan.FromSeconds(10)));
+        }
+
+        Assert.False(ShowRequest.Send(name));
+    }
+
+    private DiagnosticsViewModel NewDiagnostics(List<(string, ToastSeverity)> messages, Action? onConfirm = null, Action? onRelease = null, Action? onScan = null, BrokerResult? result = null, Func<IReadOnlyList<CachePlace>>? places = null)
+    {
+        var db = new LocalGuardDb(Path.Combine(_folder, "localguard.db"));
+        db.Initialize();
+        return new DiagnosticsViewModel(
+            new SafeCacheCleaner(db, places ?? (() => [])),
+            new PathRepairService(db, new FakeUserPath()),
+            db,
+            (_, _, _) => Task.CompletedTask,
+            (_, _, _, _) => Task.FromResult(true),
+            () => true,
+            () => onRelease?.Invoke(),
+            () => { onScan?.Invoke(); return Task.CompletedTask; },
+            _ => { },
+            () => { },
+            executeBrokerWithResult: (_, _, _) => Task.FromResult(result ?? new BrokerResult { Succeeded = true }),
+            onConfirmSpec: _ => { onConfirm?.Invoke(); return Task.FromResult(true); },
+            onNotify: (text, severity) => messages.Add((text, severity)));
+    }
+}

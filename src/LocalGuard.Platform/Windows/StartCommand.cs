@@ -6,7 +6,7 @@ namespace LocalGuard.Platform.Windows;
 /// Finds what a command line really runs. Windows has programs whose only job is to start something else, such as cmd or rundll32.
 /// They are signed by Microsoft, which says nothing about the file they are told to run.
 /// </summary>
-internal static partial class StartCommand
+public static partial class StartCommand
 {
     private static readonly HashSet<string> Launchers = new(StringComparer.OrdinalIgnoreCase)
     {

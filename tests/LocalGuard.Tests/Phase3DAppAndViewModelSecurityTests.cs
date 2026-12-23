@@ -343,6 +343,23 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         Assert.Same(p1, p2);
     }
 
+    [Fact]
+    public async Task BackgroundCheck_CountsFromTheLastCheck_NotFromTheStartOfTheProgram()
+    {
+        using var env = new AppTestEnv();
+        var now = DateTimeOffset.UtcNow;
+        Assert.False(env.Main.IsBackgroundCheckDue(now)); // off by default
+
+        env.Main.Settings.BackgroundCheckIntervalHours = 24;
+        Assert.True(env.Main.IsBackgroundCheckDue(now)); // never checked
+
+        await env.Main.RunBackgroundCheckAsync();
+        now = DateTimeOffset.UtcNow;
+        Assert.False(env.Main.IsBackgroundCheckDue(now.AddHours(23)));
+        Assert.True(env.Main.IsBackgroundCheckDue(now.AddHours(24.1)));
+        Assert.True(env.Main.IsBackgroundCheckDue(now.AddDays(-2))); // the clock was wrong before
+    }
+
     private sealed class AppTestEnv : IDisposable
     {
         private readonly string _tempDir;

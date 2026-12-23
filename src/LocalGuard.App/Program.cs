@@ -53,7 +53,8 @@ internal static class Program
         using var guiLock = LocalGuardProcessLocks.TryAcquire(LocalGuardProcessLocks.GuiSingleInstanceLockName, TimeSpan.Zero);
         if (guiLock is null)
         {
-            Console.Error.WriteLine("LocalGuard is already running.");
+            var isShown = OperatingSystem.IsWindows() && ShowRequest.Send(ShowRequest.Name);
+            Console.Error.WriteLine(isShown ? "LocalGuard is already running. Its window comes to the front." : "LocalGuard is already running.");
             return 0;
         }
 

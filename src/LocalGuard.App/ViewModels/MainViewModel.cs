@@ -548,6 +548,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         try
         {
+            if (includeOnline) RememberOnlineCheck();
             var (snapshot, diff) = await _orchestrator.RunScanAsync(
                 includeOnline,
                 Math.Clamp(Settings.RetentionCount, 5, 200),

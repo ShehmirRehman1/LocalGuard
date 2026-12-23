@@ -10,12 +10,8 @@ namespace LocalGuard.App.ViewModels;
 /// </summary>
 internal static class ShellLauncher
 {
-    private static readonly HashSet<string> BlockedExecutableExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".exe", ".bat", ".cmd", ".ps1", ".vbs", ".vbe", ".js", ".jse",
-        ".msi", ".msp", ".com", ".scr", ".pif", ".lnk", ".hta", ".reg",
-        ".wsf", ".sh"
-    };
+    // Windows can run many more kinds of files than any list of bad ones could name, so this names what LocalGuard itself writes
+    private static readonly HashSet<string> ReportEndings = new(StringComparer.OrdinalIgnoreCase) { ".html", ".json", ".txt", ".pdf", ".md", ".csv" };
 
     internal static bool TryValidateHttpsUrl(string? url, out Uri? uri, out string? error)
     {
@@ -160,9 +156,9 @@ internal static class ShellLauncher
             if (isFile)
             {
                 var ext = Path.GetExtension(candidate);
-                if (!string.IsNullOrEmpty(ext) && BlockedExecutableExtensions.Contains(ext))
+                if (!ReportEndings.Contains(ext))
                 {
-                    error = $"Refusing to shell-execute blocked file type '{ext}'.";
+                    error = $"LocalGuard opens only its own reports, not '{Path.GetFileName(candidate)}'.";
                     return false;
                 }
             }

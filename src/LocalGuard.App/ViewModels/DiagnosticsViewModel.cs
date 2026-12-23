@@ -202,7 +202,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
             .Where(id => !string.IsNullOrWhiteSpace(id))
             .ToList();
 
-        if (selectedIds.Count == 0 && CacheFootprints.Count > 0 && !includeSys)
+        if (selectedIds.Count == 0 && !includeSys)
         {
             Notify("Select at least one cache to clean.", ToastSeverity.Info);
             return true;
@@ -255,7 +255,6 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         {
             RunContext.Log.Error("Diagnostics", "The cache cleanup failed", ex);
             Notify($"Cache cleanup failed: {ex.Message}", ToastSeverity.Error);
-            _releaseBusy();
             return false;
         }
         finally
@@ -426,25 +425,21 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
             if (_executeBrokerWithResult is not null)
             {
                 var res = await _executeBrokerWithResult(action, null, friendlyTitle);
-                var isCanceledBeforeRun = !res.Succeeded &&
-                    string.IsNullOrWhiteSpace(res.RedactedOutput) &&
-                    res.Summary.Contains("cancel", StringComparison.OrdinalIgnoreCase);
-
+                var isCanceledBeforeRun = !res.Succeeded && (res.Summary == BrokerClient.PermissionRefused ||
+                    (string.IsNullOrWhiteSpace(res.RedactedOutput) && res.Summary.Contains("cancel", StringComparison.OrdinalIgnoreCase)));
                 if (isCanceledBeforeRun)
                 {
                     ShowRepairOutput = false;
-                    RepairStatusOutput = string.Empty;
+                    return;
                 }
-                else
-                {
-                    RepairFailed = !res.Succeeded;
-                    RepairStatusSummary = res.Succeeded
-                        ? "Completed successfully."
-                        : BrokerErrorTranslator.ToUserMessage(action, res.Summary);
-                    RepairStatusOutput = string.IsNullOrWhiteSpace(res.RedactedOutput)
-                        ? string.Empty
-                        : res.RedactedOutput;
-                }
+
+                RepairFailed = !res.Succeeded;
+                RepairStatusSummary = res.Succeeded
+                    ? "Completed successfully."
+                    : BrokerErrorTranslator.ToUserMessage(action, res.Summary);
+                RepairStatusOutput = string.IsNullOrWhiteSpace(res.RedactedOutput)
+                    ? string.Empty
+                    : res.RedactedOutput;
             }
             else
             {
@@ -470,11 +465,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
     [RelayCommand] private Task RunDismCleanupAsync() => RunRepairToolAsync(BrokerActionId.DismStartComponentCleanup, "Remove Outdated Update Files");
     [RelayCommand] private Task RunCleanupWindowsTempAsync() => RunRepairToolAsync(BrokerActionId.CleanupWindowsTempAndDeliveryOpt, "Clean Windows Temp Files");
     [RelayCommand]
-    private async Task RemovePreviousWindowsAsync()
-    {
-        await RunRepairToolAsync(BrokerActionId.RemovePreviousWindows, "Remove the Previous Windows");
-        await _refreshScan();
-    }
+    private Task RemovePreviousWindowsAsync() => RunRepairToolAsync(BrokerActionId.RemovePreviousWindows, "Remove the Previous Windows");
 
     [RelayCommand] private Task RunOptimizeSystemDriveAsync() => RunRepairToolAsync(BrokerActionId.OptimizeSystemDrive, "Optimize System Drive (TRIM)");
     [RelayCommand] private Task RunSfcVerifyAsync() => RunRepairToolAsync(BrokerActionId.SfcVerifyOnly, "Verify Windows System Files");

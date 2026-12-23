@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Reports;
 using LocalGuard.Core.Security;
@@ -221,8 +222,11 @@ public sealed record ActionConfirmationSpec
     }
 }
 
-public static class BrokerErrorTranslator
+public static partial class BrokerErrorTranslator
 {
+    [GeneratedRegex(@"(?<count>\d+) (failed|errors?)\b", RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    private static partial Regex CountedFailures();
+
     public static string ToUserMessage(BrokerActionId action, string? rawSummary)
     {
         var raw = (rawSummary ?? string.Empty).Trim();
@@ -233,27 +237,14 @@ public static class BrokerErrorTranslator
 
         if (raw.Contains("canceled by the user", StringComparison.OrdinalIgnoreCase) ||
             raw.Contains("cancelled by the user", StringComparison.OrdinalIgnoreCase) ||
-            raw.Contains("prompt was cancelled", StringComparison.OrdinalIgnoreCase) ||
-            raw.Contains("1223", StringComparison.OrdinalIgnoreCase))
+            raw.Contains("prompt was cancelled", StringComparison.OrdinalIgnoreCase))
         {
             return "Administrator prompt was canceled. No changes were made.";
-        }
-
-        if (raw.Contains("Access is denied", StringComparison.OrdinalIgnoreCase) ||
-            raw.Contains("privilege", StringComparison.OrdinalIgnoreCase) && raw.Contains("denied", StringComparison.OrdinalIgnoreCase))
-        {
-            return "Windows blocked the Administrator helper from starting. Try again and approve the Windows permission prompt, or run LocalGuard from a standard desktop session.";
         }
 
         if (raw.Contains("not found alongside the application", StringComparison.OrdinalIgnoreCase))
         {
             return "The security helper (LocalGuard.Broker) is missing from the app folder. Reinstall or rebuild LocalGuard to restore elevated actions.";
-        }
-
-        if (raw.Contains("failed to connect to pipe", StringComparison.OrdinalIgnoreCase) ||
-            raw.Contains("timeout", StringComparison.OrdinalIgnoreCase))
-        {
-            return "Timed out waiting for the Administrator helper to respond. No partial batch steps were forced.";
         }
 
         // Strip verbose Windows process start paths so raw developer file paths never leak into user toasts
@@ -269,9 +260,10 @@ public static class BrokerErrorTranslator
     {
         if (string.IsNullOrWhiteSpace(value)) return ToastSeverity.Info;
 
-        // Explicitly handle batch summaries with "0 failed" so successes never look like errors
-        var hasZeroFailures = value.Contains("0 failed", StringComparison.OrdinalIgnoreCase) ||
-                              value.Contains("0 error", StringComparison.OrdinalIgnoreCase);
+        // "0 failed" is good news, "10 failed" is not
+        var failures = CountedFailures().Matches(value);
+        if (failures.Any(f => f.Groups["count"].Value.Trim('0').Length > 0)) return ToastSeverity.Error;
+        var hasZeroFailures = failures.Count > 0;
 
         if (value.Contains("AttentionRequired", StringComparison.OrdinalIgnoreCase) ||
             value.Contains("Needs Attention", StringComparison.OrdinalIgnoreCase) ||

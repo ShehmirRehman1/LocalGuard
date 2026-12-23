@@ -6,6 +6,7 @@ using LocalGuard.Core.Advisories;
 using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
+using LocalGuard.Platform.Windows;
 
 namespace LocalGuard.App.ViewModels;
 
@@ -195,13 +196,13 @@ public sealed partial class SecurityViewModel : ObservableObject
     private void RevealCommandLocation(string? rawCommand)
     {
         if (string.IsNullOrWhiteSpace(rawCommand)) return;
-        var extracted = ExtractExecutablePath(rawCommand);
-        if (string.IsNullOrWhiteSpace(extracted))
+        var dir = Path.GetDirectoryName(FileOf(rawCommand));
+        if (dir?.StartsWith(@"\\", StringComparison.Ordinal) == true)
         {
-            _setShellStatus("Could not locate an executable path for this entry.");
+            // Only looking at such a folder would already sign in to the other computer
+            _setShellStatus($"This program is on another computer ({dir}), so LocalGuard does not open its folder.");
             return;
         }
-        var dir = Path.GetDirectoryName(extracted);
         if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir))
         {
             _setShellStatus("Target folder does not exist on disk.");
@@ -213,18 +214,9 @@ public sealed partial class SecurityViewModel : ObservableObject
         }
     }
 
-    private static string? ExtractExecutablePath(string rawCommand)
-    {
-        var trimmed = rawCommand.Trim();
-        if (trimmed.StartsWith('"'))
-        {
-            var end = trimmed.IndexOf('"', 1);
-            if (end > 1) return Environment.ExpandEnvironmentVariables(trimmed[1..end]);
-        }
-        var exeIdx = trimmed.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
-        if (exeIdx > 0) return Environment.ExpandEnvironmentVariables(trimmed[..(exeIdx + 4)]);
-        return null;
-    }
+    internal static string FileOf(string rawCommand) => OperatingSystem.IsWindows()
+        ? StartCommand.Program(rawCommand, Environment.SystemDirectory)
+        : rawCommand.Trim().Split(' ')[0].Trim('"');
 
     private void ApplySecurityFilter()
     {
