@@ -533,12 +533,12 @@ public static class DiagnosticRuleEngine
                 RuleId = "maintenance.cache.large",
                 Category = "Maintenance",
                 Severity = FindingSeverity.Low,
-                Title = $"{diagnostics.TotalReclaimableCacheMb / 1024.0:F2} GB of safe package cache files detected",
-                PlainSummary = "Package manager download caches have grown large and can be pruned safely without deleting your apps or configs.",
+                Title = $"{diagnostics.TotalReclaimableCacheMb / 1024.0:F2} GB of caches and old temporary files",
+                PlainSummary = "Browsers, apps and tools keep copies of things they can download again. Deleting them frees space without touching your apps, sign-ins or documents.",
                 TechnicalDetails = string.Join(Environment.NewLine,
                     diagnostics.CacheFootprints.Where(c => c.IsSafeCache && c.Exists)
                         .Select(c => $"{c.Category}: {(c.SizeMb is { } size ? $"{size:F1} MB" : "size unknown")} ({c.Path})")),
-                Recommendation = "Use 'Clean Safe Caches' in Diagnostics when disk space is needed.",
+                Recommendation = "Choose what to clean in Cleanup & Repair when you need disk space.",
                 Safety = SafetyClassification.Routine
             });
         }

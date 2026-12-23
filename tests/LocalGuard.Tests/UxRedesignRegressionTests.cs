@@ -80,7 +80,7 @@ public sealed class UxRedesignRegressionTests
         db.Initialize();
         try
         {
-            var cleaner = new SafeCacheCleaner(db);
+            var cleaner = new SafeCacheCleaner(db, () => []);
             var pathRepair = new PathRepairService(db);
             var diag = new DiagnosticsViewModel(
                 cleaner,
@@ -371,7 +371,7 @@ public sealed class UxRedesignRegressionTests
         {
             var batchCalls = 0;
             BrokerBatchRequest? captured = null;
-            var cleaner = new SafeCacheCleaner(db);
+            var cleaner = new SafeCacheCleaner(db, () => []);
             var pathRepair = new PathRepairService(db);
 
             var diag = new DiagnosticsViewModel(
@@ -424,7 +424,7 @@ public sealed class UxRedesignRegressionTests
             {
                 Assert.Equal(1, batchCalls);
                 Assert.NotNull(captured);
-                Assert.True(captured!.Steps.Count >= 1);
+                Assert.Equal([BrokerActionId.CleanupWindowsTempAndDeliveryOpt, BrokerActionId.DismStartComponentCleanup], captured!.Steps.Select(x => x.Action));
             }
         }
         finally

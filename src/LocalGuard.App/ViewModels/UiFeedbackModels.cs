@@ -60,6 +60,7 @@ public sealed record ActionConfirmationSpec
             BrokerActionId.DismRestoreHealth => "Repair Windows System Image",
             BrokerActionId.DismStartComponentCleanup => "Remove Outdated Update Files",
             BrokerActionId.CleanupWindowsTempAndDeliveryOpt => "Clean Windows Temp Files",
+            BrokerActionId.RemovePreviousWindows => "Remove the Previous Windows",
             BrokerActionId.OptimizeSystemDrive => "Optimize System Drive (TRIM)",
             BrokerActionId.CollectPrivilegedHardwareProbe => "Check Firmware, SMART & TPM",
             BrokerActionId.ExportDriversBackup => "Back Up Device Drivers",
@@ -90,6 +91,7 @@ public sealed record ActionConfirmationSpec
             BrokerActionId.SfcScanNow or BrokerActionId.DismRestoreHealth => "~5–15 min",
             BrokerActionId.DismScanHealth or BrokerActionId.SfcVerifyOnly => "~2–5 min",
             BrokerActionId.DismStartComponentCleanup => "~2–6 min",
+            BrokerActionId.RemovePreviousWindows => "~2–15 min",
             BrokerActionId.ExportDriversBackup => "~30–90 sec",
             BrokerActionId.WindowsUpdateInstall or BrokerActionId.WindowsDriverInstall => "~2–15 min",
             BrokerActionId.DefenderQuickScan => "~1–3 min",
@@ -99,7 +101,7 @@ public sealed record ActionConfirmationSpec
 
         var isReadOnly = action is BrokerActionId.SfcVerifyOnly or BrokerActionId.DismCheckHealth or BrokerActionId.DismScanHealth or BrokerActionId.CollectPrivilegedHardwareProbe;
         var isUninstall = action is BrokerActionId.WingetUninstallPackage or BrokerActionId.ChocoUninstallPackage;
-        var isDestructive = isUninstall || action is BrokerActionId.RemoveScheduledScanTask or BrokerActionId.RemoveAutoUpdateTask;
+        var isDestructive = isUninstall || action is BrokerActionId.RemovePreviousWindows or BrokerActionId.RemoveScheduledScanTask or BrokerActionId.RemoveAutoUpdateTask;
         var requiresAdmin = descriptor?.RequiresAdmin ?? true;
         var reversible = descriptor?.Reversible ?? false;
 
@@ -131,14 +133,18 @@ public sealed record ActionConfirmationSpec
             Target = string.IsNullOrWhiteSpace(targetId) ? "This PC (Windows)" : targetId,
             Safety = safety,
             WhatChanges = descriptor?.PlainPurpose ?? reason,
-            WhatStaysUntouched = isUninstall
+            WhatStaysUntouched = action == BrokerActionId.RemovePreviousWindows
+                ? "The Windows you use now, your apps and your files are not touched. Files from before the big update that were not carried over are deleted, so look first whether you miss any."
+                : isUninstall
                 ? "Your personal files and other apps stay untouched. Settings saved in your user profile may remain."
                 : "Your personal files, documents, installed apps, and saved passwords are never modified.",
             ElevationNote = requiresAdmin
                 ? $"Requires Windows Admin permission (1 prompt) · Est. {duration}"
                 : $"Runs as standard user · Est. {duration}",
             AdminPromptNote = requiresAdmin ? AdminPrompt.ForHelper() : null,
-            UndoNote = reversible
+            UndoNote = action == BrokerActionId.RemovePreviousWindows
+                ? "Cannot be undone. You can no longer go back to the previous Windows."
+                : reversible
                 ? "Reversible — can be changed back or restored later."
                 : isReadOnly
                     ? "Read-only inspection — no system files or settings are modified."

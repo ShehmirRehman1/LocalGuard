@@ -160,6 +160,7 @@ public static class ScanCheckCatalog
         new("environment.running-tools", "Running tools that can block updates", Environment) { Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["Diagnostics.RunningLockProcesses"], Rules = ["diagnostics.process"] },
         new("environment.variables", "Settings that block the network", Environment) { Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["Diagnostics.BrokenEnvVars"], Rules = ["diagnostics.env"] },
         new("environment.caches", "Temporary files and caches", Environment) { Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["Diagnostics.CacheFootprints"], Rules = ["maintenance.cache"] },
+        new("environment.previous-windows", "Files of a previous Windows", Environment) { Facts = ["Diagnostics.PreviousWindowsUtc"] },
 
         new("recovery.restore-points", "Restore points", Recovery)
         {

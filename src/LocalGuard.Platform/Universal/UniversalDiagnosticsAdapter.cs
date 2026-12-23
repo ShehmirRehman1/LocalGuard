@@ -7,8 +7,9 @@ using LocalGuard.Core.Security;
 
 namespace LocalGuard.Platform.Universal;
 
-public sealed class UniversalDiagnosticsAdapter(ILocalGuardLogger? logger = null) : IDiagnosticsProvider
+public sealed class UniversalDiagnosticsAdapter(ILocalGuardLogger? logger = null, Func<IReadOnlyList<CachePlace>>? findPlaces = null) : IDiagnosticsProvider
 {
+    private readonly Func<IReadOnlyList<CachePlace>> _findPlaces = findPlaces ?? CachePlaces.FindForThisUser;
     private readonly ILocalGuardLogger _logger = logger ?? NullLocalGuardLogger.Instance;
     private static readonly string[] KeyCommandsToCheck =
     [
@@ -31,6 +32,7 @@ public sealed class UniversalDiagnosticsAdapter(ILocalGuardLogger? logger = null
             Checks.Run("environment.running-tools", check => DetectRunningLocks(report, check));
             Checks.Run("environment.variables", _ => DetectBrokenEnvVars(report));
             Checks.Run("environment.caches", check => MeasureCaches(report, check, cancellationToken));
+            Checks.Run("environment.previous-windows", check => FindPreviousWindows(report, check));
             return report;
         }, cancellationToken);
     }
@@ -221,91 +223,37 @@ public sealed class UniversalDiagnosticsAdapter(ILocalGuardLogger? logger = null
 
     private void MeasureCaches(DiagnosticsReport report, CheckScope check, CancellationToken ct)
     {
-        var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-
-        var candidates = new List<(string CategoryId, string Category, string Path, bool IsSafeCache, SafetyClassification Risk, bool DefaultSelected, TimeSpan? MinAge)>();
-        if (OperatingSystem.IsWindows())
+        var places = _findPlaces();
+        var sizes = new double?[places.Count];
+        Parallel.For(0, places.Count, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct }, i => sizes[i] = CachePlaces.MeasureMb(places[i], _logger, ct));
+        foreach (var (i, place) in places.Index())
         {
-            candidates.Add(("npm-cache", "npm download cache", Path.Combine(localAppData, "npm-cache"), true, SafetyClassification.Routine, true, null));
-            candidates.Add(("pnpm-cache", "pnpm metadata cache", Path.Combine(localAppData, "pnpm-cache"), true, SafetyClassification.Routine, true, null));
-            candidates.Add(("pnpm-store", "pnpm content store", Path.Combine(localAppData, "pnpm"), true, SafetyClassification.Routine, false, null));
-            candidates.Add(("pip-cache", "Python pip cache", Path.Combine(localAppData, "pip", "Cache"), true, SafetyClassification.Routine, true, null));
-            candidates.Add(("uv-cache", "uv package cache", Path.Combine(localAppData, "uv", "cache"), true, SafetyClassification.Routine, true, null));
-            candidates.Add(("nuget-http-cache", "NuGet v3 HTTP cache", Path.Combine(localAppData, "NuGet", "v3-cache"), true, SafetyClassification.Routine, true, null));
-            candidates.Add(("cargo-cache", "Cargo registry archives", Path.Combine(userProfile, ".cargo", "registry", "cache"), true, SafetyClassification.Routine, true, null));
-            candidates.Add(("go-build-cache", "Go build cache", Path.Combine(localAppData, "go-build"), true, SafetyClassification.Routine, false, null));
-            candidates.Add(("user-temp-old", "User Temp files (>7d old)", Path.GetTempPath(), true, SafetyClassification.Routine, true, TimeSpan.FromDays(7)));
-            candidates.Add(("crash-dumps-old", "Local CrashDumps (>14d old)", Path.Combine(localAppData, "CrashDumps"), true, SafetyClassification.Routine, true, TimeSpan.FromDays(14)));
-            candidates.Add(("shared-dot-cache", "Shared ~/.cache (inspect manually)", Path.Combine(userProfile, ".cache"), false, SafetyClassification.PotentiallyDisruptive, false, null));
-            candidates.Add(("npm-globals", "npm global modules (protected)", Path.Combine(appData, "npm"), false, SafetyClassification.Destructive, false, null));
-        }
-        else if (OperatingSystem.IsMacOS())
-        {
-            candidates.Add(("homebrew-cache", "Homebrew cache", Path.Combine(userProfile, "Library", "Caches", "Homebrew"), true, SafetyClassification.Routine, true, null));
-            candidates.Add(("npm-cache", "npm download cache", Path.Combine(userProfile, ".npm"), true, SafetyClassification.Routine, true, null));
-            candidates.Add(("pip-cache", "Python pip cache", Path.Combine(userProfile, "Library", "Caches", "pip"), true, SafetyClassification.Routine, true, null));
-            candidates.Add(("uv-cache", "uv package cache", Path.Combine(userProfile, ".cache", "uv"), true, SafetyClassification.Routine, true, null));
-            candidates.Add(("cargo-cache", "Cargo registry archives", Path.Combine(userProfile, ".cargo", "registry", "cache"), true, SafetyClassification.Routine, true, null));
-            candidates.Add(("shared-dot-cache", "Shared ~/.cache (inspect manually)", Path.Combine(userProfile, ".cache"), false, SafetyClassification.PotentiallyDisruptive, false, null));
-        }
-        else
-        {
-            candidates.Add(("npm-cache", "npm download cache", Path.Combine(userProfile, ".npm"), true, SafetyClassification.Routine, true, null));
-            candidates.Add(("pip-cache", "Python pip cache", Path.Combine(userProfile, ".cache", "pip"), true, SafetyClassification.Routine, true, null));
-            candidates.Add(("uv-cache", "uv package cache", Path.Combine(userProfile, ".cache", "uv"), true, SafetyClassification.Routine, true, null));
-            candidates.Add(("cargo-cache", "Cargo registry archives", Path.Combine(userProfile, ".cargo", "registry", "cache"), true, SafetyClassification.Routine, true, null));
-            candidates.Add(("shared-dot-cache", "Shared ~/.cache (inspect manually)", Path.Combine(userProfile, ".cache"), false, SafetyClassification.PotentiallyDisruptive, false, null));
-        }
-
-        foreach (var (id, cat, path, isSafe, risk, defaultSelected, minAge) in candidates)
-        {
-            ct.ThrowIfCancellationRequested();
-            var exists = Directory.Exists(path);
-            var sizeMb = exists ? MeasureFolderMb(path, minAge, ct) : 0;
             report.CacheFootprints.Add(new CacheFootprintItem
             {
-                CategoryId = id,
-                Category = cat,
-                Path = path,
-                Exists = exists,
-                SizeMb = sizeMb,
-                IsSafeCache = isSafe,
-                RiskLevel = risk,
-                IsSelectedForCleanup = isSafe && defaultSelected
+                CategoryId = place.Id,
+                Category = place.Title,
+                Path = place.Path,
+                Note = place.Note,
+                Exists = place.Folders.Any(Directory.Exists),
+                SizeMb = sizes[i],
+                IsSafeCache = place.IsCleanable,
+                RiskLevel = place.Risk,
+                IsSelectedForCleanup = place.IsCleanable && place.IsChosen
             });
             check.Found(1);
         }
     }
 
-    private double? MeasureFolderMb(string folder, TimeSpan? minAge, CancellationToken ct)
+    private static void FindPreviousWindows(DiagnosticsReport report, CheckScope check)
     {
-        try
+        if (!OperatingSystem.IsWindows())
         {
-            var root = new DirectoryInfo(folder);
-            if (root.Attributes.HasFlag(FileAttributes.ReparsePoint))
-            {
-                // Cleaning never follows a link either, so its target is not measured
-                _logger.Warn("Diagnostics", $"The folder {folder} was not measured", new IOException("It is a link to another place."));
-                return null;
-            }
-
-            var cutoff = minAge.HasValue ? DateTime.UtcNow - minAge.Value : DateTime.MaxValue;
-            var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
-            long bytes = 0;
-            foreach (var file in root.EnumerateFiles("*", options)) // size and date come with the listing, so no file is opened
-            {
-                ct.ThrowIfCancellationRequested();
-                if (file.LastWriteTimeUtc < cutoff) bytes += file.Length;
-            }
-
-            return Math.Round(bytes / (1024.0 * 1024.0), 2);
+            check.NotApplicable("Only Windows keeps its previous version.");
+            return;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            _logger.Warn("Diagnostics", $"Could not measure the folder {folder}", ex);
-            return null;
-        }
+
+        var folder = new DirectoryInfo(Path.Combine(Path.GetPathRoot(Environment.SystemDirectory)!, "Windows.old"));
+        if (folder.Exists) report.PreviousWindowsUtc = new DateTimeOffset(folder.CreationTimeUtc, TimeSpan.Zero);
+        check.Found(folder.Exists ? 1 : 0);
     }
 }

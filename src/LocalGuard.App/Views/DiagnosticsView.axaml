@@ -38,7 +38,7 @@
     <StackPanel Spacing="16"
                 IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Cache}">
       <Border Classes="lg-callout">
-        <TextBlock Text="Only temporary files and re-downloadable package caches are selected by default. Your apps, settings, and personal documents are never modified."
+        <TextBlock Text="Old temporary files and download caches of tools are ticked for you. Caches of browsers and apps are your choice. Cookies, sign-ins, saved passwords, history and documents are never touched."
                    Classes="lg-muted" TextWrapping="Wrap" />
       </Border>
 
@@ -87,6 +87,7 @@
                       <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Category}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding Path}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Note}" Classes="lg-caption" TextWrapping="Wrap" IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                       </StackPanel>
                       <Border Grid.Column="2" Classes="lg-pill"
                               Background="{Binding RiskLevel, Converter={x:Static conv:SafetyClassificationToTintBackgroundConverter.Instance}}"
@@ -420,9 +421,22 @@
                 </Border>
                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                   <TextBlock Text="Clean Windows Temp Files" Classes="lg-body" FontWeight="Medium" />
-                  <TextBlock Text="Clears aged system temp and update download caches · Admin · ~30 sec" Classes="lg-caption" TextWrapping="Wrap" />
+                  <TextBlock Text="Deletes old system temporary files, crash reports and shared update downloads · Admin · ~30 sec" Classes="lg-caption" TextWrapping="Wrap" />
                 </StackPanel>
                 <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="Clean Temp" Command="{Binding RunCleanupWindowsTempCommand}" IsEnabled="{Binding !IsRepairRunning}" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <Border Classes="lg-inset-row" IsVisible="{Binding PreviousWindowsUtc, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgWarningTintBg}">
+                  <LucideIcon Kind="Archive" Size="14" Foreground="{DynamicResource LgWarning}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding PreviousWindowsUtc, StringFormat='Remove the Previous Windows from {0:MMM d, yyyy}'}" Classes="lg-body" FontWeight="Medium" />
+                  <TextBlock Text="Often 10 to 30 GB. After this you cannot go back to it. Windows deletes it by itself some time after a big update · Admin · ~2–15 min" Classes="lg-caption" TextWrapping="Wrap" />
+                </StackPanel>
+                <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="Remove Old Windows" Command="{Binding RemovePreviousWindowsCommand}" IsEnabled="{Binding !IsRepairRunning}" VerticalAlignment="Center" />
               </Grid>
             </Border>
 

@@ -19,6 +19,7 @@ public sealed partial class CacheFootprintRowViewModel : ObservableObject
     public string CategoryId => Item.CategoryId;
     public string Category => Item.Category;
     public string Path => Item.Path;
+    public string Note => Item.Note;
     public double? SizeMb => Item.SizeMb;
     public bool IsSafeCache => Item.IsSafeCache;
     public SafetyClassification RiskLevel => Item.RiskLevel;
@@ -62,6 +63,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
     [ObservableProperty] private string _cleanPrimaryButtonLabel = "Clean Selected";
     [ObservableProperty] private bool _canCleanCaches;
     [ObservableProperty] private bool _includeSystemCleanup;
+    [ObservableProperty] private DateTimeOffset? _previousWindowsUtc;
     [ObservableProperty] private string _emptyCachesLabel = "Empty caches (0)";
     [ObservableProperty] private bool _hasEmptyCaches;
     [ObservableProperty] private string _userPathPreviewText = "Check User PATH for duplicate or missing folders.";
@@ -131,6 +133,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         ViewModelHelpers.ReplaceCollection(MissingPathDirs, snapshot.Diagnostics.MissingPathDirectories);
         ViewModelHelpers.ReplaceCollection(CacheFootprints, snapshot.Diagnostics.CacheFootprints);
         ViewModelHelpers.ReplaceCollection(AdapterDiagnostics, snapshot.AdapterDiagnostics);
+        PreviousWindowsUtc = snapshot.Diagnostics.PreviousWindowsUtc;
 
         // Sort largest-first; isolate 0 MB empty caches inside collapsed expander
         var nonZero = snapshot.Diagnostics.CacheFootprints
@@ -213,9 +216,9 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
             Target = targetLabel,
             Safety = includeSys ? SafetyClassification.Elevated : SafetyClassification.Routine,
             WhatChanges = includeSys
-                ? "Removes selected temporary download caches, then runs Windows Temp and Component Store cleanup in ONE Admin session."
-                : "Deletes only selected temporary files and re-downloadable package caches.",
-            WhatStaysUntouched = "Your apps, settings, browser logins, and personal documents are never modified.",
+                ? "Deletes the selected caches. Then, with one permission prompt, deletes old Windows temporary files, crash reports and replaced update files."
+                : "Deletes only the selected caches and old temporary files. An app that is open keeps its cache.",
+            WhatStaysUntouched = "Your apps, settings, cookies, sign-ins, saved passwords, browsing history and documents are not touched.",
             ElevationNote = includeSys
                 ? "Requires 1 Windows Admin prompt · Est. 2–5 min"
                 : "Runs as standard user (no Admin prompt) · Est. 5–20 sec",
@@ -236,11 +239,12 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
 
         if (!_tryAcquireBusy()) return false;
         var summaryParts = new List<string>();
+        var isComplete = true;
         try
         {
             if (selectedIds.Count > 0)
             {
-                var (_, _, summary) = await _cacheCleaner.CleanSelectedCachesAsync(selectedIds);
+                (isComplete, _, var summary) = await _cacheCleaner.CleanSelectedCachesAsync(selectedIds);
                 summaryParts.Add(summary);
             }
         }
@@ -283,6 +287,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
             if (_executeBrokerBatch is not null)
             {
                 var batchRes = await _executeBrokerBatch(batchReq, null);
+                isComplete &= batchRes.Succeeded;
                 summaryParts.Add(batchRes.Succeeded
                     ? "Windows system cleanup finished."
                     : "System cleanup could not finish (check Activity → Audit Trail).");
@@ -298,8 +303,8 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         ReloadCleanupHistory();
         _onHistoryChanged();
         var finalMsg = string.Join(" · ", summaryParts.Where(s => !string.IsNullOrWhiteSpace(s)));
-        Notify(string.IsNullOrWhiteSpace(finalMsg) ? "Cleanup completed." : finalMsg, ToastSeverity.Success);
-        return true;
+        Notify(string.IsNullOrWhiteSpace(finalMsg) ? "Cleanup completed." : finalMsg, isComplete ? ToastSeverity.Success : ToastSeverity.Warning);
+        return isComplete;
     }
 
     [RelayCommand]
@@ -461,6 +466,13 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
     [RelayCommand] private Task RunDismRestoreHealthAsync() => RunRepairToolAsync(BrokerActionId.DismRestoreHealth, "Repair Windows System Image");
     [RelayCommand] private Task RunDismCleanupAsync() => RunRepairToolAsync(BrokerActionId.DismStartComponentCleanup, "Remove Outdated Update Files");
     [RelayCommand] private Task RunCleanupWindowsTempAsync() => RunRepairToolAsync(BrokerActionId.CleanupWindowsTempAndDeliveryOpt, "Clean Windows Temp Files");
+    [RelayCommand]
+    private async Task RemovePreviousWindowsAsync()
+    {
+        await RunRepairToolAsync(BrokerActionId.RemovePreviousWindows, "Remove the Previous Windows");
+        await _refreshScan();
+    }
+
     [RelayCommand] private Task RunOptimizeSystemDriveAsync() => RunRepairToolAsync(BrokerActionId.OptimizeSystemDrive, "Optimize System Drive (TRIM)");
     [RelayCommand] private Task RunSfcVerifyAsync() => RunRepairToolAsync(BrokerActionId.SfcVerifyOnly, "Verify Windows System Files");
     [RelayCommand] private Task RunSfcScanNowAsync() => RunRepairToolAsync(BrokerActionId.SfcScanNow, "Repair Windows System Files");

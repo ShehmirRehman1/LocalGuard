@@ -40,6 +40,7 @@ public enum BrokerActionId
     DismRestoreHealth,
     DismStartComponentCleanup,
     CleanupWindowsTempAndDeliveryOpt,
+    RemovePreviousWindows,
     OptimizeSystemDrive,
     ExportDriversBackup,
     SfcVerifyOnly,

@@ -1,283 +1,179 @@
+using System.Diagnostics;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
 
 namespace LocalGuard.Platform.Universal;
 
-public sealed class SafeCacheCleaner
+/// <summary>Empties the chosen places of <see cref="CachePlaces"/>. An app that is open keeps its cache.</summary>
+/// <param name="findPlaces">Always given by the caller, so that a test can never empty the real caches of the PC it runs on.</param>
+public sealed class SafeCacheCleaner(LocalGuardDb db, Func<IReadOnlyList<CachePlace>> findPlaces, ILocalGuardLogger? logger = null, Func<string, bool>? isRunning = null)
 {
-    private readonly LocalGuardDb _db;
-    private readonly ILocalGuardLogger _logger;
+    private const int ToolTimeoutMs = 60000;
+    private readonly ILocalGuardLogger _logger = logger ?? NullLocalGuardLogger.Instance;
+    private readonly Func<string, bool> _isRunning = isRunning ?? IsRunning;
 
-    public SafeCacheCleaner(LocalGuardDb db, ILocalGuardLogger? logger = null)
+    /// <param name="selectedCategoryIds">Null for the places that are ticked without being asked.</param>
+    public async Task<(bool Succeeded, double ReclaimedMb, string Summary)> CleanSelectedCachesAsync(IReadOnlyCollection<string>? selectedCategoryIds, CancellationToken ct = default)
     {
-        _db = db;
-        _logger = logger ?? NullLocalGuardLogger.Instance;
-    }
-
-    public async Task<(bool Succeeded, double ReclaimedMb, string Summary)> CleanSelectedCachesAsync(
-        IReadOnlyCollection<string>? selectedCategoryIds,
-        CancellationToken ct = default)
-    {
-        var diagnostics = new UniversalDiagnosticsAdapter(_logger);
-        var before = await diagnostics.CollectAsync(ct).ConfigureAwait(false);
-
-        var selectedSet = selectedCategoryIds is null
-            ? before.CacheFootprints.Where(c => c.IsSafeCache && c.IsSelectedForCleanup).Select(c => c.CategoryId).ToHashSet(StringComparer.OrdinalIgnoreCase)
-            : selectedCategoryIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        var targets = before.CacheFootprints
-            .Where(c => c.IsSafeCache && c.Exists && selectedSet.Contains(c.CategoryId))
+        var places = findPlaces()
+            .Where(p => p.IsCleanable && p.Folders.Any(Directory.Exists) && (selectedCategoryIds?.Contains(p.Id, StringComparer.OrdinalIgnoreCase) ?? p.IsChosen))
             .ToList();
-
-
-        if (targets.Count == 0)
-        {
-            return (true, 0, "No safe cache categories selected or present to clean.");
-        }
+        if (places.Count == 0) return (true, 0, "No safe cache categories selected or present to clean.");
 
         var notes = new List<string>();
-        var itemsRemoved = 0;
-        var failed = 0;
-
-        foreach (var target in targets)
+        var (removed, reclaimed, isComplete) = (0, 0.0, true);
+        foreach (var place in places)
         {
             if (ct.IsCancellationRequested) break;
-
-            switch (target.CategoryId)
+            if (place.Programs.Any(_isRunning) || CachePlaces.IsInUse(place))
             {
-                case "npm-cache":
-                {
-                    var npmCmd = OperatingSystem.IsWindows() ? "npm.cmd" : "npm";
-                    if (ProcessRunner.CommandExists(npmCmd))
-                    {
-                        var res = await ProcessRunner.RunAsync(npmCmd, ["cache", "clean", "--force"], 30000, ct).ConfigureAwait(false);
-                        notes.Add($"npm cache clean: {ProcessRunner.Describe(res)}");
-                        if (res is not { Started: true, TimedOut: false, ExitCode: 0 }) failed++;
-                    }
-                    if (OperatingSystem.IsWindows())
-                    {
-                        var npmLogs = Path.Combine(target.Path, "_logs");
-                        var deletedLogs = DeleteFilesSafe(npmLogs, maxAge: null, _logger, ct);
-                        itemsRemoved += deletedLogs;
-                        if (deletedLogs > 0) notes.Add($"Deleted {deletedLogs} npm log(s)");
-                    }
-                    break;
-                }
-                case "pnpm-store":
-                {
-                    var pnpmCmd = OperatingSystem.IsWindows() ? "pnpm.cmd" : "pnpm";
-                    if (ProcessRunner.CommandExists(pnpmCmd))
-                    {
-                        var res = await ProcessRunner.RunAsync(pnpmCmd, ["store", "prune"], 30000, ct).ConfigureAwait(false);
-                        notes.Add($"pnpm store prune: {ProcessRunner.Describe(res)}");
-                        if (res is not { Started: true, TimedOut: false, ExitCode: 0 }) failed++;
-                    }
-                    break;
-                }
-                case "pnpm-cache":
-                case "nuget-http-cache":
-                case "cargo-cache":
-                case "go-build-cache":
-                {
-                    var deleted = DeleteFilesSafe(target.Path, maxAge: null, _logger, ct);
-                    itemsRemoved += deleted;
-                    notes.Add($"{target.Category}: removed {deleted} file(s)");
-                    break;
-                }
-                case "pip-cache":
-                {
-                    if (ProcessRunner.CommandExists("pip"))
-                    {
-                        var res = await ProcessRunner.RunAsync("pip", ["cache", "purge"], 25000, ct).ConfigureAwait(false);
-                        notes.Add($"pip cache purge: {ProcessRunner.Describe(res)}");
-                        if (res is not { Started: true, TimedOut: false, ExitCode: 0 }) failed++;
-                    }
-                    else
-                    {
-                        var deleted = DeleteFilesSafe(target.Path, maxAge: null, _logger, ct);
-                        itemsRemoved += deleted;
-                        notes.Add($"pip cache: removed {deleted} file(s)");
-                    }
-                    break;
-                }
-                case "uv-cache":
-                {
-                    if (ProcessRunner.CommandExists("uv"))
-                    {
-                        var res = await ProcessRunner.RunAsync("uv", ["cache", "clean"], 25000, ct).ConfigureAwait(false);
-                        notes.Add($"uv cache clean: {ProcessRunner.Describe(res)}");
-                        if (res is not { Started: true, TimedOut: false, ExitCode: 0 }) failed++;
-                    }
-                    else
-                    {
-                        var deleted = DeleteFilesSafe(target.Path, maxAge: null, _logger, ct);
-                        itemsRemoved += deleted;
-                        notes.Add($"uv cache: removed {deleted} file(s)");
-                    }
-                    break;
-                }
-                case "homebrew-cache":
-                {
-                    if (ProcessRunner.CommandExists("brew"))
-                    {
-                        var res = await ProcessRunner.RunAsync("brew", ["cleanup", "--prune=all"], 30000, ct).ConfigureAwait(false);
-                        notes.Add($"brew cleanup: {ProcessRunner.Describe(res)}");
-                        if (res is not { Started: true, TimedOut: false, ExitCode: 0 }) failed++;
-                    }
-                    break;
-                }
-                case "user-temp-old":
-                {
-                    var deleted = DeleteFilesSafe(target.Path, maxAge: TimeSpan.FromDays(7), _logger, ct);
-                    itemsRemoved += deleted;
-                    notes.Add($"User Temp (>7d): removed {deleted} file(s)");
-                    break;
-                }
-                case "crash-dumps-old":
-                {
-                    var deleted = DeleteFilesSafe(target.Path, maxAge: TimeSpan.FromDays(14), _logger, ct);
-                    itemsRemoved += deleted;
-                    notes.Add($"CrashDumps (>14d): removed {deleted} file(s)");
-                    break;
-                }
+                notes.Add($"{place.Title}: left alone, because the app is open");
+                isComplete = false;
+                continue;
+            }
+
+            var before = await Task.Run(() => CachePlaces.MeasureMb(place, _logger, CancellationToken.None), CancellationToken.None).ConfigureAwait(false);
+            var (deleted, note, isDone) = await EmptyAsync(place, ct).ConfigureAwait(false);
+            var after = await Task.Run(() => CachePlaces.MeasureMb(place, _logger, CancellationToken.None), CancellationToken.None).ConfigureAwait(false);
+
+            removed += deleted;
+            notes.Add(note);
+            isComplete &= isDone;
+            if (before is { } old && after is { } now)
+            {
+                reclaimed += Math.Max(0, old - now);
+            }
+            else
+            {
+                notes.Add($"Not measured: {place.Title}");
+                isComplete = false;
             }
         }
 
-        var after = await diagnostics.CollectAsync(ct).ConfigureAwait(false);
-        // A place that could not be measured both times is left out of the total and named instead
-        var measured = targets
-            .Select(t => (t.CategoryId, Before: t.SizeMb, After: after.CacheFootprints.Find(c => c.CategoryId.Equals(t.CategoryId, StringComparison.OrdinalIgnoreCase)) is { } now ? now.SizeMb : 0))
-            .ToList();
-        var unmeasured = measured.Where(m => m.Before is null || m.After is null).Select(m => m.CategoryId).ToList();
-        var reclaimed = Math.Max(0, Math.Round(measured.Where(m => m.Before is not null && m.After is not null).Sum(m => m.Before!.Value - m.After!.Value), 2));
-        if (unmeasured.Count > 0) notes.Add($"Not measured: {string.Join(", ", unmeasured)}");
-        if (ct.IsCancellationRequested) notes.Add("Stopped before the end");
-        var isComplete = failed == 0 && unmeasured.Count == 0 && !ct.IsCancellationRequested;
-        var summary = $"{(failed == 0 && !ct.IsCancellationRequested ? "Cache cleanup complete" : "Cache cleanup finished only in part")} ({reclaimed:F1} MB reclaimed across {targets.Count} category(ies)). {string.Join("; ", notes)}";
-
-        _logger.Info("SafeCacheCleaner", summary);
-
-        _db.AppendCleanupHistory(new CleanupHistoryRecord
+        if (ct.IsCancellationRequested)
         {
-            Category = string.Join(", ", targets.Select(t => t.CategoryId)),
-            ReclaimedMb = reclaimed,
-            ItemsRemoved = itemsRemoved,
-            Details = summary
-        });
+            notes.Add("Stopped before the end");
+            isComplete = false;
+        }
 
-        _db.AppendAudit(new AuditRecord
+        reclaimed = Math.Round(reclaimed, 2);
+        var summary = $"{(isComplete ? "Cache cleanup complete" : "Cache cleanup finished only in part")} ({reclaimed:F1} MB freed in {places.Count} place(s)). {string.Join("; ", notes)}";
+        Record(places, reclaimed, removed, summary, isComplete);
+        return (isComplete, reclaimed, summary);
+    }
+
+    private async Task<(int Deleted, string Note, bool IsDone)> EmptyAsync(CachePlace place, CancellationToken ct)
+    {
+        if (place.Tool is { } tool && ProcessRunner.CommandExists(tool.Command))
+        {
+            var result = await ProcessRunner.RunAsync(tool.Command, tool.Arguments, ToolTimeoutMs, ct).ConfigureAwait(false);
+            var isDone = result is { Started: true, TimedOut: false, ExitCode: 0 };
+            var logs = tool.AlsoEmpty is { } rest ? DeleteFiles(Path.Combine(place.Path, rest), null, _logger, ct).Deleted : 0;
+            return (logs, $"{place.Title}: {ProcessRunner.Describe(result)}", isDone);
+        }
+
+        if (place.Tool is { IsOnlyWay: true } missing) return (0, $"{place.Title}: left alone, because {missing.Command} was not found", false);
+
+        var (deleted, skipped) = (0, 0);
+        foreach (var folder in place.Folders)
+        {
+            var (d, s) = await Task.Run(() => DeleteFiles(folder, place.MinAge, _logger, ct), CancellationToken.None).ConfigureAwait(false);
+            deleted += d;
+            skipped += s;
+        }
+
+        return (deleted, $"{place.Title}: {deleted} file(s) deleted{(skipped > 0 ? $", {skipped} in use and left alone" : string.Empty)}", true);
+    }
+
+    private void Record(List<CachePlace> places, double reclaimed, int removed, string summary, bool isComplete)
+    {
+        _logger.Info("SafeCacheCleaner", summary);
+        db.AppendCleanupHistory(new CleanupHistoryRecord { Category = string.Join(", ", places.Select(p => p.Id)), ReclaimedMb = reclaimed, ItemsRemoved = removed, Details = summary });
+        db.AppendAudit(new AuditRecord
         {
             Source = "SafeCacheCleaner",
             Action = "CleanSafeCaches",
-            Target = string.Join(",", targets.Select(t => t.CategoryId)),
+            Target = string.Join(",", places.Select(p => p.Id)),
             Reason = "User requested selected safe cache cleanup",
             PrivilegeLevel = "StandardUser",
-            Result = $"Reclaimed {reclaimed:F1} MB ({itemsRemoved} files)",
+            Result = $"Reclaimed {reclaimed:F1} MB ({removed} files)",
             VerificationStatus = isComplete ? "Verified" : "Partial",
             Details = summary
         });
-
-        return (failed == 0, reclaimed, summary);
     }
 
-    internal static int DeleteFilesSafe(string directoryPath, TimeSpan? maxAge, ILocalGuardLogger logger, CancellationToken ct)
+    private static bool IsRunning(string program)
     {
-        if (string.IsNullOrWhiteSpace(directoryPath) || !Directory.Exists(directoryPath)) return 0;
+        var found = Process.GetProcessesByName(program);
+        foreach (var process in found) process.Dispose();
+        return found.Length > 0;
+    }
 
-        if (HasReparsePointAncestorOrTarget(directoryPath))
+    /// <summary>Deletes files below a folder and never follows a link out of it.</summary>
+    internal static (int Deleted, int Skipped) DeleteFiles(string folder, TimeSpan? minAge, ILocalGuardLogger logger, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) return (0, 0);
+        if (IsBehindLink(folder))
         {
-            logger.Warn("SafeCacheCleaner", $"Refusing cleanup because path or ancestor is a symlink/junction: '{directoryPath}'");
-            return 0;
+            logger.Warn("SafeCacheCleaner", $"'{folder}' is a link or lies behind one, so it is left alone");
+            return (0, 0);
         }
 
-        var deleted = 0;
-        var cutoffUtc = maxAge.HasValue ? DateTime.UtcNow.Subtract(maxAge.Value) : DateTime.MaxValue;
-        var stack = new Stack<string>();
-        stack.Push(Path.GetFullPath(directoryPath));
-
-        while (stack.Count > 0)
+        var cutoff = minAge is { } age ? DateTime.UtcNow - age : DateTime.MaxValue;
+        var (deleted, skipped) = (0, 0);
+        var waiting = new Stack<DirectoryInfo>([new DirectoryInfo(Path.GetFullPath(folder))]);
+        while (!ct.IsCancellationRequested && waiting.TryPop(out var current))
         {
-            if (ct.IsCancellationRequested) break;
-            var currentDir = stack.Pop();
-
+            FileSystemInfo[] entries;
             try
             {
-                if ((File.GetAttributes(currentDir) & FileAttributes.ReparsePoint) != 0)
+                entries = current.GetFileSystemInfos();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                logger.Warn("SafeCacheCleaner", $"The folder '{current.FullName}' could not be read, so it is left alone", ex);
+                skipped++;
+                continue;
+            }
+
+            foreach (var entry in entries.Where(e => !e.Attributes.HasFlag(FileAttributes.ReparsePoint)))
+            {
+                if (ct.IsCancellationRequested) break;
+                if (entry is DirectoryInfo sub)
                 {
-                    logger.Warn("SafeCacheCleaner", $"Skipped symlink/junction directory '{currentDir}'");
+                    waiting.Push(sub);
                     continue;
                 }
 
-                foreach (var subDir in Directory.EnumerateDirectories(currentDir))
+                if (entry.LastWriteTimeUtc >= cutoff) continue;
+                try
                 {
-                    if (ct.IsCancellationRequested) break;
-                    try
-                    {
-                        if ((File.GetAttributes(subDir) & FileAttributes.ReparsePoint) == 0)
-                        {
-                            stack.Push(subDir);
-                        }
-                        else
-                        {
-                            logger.Warn("SafeCacheCleaner", $"Skipped symlink/junction subdirectory '{subDir}'");
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        logger.Warn("SafeCacheCleaner", $"Skipped unreadable directory '{subDir}'", ex);
-                    }
+                    entry.Delete();
+                    deleted++;
                 }
-
-                foreach (var file in Directory.EnumerateFiles(currentDir))
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    if (ct.IsCancellationRequested) break;
-                    try
-                    {
-                        var attrs = File.GetAttributes(file);
-                        if ((attrs & FileAttributes.ReparsePoint) != 0)
-                        {
-                            logger.Warn("SafeCacheCleaner", $"Skipped symlink file '{file}'");
-                            continue;
-                        }
-                        if (maxAge.HasValue && File.GetLastWriteTimeUtc(file) >= cutoffUtc)
-                        {
-                            continue;
-                        }
-                        File.Delete(file);
-                        deleted++;
-                    }
-                    catch (Exception ex)
-                    {
-                        logger.Warn("SafeCacheCleaner", $"Skipped locked or inaccessible file '{file}'", ex);
-                    }
+                    skipped++; // Quiet: in use; the number is part of the summary and the log
                 }
-            }
-            catch (Exception ex)
-            {
-                logger.Warn("SafeCacheCleaner", $"Could not enumerate directory '{currentDir}' during cleanup", ex);
             }
         }
 
-        return deleted;
+        return (deleted, skipped);
     }
 
-    private static bool HasReparsePointAncestorOrTarget(string path)
+    private static bool IsBehindLink(string path)
     {
         try
         {
-            var dir = new DirectoryInfo(Path.GetFullPath(path));
-            while (dir is not null)
+            for (var folder = new DirectoryInfo(Path.GetFullPath(path)); folder is not null; folder = folder.Parent)
             {
-                if (dir.Exists && (dir.Attributes & FileAttributes.ReparsePoint) != 0)
-                {
-                    return true;
-                }
-                dir = dir.Parent;
+                if (folder.Exists && folder.Attributes.HasFlag(FileAttributes.ReparsePoint)) return true;
             }
+
             return false;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             RunContext.Log.Warn("SafeCacheCleaner", $"'{path}' could not be checked, so it is left alone", ex);
             return true;

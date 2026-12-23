@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- **Deeper cleaning:** caches of seven browsers and mail programs, of apps such as Discord or VS Code, prepared graphics of games, and old Windows error reports. None of these is ticked for you, except old error reports. An app that is open keeps its cache. Cookies, sign-ins, passwords and history are never touched.
+- **Remove the previous Windows:** when `C:\Windows.old` exists, *Cleanup & Repair* offers to remove it through Windows' own Disk Cleanup, and checks afterwards that it is gone.
 - **Hidden startup places:** LocalGuard now also looks where normal lists do not: programs that see your password at sign-in, replaced programs of the sign-in screen, parts of Windows replaced for one account, code loaded into .NET programs, Office add-ins, policy scripts, crash helpers and more. Files signed by Microsoft are left out. A place gets a warning only when it is normally empty or holds only files of Windows.
 - **Eight more protection checks:** switched-off automatic updates, switched-off protection against processor holes, weak copies of your password, and five more safe defaults that some tools switch off. Each can be fixed with one click and undone.
 - **Twelve more extra protections:** eight Defender attack rules and four others, each with what may stop working and an undo.
@@ -57,6 +59,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Database upgrade steps:** there is one schema. A file with another layout, or a damaged one, is deleted and a new one is started. No copy is kept.
 
 ### Fixed
+- **Cleaning says when it was only partly done:** files in use, open apps, missing tools and places that could not be measured are named. Before, the page always showed success.
+- **Safer cleaning as administrator:** each old file is opened first and deleted only if it is really where it was found, so a folder swapped for a link cannot lead elsewhere. Empty folders younger than 7 days stay, because an installer may be about to use them.
+- **A test cleaned the real npm cache:** the cleaner now needs its list of places from the caller, so tests cannot reach the real ones.
 - Putting an old version back from the Pipeline page left no entry in the activity log and stayed offered in the rollback history. Every way back now goes through one place.
 - **History and settings are kept:** since the last database change in this unreleased version, LocalGuard deleted its own history and settings at every second start.
 - **A restarted database is announced:** when the local database was damaged or had an older layout, the app now says that it was started again. Before, that message was shown nowhere.

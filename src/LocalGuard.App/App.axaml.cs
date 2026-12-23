@@ -50,7 +50,7 @@ public partial class App : Application
             sp.GetRequiredService<ILocalGuardLogger>()));
         collection.AddSingleton(sp => sp.GetRequiredService<PlatformProviderBundle>().Registry);
         collection.AddSingleton(sp => sp.GetRequiredService<PlatformProviderBundle>().Broker);
-        collection.AddSingleton<SafeCacheCleaner>();
+        collection.AddSingleton(s => new SafeCacheCleaner(s.GetRequiredService<LocalGuardDb>(), CachePlaces.FindForThisUser, s.GetRequiredService<ILocalGuardLogger>()));
         collection.AddSingleton<PathRepairService>();
         collection.AddSingleton<LocalNotificationService>();
         collection.AddSingleton<MaintenanceExecutionService>();

@@ -92,7 +92,10 @@ Release dates come from each package source, so a publisher could state a wrong 
 | Feature | State |
 | :--- | :--- |
 | Clean developer caches, temporary files over 7 days old and crash dumps over 14 days old, with sizes first | Tested |
-| Clean Windows temporary files and update leftovers | Not proven live |
+| Empty the caches of Chrome, Edge, Brave, Vivaldi, Opera, Firefox and Thunderbird, and of apps such as Discord, Slack or VS Code. Only when the app is closed. Cookies, sign-ins, passwords and history are never in the list | Tested with test folders, sizes measured live |
+| Empty prepared graphics of games, and old Windows error reports | Tested with test folders, sizes measured live |
+| Clean Windows temporary files, crash images, error reports and update leftovers, with administrator permission | Deleting tested with test folders, the whole action is not proven live |
+| Remove the previous Windows after a big update, through Windows' own Disk Cleanup, and check that it is gone | Not proven live |
 | Check after an update whether the app still starts, and put the old version back if not | Tested with invented apps, a real broken update is not proven live |
 | Name apps that crash since their update, from Windows' crash records | Tested, reading the records works live |
 | Updates from the maker's own server for 282 apps, with a check of content and signer | Tested with an invented server, a real installation is not proven live |

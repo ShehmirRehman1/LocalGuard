@@ -381,7 +381,7 @@ public sealed class Phase3DAppAndViewModelSecurityTests
                 Db,
                 new OfflineLicenseService(Db),
                 advisories,
-                new SafeCacheCleaner(Db, NullLocalGuardLogger.Instance),
+                new SafeCacheCleaner(Db, () => [], NullLocalGuardLogger.Instance),
                 new PathRepairService(Db, NullLocalGuardLogger.Instance),
                 new LocalNotificationService(NullLocalGuardLogger.Instance),
                 execution,

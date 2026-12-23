@@ -8,6 +8,9 @@ public sealed class DiagnosticsReport
     public List<RunningLockProcess> RunningLockProcesses { get; set; } = [];
     public List<BrokenEnvVar> BrokenEnvVars { get; set; } = [];
     public List<CacheFootprintItem> CacheFootprints { get; set; } = [];
+
+    /// <summary>When the previous Windows was put aside in C:\Windows.old, or null when there is none.</summary>
+    public DateTimeOffset? PreviousWindowsUtc { get; set; }
     public double TotalReclaimableCacheMb => Math.Round(CacheFootprints.Where(c => c.IsSafeCache).Sum(c => c.SizeMb ?? 0), 2);
 }
 
@@ -44,6 +47,9 @@ public sealed class CacheFootprintItem
     public string CategoryId { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty;
     public string Path { get; set; } = string.Empty;
+
+    /// <summary>What the user notices after cleaning, or empty.</summary>
+    public string Note { get; set; } = string.Empty;
     public bool Exists { get; set; }
 
     /// <summary>Null when the size could not be measured.</summary>

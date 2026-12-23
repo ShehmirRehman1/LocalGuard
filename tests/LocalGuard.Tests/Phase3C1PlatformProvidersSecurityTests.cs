@@ -111,9 +111,9 @@ public sealed class Phase3C1PlatformProvidersSecurityTests : IDisposable
         var junctionPath = Path.Combine(cacheRoot, "escape-link");
         var linkCreated = TryCreateDirectoryLink(junctionPath, outsideDir);
 
-        var deleted = SafeCacheCleaner.DeleteFilesSafe(
+        var (deleted, _) = SafeCacheCleaner.DeleteFiles(
             cacheRoot,
-            maxAge: TimeSpan.FromDays(5),
+            TimeSpan.FromDays(5),
             NullLocalGuardLogger.Instance,
             CancellationToken.None);
 
@@ -124,7 +124,7 @@ public sealed class Phase3C1PlatformProvidersSecurityTests : IDisposable
 
         if (linkCreated)
         {
-            Assert.Equal(0, SafeCacheCleaner.DeleteFilesSafe(junctionPath, maxAge: null, NullLocalGuardLogger.Instance, CancellationToken.None));
+            Assert.Equal(0, SafeCacheCleaner.DeleteFiles(junctionPath, null, NullLocalGuardLogger.Instance, CancellationToken.None).Deleted);
             Assert.True(File.Exists(outsideFile));
         }
     }

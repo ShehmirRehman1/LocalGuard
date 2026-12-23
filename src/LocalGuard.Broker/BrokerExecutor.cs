@@ -224,10 +224,7 @@ public static partial class BrokerExecutor
             };
         }
 
-        if (request.Action == BrokerActionId.CleanupWindowsTempAndDeliveryOpt)
-        {
-            return await ExecuteWindowsTempAndDeliveryOptAsync(null, ct).ConfigureAwait(false);
-        }
+        if (WindowsCleanup.Handles(request.Action)) return await WindowsCleanup.RunAsync(request.Action, null, ct).ConfigureAwait(false);
 
         if (ProgramFolderActions.Handles(request.Action)) return ProgramFolderActions.Run(request.Action, request.TargetId!);
 
@@ -295,9 +292,10 @@ public static partial class BrokerExecutor
             });
 
             BrokerResult stepRes;
-            if (step.Action == BrokerActionId.CleanupWindowsTempAndDeliveryOpt)
+            if (WindowsCleanup.Handles(step.Action))
             {
-                stepRes = await ExecuteWindowsTempAndDeliveryOptAsync(
+                stepRes = await WindowsCleanup.RunAsync(
+                    step.Action,
                     line => emit?.Invoke(new BrokerStreamEvent
                     {
                         EventType = "OutputLine",
@@ -623,164 +621,6 @@ public static partial class BrokerExecutor
         return (null, [], null, false, null);
     }
 
-    private static async Task<BrokerResult> ExecuteWindowsTempAndDeliveryOptAsync(Action<string>? onLine, CancellationToken ct)
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            return new BrokerResult
-            {
-                Succeeded = false,
-                ExitCode = 3,
-                Summary = "CleanupWindowsTempAndDeliveryOpt is only supported on Windows."
-            };
-        }
-
-        var winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-        var tempRoot = Path.Combine(winDir, "Temp");
-        var (removedCount, skippedCount) = (0, 0);
-
-        try
-        {
-            (removedCount, skippedCount) = await Task.Run(() => CleanupWindowsTempSafe(tempRoot, TimeSpan.FromDays(7), ct), ct).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-            return new BrokerResult
-            {
-                Succeeded = false,
-                ExitCode = 1223,
-                Summary = "CleanupWindowsTempAndDeliveryOpt cancelled.",
-                RedactedOutput = $"RemovedFiles={removedCount}; SkippedInUse={skippedCount} (cancelled)"
-            };
-        }
-
-        var line = $"RemovedFiles={removedCount}; SkippedInUse={skippedCount}";
-        onLine?.Invoke(line);
-
-        var powershellExe = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
-        const string doScript =
-            "if (Get-Command Delete-DeliveryOptimizationCache -ErrorAction SilentlyContinue) { " +
-            "Delete-DeliveryOptimizationCache -Force -ErrorAction SilentlyContinue | Out-Null }; " +
-            "Write-Output 'DeliveryOptimizationCleanupDone'";
-
-        var doRes = await RunAllowlistedProcessAsync(
-            powershellExe,
-            ["-NoProfile", "-Command", doScript],
-            BrokerActionId.CleanupWindowsTempAndDeliveryOpt,
-            null,
-            onLine,
-            ct).ConfigureAwait(false);
-
-        doRes.RedactedOutput = string.IsNullOrWhiteSpace(doRes.RedactedOutput)
-            ? line
-            : $"{line}\n{doRes.RedactedOutput}";
-        return doRes;
-    }
-
-    // Reparse-point-safe Windows\Temp pruning (eliminates CWE-59 PowerShell -Recurse symlink traversal)
-    internal static (int Removed, int Skipped) CleanupWindowsTempSafe(string tempRoot, TimeSpan minAge, CancellationToken ct)
-    {
-        if (string.IsNullOrWhiteSpace(tempRoot) || !Directory.Exists(tempRoot))
-        {
-            return (0, 0);
-        }
-
-        if (BrokerProgramHelpers.HasReparsePointInPath(tempRoot))
-        {
-            return (0, 1);
-        }
-
-        var cutoff = DateTime.UtcNow - minAge;
-        var (removed, skipped) = (0, 0);
-        var pendingDirs = new Stack<string>();
-        var visitedDirs = new List<string>();
-        pendingDirs.Push(Path.GetFullPath(tempRoot));
-
-        while (pendingDirs.Count > 0)
-        {
-            ct.ThrowIfCancellationRequested();
-            var dir = pendingDirs.Pop();
-
-            try
-            {
-                var dirAttrs = File.GetAttributes(dir);
-                if ((dirAttrs & FileAttributes.ReparsePoint) != 0)
-                {
-                    continue;
-                }
-
-                foreach (var sub in Directory.EnumerateDirectories(dir))
-                {
-                    ct.ThrowIfCancellationRequested();
-                    try
-                    {
-                        if ((File.GetAttributes(sub) & FileAttributes.ReparsePoint) == 0)
-                        {
-                            pendingDirs.Push(sub);
-                            visitedDirs.Add(sub);
-                        }
-                    }
-                    catch (Exception skip) when (skip is IOException or UnauthorizedAccessException)
-                    {
-                        skipped++;
-                    }
-                }
-
-                foreach (var file in Directory.EnumerateFiles(dir))
-                {
-                    ct.ThrowIfCancellationRequested();
-                    try
-                    {
-                        var fileAttrs = File.GetAttributes(file);
-                        if ((fileAttrs & FileAttributes.ReparsePoint) != 0)
-                        {
-                            continue;
-                        }
-
-                        if (File.GetLastWriteTimeUtc(file) < cutoff)
-                        {
-                            if ((fileAttrs & FileAttributes.ReadOnly) != 0)
-                            {
-                                File.SetAttributes(file, fileAttrs & ~FileAttributes.ReadOnly);
-                            }
-
-                            File.Delete(file);
-                            removed++;
-                        }
-                    }
-                    catch (Exception skip) when (skip is IOException or UnauthorizedAccessException)
-                    {
-                        skipped++; // in use
-                    }
-                }
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                skipped++;
-            }
-        }
-
-        // Remove empty non-reparse subdirectories deepest-first
-        for (var i = visitedDirs.Count - 1; i >= 0; i--)
-        {
-            try
-            {
-                var sub = visitedDirs[i];
-                if ((File.GetAttributes(sub) & FileAttributes.ReparsePoint) == 0 &&
-                    !Directory.EnumerateFileSystemEntries(sub).Any())
-                {
-                    Directory.Delete(sub, recursive: false);
-                }
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // Quiet: somebody put a file into the empty folder in the meantime, so it stays
-            }
-        }
-
-        return (removed, skipped);
-    }
-
     private static string? ResolveTrustedPwsh()
     {
         var candidates = new[]
@@ -1073,13 +913,14 @@ public static partial class BrokerExecutor
             or BrokerActionId.DismRestoreHealth
             or BrokerActionId.DismScanHealth
             or BrokerActionId.DismStartComponentCleanup
+            or BrokerActionId.RemovePreviousWindows
             or BrokerActionId.SfcScanNow
             or BrokerActionId.WslDistroUpdate
             or BrokerActionId.MacSoftwareUpdateInstall
             ? TimeSpan.FromMinutes(30)
             : TimeSpan.FromMinutes(10);
 
-    private static async Task<BrokerResult> RunAllowlistedProcessAsync(
+    internal static async Task<BrokerResult> RunAllowlistedProcessAsync(
         string file,
         string[] args,
         BrokerActionId action,

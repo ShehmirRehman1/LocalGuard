@@ -71,6 +71,8 @@ LocalGuard performs **no** background telemetry. When a user explicitly refreshe
 | **[Xeol](https://github.com/xeol-io/xeol)** | Apache-2.0 | Idea only: compare a version with a version line by as many parts as the line has |
 | **[HardeningKitty](https://github.com/scipag/HardeningKitty)** | MIT | Registry paths and safe values of Windows protections (`ProtectionCatalog.*.cs`). Chosen for home PCs and described anew |
 | **[Harden Windows Security](https://github.com/HotCakeX/Harden-Windows-Security)** | MIT | Second source for the same values, and the numbers of the Defender attack rules |
+| **[Sifty](https://github.com/avatGit/sifty)** | MIT | Which folders of browsers and apps are only caches (`CachePlaces.cs`) |
+| **[Sophia Script](https://github.com/farag2/Sophia-Script-for-Windows)** | MIT | How Windows' Disk Cleanup is given one job (`WindowsCleanup.cs`) |
 
 ---
 
