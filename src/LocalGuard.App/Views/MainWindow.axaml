@@ -23,7 +23,7 @@
         <Grid RowDefinitions="76,Auto,*,Auto">
           <StackPanel Orientation="Horizontal" Spacing="12" Margin="14,0" VerticalAlignment="Center">
             <Image Width="26" Height="26" Source="{StaticResource LgIconShield}" />
-            <TextBlock Classes="lg-type-heading" Text="LocalGuard" />
+            <TextBlock Classes="lg-type-row strong" Text="LocalGuard" />
           </StackPanel>
 
           <Button Grid.Row="1" Classes="lg-menu search" Margin="0,0,0,20" Command="{Binding OpenSearchCommand}" ToolTip.Tip="Ctrl+K">
@@ -67,16 +67,7 @@
       </Border>
 
       <!-- Pages -->
-      <Panel Grid.Column="1">
-        <views:PageView DataContext="{Binding Pages}" />
-        <Button Classes="lg-quiet back" Margin="24,18,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
-                IsVisible="{Binding Pages.CanGoBack}" Command="{Binding Pages.BackCommand}" AutomationProperties.Name="{Binding Pages.BackText, StringFormat='Back to {0}'}">
-          <StackPanel Orientation="Horizontal" Spacing="5">
-            <LucideIcon Kind="ChevronLeft" Size="22" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding Pages.BackText}" VerticalAlignment="Center" MaxWidth="292" TextTrimming="CharacterEllipsis" />
-          </StackPanel>
-        </Button>
-      </Panel>
+      <views:PageView Grid.Column="1" DataContext="{Binding Pages}" />
     </Grid>
 
     <!-- Search -->

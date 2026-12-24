@@ -112,6 +112,64 @@ public sealed class PageViewTests
         Assert.Equal(120, scroller.Offset.Y);
     });
 
+    [Theory]
+    [InlineData("hub", "options", 1168, 900)]
+    [InlineData("hub", "options", 828, 680)]
+    [InlineData("options", "hub/kestrel", 1168, 900)]
+    public Task TheWayBack_HasItsOwnRow_AboveTheTitle(string from, string to, int width, int height) => Shown(s =>
+    {
+        (s.Window.Width, s.Window.Height) = (width, height);
+        s.Open(from);
+        s.Pages.Open(to);
+        s.Settle(TimeSpan.FromSeconds(0.5)); // until the page has slid in
+        var back = s.Seen<Button>().Single(b => b.Classes.Contains("back"));
+        var title = s.Seen<TextBlock>().Single(t => t.Classes.Contains("lg-type-hub") || t.Classes.Contains("lg-type-one"));
+        var underBack = s.TopLeft(back).Y + back.Bounds.Height;
+        Assert.InRange(s.TopLeft(title).Y - underBack, 24, 400);
+        Assert.InRange(s.TopLeft(s.Window.GetVisualDescendants().OfType<ScrollViewer>().First()).Y - underBack, 0, 40); // rows never slide below it
+        Assert.Equal(Brush("LgTextPrimary"), back.Foreground); // as easy to read as a title
+        if (s.Pages.Current!.IsHub) Assert.InRange(s.TopLeft(back).X - s.TopLeft(title).X, -1, 1); // one line down the page
+    });
+
+    [Fact]
+    public Task WhenTheTitleIsScrolledAway_TheRowOfTheWayBackShowsIt() => Shown(s =>
+    {
+        s.Window.Height = 400;
+        s.Open("options");
+        s.Pages.Open("hub");
+        s.Settle();
+        var small = s.Window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("lg-bar-title"));
+        Assert.Equal(("Updates", 0d), (small.Text, small.Opacity));
+        s.Window.GetVisualDescendants().OfType<ScrollViewer>().First().Offset = new Vector(0, 200);
+        s.Settle(TimeSpan.FromSeconds(0.5));
+        Assert.Equal(1, small.Opacity);
+        if (Environment.GetEnvironmentVariable("LOCALGUARD_PICTURES") is not { Length: > 0 } folder) return;
+        using var picture = s.Window.CaptureRenderedFrame();
+        picture!.Save(Path.Combine(folder, "scrolled.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+    });
+
+    [Fact]
+    public Task TheWayBack_IsAtTheSamePlaceOnEveryPage() => Shown(s =>
+    {
+        s.Window.Width = 1168;
+        s.Open("hub");
+        s.Pages.Open("options");
+        s.Settle();
+        var onAList = s.TopLeft(s.Seen<Button>().Single(b => b.Classes.Contains("back")));
+        s.Pages.Open("hub/kestrel");
+        s.Settle();
+        Assert.Equal(onAList, s.TopLeft(s.Seen<Button>().Single(b => b.Classes.Contains("back"))));
+    });
+
+    [Fact]
+    public Task AHeading_IsBiggerThanItsRows_AndTitle_BiggerThanHeadings() => Shown(s =>
+    {
+        s.Open("hub");
+        double SizeOf(string name) => s.Seen<TextBlock>().First(t => t.Classes.Contains(name)).FontSize;
+        Assert.InRange(SizeOf("lg-type-heading") / SizeOf("lg-type-row"), 1.2, 1.5);
+        Assert.InRange(SizeOf("lg-type-hub") / SizeOf("lg-type-heading"), 1.4, 2);
+    });
+
     /// <summary>Pictures to look at: set LOCALGUARD_PICTURES to a folder.</summary>
     [Fact]
     public Task Pages_AreNotEmpty() => Shown(s =>
@@ -126,6 +184,8 @@ public sealed class PageViewTests
             Assert.NotEmpty(s.Seen<TextBlock>());
         }
     });
+
+    private static object? Brush(string name) => Application.Current!.TryGetResource(name, Avalonia.Styling.ThemeVariant.Dark, out var brush) ? brush : null;
 
     private static object? Picture(object value) => PictureConverter.Instance.Convert(value, typeof(IImage), null, System.Globalization.CultureInfo.InvariantCulture);
 
@@ -182,6 +242,8 @@ public sealed class PageViewTests
         public IEnumerable<T> Seen<T>() where T : Control => Window.GetVisualDescendants().OfType<T>().Where(c => c.IsEffectivelyVisible);
 
         public T Named<T>(string name) where T : Control => Seen<T>().Single(c => AutomationProperties.GetName(c) == name);
+
+        public Point TopLeft(Control control) => control.TranslatePoint(default, Window)!.Value;
 
         public void Click(Control control)
         {

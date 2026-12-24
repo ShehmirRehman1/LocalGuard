@@ -89,7 +89,7 @@ public sealed partial class AppsPages
         ];
         groups.AddGroup("More", server.FilePath.Length > 0 ? [new Row("file", "Its settings file") { Outside = ShowFile(server.FilePath) }] : []);
         groups.AddTechnical(_shell, server.Command.Length > 0 ? [new TextRow("command", $"Starts with {server.Command}")] : []);
-        return new Page { Kind = PageKind.One, Icon = PageIcon.Network, Title = server.Name, Lead = _shell.Lead(string.Empty), Buttons = _shell.Buttons(), Groups = groups };
+        return new Page { Kind = PageKind.One, Icon = PageIcon.Assistant, Title = server.Name, Lead = _shell.Lead(string.Empty), Buttons = _shell.Buttons(), Groups = groups };
     }
 
     private Task SwitchAsync(McpServerInfo server, bool on) => on == server.IsEnabled ? Task.CompletedTask : _apps.SwitchServerAsync(server);

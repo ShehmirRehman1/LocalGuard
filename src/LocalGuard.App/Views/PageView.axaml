@@ -12,7 +12,7 @@
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="30" MinHeight="48">
         <StackPanel VerticalAlignment="Center">
           <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock Classes="lg-type-hub" Text="{Binding Title}" AutomationProperties.HeadingLevel="1" /></Viewbox>
-          <TextBlock Classes="lg-type-lead" Text="{Binding Lead}" Margin="0,5,0,0" IsVisible="{Binding HasLead}" />
+          <TextBlock Classes="lg-type-lead" Text="{Binding Lead}" Margin="0,8,0,0" IsVisible="{Binding HasLead}" />
         </StackPanel>
         <Panel Grid.Column="1">
               <ItemsControl ItemsSource="{Binding Buttons}" IsVisible="{Binding HasButtons}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0">
@@ -109,9 +109,10 @@
             <TextBlock Classes="lg-type-value" Text="{Binding Busy}" />
             <Arc Classes="lg-spinner" />
           </StackPanel>
+          <!-- The air inside the two signs is taken away, so that they end where switches, buttons and lines end -->
           <Panel Grid.Column="3" VerticalAlignment="Center">
-            <LucideIcon Kind="ChevronRight" Size="20" Foreground="{DynamicResource LgTextFaint}" Margin="12,0,0,0" IsVisible="{Binding ShowsArrow}" />
-            <LucideIcon Kind="ArrowUpRight" Size="20" Foreground="{DynamicResource LgTextFaint}" Margin="12,0,0,0" IsVisible="{Binding ShowsOutside}" />
+            <LucideIcon Kind="ChevronRight" Size="20" Foreground="{DynamicResource LgTextFaint}" Margin="12,0,-7,0" IsVisible="{Binding ShowsArrow}" />
+            <LucideIcon Kind="ArrowUpRight" Size="20" Foreground="{DynamicResource LgTextFaint}" Margin="12,0,-6,0" IsVisible="{Binding ShowsOutside}" />
           </Panel>
         </Grid>
         <Button Grid.Column="1" Classes="lg-row-button" VerticalAlignment="Center" Margin="5,0,14,0" IsVisible="{Binding HasButton}"
@@ -121,17 +122,16 @@
     </DataTemplate>
 
     <DataTemplate DataType="p:Group">
-      <StackPanel Margin="0,0,0,20">
+      <StackPanel Margin="0,0,0,28">
         <Border Classes="lg-panel">
           <StackPanel>
-            <Panel IsVisible="{Binding HasHeading}" Margin="-10,0" Height="64">
-              <Grid ColumnDefinitions="Auto,*,Auto" Margin="24,0">
-                <Image Width="24" Height="24" Margin="0,0,12,0" VerticalAlignment="Center" IsVisible="{Binding Sign, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static p:Tone.Quiet}}"
+            <Panel IsVisible="{Binding HasHeading}" Margin="14,24,14,6">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <Image Width="26" Height="26" Margin="0,0,12,0" VerticalAlignment="Center" IsVisible="{Binding Sign, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static p:Tone.Quiet}}"
                        Source="{Binding Sign, Converter={x:Static conv:PictureConverter.Instance}}" />
                 <TextBlock Grid.Column="1" Classes="lg-type-heading" Text="{Binding Heading}" AutomationProperties.HeadingLevel="2" />
                 <TextBlock Grid.Column="2" Classes="lg-type-value" Text="{Binding Detail}" />
               </Grid>
-              <Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource LgSeparator}" />
             </Panel>
             <ItemsControl Classes="lg-rows" ItemsSource="{Binding Visible}" Margin="0,5" />
             <Button Classes="lg-quiet more" Margin="0,0,0,5" IsVisible="{Binding HasMore}" Content="{Binding MoreText}" Command="{Binding ShowMoreCommand}" />
@@ -145,11 +145,11 @@
       <Panel>
         <!-- One column -->
         <StackPanel Classes="lg-page" Classes.hub="{Binding IsHub}" IsVisible="{Binding !IsSplit}">
-          <ContentControl Content="{Binding}" ContentTemplate="{StaticResource HubHeader}" Focusable="False" Margin="0,44,0,30" IsVisible="{Binding ScrollsHeader}" />
+          <ContentControl Content="{Binding}" ContentTemplate="{StaticResource HubHeader}" Classes="lg-title" Focusable="False" IsVisible="{Binding ScrollsHeader}" />
           <StackPanel Margin="0,0,0,44" IsVisible="{Binding IsOne}">
             <Image Width="{StaticResource LgPageIcon}" Height="{StaticResource LgPageIcon}" Margin="0,20,0,30" HorizontalAlignment="Center" Source="{Binding Converter={x:Static conv:PictureConverter.Instance}}" />
             <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center" Margin="-90,0"><TextBlock Classes="lg-type-one" Text="{Binding Title}" AutomationProperties.HeadingLevel="1" /></Viewbox>
-            <TextBlock Classes="lg-type-lead" Text="{Binding Lead}" TextAlignment="Center" Margin="0,5,0,0" IsVisible="{Binding HasLead}" />
+            <TextBlock Classes="lg-type-lead" Text="{Binding Lead}" TextAlignment="Center" Margin="0,8,0,0" IsVisible="{Binding HasLead}" />
                   <ItemsControl ItemsSource="{Binding Buttons}" IsVisible="{Binding HasButtons}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,30,0,0">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="14" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                   </ItemsControl>
@@ -194,12 +194,24 @@
     </DataTemplate>
   </UserControl.DataTemplates>
 
-  <DockPanel>
+  <DockPanel Classes="lg-body" Classes.under="{Binding CanGoBack}">
+  <Panel x:Name="Bar" DockPanel.Dock="Top" Classes="lg-bar" IsVisible="{Binding CanGoBack}">
+    <Panel MaxWidth="{StaticResource LgPageHubWidth}" Margin="32,0">
+      <Button Classes="lg-quiet back" Command="{Binding BackCommand}" AutomationProperties.Name="{Binding BackText, StringFormat='Back to {0}'}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <LucideIcon Kind="ChevronLeft" Size="22" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding BackText}" VerticalAlignment="Center" MaxWidth="230" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </Button>
+      <TextBlock Classes="lg-bar-title" Text="{Binding Current.Title}" AutomationProperties.AccessibilityView="Raw" />
+    </Panel>
+    <Border />
+  </Panel>
   <!-- Stays while the rows scroll. The field is always the same one, so typing goes on while the page is described again -->
-  <StackPanel DockPanel.Dock="Top" MaxWidth="{StaticResource LgPageHubWidth}" Margin="30,44,30,0" IsVisible="{Binding Current.Search, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
-    <ContentControl Content="{Binding Current}" ContentTemplate="{StaticResource HubHeader}" Focusable="False" />
-    <TextBox Classes="lg-page-search" Margin="0,24,0,20" Text="{Binding Current.Search.Text}" PlaceholderText="{Binding Current.Search.Hint}" AutomationProperties.Name="{Binding Current.Search.Hint}">
-      <TextBox.InnerLeftContent><LucideIcon Kind="Search" Size="20" Foreground="{DynamicResource LgTextMuted}" Margin="18,0,0,0" /></TextBox.InnerLeftContent>
+  <StackPanel DockPanel.Dock="Top" MaxWidth="{StaticResource LgPageHubWidth}" Margin="32,0" IsVisible="{Binding Current.Search, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
+    <ContentControl Content="{Binding Current}" ContentTemplate="{StaticResource HubHeader}" Classes="lg-title" Focusable="False" />
+    <TextBox Classes="lg-page-search" Margin="0,-8,0,24" Text="{Binding Current.Search.Text}" PlaceholderText="{Binding Current.Search.Hint}" AutomationProperties.Name="{Binding Current.Search.Hint}">
+      <TextBox.InnerLeftContent><LucideIcon Kind="Search" Size="20" Foreground="{DynamicResource LgTextMuted}" Margin="10,0,0,0" /></TextBox.InnerLeftContent>
     </TextBox>
   </StackPanel>
   <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled">

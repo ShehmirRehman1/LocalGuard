@@ -12,6 +12,9 @@ namespace LocalGuard.App.Views;
 /// <summary>Draws the open page. Keeps the scroll position with the page, and the keyboard on the same row when the page is described again.</summary>
 public sealed partial class PageView : UserControl
 {
+    /// <summary>So far down that the big title is no longer seen.</summary>
+    private const double TitleIsGone = 64;
+
     private PageNavigator? _pages;
     private string _shownPath = string.Empty;
     private string? _focusedName;
@@ -19,7 +22,11 @@ public sealed partial class PageView : UserControl
     public PageView()
     {
         InitializeComponent();
-        Scroller.ScrollChanged += (_, _) => { if (_pages is not null) _pages.Offset = Scroller.Offset.Y; };
+        Scroller.ScrollChanged += (_, _) =>
+        {
+            if (_pages is not null) _pages.Offset = Scroller.Offset.Y;
+            Bar.Classes.Set("scrolled", Scroller.Offset.Y > TitleIsGone);
+        };
     }
 
     protected override void OnDataContextChanged(EventArgs e)

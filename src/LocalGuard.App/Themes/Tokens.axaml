@@ -62,6 +62,7 @@
   <sys:Double x:Key="LgPageHubWidth">840</sys:Double>
   <sys:Double x:Key="LgPageOneWidth">640</sys:Double>
   <sys:Double x:Key="LgPageHomeWidth">1120</sys:Double>
+  <sys:Double x:Key="LgBarHeight">84</sys:Double>
   <sys:Double x:Key="LgRowHeight">68</sys:Double>
   <sys:Double x:Key="LgRowHeightBig">78</sys:Double>
   <sys:Double x:Key="LgRowIcon">44</sys:Double>
@@ -69,7 +70,7 @@
   <SolidColorBrush x:Key="LgSeparator" Color="#12FFFFFF" />
   <SolidColorBrush x:Key="LgFill" Color="#17FFFFFF" />
   <SolidColorBrush x:Key="LgFillHover" Color="#24FFFFFF" />
-  <SolidColorBrush x:Key="LgTextFaint" Color="#5D5D66" />
+  <SolidColorBrush x:Key="LgTextFaint" Color="#777780" />
   <SolidColorBrush x:Key="LgMain" Color="#F5F5F7" />
   <SolidColorBrush x:Key="LgOnMain" Color="#111114" />
   <SolidColorBrush x:Key="LgDelete" Color="#E5483F" />
@@ -83,11 +84,12 @@
   <!-- Typography Scale -->
   <FontFamily x:Key="LgFontSans">avares://Avalonia.Fonts.Inter/Assets#Inter, Segoe UI, SF Pro Text, sans-serif</FontFamily>
 
-  <!-- Pages use only these six: the state of the PC, a page about one thing, a list page, lead, text, small -->
+  <!-- Pages use only these: the state of the PC, a page about one thing, a list page, a heading, lead, text, small. Each step can be seen without comparing -->
   <sys:Double x:Key="LgTypeState">48</sys:Double>
   <sys:Double x:Key="LgTypeOne">40</sys:Double>
   <sys:Double x:Key="LgTypeHub">34</sys:Double>
   <sys:Double x:Key="LgTypeQuestion">27</sys:Double>
+  <sys:Double x:Key="LgTypeHeading">22</sys:Double>
   <sys:Double x:Key="LgTypeLead">21</sys:Double>
   <sys:Double x:Key="LgTypeText">18</sys:Double>
   <sys:Double x:Key="LgTypeSmall">16</sys:Double>

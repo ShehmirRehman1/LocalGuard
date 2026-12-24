@@ -72,6 +72,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Drive health over time:** each scan records drive wear, temperature and errors, and warns when a drive gets worse. NVMe drives are read without administrator permission.
 
 ### Changed
+- **Clearer pages:** the way back has its own row at the same place on every page and no longer touches the title, headings of groups are clearly bigger than their rows, and everything on the right ends on one line.
 - **Programs that wait for connections** moved from *Security* to *Network*.
 - **A completely new window:** one column, bigger type, and a side menu with eight pages. Each page shows what is wrong first, then what can wait, and everything has a page of its own with its reason and one button. Questions appear inside the window, long lists start short, and *Search* finds every page, app, protection and setting, also by words from its explanation.
 - **Fix All:** Home installs the updates that are safe to install and turns on missing protections after one question.
