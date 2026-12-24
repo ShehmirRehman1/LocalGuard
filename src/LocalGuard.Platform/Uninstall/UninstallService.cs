@@ -34,6 +34,8 @@ public sealed class UninstallService
     private readonly SetAsideStore? _shared;
     private readonly Func<string, CancellationToken, Task<string?>> _findWinGetKey = WinGetWindowsEntry.FindKeyAsync;
 
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, HashSet<string>> _programsBefore = new(StringComparer.OrdinalIgnoreCase);
+
     public UninstallService(IBrokerClient broker, LocalGuardDb db, ILocalGuardLogger logger)
     {
         ArgumentNullException.ThrowIfNull(logger);
@@ -132,7 +134,11 @@ public sealed class UninstallService
         UninstallResult result;
         try
         {
-            result = await Task.Run(() => _uninstaller.RunAsync(app, command, ct), CancellationToken.None).ConfigureAwait(false);
+            result = await Task.Run(() =>
+            {
+                _programsBefore[app.Key] = _finder!.ProgramsNow();
+                return _uninstaller.RunAsync(app, command, ct);
+            }, CancellationToken.None).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -152,16 +158,22 @@ public sealed class UninstallService
         if (_finder is null || _uninstaller!.IsInstalled(app)) return [];
         var others = InstalledPrograms.ReadWithFolders(_registry!)
             .Concat(installed.Where(a => !a.Source.Equals(Windows, StringComparison.OrdinalIgnoreCase)).Select(a => new RemovableApp(a.PackageId ?? a.Name, a.Name, a.Version, a.Publisher ?? string.Empty, a.InstallLocation, null, false)));
-        return _finder.Find(app, others);
+        return _finder.Find(app, others, _programsBefore.GetValueOrDefault(app.Key));
     });
 
     public async Task<LeftoverReport> SetAsideAsync(IReadOnlyList<Leftover> leftovers, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(leftovers);
         var problems = await Task.Run(() => leftovers.Where(l => !l.NeedsAdmin).Select(l => (l.Path, Problem: Try(() => SetAsideOwn(l)))).ToList(), ct).ConfigureAwait(false);
-        problems.AddRange(await RunHelperAsync(BrokerActionId.SetAsideProgramFolder, [.. leftovers.Where(l => l.NeedsAdmin).Select(l => (l.Path, l.Path))], ct).ConfigureAwait(false));
-        foreach (var (path, problem) in problems) Record("SetAsideLeftover", path, $"Left behind by {leftovers.First(l => l.Path == path).AppName}", problem is null, problem ?? "Moved aside", leftovers.Any(l => l.NeedsAdmin && l.Path == path));
-        var failed = problems.Where(p => p.Problem is not null).Select(p => $"{p.Path}: {p.Problem}").ToList();
+        problems.AddRange(await RunHelperAsync([.. leftovers.Where(l => l.NeedsAdmin).Select(l => (l.Path, l.Shown, l.Kind == LeftoverKind.FirewallRule ? BrokerActionId.TurnOffFirewallRule : BrokerActionId.SetAsideProgramFolder, l.Path))], ct).ConfigureAwait(false));
+        var failed = new List<string>();
+        foreach (var (path, problem) in problems)
+        {
+            var leftover = leftovers.First(l => l.Path == path);
+            Record("SetAsideLeftover", leftover.Shown, $"Left behind by {leftover.AppName}", problem is null, problem ?? "Moved aside", leftover.NeedsAdmin);
+            if (problem is not null) failed.Add($"{leftover.Shown}: {problem}");
+        }
+
         return new LeftoverReport(problems.Count - failed.Count, failed);
     }
 
@@ -171,50 +183,62 @@ public sealed class UninstallService
         .ToList());
 
     /// <summary>Returns what went wrong, or null when it is back.</summary>
-    public Task<string?> PutBackAsync(SetAsideItem item, CancellationToken ct = default) => ChangeAsync(item, BrokerActionId.PutBackProgramFolder, "PutBackLeftover", () => PutBackOwn(item), ct);
+    public Task<string?> PutBackAsync(SetAsideItem item, CancellationToken ct = default) => ChangeAsync(item, IsRule(item) ? BrokerActionId.TurnOnFirewallRule : BrokerActionId.PutBackProgramFolder, "PutBackLeftover", () => PutBackOwn(item), ct);
 
     /// <summary>Returns what went wrong, or null when it is deleted.</summary>
-    public Task<string?> DeleteForGoodAsync(SetAsideItem item, CancellationToken ct = default) => ChangeAsync(item, BrokerActionId.DeleteSetAsideFolder, "DeleteLeftover", () => _own.DeleteForGood(item.Id), ct);
+    public Task<string?> DeleteForGoodAsync(SetAsideItem item, CancellationToken ct = default) => ChangeAsync(item, IsRule(item) ? BrokerActionId.DeleteFirewallRule : BrokerActionId.DeleteSetAsideFolder, "DeleteLeftover", () => _own.DeleteForGood(item.Id), ct);
+
+    private static bool IsRule(SetAsideItem item) => item?.Info.Kind == LeftoverKind.FirewallRule;
 
     private async Task<string?> ChangeAsync(SetAsideItem item, BrokerActionId action, string name, Action own, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(item);
         var problem = item.NeedsAdmin
-            ? (await RunHelperAsync(action, [(item.Info.OriginalPath, item.Id)], ct).ConfigureAwait(false))[0].Problem
+            ? (await RunHelperAsync([(item.Info.OriginalPath, item.Shown, action, item.Id)], ct).ConfigureAwait(false))[0].Problem
             : await Task.Run(() => Try(own), ct).ConfigureAwait(false);
-        Record(name, item.Info.OriginalPath, $"Left behind by {item.Info.AppName}", problem is null, problem ?? "Done", item.NeedsAdmin);
+        Record(name, item.Shown, $"Left behind by {item.Info.AppName}", problem is null, problem ?? "Done", item.NeedsAdmin);
         return problem;
     }
 
     private void SetAsideOwn(Leftover leftover)
     {
         var info = new SetAsideInfo { AppName = leftover.AppName, Kind = leftover.Kind, OriginalPath = leftover.Path, SetAsideUtc = DateTimeOffset.UtcNow, SizeBytes = leftover.SizeBytes };
-        if (leftover.Kind != LeftoverKind.RegistrySettings) _own.SetAside(info);
-        else if (OperatingSystem.IsWindows()) SetAsideKey(info);
+        if (!IsInRegistry(leftover.Kind)) _own.SetAside(info);
+        else if (OperatingSystem.IsWindows()) SetAsideFromRegistry(info);
     }
 
     private void PutBackOwn(SetAsideItem item)
     {
-        if (item.Info.Kind != LeftoverKind.RegistrySettings) _own.PutBack(item.Id);
-        else if (OperatingSystem.IsWindows()) PutBackKey(item);
+        if (!IsInRegistry(item.Info.Kind)) _own.PutBack(item.Id);
+        else if (OperatingSystem.IsWindows()) PutBackInRegistry(item);
     }
 
-    [SupportedOSPlatform("windows")]
-    private void SetAsideKey(SetAsideInfo info) => _own.SetAside(info, file => RegistryKeyBackup.MoveToFile(Registry.CurrentUser, info.OriginalPath, file));
+    private static bool IsInRegistry(LeftoverKind kind) => kind is LeftoverKind.RegistrySettings or LeftoverKind.CompatibilitySetting;
 
     [SupportedOSPlatform("windows")]
-    private void PutBackKey(SetAsideItem item) => _own.PutBack(item.Id, file => RegistryKeyBackup.Restore(Registry.CurrentUser, item.Info.OriginalPath, file));
+    private void SetAsideFromRegistry(SetAsideInfo info) => _own.SetAside(info, file =>
+    {
+        if (info.Kind == LeftoverKind.CompatibilitySetting) CompatibilitySettings.MoveToFile(Registry.CurrentUser, info.OriginalPath, file);
+        else RegistryKeyBackup.MoveToFile(Registry.CurrentUser, info.OriginalPath, file);
+    });
+
+    [SupportedOSPlatform("windows")]
+    private void PutBackInRegistry(SetAsideItem item) => _own.PutBack(item.Id, file =>
+    {
+        if (item.Info.Kind == LeftoverKind.CompatibilitySetting) CompatibilitySettings.Restore(Registry.CurrentUser, file);
+        else RegistryKeyBackup.Restore(Registry.CurrentUser, item.Info.OriginalPath, file);
+    });
 
     [SupportedOSPlatform("windows")]
     private static string? TargetOf(string shortcut) => WindowsShortcutResolver.ResolveDetails(shortcut)?.TargetPath;
 
-    /// <summary>All folders in one go, so that Windows asks once.</summary>
-    private async Task<List<(string Path, string? Problem)>> RunHelperAsync(BrokerActionId action, IReadOnlyList<(string Path, string Target)> folders, CancellationToken ct)
+    /// <summary>All in one go, so that Windows asks once.</summary>
+    private async Task<List<(string Path, string? Problem)>> RunHelperAsync(IReadOnlyList<(string Path, string Shown, BrokerActionId Action, string Target)> items, CancellationToken ct)
     {
-        if (folders.Count == 0) return [];
-        var steps = folders.Select(f => new BrokerBatchStep { Action = action, TargetId = f.Target, DisplayName = Path.GetFileName(f.Path), Reason = "Leftovers of an uninstalled app" }).ToList();
+        if (items.Count == 0) return [];
+        var steps = items.Select(f => new BrokerBatchStep { Action = f.Action, TargetId = f.Target, DisplayName = f.Shown, Reason = "Leftovers of an uninstalled app" }).ToList();
         var result = await _broker.ExecuteBatchAsync(new BrokerBatchRequest { Steps = steps }, null, ct).ConfigureAwait(false);
-        return [.. folders.Select((f, i) => (f.Path, ProblemOf(result.StepResults.Find(r => r.StepId == steps[i].StepId), result.FailureReason)))];
+        return [.. items.Select((f, i) => (f.Path, ProblemOf(result.StepResults.Find(r => r.StepId == steps[i].StepId), result.FailureReason)))];
     }
 
     private static string? ProblemOf(BrokerStepResult? step, string? failureReason) => step switch

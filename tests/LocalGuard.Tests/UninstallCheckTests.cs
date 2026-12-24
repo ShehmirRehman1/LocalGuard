@@ -49,7 +49,7 @@ public sealed class UninstallCheckTests : IDisposable
         var live = new LiveRegistry(() => _registry);
         void Remove() => _registry = new FakeRegistry();
         var uninstaller = new ProgramUninstaller(live, () => new OneStep(uninstallerWorks ? Remove : null), Quick, NullLocalGuardLogger.Instance);
-        var service = new UninstallService(new NoHelper(), _db, live, uninstaller, new LeftoverFinder(new LeftoverPlaces([], [], [], []), live, _ => null, NullLocalGuardLogger.Instance),
+        var service = new UninstallService(new NoHelper(), _db, live, uninstaller, new LeftoverFinder(new LeftoverPlaces([], [], [], [], []), live, _ => null, NullLocalGuardLogger.Instance),
             new SetAsideStore(Path.Combine(_dir, "Own")), new SetAsideStore(Path.Combine(_dir, "Shared")), (id, _) => Task.FromResult(id == "Acme.Paint" ? _winGetKey : null));
         var adapters = new PackageAdapterRegistry([new Manager(source, () => { _managerRuns++; if (managerWorks) Remove(); })], NullLocalGuardLogger.Instance);
         var page = new ApplicationsViewModel(adapters, (_, _, _) => Task.CompletedTask, new MaintenanceExecutionService(new NoHelper(), adapters, _db), _db,

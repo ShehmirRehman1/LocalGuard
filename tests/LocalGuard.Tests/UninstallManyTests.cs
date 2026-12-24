@@ -34,7 +34,7 @@ public sealed class UninstallManyTests : IDisposable
         _db.Initialize();
         var helper = new NoHelper();
         var service = new UninstallService(helper, _db, _windows, new ProgramUninstaller(_windows, () => new Run(_windows), Quick, NullLocalGuardLogger.Instance),
-            new LeftoverFinder(new LeftoverPlaces([], [Path.Combine(_dir, "Programs")], [], []), _windows, _ => null, NullLocalGuardLogger.Instance),
+            new LeftoverFinder(new LeftoverPlaces([], [Path.Combine(_dir, "Programs")], [], [], []), _windows, _ => null, NullLocalGuardLogger.Instance),
             new SetAsideStore(Path.Combine(_dir, "Own")), new SetAsideStore(Path.Combine(_dir, "Shared")), (id, _) => Task.FromResult<string?>($@"Machine\{List}\{id}"));
         var adapters = new PackageAdapterRegistry([], NullLocalGuardLogger.Instance);
         _page = new ApplicationsViewModel(adapters, (_, _, _) => Task.CompletedTask, new MaintenanceExecutionService(helper, adapters, _db, openApps: _open), _db,

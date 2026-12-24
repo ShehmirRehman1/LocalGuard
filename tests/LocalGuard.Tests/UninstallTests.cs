@@ -171,7 +171,7 @@ public sealed class UninstallTests : IDisposable
 
     // ---- finding ----
 
-    private LeftoverPlaces Places() => new([Path.Combine(_dir, "Roaming"), Path.Combine(_dir, "Local")], [Path.Combine(_dir, "Local", "Programs")], [Path.Combine(_dir, "PF")], [Path.Combine(_dir, "Menu")]);
+    private LeftoverPlaces Places() => new([Path.Combine(_dir, "Roaming"), Path.Combine(_dir, "Local")], [Path.Combine(_dir, "Local", "Programs")], [Path.Combine(_dir, "PF")], [Path.Combine(_dir, "Menu")], [Path.Combine(_dir, "Menu")]);
 
     private LeftoverFinder Finder(IRegistryReader? registry = null, Func<string, string?>? link = null) => new(Places(), registry ?? new FakeRegistry(), link ?? (_ => null), NullLocalGuardLogger.Instance);
 

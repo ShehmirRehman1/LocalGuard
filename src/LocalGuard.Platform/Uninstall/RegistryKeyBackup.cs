@@ -70,21 +70,7 @@ internal static class RegistryKeyBackup
     {
         if (level > DeepestLevel) throw new IOException("The settings are nested too deep to be saved.");
         var saved = new SavedKey { Name = name };
-        foreach (var value in key.GetValueNames())
-        {
-            var kind = key.GetValueKind(value);
-            var data = key.GetValue(value, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
-            saved.Values.Add(kind switch
-            {
-                RegistryValueKind.String or RegistryValueKind.ExpandString => new SavedValue { Name = value, Kind = kind, Text = (string?)data },
-                RegistryValueKind.MultiString => new SavedValue { Name = value, Kind = kind, Texts = (string[]?)data },
-                RegistryValueKind.DWord => new SavedValue { Name = value, Kind = kind, Number = (int?)data },
-                RegistryValueKind.QWord => new SavedValue { Name = value, Kind = kind, Number = (long?)data },
-                RegistryValueKind.Binary or RegistryValueKind.None => new SavedValue { Name = value, Kind = kind, Bytes = data as byte[] ?? [] },
-                _ => throw new IOException("The settings hold a kind of value that could not be put back.")
-            });
-        }
-
+        saved.Values.AddRange(key.GetValueNames().Select(v => ReadValue(key, v)));
         foreach (var child in key.GetSubKeyNames())
         {
             using var inner = key.OpenSubKey(child) ?? throw new IOException("A part of the settings cannot be read.");
@@ -97,19 +83,35 @@ internal static class RegistryKeyBackup
     private static void Write(RegistryKey parent, string path, SavedKey saved)
     {
         using var key = parent.CreateSubKey(path);
-        foreach (var value in saved.Values)
-        {
-            object data = value.Kind switch
-            {
-                RegistryValueKind.MultiString => value.Texts ?? [],
-                RegistryValueKind.DWord => (int)(value.Number ?? 0),
-                RegistryValueKind.QWord => value.Number ?? 0,
-                RegistryValueKind.Binary or RegistryValueKind.None => value.Bytes ?? [],
-                _ => value.Text ?? string.Empty
-            };
-            key.SetValue(value.Name, data, value.Kind);
-        }
-
+        foreach (var value in saved.Values) WriteValue(key, value);
         foreach (var child in saved.Keys) Write(key, child.Name, child);
+    }
+
+    public static SavedValue ReadValue(RegistryKey key, string name)
+    {
+        var kind = key.GetValueKind(name);
+        var data = key.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+        return kind switch
+        {
+            RegistryValueKind.String or RegistryValueKind.ExpandString => new SavedValue { Name = name, Kind = kind, Text = (string?)data },
+            RegistryValueKind.MultiString => new SavedValue { Name = name, Kind = kind, Texts = (string[]?)data },
+            RegistryValueKind.DWord => new SavedValue { Name = name, Kind = kind, Number = (int?)data },
+            RegistryValueKind.QWord => new SavedValue { Name = name, Kind = kind, Number = (long?)data },
+            RegistryValueKind.Binary or RegistryValueKind.None => new SavedValue { Name = name, Kind = kind, Bytes = data as byte[] ?? [] },
+            _ => throw new IOException("The settings hold a kind of value that could not be put back.")
+        };
+    }
+
+    public static void WriteValue(RegistryKey key, SavedValue value)
+    {
+        object data = value.Kind switch
+        {
+            RegistryValueKind.MultiString => value.Texts ?? [],
+            RegistryValueKind.DWord => (int)(value.Number ?? 0),
+            RegistryValueKind.QWord => value.Number ?? 0,
+            RegistryValueKind.Binary or RegistryValueKind.None => value.Bytes ?? [],
+            _ => value.Text ?? string.Empty
+        };
+        key.SetValue(value.Name, data, value.Kind);
     }
 }

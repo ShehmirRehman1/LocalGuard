@@ -133,6 +133,7 @@ internal static partial class BrokerRequestRules
         }
 
         if (ProgramFolderActions.Handles(action) && ProgramFolderActions.FindProblem(action, targetId, targetVersion) is { } folderProblem) return (false, folderProblem);
+        if (FirewallRuleActions.Handles(action) && FirewallRuleActions.FindProblem(action, targetId, targetVersion) is { } ruleProblem) return (false, ruleProblem);
 
         if (action == BrokerActionId.MacSoftwareUpdateInstall && targetId is not null &&
             (targetId.Length > 160 || targetId.Contains("..", StringComparison.Ordinal) || !SafeMacUpdateLabelRegex().IsMatch(targetId)))

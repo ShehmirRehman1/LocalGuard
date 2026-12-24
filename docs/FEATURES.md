@@ -104,7 +104,9 @@ Release dates come from each package source, so a publisher could state a wrong 
 | Show the maker's release notes for WinGet and Chocolatey updates before installing | Tested, works live with WinGet |
 | Uninstall, for 19 of 26 Windows sources | Proven live with 18 of them. GitHub CLI extensions are not proven live, they need a GitHub login |
 | Uninstall of any other desktop app with its own uninstaller, and a check that it is gone | Proven live with three apps and three kinds of uninstallers |
-| Leftovers of an uninstalled app: find, move aside, put back, delete for good. Not covered: registry entries for all users, services, tasks, shortcuts for all users, things on other drives, and folders with another name than the app | Find, move aside and put back: proven live. Delete for good: proven live with a settings folder, tested for program folders |
+| Uninstall several apps in one go, without questions where that is certain | Proven live with six apps: Windows Installer, Inno Setup, NSIS, and one that shows its own window |
+| Forgotten firewall rules, compatibility settings and empty folders of an uninstalled app | Turning rules off, on and deleting them: proven live. Zoom left four rules behind |
+| Leftovers of an uninstalled app: find, move aside, put back, delete for good. Not covered: registry entries for all users, services, tasks, shortcuts for all users, and things on other drives | Find, move aside and put back: proven live. Delete for good: proven live with a settings folder, tested for program folders |
 | Repair Windows files (SFC, DISM) and optimize the system drive | Proven live: a damaged Windows file and its damaged spare copy were found, named and repaired |
 | Find and clean broken entries in the user PATH | Tested |
 

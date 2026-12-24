@@ -72,6 +72,9 @@ public sealed class SetAsideStore(string root)
         }
     }
 
+    /// <summary>What was saved for something that is not a file or folder.</summary>
+    public string ReadText(string id) => Read(id) is null ? throw new IOException("It is no longer there.") : File.ReadAllText(ContentOf(id));
+
     /// <summary>Moves a folder or file back. Throws IOException when something is there again.</summary>
     public void PutBack(string id)
     {

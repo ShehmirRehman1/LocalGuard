@@ -52,6 +52,9 @@ public sealed class LeftoverNames
     /// <summary>True for a folder of the app's maker, in which the app's own folder may be.</summary>
     public bool IsMaker(string folderName) => _maker.Length >= 2 && !IsProtected(folderName) && AppNameKey.OfMaker(folderName) == _maker;
 
+    /// <summary>True for the maker's folder when no other app of that maker is installed.</summary>
+    public bool IsUnusedMaker(string path) => IsMaker(Path.GetFileName(path)) && !_others.Exists(o => o.Maker == _maker) && !IsUsedByOthers(path);
+
     /// <summary>True when a folder with this name directly in a shared place can only be this app's.</summary>
     public bool IsApp(string path) => Fits(path, isInMakerFolder: false);
 

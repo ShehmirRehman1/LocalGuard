@@ -78,6 +78,7 @@ internal sealed class ProgramFolderActions(IReadOnlyList<string> programFolders,
 
     private BrokerResult Delete(string id)
     {
+        if (_store.Read(id) is { Kind: LeftoverKind.FirewallRule }) return Failed("This is a firewall rule and not a folder.");
         _store.DeleteForGood(id);
         return Done("The folder was deleted.");
     }

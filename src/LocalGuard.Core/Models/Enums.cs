@@ -83,7 +83,10 @@ public enum BrokerActionId
     ProtectionUndo,
     SetAsideProgramFolder,
     PutBackProgramFolder,
-    DeleteSetAsideFolder
+    DeleteSetAsideFolder,
+    TurnOffFirewallRule,
+    TurnOnFirewallRule,
+    DeleteFirewallRule
 }
 
 public enum PipelineStageId

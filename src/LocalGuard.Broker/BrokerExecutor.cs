@@ -22,6 +22,7 @@ public static class BrokerExecutor
         if (WindowsCleanup.Handles(request.Action)) return await WindowsCleanup.RunAsync(request.Action, null, ct).ConfigureAwait(false);
 
         if (ProgramFolderActions.Handles(request.Action)) return ProgramFolderActions.Run(request.Action, request.TargetId!);
+        if (FirewallRuleActions.Handles(request.Action)) return await FirewallRuleActions.RunAsync(request.Action, request.TargetId!, ct).ConfigureAwait(false);
 
         var (file, args, extraEnv, osSupported, err) = BrokerCommands.ResolveCommand(request.Action, request.TargetId, request.TargetVersion, request.InstallerType);
         if (!osSupported || file is null)
@@ -102,6 +103,10 @@ public static class BrokerExecutor
             else if (ProgramFolderActions.Handles(step.Action))
             {
                 stepRes = ProgramFolderActions.Run(step.Action, step.TargetId!);
+            }
+            else if (FirewallRuleActions.Handles(step.Action))
+            {
+                stepRes = await FirewallRuleActions.RunAsync(step.Action, step.TargetId!, ct).ConfigureAwait(false);
             }
             else
             {
