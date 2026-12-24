@@ -223,7 +223,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
             Target = targetLabel,
             Safety = includeSys ? SafetyClassification.Elevated : SafetyClassification.Routine,
             WhatChanges = includeSys
-                ? "Deletes the selected caches. Then, with one permission prompt, deletes old Windows temporary files, crash reports and replaced update files."
+                ? "Deletes the selected caches. Then, with one permission prompt, deletes old Windows temporary files, crash reports and downloads of Windows updates older than 30 days."
                 : "Deletes only the selected caches and old temporary files. An app that is open keeps its cache.",
             WhatStaysUntouched = "Your apps, settings, cookies, sign-ins, saved passwords, browsing history and documents are not touched.",
             ElevationNote = includeSys

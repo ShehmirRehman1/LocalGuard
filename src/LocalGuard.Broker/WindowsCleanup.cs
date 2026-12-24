@@ -36,21 +36,27 @@ internal static class WindowsCleanup
         }
     }
 
+    /// <summary>The complete list of folders in which old files are deleted, and how old they have to be.</summary>
+    internal static (string Folder, int Days)[] OldFilePlaces(string windows, string shared) =>
+    [
+        (Path.Combine(windows, "Temp"), 7),
+        (Path.Combine(shared, "Microsoft", "Windows", "WER", "ReportArchive"), 14),
+        (Path.Combine(shared, "Microsoft", "Windows", "WER", "ReportQueue"), 14),
+        (Path.Combine(windows, "Minidump"), 30),
+        (Path.Combine(windows, "LiveKernelReports"), 30),
+
+        // Installers of Windows updates. Windows downloads one again if it still needs it.
+        (Path.Combine(windows, "SoftwareDistribution", "Download"), 30)
+    ];
+
     private static async Task<BrokerResult> DeleteOldFilesAsync(Action<string>? onLine, CancellationToken ct)
     {
         var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-        var reports = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Microsoft", "Windows", "WER");
+        var shared = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
         var (removed, skipped) = await Task.Run(() =>
         {
-            (int Removed, int Skipped)[] done =
-            [
-                OldFileCleanup.Delete(Path.Combine(windows, "Temp"), TimeSpan.FromDays(7), ct),
-                OldFileCleanup.Delete(Path.Combine(reports, "ReportArchive"), TimeSpan.FromDays(14), ct),
-                OldFileCleanup.Delete(Path.Combine(reports, "ReportQueue"), TimeSpan.FromDays(14), ct),
-                OldFileCleanup.Delete(Path.Combine(windows, "Minidump"), TimeSpan.FromDays(30), ct),
-                OldFileCleanup.Delete(Path.Combine(windows, "LiveKernelReports"), TimeSpan.FromDays(30), ct),
-                OldFileCleanup.DeleteFile(Path.Combine(windows, "MEMORY.DMP"), TimeSpan.FromDays(30))
-            ];
+            var done = OldFilePlaces(windows, shared).Select(p => OldFileCleanup.Delete(p.Folder, TimeSpan.FromDays(p.Days), ct))
+                .Append(OldFileCleanup.DeleteFile(Path.Combine(windows, "MEMORY.DMP"), TimeSpan.FromDays(30))).ToList();
             return (done.Sum(d => d.Removed), done.Sum(d => d.Skipped));
         }, ct).ConfigureAwait(false);
         var files = $"{removed} old file(s) deleted, {skipped} in use or protected and left alone.";

@@ -248,6 +248,22 @@ public sealed class DeeperCleaningTests : IDisposable
         Directory.Delete(Path.Combine(_root, "win", "link"));
     }
 
+    /// <summary>The helper cleans as administrator, so this list may only grow on purpose.</summary>
+    [Fact]
+    public void HelperCleaning_KnowsOnlyTheseFolders()
+    {
+        var places = WindowsCleanup.OldFilePlaces("W", "S").ToDictionary(p => p.Folder.Replace(Path.DirectorySeparatorChar, '/'), p => p.Days, StringComparer.Ordinal);
+        Assert.Equal(new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            ["W/Temp"] = 7,
+            ["S/Microsoft/Windows/WER/ReportArchive"] = 14,
+            ["S/Microsoft/Windows/WER/ReportQueue"] = 14,
+            ["W/Minidump"] = 30,
+            ["W/LiveKernelReports"] = 30,
+            ["W/SoftwareDistribution/Download"] = 30 // a waiting update is younger than that
+        }, places);
+    }
+
     /// <summary>An unpacked file keeps the date it had in the archive. Seen on a two hour old Windows, where 304 MB counted as older than a week.</summary>
     [Fact]
     public void AFileUnpackedToday_IsNotOld_HoweverOldItsContentIs()
