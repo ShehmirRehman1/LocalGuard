@@ -32,10 +32,8 @@ public static class ButtonNames
     public const string SavePlan = "Save";
     public const string TestAlert = "Send";
 
-    // Applications and Settings share these
+    // Settings
     public const string CheckForUpdates = "Check for Updates";
-    public const string Pin = "Pin";
-    public const string Unpin = "Unpin";
 
     // Security
     public const string MalwareScan = "Malware Scan";
@@ -49,16 +47,15 @@ public static class ButtonNames
     public const string TurnOn = "Turn On";
     public const string Undo = "Undo";
 
-    // Applications
-    public const string Uninstall = "Uninstall…";
-    public const string UninstallTicked = "Uninstall Ticked…";
+    // Apps
+    public const string Uninstall = "Uninstall";
+    public const string UninstallTicked = "Uninstall Selected";
     public const string OpenInstallFolder = "Its folder";
-    public const string PinVersion = "Pin Version";
-    public const string UpdateLinuxPackages = "Update Linux Packages";
-    public const string ToggleAiServer = "Toggle";
-    public const string MoveTickedAside = "Move Ticked Aside…";
+    public const string UpdateLinuxPackages = "Update Packages";
+    public const string ToggleAiServer = "AI tools may use it";
+    public const string MoveTickedAside = "Move Aside";
     public const string PutBack = "Put Back";
-    public const string DeleteForGood = "Delete for Good…";
+    public const string DeleteForGood = "Delete for Good";
 
     // Hardware
     public const string ProbeFirmware = "Probe Firmware & SMART";

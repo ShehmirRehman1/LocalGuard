@@ -149,4 +149,15 @@ public sealed partial class DesignSystemAuditTests
 
         Assert.True(violations.Count == 0, string.Join('\n', violations));
     }
+
+    /// <summary>A misspelled token is no error for Avalonia. The part is then simply not drawn.</summary>
+    [Fact]
+    public void EveryTokenThatIsUsed_Exists()
+    {
+        var root = Path.Combine(HonestRecordsTests.RepositoryRoot(), "src", "LocalGuard.App");
+        var all = string.Concat(new[] { "Themes", "Views" }.SelectMany(d => Directory.EnumerateFiles(Path.Combine(root, d), "*.axaml")).Select(File.ReadAllText));
+        var known = System.Text.RegularExpressions.Regex.Matches(all, "x:Key=\"(Lg\\w+)\"").Select(m => m.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
+        var missing = System.Text.RegularExpressions.Regex.Matches(all, "Resource (Lg\\w+)\\}").Select(m => m.Groups[1].Value).Where(n => !known.Contains(n)).Distinct(StringComparer.Ordinal).ToList();
+        Assert.True(missing.Count == 0, "No such token: " + string.Join(", ", missing));
+    }
 }

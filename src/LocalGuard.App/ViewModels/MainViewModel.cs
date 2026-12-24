@@ -62,7 +62,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public UpdatesViewModel Updates { get; }
     public ScheduleViewModel Schedule { get; }
     public HardwareViewModel Hardware { get; }
-    public ApplicationsViewModel Applications { get; }
+    public AppsViewModel Apps { get; }
     public DiagnosticsViewModel Diagnostics { get; }
     public RecoveryViewModel Recovery { get; }
     public ActivityViewModel Activity { get; }
@@ -112,12 +112,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var pictures = new AppPictures(new AppIconFinder().Find);
         Updates = new UpdatesViewModel(executor, _db, _shell, new UpdateHelpers
         {
-            Makers = makers, GoBack = record => pipeline.RollbackRecordAsync(record), PinsChanged = () => Applications?.ReloadPinnedPackages(),
+            Makers = makers, GoBack = record => pipeline.RollbackRecordAsync(record),
             CleanUp = async ct => (await cacheCleaner.CleanSelectedCachesAsync([.. (_shownSnapshot?.Diagnostics.CacheFootprints ?? []).Where(c => c is { IsSafeCache: true, IsSelectedForCleanup: true, CategoryId.Length: > 0 }).Select(c => c.CategoryId)], ct)).Item3
         });
         Schedule = new ScheduleViewModel(_db, notifications, _shell);
         _updatesPages = new UpdatesPages(Updates, Schedule, pictures, _shell, [.. registry.GetSupportedAdapters().OrderBy(a => a.DisplayName, StringComparer.OrdinalIgnoreCase).Select(a => new UpdateSource(a.Id, a.DisplayName))]);
-        Pages = new PageNavigator([Home, _updatesPages]) { Elsewhere = OpenOldScreen };
+        Apps = new AppsViewModel(registry, executor, _db, _shell, uninstaller);
+        Pages = new PageNavigator([Home, _updatesPages, new AppsPages(Apps, Updates, _updatesPages, pictures, _shell)]) { Elsewhere = OpenOldScreen };
         pictures.Changed += (_, _) => Pages.Refresh();
         Pages.PropertyChanged += OnPageOpened;
         Home.Opened = Pages.Open;
@@ -186,23 +187,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             msg => SetStatusWithAutoToast(msg),
             () => Activity.ReloadHistoryAndAudit());
 
-        Applications = new ApplicationsViewModel(
-            registry,
-            ExecuteBrokerAndRescanAsync,
-            executor,
-            _db,
-            ConfirmActionOrDefaultAsync,
-            TryAcquireBusy,
-            ReleaseBusy,
-            RefreshScanAsync,
-            msg => SetStatusWithAutoToast(msg),
-            () => Updates.RebuildPlan(),
-            onCopyText: CopyTextAsync,
-            onConfirmSpec: ConfirmActionSpecOrDefaultAsync,
-            onNotify: (msg, sev) => NotifyToast(msg, sev),
-            uninstaller: uninstaller,
-            onHistoryChanged: () => Activity.ReloadHistoryAndAudit());
-
         Recovery = new RecoveryViewModel(
             _db,
             ExecuteBrokerAndRescanAsync,
@@ -241,7 +225,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 // Quiet: the operation has already finished
             }
         }
-        Applications.StopUninstalling();
+        Apps.StopUninstalling();
         Updates.Cancel();
     }
 
@@ -675,7 +659,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Updates.UpdateFromSnapshot(snapshot);
         Schedule.UpdateFromSnapshot(snapshot);
         Hardware.UpdateFromSnapshot(snapshot);
-        Applications.UpdateFromSnapshot(snapshot);
+        Apps.UpdateFromSnapshot(snapshot);
         Diagnostics.UpdateFromSnapshot(snapshot);
         Recovery.UpdateFromSnapshot(snapshot);
         Activity.UpdateFromSnapshot(snapshot, diff);

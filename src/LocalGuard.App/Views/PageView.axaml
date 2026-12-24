@@ -162,9 +162,15 @@
     </DataTemplate>
   </UserControl.DataTemplates>
 
+  <DockPanel>
+  <TextBox DockPanel.Dock="Top" Classes="lg-page-search" MaxWidth="{StaticResource LgPageHubWidth}" Margin="24,8,24,0" IsVisible="{Binding Current.Search, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
+           Text="{Binding Current.Search.Text}" PlaceholderText="{Binding Current.Search.Hint}" AutomationProperties.Name="{Binding Current.Search.Hint}">
+    <TextBox.InnerLeftContent><LucideIcon Kind="Search" Size="16" Foreground="{DynamicResource LgTextMuted}" Margin="14,0,0,0" /></TextBox.InnerLeftContent>
+  </TextBox>
   <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled">
     <Panel x:Name="Body">
       <ContentControl Content="{Binding Current}" Focusable="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
     </Panel>
   </ScrollViewer>
+  </DockPanel>
 </UserControl>

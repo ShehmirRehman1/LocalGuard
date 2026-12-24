@@ -221,7 +221,7 @@ public sealed class HiddenLeftoverTests : IDisposable
 
         var found = Finder(registry).Find(Paint(own), []).Where(f => f.Kind == LeftoverKind.CompatibilitySetting).ToList();
         Assert.Equal((gone, false), (Assert.Single(found).Path, found[0].NeedsAdmin));
-        Assert.Equal($"Setting for {gone}", new LocalGuard.App.ViewModels.LeftoverRow(found[0]).Path); // the program itself is not moved
+        Assert.Equal($"Setting for {gone}", LocalGuard.App.ViewModels.LeftoversViewModel.Name(found[0].Kind, found[0].Shown)); // the program itself is not moved
     }
 
     [WindowsFact]

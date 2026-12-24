@@ -52,14 +52,22 @@ public sealed class UninstallCheckTests : IDisposable
         var service = new UninstallService(new NoHelper(), _db, live, uninstaller, new LeftoverFinder(new LeftoverPlaces([], [], [], [], []), live, _ => null, NullLocalGuardLogger.Instance),
             new SetAsideStore(Path.Combine(_dir, "Own")), new SetAsideStore(Path.Combine(_dir, "Shared")), (id, _) => Task.FromResult(id == "Acme.Paint" ? _winGetKey : null));
         var adapters = new PackageAdapterRegistry([new Manager(source, () => { _managerRuns++; if (managerWorks) Remove(); })], NullLocalGuardLogger.Instance);
-        var page = new ApplicationsViewModel(adapters, (_, _, _) => Task.CompletedTask, new MaintenanceExecutionService(new NoHelper(), adapters, _db), _db,
-            (_, _, _, _) => Task.FromResult(true), () => true, () => { }, () => Task.CompletedTask, _ => { }, () => { },
-            onConfirmSpec: spec => { _asked.Add(spec); return Task.FromResult(true); }, onNotify: (text, severity) => _messages.Add((text, severity)), uninstaller: service);
-        await page.UninstallApplicationCommand.ExecuteAsync(new InstalledApplication
+        var page = new AppsViewModel(adapters, new MaintenanceExecutionService(new NoHelper(), adapters, _db), _db, new Shell
         {
-            Name = source == "WinGet" ? "Acme.Paint" : "Acme Paint", // WinGet's list of installed apps has no other name
-            PackageId = "Acme.Paint", Version = "1.0", Source = source
+            Confirm = spec => { _asked.Add(spec); return Task.FromResult(true); }, Notify = (text, severity) => _messages.Add((text, severity))
+        }, service);
+        page.UpdateFromSnapshot(new DeviceScanSnapshot
+        {
+            SoftwareInventory = new SoftwareInventory
+            {
+                Applications = [new InstalledApplication
+                {
+                    Name = source == "WinGet" ? "Acme.Paint" : "Acme Paint", // WinGet's list of installed apps has no other name
+                    PackageId = "Acme.Paint", Version = "1.0", Source = source
+                }]
+            }
         });
+        await page.UninstallAsync(page.Apps[0].Key);
     }
 
     [WindowsTheory]

@@ -42,8 +42,6 @@ public sealed class NothingHiddenTests
         ["VulnerabilityAdvisoryMatch.IsWindowsItself"] = "The product name says it.",
         ["VulnerabilityAdvisoryMatch.FixState"] = "The Security page shows Remediation, which says it in words.",
         ["InstalledApplication.CanonicalId"] = "Internal name used to find duplicates.",
-        ["SoftwareOverlap.CanonicalId"] = "Internal name used to find duplicates.",
-        ["SoftwareOverlap.IsConflict"] = "Decides how serious the finding is.",
         ["CacheFootprintItem.Exists"] = "Folders that do not exist are not listed.",
     };
 

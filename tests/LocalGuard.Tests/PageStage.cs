@@ -1,0 +1,76 @@
+using LocalGuard.App.Pages;
+using LocalGuard.App.ViewModels;
+using LocalGuard.Core.Abstractions;
+using LocalGuard.Core.Logging;
+using LocalGuard.Core.Models;
+using LocalGuard.Core.Storage;
+using LocalGuard.Platform;
+using LocalGuard.Platform.Adapters;
+using LocalGuard.Platform.Uninstall;
+using LocalGuard.Platform.Universal;
+
+namespace LocalGuard.Tests;
+
+/// <summary>The pages with everything around them, on a made-up PC. Nothing real is changed.</summary>
+internal sealed class PageStage : IDisposable
+{
+    public string Dir { get; } = Directory.CreateTempSubdirectory("lg-pages-").FullName;
+
+    /// <summary>What was started, opened or said, in order.</summary>
+    public List<string> Did { get; } = [];
+    public ActionConfirmationSpec? Asked { get; private set; }
+    public bool Agrees { get; set; }
+    public RunningWork? Work { get; set; }
+    public LocalGuardDb Db { get; }
+    public Shell Shell { get; }
+    public PackageAdapterRegistry Registry { get; }
+    public UpdatesViewModel Updates { get; }
+    public ScheduleViewModel Schedule { get; }
+    public AppsViewModel Apps { get; }
+    public UpdatesPages UpdatesPages { get; }
+    public AppsPages AppsPages { get; }
+
+    public PageStage(Func<LocalGuardDb, string, UninstallService>? uninstaller = null, params IPackageManagerAdapter[] managers)
+    {
+        Db = new LocalGuardDb(Path.Combine(Dir, "t.db"));
+        Db.SetUpdateWaitDays(0);
+        Shell = new Shell
+        {
+            Confirm = spec => { Asked = spec; return Task.FromResult(Agrees); }, LookOnline = () => Do("online"), Rescan = () => Do("scan"), Stop = () => Did.Add("stop"), Work = () => Work, OpenPage = path => Did.Add(path),
+            Notify = (text, _) => Did.Add(text), RunAsAdmin = (action, _, _) => { Did.Add($"{action}"); return Task.FromResult(true); }
+        };
+        Registry = new PackageAdapterRegistry(managers, NullLocalGuardLogger.Instance);
+        var executor = new MaintenanceExecutionService(new AppTestEnv.StubBrokerClient(), Registry, Db, freeSystemDriveGb: () => 100);
+        Updates = new UpdatesViewModel(executor, Db, Shell, new UpdateHelpers { GoBack = r => { Did.Add($"back {r.PackageId}"); return Task.FromResult((true, "It is back.")); } })
+        {
+            ReadWhatsNew = (update, _) => Task.FromResult(update.Id == "quiet" ? new WhatsNew("Faster.\nNicer.", "https://example.com/new") : new WhatsNew(null, null, "WinGet did not answer."))
+        };
+        Schedule = new ScheduleViewModel(Db, new LocalNotificationService(show: (_, _, _) => Task.FromResult((true, "Shown."))), Shell);
+        var pictures = new AppPictures((_, _) => null);
+        UpdatesPages = new UpdatesPages(Updates, Schedule, pictures, Shell, [new UpdateSource("WinGet", "WinGet"), new UpdateSource("npm", "npm")]);
+        Apps = new AppsViewModel(Registry, executor, Db, Shell, uninstaller?.Invoke(Db, Dir));
+        AppsPages = new AppsPages(Apps, Updates, UpdatesPages, pictures, Shell);
+    }
+
+    private Task Do(string what)
+    {
+        Did.Add(what);
+        return Task.CompletedTask;
+    }
+
+    public void Show(DeviceScanSnapshot scan)
+    {
+        Updates.UpdateFromSnapshot(scan);
+        Schedule.UpdateFromSnapshot(scan);
+        Apps.UpdateFromSnapshot(scan);
+    }
+
+    public Page At(string path) => new IPageSource[] { UpdatesPages, AppsPages }.Select(s => s.Build(path)).First(p => p is not null)!;
+
+    public void Dispose()
+    {
+        Updates.Dispose();
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        Directory.Delete(Dir, recursive: true);
+    }
+}

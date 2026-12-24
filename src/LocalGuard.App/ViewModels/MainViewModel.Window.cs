@@ -53,7 +53,7 @@ public sealed partial class MainViewModel
         HomePages.Root => LucideIconKind.House,
         UpdatesPages.Root => LucideIconKind.Download,
         "Security" => LucideIconKind.Shield,
-        "Applications" => LucideIconKind.LayoutGrid,
+        AppsPages.Root => LucideIconKind.LayoutGrid,
         "Hardware" => LucideIconKind.Laptop,
         "Diagnostics" => LucideIconKind.Wrench,
         "Recovery" => LucideIconKind.RotateCcw,
@@ -84,7 +84,6 @@ public sealed partial class MainViewModel
         IRelayCommand? open = parts[0] switch
         {
             "Security" => Security.SelectSubViewCommand,
-            "Applications" => Applications.SelectSubViewCommand,
             "Hardware" => Hardware.SelectSubViewCommand,
             "Diagnostics" => Diagnostics.SelectSubViewCommand,
             "Recovery" => Recovery.SelectSubViewCommand,
@@ -121,7 +120,7 @@ public sealed partial class MainViewModel
         }
     }
 
-    private bool CanStop => _activeScanCts is not null || Updates.IsRunning || Applications.IsWaitingForUninstaller;
+    private bool CanStop => _activeScanCts is not null || Updates.IsRunning || Apps.IsWaitingForUninstaller;
 
     private RunningWork? Work => IsScanning ? new RunningWork(ActiveOperationText, CanStop) : null;
 

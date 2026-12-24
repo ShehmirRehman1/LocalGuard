@@ -20,7 +20,7 @@ public sealed partial class FindingPlacesTests
     [Theory]
     [InlineData("advisory.CVE-2026-1.gimp", ScreenNames.Updates, null, ButtonNames.UpdateAll)]
     [InlineData("advisory.NO-MORE-FIXES.net", ScreenNames.Security, TabNames.Vulnerabilities, null)]
-    [InlineData("software.overlap.git", ScreenNames.Applications, TabNames.Duplicates, ButtonNames.Uninstall)]
+    [InlineData("software.overlap.git", ScreenNames.Apps, TabNames.Duplicates, ButtonNames.Uninstall)]
     [InlineData("diagnostics.path.missing", ScreenNames.Cleanup, TabNames.PathAndEnvironment, ButtonNames.CleanPath)]
     [InlineData("diagnostics.path.shadowing", ScreenNames.Cleanup, TabNames.PathAndEnvironment, null)] // cleaning does not solve this
     [InlineData("maintenance.cache.large", ScreenNames.Cleanup, TabNames.CacheCleanup, ButtonNames.CleanSelected)]

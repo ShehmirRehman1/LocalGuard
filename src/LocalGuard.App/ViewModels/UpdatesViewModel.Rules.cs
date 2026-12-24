@@ -53,7 +53,6 @@ public sealed partial class UpdatesViewModel
         if (rule == UpdateRule.Never) _db.SetExcludedPackageIds([.. _db.GetExcludedPackageIds(), id]);
         else if (rule == UpdateRule.StayAtVersion) _db.PinPackage(new PinnedPackageRecord { Source = source, PackageId = id, PinnedVersion = installed, Reason = "Chosen in LocalGuard" });
         else if (rule == UpdateRule.SkipVersion && offered is not null) _db.SkipPackageVersion(new SkippedVersionRecord { Source = source, PackageId = id, SkippedVersion = offered });
-        _helpers.PinsChanged();
         RebuildPlan();
     }
 

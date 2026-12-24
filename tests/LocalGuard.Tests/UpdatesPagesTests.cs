@@ -2,13 +2,9 @@ using LocalGuard.App.Pages;
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Guide;
-using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Planning;
 using LocalGuard.Core.Storage;
-using LocalGuard.Platform;
-using LocalGuard.Platform.Adapters;
-using LocalGuard.Platform.Universal;
 using Xunit;
 
 namespace LocalGuard.Tests;
@@ -17,63 +13,9 @@ namespace LocalGuard.Tests;
 public sealed class UpdatesPagesTests : IDisposable
 {
     private const string Quiet = "WinGet:quiet";
-    private readonly Stage _stage = new();
+    private readonly PageStage _stage = new();
 
     public void Dispose() => _stage.Dispose();
-
-    /// <summary>The pages with everything around them, on a made-up PC.</summary>
-    internal sealed class Stage : IDisposable
-    {
-        private readonly string _dir = Directory.CreateTempSubdirectory("lg-updates-").FullName;
-        public List<string> Did { get; } = [];
-        public ActionConfirmationSpec? Asked { get; private set; }
-        public bool Agrees { get; set; }
-        public RunningWork? Work { get; set; }
-        public LocalGuardDb Db { get; }
-        public UpdatesViewModel Updates { get; }
-        public ScheduleViewModel Schedule { get; }
-        public UpdatesPages Pages { get; }
-
-        public Stage()
-        {
-            Db = new LocalGuardDb(Path.Combine(_dir, "t.db"));
-            Db.SetUpdateWaitDays(0);
-            Task Do(string what)
-            {
-                Did.Add(what);
-                return Task.CompletedTask;
-            }
-
-            var shell = new Shell
-            {
-                Confirm = spec => { Asked = spec; return Task.FromResult(Agrees); }, LookOnline = () => Do("online"), Stop = () => Did.Add("stop"), Work = () => Work, OpenPage = path => Did.Add(path),
-                Notify = (text, _) => Did.Add(text), RunAsAdmin = (action, _, _) => { Did.Add($"{action}"); return Task.FromResult(true); }
-            };
-            var registry = new PackageAdapterRegistry([], NullLocalGuardLogger.Instance);
-            Updates = new UpdatesViewModel(new MaintenanceExecutionService(new AppTestEnv.StubBrokerClient(), registry, Db, freeSystemDriveGb: () => 100), Db, shell,
-                new UpdateHelpers { GoBack = r => { Did.Add($"back {r.PackageId}"); return Task.FromResult((true, "It is back.")); } })
-            {
-                ReadWhatsNew = (update, _) => Task.FromResult(update.Id == "quiet" ? new WhatsNew("Faster.\nNicer.", "https://example.com/new") : new WhatsNew(null, null, "WinGet did not answer."))
-            };
-            Schedule = new ScheduleViewModel(Db, new LocalNotificationService(show: (_, _, _) => Task.FromResult((true, "Shown."))), shell);
-            Pages = new UpdatesPages(Updates, Schedule, new AppPictures((_, _) => null), shell, [new UpdateSource("WinGet", "WinGet"), new UpdateSource("npm", "npm")]);
-        }
-
-        public void Show(DeviceScanSnapshot scan)
-        {
-            Updates.UpdateFromSnapshot(scan);
-            Schedule.UpdateFromSnapshot(scan);
-        }
-
-        public Page At(string path) => Pages.Build(path)!;
-
-        public void Dispose()
-        {
-            Updates.Dispose();
-            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-            Directory.Delete(_dir, recursive: true);
-        }
-    }
 
     private static PendingUpdateItem Update(string id, string source = "WinGet") => new()
     {
@@ -109,10 +51,10 @@ public sealed class UpdatesPagesTests : IDisposable
     /// <summary>Every page in every state, for the test of the guide.</summary>
     internal static IEnumerable<Page> EveryPage()
     {
-        using var stage = new Stage();
+        using var stage = new PageStage();
         List<Page> pages = [stage.At("updates")];
         stage.Show(Busy(stage.Db));
-        pages.AddRange(PageCrawler.Crawl(stage.Pages, "updates").Values);
+        pages.AddRange(PageCrawler.Crawl(stage.UpdatesPages, "updates").Values);
         stage.Schedule.Want(installs: true, wanted: false);
         pages.Add(stage.At("updates/auto"));
         stage.At("updates/apps").Button(ButtonNames.Select)!.Command.Execute(null);
@@ -125,7 +67,7 @@ public sealed class UpdatesPagesTests : IDisposable
     public void EveryPageThatUpdatesLinksTo_IsThere()
     {
         _stage.Show(Busy(_stage.Db));
-        var pages = PageCrawler.Crawl(_stage.Pages, "updates");
+        var pages = PageCrawler.Crawl(_stage.UpdatesPages, "updates");
 
         Assert.True(pages.Count > 25, string.Join(", ", pages.Keys));
         Assert.All(AppGuide.Screens.Single(s => s.Name == ScreenNames.Updates).Tabs, tab => Assert.Contains($"updates/{tab.Key}", pages.Keys));

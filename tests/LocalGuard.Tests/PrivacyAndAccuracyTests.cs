@@ -120,7 +120,7 @@ public sealed class PrivacyAndAccuracyTests : IDisposable
             }
         }, new UpdateChoices());
 
-        var kept = Assert.Single(Assert.Single(ApplicationsViewModel.BuildOverlapRows([overlap])).Installations, i => i.IsRecommendedToKeep);
+        var kept = AppsViewModel.CopyToKeep(overlap)!;
 
         Assert.Equal("Git.Git.Preview", kept.PackageId); // newest copy within the manager the planner prefers
         Assert.Equal(PlanItemDisposition.SkippedOverlap, plan.Items.Single(i => i.Update.Source == "Chocolatey").Disposition);

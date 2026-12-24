@@ -19,9 +19,14 @@ public sealed record UpdateGroup(string Name, string Key)
     public static UpdateGroup Of(PendingUpdateItem update)
     {
         ArgumentNullException.ThrowIfNull(update);
-        return UpdatePlanner.NormalizeSourcePrefix(update.Source).ToUpperInvariant() switch
+        return Of(update.Source);
+    }
+
+    public static UpdateGroup Of(string source)
+    {
+        return UpdatePlanner.NormalizeSourcePrefix(source).ToUpperInvariant() switch
         {
-            "WINGET" or "CHOCOLATEY" or "SCOOP" or "HOMEBREW" or "FLATPAK" or "SNAP" => Apps,
+            "WINGET" or "CHOCOLATEY" or "SCOOP" or "HOMEBREW" or "FLATPAK" or "SNAP" or "WINDOWSREGISTRY" => Apps,
             "MICROSOFTSTORE" => Store,
             "WINDOWSUPDATE" or "MACOSSOFTWAREUPDATE" or "APT" or "DNF" or "PACMAN" or "WSL" => Windows,
             "WINDOWSDRIVER" => Drivers,

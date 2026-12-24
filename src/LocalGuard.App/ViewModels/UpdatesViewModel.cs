@@ -17,7 +17,6 @@ public sealed record UpdateHelpers
 
     /// <summary>Empties the ticked caches and says what happened.</summary>
     public Func<CancellationToken, Task<string>>? CleanUp { get; init; }
-    public Action PinsChanged { get; init; } = () => { };
 }
 
 /// <summary>Everything that can be done with updates. The pages show it and the reports use the same plan, so both always agree.</summary>

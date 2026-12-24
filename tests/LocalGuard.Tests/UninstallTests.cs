@@ -329,26 +329,26 @@ public sealed class UninstallTests : IDisposable
         var agrees = false;
         var specs = new List<ActionConfirmationSpec>();
         var messages = new List<string>();
-        var page = new LeftoversViewModel(service, s => { specs.Add(s); return Task.FromResult(agrees); }, () => true, () => { }, (m, _) => messages.Add(m), () => { });
+        var page = new LeftoversViewModel(service, new Shell { Confirm = s => { specs.Add(s); return Task.FromResult(agrees); }, Notify = (m, _) => messages.Add(m) });
 
         Assert.Equal(2, await page.LookForAsync([App("Acme Paint", "Acme")], []));
-        Assert.Equal([true, false], page.Found.Select(f => f.IsChosen));
-        await page.MoveAsideCommand.ExecuteAsync(null);
+        Assert.Equal([true, false], page.Found.Select(page.IsChosen));
+        await page.MoveAsideAsync();
         Assert.Empty(broker.Steps);
         Assert.DoesNotContain(settings, specs[0].WhatChanges, StringComparison.Ordinal);
 
         agrees = true;
         broker.Answers = false;
-        await page.MoveAsideCommand.ExecuteAsync(null);
+        await page.MoveAsideAsync();
         Assert.Equal(2, page.Found.Count);
         Assert.Contains("1 not", messages[^1], StringComparison.Ordinal);
 
-        page.Found[0].IsChosen = false;
-        page.Found[1].IsChosen = true;
-        await page.MoveAsideCommand.ExecuteAsync(null);
+        page.Choose(page.Found[0], false);
+        page.Choose(page.Found[1], true);
+        await page.MoveAsideAsync();
         Assert.False(Directory.Exists(settings));
         Assert.Single(page.Found);
-        await page.PutBackCommand.ExecuteAsync(Assert.Single(page.SetAside));
+        await page.PutBackAsync(Assert.Single(page.SetAside));
         Assert.True(Directory.Exists(settings));
         Assert.Empty(page.SetAside);
     }

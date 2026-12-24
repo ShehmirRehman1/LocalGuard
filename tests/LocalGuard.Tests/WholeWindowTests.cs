@@ -68,6 +68,39 @@ public sealed class WholeWindowTests
         Assert.True(path == "updates" || env.Main.Pages.BackText == "Updates");
     });
 
+    [Theory]
+    [InlineData("apps")]
+    [InlineData("apps/all")]
+    [InlineData("apps/app/WinGet:Papyrus")]
+    [InlineData("apps/copies/git")]
+    [InlineData("apps/dev")]
+    [InlineData("apps/ai")]
+    [InlineData("apps/server/0")]
+    [InlineData("apps/left")]
+    public Task TheAppsPages_AreDrawn(string path) => Opened((window, env, settle) =>
+    {
+        var scan = AppsPagesTests.Scan(Path.GetTempPath());
+        env.Main.Updates.UpdateFromSnapshot(scan);
+        env.Main.Apps.UpdateFromSnapshot(scan);
+        env.Main.Navigate("apps", path == "apps" ? null : path["apps/".Length..]);
+        settle();
+        Picture(window, "a-" + path.Replace('/', '-').Replace(':', '-'));
+        Assert.Equal(path, env.Main.Pages.Path);
+        if (path != "apps") return;
+
+        // Typing goes on while the rows below change
+        var field = Seen<TextBox>(window).Single();
+        field.Focus();
+        window.KeyTextInput("p");
+        settle();
+        window.KeyTextInput("ap");
+        settle();
+        Assert.Equal("pap", field.Text);
+        Assert.Contains(Seen<TextBlock>(window), t => t.Text == "Papyrus");
+        Assert.DoesNotContain(Seen<TextBlock>(window), t => t.Text == "Zed 01");
+        Picture(window, "a-found");
+    });
+
     internal static IEnumerable<T> Seen<T>(Window window) where T : Control => window.GetVisualDescendants().OfType<T>().Where(c => c.IsEffectivelyVisible);
 
     internal static void Picture(Window window, string name)
@@ -89,8 +122,7 @@ public sealed class WholeWindowTests
 
     internal static async Task Opened(Action<MainWindow, AppTestEnv, Action> test)
     {
-        await using var session = HeadlessUnitTestSession.StartNew(typeof(ThemeOnly));
-        await session.Dispatch(() =>
+        await AppThread.Session.Dispatch(() =>
         {
             using var env = new AppTestEnv();
             var window = new MainWindow { DataContext = env.Main };

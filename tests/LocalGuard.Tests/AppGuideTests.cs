@@ -17,7 +17,6 @@ public sealed partial class AppGuideTests
     /// <summary>Tabs that are a view of their own.</summary>
     private static readonly Dictionary<(string Screen, string Tab), string> TabViews = new()
     {
-        [(ScreenNames.Applications, TabNames.Leftovers)] = "LeftoversView",
         [(ScreenNames.Cleanup, TabNames.BigFiles)] = "SpaceFinderView",
         [(ScreenNames.Activity, TabNames.Checks)] = "ChecksView",
         [(ScreenNames.Activity, TabNames.Log)] = "LogView"
@@ -26,7 +25,7 @@ public sealed partial class AppGuideTests
     private static readonly Dictionary<string, string> Views = new(StringComparer.Ordinal)
     {
         [ScreenNames.SideMenu] = "MainWindow",
-        [ScreenNames.Security] = "SecurityView", [ScreenNames.Applications] = "ApplicationsView", [ScreenNames.Hardware] = "HardwareView",
+        [ScreenNames.Security] = "SecurityView", [ScreenNames.Hardware] = "HardwareView",
         [ScreenNames.Cleanup] = "DiagnosticsView", [ScreenNames.Recovery] = "RecoveryView", [ScreenNames.Activity] = "ActivityView",
         [ScreenNames.Settings] = "SettingsView"
     };
@@ -34,9 +33,7 @@ public sealed partial class AppGuideTests
     /// <summary>Labels that count something, so a view model writes them.</summary>
     private static readonly Dictionary<string, string> CountingLabels = new(StringComparer.Ordinal)
     {
-        [ButtonNames.UninstallTicked] = "UninstallChosenLabel",
-        [ButtonNames.CleanSelected] = "CleanPrimaryButtonLabel",
-        [TabNames.Duplicates] = "OverlapsTabLabel", [TabNames.Leftovers] = "Leftovers.TabLabel"
+        [ButtonNames.CleanSelected] = "CleanPrimaryButtonLabel"
     };
 
     /// <summary>Buttons that only stop, close or confirm what is on the screen. A guide does not need them.</summary>
@@ -46,7 +43,8 @@ public sealed partial class AppGuideTests
     private static readonly Dictionary<string, (HashSet<string> Buttons, HashSet<string> Rows)> Pages = new(StringComparer.Ordinal)
     {
         [ScreenNames.Home] = WordsOf(HomePagesTests.Crawl(HomePagesTests.Make([]), HomePagesTests.Troubled()).Values),
-        [ScreenNames.Updates] = WordsOf(UpdatesPagesTests.EveryPage())
+        [ScreenNames.Updates] = WordsOf(UpdatesPagesTests.EveryPage()),
+        [ScreenNames.Apps] = WordsOf(AppsPagesTests.EveryPage())
     };
 
     private static (HashSet<string> Buttons, HashSet<string> Rows) WordsOf(IEnumerable<Page> pages)

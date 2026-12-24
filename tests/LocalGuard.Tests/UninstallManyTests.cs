@@ -24,7 +24,8 @@ public sealed class UninstallManyTests : IDisposable
     private readonly OpenProgram _open = new();
     private readonly List<ActionConfirmationSpec> _asked = [];
     private readonly List<(string Text, ToastSeverity Severity)> _said = [];
-    private readonly ApplicationsViewModel _page;
+    private readonly AppsViewModel _page;
+    private readonly List<string> _opened = [];
     private bool _agrees = true;
     private int _scans;
 
@@ -37,9 +38,11 @@ public sealed class UninstallManyTests : IDisposable
             new LeftoverFinder(new LeftoverPlaces([], [Path.Combine(_dir, "Programs")], [], [], []), _windows, _ => null, NullLocalGuardLogger.Instance),
             new SetAsideStore(Path.Combine(_dir, "Own")), new SetAsideStore(Path.Combine(_dir, "Shared")), (id, _) => Task.FromResult<string?>($@"Machine\{List}\{id}"));
         var adapters = new PackageAdapterRegistry([], NullLocalGuardLogger.Instance);
-        _page = new ApplicationsViewModel(adapters, (_, _, _) => Task.CompletedTask, new MaintenanceExecutionService(helper, adapters, _db, openApps: _open), _db,
-            (_, _, _, _) => Task.FromResult(_agrees), () => true, () => { }, () => { _scans++; return Task.CompletedTask; }, _ => { }, () => { },
-            onConfirmSpec: spec => { _asked.Add(spec); return Task.FromResult(_agrees); }, onNotify: (text, severity) => _said.Add((text, severity)), uninstaller: service);
+        _page = new AppsViewModel(adapters, new MaintenanceExecutionService(helper, adapters, _db, openApps: _open), _db, new Shell
+        {
+            Confirm = spec => { _asked.Add(spec); return Task.FromResult(_agrees); }, Notify = (text, severity) => _said.Add((text, severity)),
+            Rescan = () => { _scans++; return Task.CompletedTask; }, OpenPage = _opened.Add
+        }, service);
     }
 
     public void Dispose()
@@ -62,8 +65,7 @@ public sealed class UninstallManyTests : IDisposable
     private Task UninstallAsync(params InstalledApplication[] apps)
     {
         _page.UpdateFromSnapshot(new DeviceScanSnapshot { SoftwareInventory = new SoftwareInventory { Applications = [.. apps] } });
-        foreach (var row in _page.FilteredApplications) row.IsChosen = true;
-        return _page.UninstallChosenCommand.ExecuteAsync(null);
+        return _page.UninstallManyAsync([.. apps.Select(a => _page.Find(a)!.Key)]);
     }
 
     [WindowsFact]
@@ -72,7 +74,7 @@ public sealed class UninstallManyTests : IDisposable
         await UninstallAsync(Install("Paint"), Install("Notes"), Install("Radio", isQuiet: false));
 
         var question = Assert.Single(_asked);
-        Assert.Equal("Uninstall 3 Apps", question.Title);
+        Assert.Equal("Uninstall 3 apps?", question.Title);
         Assert.True(question.IsDestructive);
         Assert.Contains("Paint", question.WhatChanges, StringComparison.Ordinal);
         Assert.Contains("Radio (shows its own window)", question.WhatChanges, StringComparison.Ordinal);
@@ -98,8 +100,8 @@ public sealed class UninstallManyTests : IDisposable
     {
         await UninstallAsync(Install("Paint"), Install("Notes"));
 
-        Assert.Equal(["Notes", "Paint"], _page.Leftovers!.Found.Select(f => f.Leftover.AppName).Order(StringComparer.Ordinal));
-        Assert.Equal("Leftovers", _page.ActiveSubView);
+        Assert.Equal(["Notes", "Paint"], _page.Leftovers.Found.Select(f => f.AppName).Order(StringComparer.Ordinal));
+        Assert.Equal(["apps/left"], _opened);
     }
 
     [WindowsFact]
@@ -147,7 +149,7 @@ public sealed class UninstallManyTests : IDisposable
     {
         await UninstallAsync(Install("Paint"), new InstalledApplication { Name = "Paint", PackageId = "Paint", Version = "1.0", Source = "WinGet" });
 
-        Assert.Equal("Uninstall Paint", Assert.Single(_asked).Title);
+        Assert.Equal("Uninstall Paint?", Assert.Single(_asked).Title);
         Assert.Single(_windows.Started);
     }
 
@@ -170,19 +172,6 @@ public sealed class UninstallManyTests : IDisposable
 
         Assert.Single(_windows.Started);
         Assert.Contains("may still be open", _said[^1].Text, StringComparison.Ordinal);
-    }
-
-    [WindowsFact]
-    public void TicksSurviveASearch_AndTheButtonCountsThem()
-    {
-        _page.UpdateFromSnapshot(new DeviceScanSnapshot { SoftwareInventory = new SoftwareInventory { Applications = [Install("Paint"), Install("Notes")] } });
-        Assert.False(_page.HasChosenApps);
-        _page.FilteredApplications.Single(r => r.App.Name == "Paint").IsChosen = true;
-        _page.AppSearchQuery = "Notes";
-        _page.FilteredApplications.Single().IsChosen = true;
-
-        Assert.True(_page.HasChosenApps);
-        Assert.Equal("Uninstall Ticked… (2)", _page.UninstallChosenLabel);
     }
 
     // ---- when an uninstaller can run without questions ----

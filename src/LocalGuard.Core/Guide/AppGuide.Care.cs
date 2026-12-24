@@ -2,23 +2,22 @@ using LocalGuard.Core.Models;
 
 namespace LocalGuard.Core.Guide;
 
-// Applications, Hardware, Cleanup & Repair and Recovery
+// Apps, Hardware, Cleanup & Repair and Recovery
 public static partial class AppGuide
 {
     private static GuideEntry[] AppsAndHardware() =>
     [
-        new("Uninstall", ScreenNames.Applications, TabNames.Installed, ButtonNames.Uninstall, "Removes the selected app with its own uninstaller or its package manager, checks that it is gone and looks for what it left behind.", GuideEffect.Deletes, GuideAdmin.Maybe, "Cannot be undone here. Install the app again to get it back."),
-        new("UninstallTicked", ScreenNames.Applications, TabNames.Installed, ButtonNames.UninstallTicked, "Removes all ticked apps one after the other, without questions where that is possible.", GuideEffect.Deletes, GuideAdmin.Maybe, "Cannot be undone here. Install the apps again to get them back.") { IsInHeader = true },
-        new("OpenInstallFolder", ScreenNames.Applications, TabNames.Installed, ButtonNames.OpenInstallFolder, "Opens the folder of the app in Explorer."),
-        new("PinVersion", ScreenNames.Applications, TabNames.Installed, ButtonNames.PinVersion, "Keeps the app at its version. It then also gets no security fixes.", GuideEffect.Changes, Undo: "Updates → Apps with a rule → Allow."),
-        new("PinDuplicate", ScreenNames.Applications, TabNames.Duplicates, ButtonNames.Pin, "Keeps one copy at its version, so that two package managers do not overwrite each other.", GuideEffect.Changes, Undo: "Unpin, on the same tab."),
-        new("UninstallDuplicate", ScreenNames.Applications, TabNames.Duplicates, ButtonNames.Uninstall, "Removes one copy of an app that is installed more than once.", GuideEffect.Deletes, GuideAdmin.Maybe, "Cannot be undone here. Install that copy again to get it back."),
-        new("UnpinDuplicate", ScreenNames.Applications, TabNames.Duplicates, ButtonNames.Unpin, "The app gets updates again.", GuideEffect.Changes, Undo: "Pin the app again."),
-        new("MoveTickedAside", ScreenNames.Applications, TabNames.Leftovers, ButtonNames.MoveTickedAside, "Moves ticked leftovers of uninstalled apps to a safe place and turns off their firewall rules. Nothing is deleted yet.", GuideEffect.Changes, GuideAdmin.Maybe, "Put Back, on the same tab.") { Actions = [BrokerActionId.SetAsideProgramFolder, BrokerActionId.TurnOffFirewallRule] },
-        new("PutBack", ScreenNames.Applications, TabNames.Leftovers, ButtonNames.PutBack, "Puts a leftover back where it was. The app itself is not installed again.", GuideEffect.Changes, GuideAdmin.Maybe, "Move it aside again.") { Actions = [BrokerActionId.PutBackProgramFolder, BrokerActionId.TurnOnFirewallRule] },
-        new("DeleteForGood", ScreenNames.Applications, TabNames.Leftovers, ButtonNames.DeleteForGood, "Deletes a leftover that was moved aside before.", GuideEffect.Deletes, GuideAdmin.Maybe, "Cannot be undone. It does not go to the Recycle Bin.") { Actions = [BrokerActionId.DeleteSetAsideFolder, BrokerActionId.DeleteFirewallRule] },
-        new("UpdateLinuxPackages", ScreenNames.Applications, TabNames.WslAndAi, ButtonNames.UpdateLinuxPackages, "Updates all packages inside this Linux system.", GuideEffect.Changes, GuideAdmin.Yes, "LocalGuard cannot undo this. The Linux system itself can install an older version of a package.") { Actions = [BrokerActionId.WslDistroUpdate] },
-        new("ToggleAiServer", ScreenNames.Applications, TabNames.WslAndAi, ButtonNames.ToggleAiServer, "Turns a server that AI tools use on or off in their settings file. A copy of the file is saved first.", GuideEffect.Changes, Undo: "Click it again."),
+        new("Uninstall", ScreenNames.Apps, TabNames.AllApps, ButtonNames.Uninstall, "On the page of one app. Removes it with its own uninstaller or its package manager, checks that it is gone and looks for what it left behind.", GuideEffect.Deletes, GuideAdmin.Maybe, "Cannot be undone here. Install the app again to get it back."),
+        new("SelectApps", ScreenNames.Apps, TabNames.AllApps, ButtonNames.Select, "Lets you tick several apps to uninstall."),
+        new("UninstallTicked", ScreenNames.Apps, TabNames.AllApps, ButtonNames.UninstallTicked, "Removes all ticked apps one after the other, without questions where that is possible.", GuideEffect.Deletes, GuideAdmin.Maybe, "Cannot be undone here. Install the apps again to get them back."),
+        new("OpenInstallFolder", ScreenNames.Apps, TabNames.AllApps, ButtonNames.OpenInstallFolder, "On the page of one app. Opens its folder in Explorer."),
+        new("RuleForInstalledApp", ScreenNames.Apps, TabNames.AllApps, ButtonNames.UpdateThisApp, "On the page of one app. It can stay at its version or never update. It then gets no security fixes either.", GuideEffect.Changes, Undo: "Choose As usual again, or use Allow under Updates → Apps with a rule."),
+        new("UninstallDuplicate", ScreenNames.Apps, TabNames.Duplicates, ButtonNames.Uninstall, "Removes one copy of an app that is installed more than once. The copy to keep is marked.", GuideEffect.Deletes, GuideAdmin.Maybe, "Cannot be undone here. Install that copy again to get it back."),
+        new("MoveTickedAside", ScreenNames.Apps, TabNames.Leftovers, ButtonNames.MoveTickedAside, "Moves ticked leftovers of uninstalled apps to a safe place and turns off their firewall rules. Nothing is deleted yet.", GuideEffect.Changes, GuideAdmin.Maybe, "Put Back, on the same page.") { Actions = [BrokerActionId.SetAsideProgramFolder, BrokerActionId.TurnOffFirewallRule] },
+        new("PutBack", ScreenNames.Apps, TabNames.Leftovers, ButtonNames.PutBack, "Puts a leftover back where it was. The app itself is not installed again.", GuideEffect.Changes, GuideAdmin.Maybe, "Move it aside again.") { Actions = [BrokerActionId.PutBackProgramFolder, BrokerActionId.TurnOnFirewallRule] },
+        new("DeleteForGood", ScreenNames.Apps, TabNames.Leftovers, ButtonNames.DeleteForGood, "Deletes a leftover that was moved aside before.", GuideEffect.Deletes, GuideAdmin.Maybe, "Cannot be undone. It does not go to the Recycle Bin.") { Actions = [BrokerActionId.DeleteSetAsideFolder, BrokerActionId.DeleteFirewallRule] },
+        new("UpdateLinuxPackages", ScreenNames.Apps, TabNames.DeveloperTools, ButtonNames.UpdateLinuxPackages, "Updates all packages inside this Linux system.", GuideEffect.Changes, GuideAdmin.Yes, "LocalGuard cannot undo this. The Linux system itself can install an older version of a package.") { Actions = [BrokerActionId.WslDistroUpdate] },
+        new("ToggleAiServer", ScreenNames.Apps, TabNames.AiTools, ButtonNames.ToggleAiServer, "On the page of one server. Turns it on or off in the settings file of the AI tools. A copy of the file is saved first.", GuideEffect.Changes, Undo: "Use the same switch again."),
 
         new("ProbeFirmware", ScreenNames.Hardware, TabNames.StorageAndSystem, ButtonNames.ProbeFirmware, "Reads what Windows shows only to administrators: drive wear and temperature, security chip, drive encryption, places the antivirus skips and restore points. Changes nothing.", Admin: GuideAdmin.Yes) { IsInHeader = true, Actions = [BrokerActionId.CollectPrivilegedHardwareProbe] },
         new("BackupDrivers", ScreenNames.Hardware, TabNames.Drivers, ButtonNames.BackupDrivers, "Saves a copy of all device drivers that did not come with Windows. Good before a new graphics driver or a big Windows update.", Admin: GuideAdmin.Yes) { IsInHeader = true, Actions = [BrokerActionId.ExportDriversBackup] },
@@ -54,7 +53,7 @@ public static partial class AppGuide
         new("CompareWithLatestList", ScreenNames.Recovery, TabNames.SetupLists, ButtonNames.CompareWithLatestList, "Compares this PC with the newest list."),
         new("CompareList", ScreenNames.Recovery, TabNames.SetupLists, ButtonNames.CompareList, "Compares this PC with the list beside the button."),
         new("DeleteList", ScreenNames.Recovery, TabNames.SetupLists, ButtonNames.DeleteList, "Deletes a saved list. Apps are not touched.", GuideEffect.Deletes, Undo: "Cannot be undone. Save a new list instead."),
-        new("InstallTickedApps", ScreenNames.Recovery, TabNames.SetupLists, ButtonNames.InstallTickedApps, "Installs the ticked apps that are missing here, in their newest version.", GuideEffect.Changes, GuideAdmin.Maybe, "Uninstall the app under Applications → Installed."),
-        new("InstallOne", ScreenNames.Recovery, TabNames.SetupLists, ButtonNames.InstallOne, "Installs this one missing app.", GuideEffect.Changes, GuideAdmin.Maybe, "Uninstall the app under Applications → Installed.")
+        new("InstallTickedApps", ScreenNames.Recovery, TabNames.SetupLists, ButtonNames.InstallTickedApps, "Installs the ticked apps that are missing here, in their newest version.", GuideEffect.Changes, GuideAdmin.Maybe, "Uninstall the app under Apps → All apps."),
+        new("InstallOne", ScreenNames.Recovery, TabNames.SetupLists, ButtonNames.InstallOne, "Installs this one missing app.", GuideEffect.Changes, GuideAdmin.Maybe, "Uninstall the app under Apps → All apps.")
     ];
 }

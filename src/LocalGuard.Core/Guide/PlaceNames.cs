@@ -12,7 +12,7 @@ public static class ScreenNames
     public const string Home = "Home";
     public const string Updates = "Updates";
     public const string Security = "Security";
-    public const string Applications = "Applications";
+    public const string Apps = "Apps";
     public const string Hardware = "Hardware";
     public const string Cleanup = "Cleanup & Repair";
     public const string Recovery = "Recovery";
@@ -40,11 +40,11 @@ public static class TabNames
     public const string ExploitProtection = "Exploit Protection";
     public const string StartupAndNetwork = "Startup & Network";
 
-    public const string Installed = "Installed";
-    public const string Managers = "Managers";
-    public const string Duplicates = "Duplicates";
+    public const string AllApps = "All apps";
+    public const string DeveloperTools = "Developer tools";
+    public const string AiTools = "AI tools";
+    public const string Duplicates = "Installed twice";
     public const string Leftovers = "Leftovers";
-    public const string WslAndAi = "WSL & AI";
 
     public const string StorageAndSystem = "Storage & System";
     public const string GpuAndNetwork = "GPU & Network";
@@ -57,7 +57,7 @@ public static class TabNames
     public const string SystemRepair = "System Repair";
 
     public const string RestorePoints = "Restore Points";
-    public const string SetupLists = "Setup Lists";
+    public const string SetupLists = "List of my apps";
 
     public const string Changes = "Changes";
     public const string AuditTrail = "Audit Trail";

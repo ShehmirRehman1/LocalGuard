@@ -439,4 +439,18 @@
       </Animation>
     </Style.Animations>
   </Style>
+
+  <!-- The place to type above a list -->
+  <Style Selector="TextBox.lg-page-search">
+    <Setter Property="Background" Value="{DynamicResource LgBgCard}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="FontSize" Value="15" />
+  </Style>
+  <Style Selector="TextBox.lg-page-search /template/ Border#PART_ContentPresenterBorder, TextBox.lg-page-search:pointerover /template/ Border#PART_ContentPresenterBorder">
+    <Setter Property="Background" Value="{DynamicResource LgBgCard}" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
 </Styles>

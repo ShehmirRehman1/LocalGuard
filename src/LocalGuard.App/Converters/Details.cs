@@ -28,9 +28,6 @@ public static class Details
     public static readonly IValueConverter ClosedHoles = Line<ClosedHoleGroup>(h => $"{h.CveIds.Count} security hole{(h.CveIds.Count == 1 ? string.Empty : "s")} {(h.Outcome == HoleOutcome.ListCorrected ? "taken back" : "closed")}{(h.ExploitedCveIds.Count == 0 ? string.Empty : $", {h.ExploitedCveIds.Count} used in attacks")}");
     public static readonly IValueConverter ClosedHoleReason = Line<ClosedHoleGroup>(h => Join(h.DescribeReason(), $"first seen {Day(h.FoundUtc)}", $"gone {Day(h.ClosedUtc)}"));
     public static readonly IValueConverter ClosedHoleNumbers = Line<ClosedHoleGroup>(h => string.Join(", ", h.CveIds));
-    public static readonly IValueConverter Distro = Line<WslDistroInfo>(d => Join($"WSL v{d.Version}", d.IsDefault ? "Default" : null));
-    public static readonly IValueConverter AiTool = Line<AiToolInfo>(t => Join(t.Command, t.ResolvedPath));
-    public static readonly IValueConverter McpServer = Line<McpServerInfo>(s => Join($"{s.ArgCount} argument(s)", $"{s.EnvVarCount} setting(s) passed to it, never read"));
 
     /// <summary>
     /// The text of an empty list. "None found" is only said when the check behind it finished.

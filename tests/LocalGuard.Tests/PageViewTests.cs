@@ -131,8 +131,7 @@ public sealed class PageViewTests
 
     private static async Task Shown(Action<Stage> test)
     {
-        await using var session = HeadlessUnitTestSession.StartNew(typeof(ThemeOnly));
-        await session.Dispatch(() =>
+        await AppThread.Session.Dispatch(() =>
         {
             var stage = new Stage();
             try

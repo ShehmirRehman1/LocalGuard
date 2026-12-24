@@ -32,13 +32,13 @@ public static partial class AppGuide
             new(TabNames.ExploitProtection, "Asr", "Extra protections that Windows leaves off, each with what may stop working."),
             new(TabNames.StartupAndNetwork, "Persistence", "What starts with Windows, browser extensions, services, open ports, tasks and driver files.")
         ]),
-        new(ScreenNames.Applications, "Applications", "Installed apps and packages of all sources.",
+        new(ScreenNames.Apps, "apps", "Installed apps and packages of all sources, with a search.",
         [
-            new(TabNames.Installed, "Installed", "Every installed app with version, source and folder."),
-            new(TabNames.Managers, "Ecosystems", "The package managers on this PC and what each one answered."),
-            new(TabNames.Duplicates, "Overlaps", "Apps that are installed more than once, and pinned apps."),
-            new(TabNames.Leftovers, "Leftovers", "What uninstalled apps left behind."),
-            new(TabNames.WslAndAi, "Workspace", "Linux systems inside Windows, AI tools and the servers they use.")
+            new(TabNames.AllApps, "all", "Every installed app. Each has a page with its version, source and folder."),
+            new(TabNames.DeveloperTools, "dev", "The package managers on this PC, what each one answered, and Linux systems inside Windows."),
+            new(TabNames.AiTools, "ai", "AI tools, the servers they use and the space they take."),
+            new(TabNames.Duplicates, "twice", "Apps that are installed more than once."),
+            new(TabNames.Leftovers, "left", "What uninstalled apps left behind.")
         ]),
         new(ScreenNames.Hardware, "Hardware", "The parts of the PC and their health.",
         [

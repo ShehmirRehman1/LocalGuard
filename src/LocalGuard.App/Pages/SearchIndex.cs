@@ -34,7 +34,7 @@ public static class SearchIndex
         ScreenNames.Home => PageIcon.Checks,
         ScreenNames.Updates => PageIcon.Update,
         ScreenNames.Security => PageIcon.Shield,
-        ScreenNames.Applications => PageIcon.Apps,
+        ScreenNames.Apps => PageIcon.Apps,
         ScreenNames.Hardware => PageIcon.Computer,
         ScreenNames.Cleanup => PageIcon.Repair,
         ScreenNames.Recovery => PageIcon.Restore,

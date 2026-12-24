@@ -22,8 +22,7 @@ public sealed partial class ThemePartsTests
         var wanted = NamedParts().ToList();
         Assert.True(wanted.Count >= 9, $"Only {wanted.Count} parts were read from Controls.axaml.");
 
-        await using var session = HeadlessUnitTestSession.StartNew(typeof(ThemeOnly));
-        var missing = await session.Dispatch(() => wanted.Where(w => !HasPart(w.Control, w.Type, w.Name)).Select(w => $"{w.Control} → {w.Type}#{w.Name}").ToList(), TestContext.Current.CancellationToken);
+        var missing = await AppThread.Session.Dispatch(() => wanted.Where(w => !HasPart(w.Control, w.Type, w.Name)).Select(w => $"{w.Control} → {w.Type}#{w.Name}").ToList(), TestContext.Current.CancellationToken);
 
         Assert.True(missing.Count == 0, "The theme no longer has: " + string.Join(", ", missing));
     }
@@ -74,4 +73,14 @@ public sealed class ThemeOnly : App.App
 
 /// <summary>There is only one app per process, and it belongs to one thread. Tests that open it run alone, after all others.</summary>
 [CollectionDefinition(nameof(OpensTheApp), DisableParallelization = true)]
-public sealed class OpensTheApp;
+public sealed class OpensTheApp : ICollectionFixture<AppThread>;
+
+/// <summary>The one thread of the window. Drawings that all windows share belong to it, in the real app too.</summary>
+public sealed class AppThread : IAsyncDisposable
+{
+    public static HeadlessUnitTestSession Session { get; private set; } = null!;
+
+    public AppThread() => Session = HeadlessUnitTestSession.StartNew(typeof(ThemeOnly), AvaloniaTestIsolationLevel.PerTest);
+
+    public ValueTask DisposeAsync() => Session.DisposeAsync();
+}

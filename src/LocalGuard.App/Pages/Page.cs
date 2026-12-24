@@ -104,6 +104,20 @@ public sealed partial class Group : ObservableObject
     }
 }
 
+/// <summary>A place to type above a page. The page keeps one and the same, so typing goes on while the rows change.</summary>
+public sealed partial class SearchField(string hint, Action change) : ObservableObject
+{
+    [ObservableProperty] private string _text = string.Empty;
+
+    public string Hint { get; } = hint;
+    public bool IsEmpty => string.IsNullOrWhiteSpace(Text);
+
+    /// <summary>True when one of the texts contains every typed word.</summary>
+    public bool Finds(params string?[] texts) => (Text ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries).All(word => texts.Any(t => t?.Contains(word, StringComparison.OrdinalIgnoreCase) == true));
+
+    partial void OnTextChanged(string value) => change();
+}
+
 /// <summary>Everything a screen shows. One view draws all pages, so no page can look different from the others.</summary>
 public sealed class Page
 {
@@ -119,6 +133,7 @@ public sealed class Page
     /// <summary>The picture of an installed app. Goes before <see cref="Icon"/>.</summary>
     public IImage? Picture { get; init; }
     public Score? Score { get; init; }
+    public SearchField? Search { get; init; }
 
     public IReadOnlyList<PageButton> Buttons
     {
@@ -144,7 +159,7 @@ public sealed class Page
     /// <summary>True when a person would see no difference. What a click does is not compared, so actions look up what they need when they run.</summary>
     public bool LooksLike(Page other) =>
         (Kind, Title, Lead, Icon, Score) == (other.Kind, other.Title, other.Lead, other.Icon, other.Score) &&
-        ReferenceEquals(Picture, other.Picture) &&
+        ReferenceEquals(Picture, other.Picture) && ReferenceEquals(Search, other.Search) &&
         Buttons.Select(b => (b.Text, b.Role)).SequenceEqual(other.Buttons.Select(b => (b.Text, b.Role))) &&
         (Hint is null ? other.Hint is null : other.Hint is not null && Hint.LooksLike(other.Hint)) &&
         Groups.Count == other.Groups.Count && Groups.Zip(other.Groups).All(g => g.First.LooksLike(g.Second));

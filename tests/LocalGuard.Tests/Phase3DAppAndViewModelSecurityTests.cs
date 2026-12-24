@@ -306,8 +306,6 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         using var env = new AppTestEnv();
         await env.Main.RunQuickLocalScanCommand.ExecuteAsync(null);
 
-        env.Main.Applications.AppSearchQuery = null!;
-        env.Main.Applications.SelectedAppSource = null!;
         env.Main.Hardware.DriverSearchQuery = null!;
         env.Main.Security.SecuritySearchQuery = null!;
         env.Main.Activity.AuditSearchQuery = null!;
@@ -315,8 +313,6 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         env.Main.Settings.LicenseKeyInput = null!;
         env.Main.Settings.AddExclusionCommand.Execute(null);
         env.Main.Settings.ActivateLicenseCommand.Execute(null);
-
-        Assert.True(env.Main.Applications.FilteredApplications.Count >= 0);
     }
 
     [Fact]
