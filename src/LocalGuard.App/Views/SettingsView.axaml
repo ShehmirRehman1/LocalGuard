@@ -18,18 +18,36 @@
                 <LucideIcon Kind="SlidersHorizontal" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                <TextBlock Text="Default Update Policy" Classes="lg-body" FontWeight="Medium" />
-                <TextBlock Text="Controls how conservatively version upgrades are selected" Classes="lg-caption" />
+                <TextBlock Text="What to Update" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="Only security fixes: Windows, browsers, security tools and apps with known holes. Scheduled updates follow this too." Classes="lg-caption" TextWrapping="Wrap" />
               </StackPanel>
               <ComboBox Grid.Column="2" Classes="lg-combo-uniform"
-                        ItemsSource="{Binding ProfileOptions}"
-                        SelectedItem="{Binding SelectedProfile}">
+                        AutomationProperties.Name="What to update"
+                        ItemsSource="{Binding UpdateScopeOptions}"
+                        SelectedItem="{Binding SelectedUpdateScope}">
                 <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="models:MaintenanceProfile">
-                    <TextBlock Text="{Binding Converter={x:Static conv:MaintenanceProfileToLabelConverter.Instance}}" />
+                  <DataTemplate x:DataType="models:UpdateScope">
+                    <TextBlock Text="{Binding Converter={x:Static conv:UpdateScopeToLabelConverter.Instance}}" />
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
+            </Grid>
+          </Border>
+
+          <Border Classes="lg-inset-row">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+              <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgInfoTintBg}">
+                <LucideIcon Kind="FlaskConical" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="Also Offer Preview Versions" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="Preview versions are not finished and break more often. Scheduled updates install them too when this is on." Classes="lg-caption" TextWrapping="Wrap" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="2"
+                            AutomationProperties.Name="Also offer preview versions"
+                            IsChecked="{Binding IncludePreviews}"
+                            OnContent="On" OffContent="Off"
+                            HorizontalAlignment="Right" VerticalAlignment="Center" />
             </Grid>
           </Border>
 

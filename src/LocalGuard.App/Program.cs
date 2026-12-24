@@ -79,13 +79,14 @@ internal static class Program
             Usage:
               LocalGuard.App.exe                          Launch desktop GUI
               LocalGuard.App.exe update [options]         Run 7-stage update pipeline (defaults to --dry-run unless --yes)
-              LocalGuard.App.exe --headless-update [opts] Non-interactive conservative update pipeline
+              LocalGuard.App.exe --headless-update [opts] Update without questions, with the choices saved in Settings
               LocalGuard.App.exe --headless-scan [opts]   Run device health & security scan cleanly
 
             Options:
               --dry-run             Preview planned updates without making system changes
               --yes, -y             Approve execution of planned updates
-              --profile <Name>      Balanced | Conservative | BleedingEdge | Developer | AiPowerUser | SecurityFirst | Reproducible
+              --security-only       Install only security fixes in this run
+              --previews            Also take preview versions in this run
               --only <src1,src2>    Restrict update execution to specific ecosystems (e.g. WinGet,npm,pip)
               --cleanup             Clean safe package caches after updates finish
               --online              Enable online package update checks during --headless-scan
@@ -145,12 +146,13 @@ internal static class Program
                 advisories, db, logger);
             var pipeline = new ChronologicalPipelineEngine(orchestrator, bundle.Broker, bundle.Registry, db, logger);
 
-            Console.WriteLine($"LocalGuard CLI update starting (Profile={cli.Profile}, DryRun={cli.DryRun}, Only={(cli.OnlySources.Count == 0 ? "All" : string.Join(",", cli.OnlySources))})...");
+            var choices = cli.ChoicesOver(db.GetUpdateChoices());
+            Console.WriteLine($"LocalGuard CLI update starting (Updates={choices}, DryRun={cli.DryRun}, Only={(cli.OnlySources.Count == 0 ? "All" : string.Join(",", cli.OnlySources))})...");
             var res = await pipeline.RunAsync(new PipelineOptions
             {
                 IncludeOnlineChecks = true,
                 DryRun = cli.DryRun,
-                Profile = cli.Profile,
+                Choices = choices,
                 ExcludedPackageIds = db.GetExcludedPackageIds(),
                 OnlySources = cli.OnlySources,
                 CreateRestorePointBeforeChanges = !cli.DryRun,

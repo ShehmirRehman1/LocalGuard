@@ -144,17 +144,11 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
         Assert.Equal(CliMode.Update, headlessUpdate.Mode);
         Assert.True(headlessUpdate.Yes);
         Assert.True(headlessUpdate.Online);
-        Assert.Equal(MaintenanceProfile.Conservative, headlessUpdate.Profile);
 
         var dryHeadless = CliCommandParser.Parse(["--headless-update", "--dry-run"]);
         Assert.True(dryHeadless.DryRun);
         Assert.False(dryHeadless.Yes);
-        Assert.Equal(MaintenanceProfile.Conservative, dryHeadless.Profile);
         Assert.Null(dryHeadless.ParseError);
-
-        var explicitDryHeadless = CliCommandParser.Parse(["--headless-update", "--dry-run", "--profile", "BleedingEdge"]);
-        Assert.Equal(MaintenanceProfile.BleedingEdge, explicitDryHeadless.Profile);
-        Assert.Null(explicitDryHeadless.ParseError);
 
         var onlyParsed = CliCommandParser.Parse(["update", "--only", "winget, npm", "--cleanup", "--notify"]);
         Assert.Equal(CliMode.Update, onlyParsed.Mode);
@@ -163,9 +157,6 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
         Assert.Equal(["winget", "npm"], onlyParsed.OnlySources);
         Assert.Null(onlyParsed.ParseError);
 
-        Assert.NotNull(CliCommandParser.Parse(["--profile"]).ParseError);
-        Assert.NotNull(CliCommandParser.Parse(["--profile", "999"]).ParseError);
-        Assert.NotNull(CliCommandParser.Parse(["--profile", "--yes"]).ParseError);
         Assert.NotNull(CliCommandParser.Parse(["--only"]).ParseError);
         Assert.NotNull(CliCommandParser.Parse(["--only", "-v"]).ParseError);
         Assert.NotNull(CliCommandParser.Parse(["--unknown-flag"]).ParseError);
@@ -233,9 +224,6 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
         var pins = db.GetPinnedPackages();
         Assert.Single(pins);
         Assert.Equal("2.49.0", pins[0].PinnedVersion);
-
-        db.SetSetting("profile.default", "NotARealProfile");
-        Assert.Equal(MaintenanceProfile.Balanced, db.GetMaintenanceProfile());
     }
 
     [Fact]
@@ -319,42 +307,35 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
         var pins = new[] { new PinnedPackageRecord { Source = "WinGet", PackageId = "pinned.app", PinnedVersion = "1.0.0" } };
         var skips = new[] { new SkippedVersionRecord { Source = "WinGet", PackageId = "skipped.app", SkippedVersion = "1.3.0" } };
 
-        // Conservative: major jump sets RequiresReview=true, Chocolatey git suppressed by WinGet overlap, PowerShell deduped, pins/skips/locks/exclusions/prerelease/truncation respected
-        var conservative = UpdatePlanner.BuildPlan(
+        // Chocolatey git suppressed by WinGet overlap, PowerShell deduped, pins/skips/locks/exclusions/prerelease/truncation respected
+        var everything = UpdatePlanner.BuildPlan(
             snapshot,
-            MaintenanceProfile.Conservative,
+            new UpdateChoices(),
             excludedPackageIds: ["excluded.app"],
             pinnedPackages: pins,
             skippedVersions: skips,
             onlySources: ["winget", "chocolatey", "npm"]);
 
-        var hugeItem = conservative.Items.Single(i => i.Update.Id == "foo.bar");
+        var hugeItem = everything.Items.Single(i => i.Update.Id == "foo.bar");
         Assert.Equal(PlanItemDisposition.WillUpdate, hugeItem.Disposition);
-        Assert.True(hugeItem.RequiresReview);
-        Assert.Single(conservative.Items, i => i.Update.Id == "Microsoft.PowerShell");
-        var gitChoco = conservative.Items.Single(i => i.Update.Id == "git");
+        Assert.Single(everything.Items, i => i.Update.Id == "Microsoft.PowerShell");
+        var gitChoco = everything.Items.Single(i => i.Update.Id == "git");
         Assert.Equal(PlanItemDisposition.SkippedOverlap, gitChoco.Disposition);
         Assert.Contains("owned by preferred manager WinGet", gitChoco.Reason, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(PlanItemDisposition.DeferredByLock, conservative.Items.Single(i => i.Update.Id == "locked.app").Disposition);
-        Assert.Equal(PlanItemDisposition.SkippedByPolicy, conservative.Items.Single(i => i.Update.Id == "pinned.app").Disposition);
-        Assert.Equal(PlanItemDisposition.SkippedByPolicy, conservative.Items.Single(i => i.Update.Id == "skipped.app").Disposition);
-        Assert.Equal(PlanItemDisposition.ExcludedByUser, conservative.Items.Single(i => i.Update.Id == "excluded.app").Disposition);
-        Assert.Equal(PlanItemDisposition.SkippedByPolicy, conservative.Items.Single(i => i.Update.Id == "beta.app").Disposition);
-        Assert.Equal(PlanItemDisposition.SkippedByPolicy, conservative.Items.Single(i => i.Update.Id == "trunc.app…").Disposition);
+        Assert.Equal(PlanItemDisposition.DeferredByLock, everything.Items.Single(i => i.Update.Id == "locked.app").Disposition);
+        Assert.Equal(PlanItemDisposition.SkippedByPolicy, everything.Items.Single(i => i.Update.Id == "pinned.app").Disposition);
+        Assert.Equal(PlanItemDisposition.SkippedByPolicy, everything.Items.Single(i => i.Update.Id == "skipped.app").Disposition);
+        Assert.Equal(PlanItemDisposition.ExcludedByUser, everything.Items.Single(i => i.Update.Id == "excluded.app").Disposition);
+        Assert.Equal(PlanItemDisposition.SkippedByPolicy, everything.Items.Single(i => i.Update.Id == "beta.app").Disposition);
+        Assert.Equal(PlanItemDisposition.SkippedByPolicy, everything.Items.Single(i => i.Update.Id == "trunc.app…").Disposition);
 
-        var secFirst = UpdatePlanner.BuildPlan(snapshot, MaintenanceProfile.SecurityFirst);
+        var secFirst = UpdatePlanner.BuildPlan(snapshot, new UpdateChoices(UpdateScope.SecurityOnly));
         var customPlan = secFirst.Items.Single(i => i.Update.Id == "custom.tool");
         Assert.Equal(PlanItemDisposition.WillUpdate, customPlan.Disposition);
-        Assert.Contains("SecurityFirst", customPlan.Reason, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(PlanItemDisposition.SkippedByPolicy, secFirst.Items.Single(i => i.Update.Id == "foo.bar").Disposition);
 
-        var reproducible = UpdatePlanner.BuildPlan(snapshot, MaintenanceProfile.Reproducible);
-        Assert.All(reproducible.Items, i => Assert.NotEqual(PlanItemDisposition.WillUpdate, i.Disposition));
-
-        var bleeding = UpdatePlanner.BuildPlan(snapshot, MaintenanceProfile.BleedingEdge);
-        Assert.Equal(PlanItemDisposition.WillUpdate, bleeding.Items.Single(i => i.Update.Id == "beta.app").Disposition);
-        Assert.Equal(PlanItemDisposition.WillUpdate, UpdatePlanner.BuildPlan(snapshot, MaintenanceProfile.Developer).Items.Single(i => i.Update.Id == "foo.bar").Disposition);
-        Assert.Equal(PlanItemDisposition.WillUpdate, UpdatePlanner.BuildPlan(snapshot, MaintenanceProfile.AiPowerUser).Items.Single(i => i.Update.Id == "foo.bar").Disposition);
+        var previews = UpdatePlanner.BuildPlan(snapshot, new UpdateChoices(IncludePreviews: true));
+        Assert.Equal(PlanItemDisposition.WillUpdate, previews.Items.Single(i => i.Update.Id == "beta.app").Disposition);
     }
 
     [Fact]

@@ -58,19 +58,19 @@ public sealed class PhaseEFreshnessAndParityTests
                 }
             };
 
-            var balanced = UpdatePlanner.BuildPlan(snap, MaintenanceProfile.Balanced, skippedVersions: skips);
+            var balanced = UpdatePlanner.BuildPlan(snap, new UpdateChoices(), skippedVersions: skips);
             Assert.Equal(PlanItemDisposition.SkippedByPolicy, balanced.Items.Single(i => i.Update.Id == "Example.App").Disposition);
             Assert.Equal(PlanItemDisposition.SkippedByPolicy, balanced.Items.Single(i => i.Update.Id == "beta-cli").Disposition);
             Assert.Equal(PlanItemDisposition.WillUpdate, balanced.Items.Single(i => i.Update.Id == "stable-cli").Disposition);
 
             // Only-source filter skips WinGet while keeping npm
-            var onlyNpm = UpdatePlanner.BuildPlan(snap, MaintenanceProfile.Balanced, onlySources: ["npm"]);
+            var onlyNpm = UpdatePlanner.BuildPlan(snap, new UpdateChoices(), onlySources: ["npm"]);
             Assert.Equal(PlanItemDisposition.SkippedByPolicy, onlyNpm.Items.Single(i => i.Update.Id == "Example.App").Disposition);
             Assert.Equal(PlanItemDisposition.WillUpdate, onlyNpm.Items.Single(i => i.Update.Id == "stable-cli").Disposition);
 
             // When 2.1.1 ships later, the 2.1.0 skip no longer blocks automatic update
             snap.Updates.PendingUpdates[0].AvailableVersion = "2.1.1";
-            var nextPlan = UpdatePlanner.BuildPlan(snap, MaintenanceProfile.Balanced, skippedVersions: skips);
+            var nextPlan = UpdatePlanner.BuildPlan(snap, new UpdateChoices(), skippedVersions: skips);
             Assert.Equal(PlanItemDisposition.WillUpdate, nextPlan.Items.Single(i => i.Update.Id == "Example.App").Disposition);
 
             db.ClearSkippedVersion("WinGet", "Example.App");
@@ -108,10 +108,9 @@ public sealed class PhaseEFreshnessAndParityTests
     [Fact]
     public void CliCommandParser_And_NewAdapterParsers_Work()
     {
-        var cliDry = CliCommandParser.Parse(["update", "--profile", "Conservative", "--only", "WinGet,npm"]);
+        var cliDry = CliCommandParser.Parse(["update", "--only", "WinGet,npm"]);
         Assert.Equal(CliMode.Update, cliDry.Mode);
         Assert.True(cliDry.DryRun); // Safe default without --yes
-        Assert.Equal(MaintenanceProfile.Conservative, cliDry.Profile);
         Assert.Equal(["WinGet", "npm"], cliDry.OnlySources);
 
         var cliApply = CliCommandParser.Parse(["update", "--yes", "--cleanup", "--notify"]);

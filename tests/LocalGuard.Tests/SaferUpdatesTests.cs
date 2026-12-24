@@ -98,7 +98,7 @@ public sealed class SaferUpdatesTests : IDisposable
         item.ReleasedUtc = Now;
         var snapshot = Snapshot(item);
         snapshot.SecurityPosture.AdvisoryMatches.Add(new VulnerabilityAdvisoryMatch { ProductName = "Alpha App", PackageId = "alpha", FixState = state });
-        var plan = UpdatePlanner.BuildPlan(snapshot, MaintenanceProfile.Balanced, holds: new UpdateHoldRules(3, Now: Now));
+        var plan = UpdatePlanner.BuildPlan(snapshot, new UpdateChoices(), holds: new UpdateHoldRules(3, Now: Now));
         Assert.Equal(expected, plan.Items[0].Disposition);
     }
 
@@ -217,7 +217,7 @@ public sealed class SaferUpdatesTests : IDisposable
             """;
         var items = WinGetAdapter.ParseUpgradeTable(table);
         Assert.Equal(2, items.Count);
-        var plan = UpdatePlanner.BuildPlan(Snapshot([.. items]), MaintenanceProfile.Balanced);
+        var plan = UpdatePlanner.BuildPlan(Snapshot([.. items]), new UpdateChoices());
         Assert.Equal(PlanItemDisposition.UnknownVersion, plan.Items.Single(i => i.Update.Id == "Example.Hidden").Disposition);
         Assert.Equal(PlanItemDisposition.WillUpdate, plan.Items.Single(i => i.Update.Id == "Example.Known").Disposition);
     }
@@ -323,7 +323,7 @@ public sealed class SaferUpdatesTests : IDisposable
     }
 
     private MaintenancePlanItem Decide(PendingUpdateItem item, UpdateHoldRules rules) =>
-        UpdatePlanner.BuildPlan(Snapshot(item), MaintenanceProfile.Balanced, holds: rules).Items[0];
+        UpdatePlanner.BuildPlan(Snapshot(item), new UpdateChoices(), holds: rules).Items[0];
 
     private static PendingUpdateItem Update(string id, string source = "fake-manager") =>
         new() { Name = id, Id = id, Source = source, CurrentVersion = "1.0.0", AvailableVersion = "1.1.0" };

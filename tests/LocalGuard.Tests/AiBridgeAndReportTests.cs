@@ -120,7 +120,7 @@ public sealed class AiBridgeAndReportTests
 
             var plan = new MaintenancePlan
             {
-                Profile = MaintenanceProfile.Balanced,
+                Choices = new UpdateChoices(),
                 Items =
                 [
                     new MaintenancePlanItem

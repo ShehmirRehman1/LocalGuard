@@ -24,7 +24,7 @@ public static class LocalGuardActionCatalog
             RequiresAdmin: true,
             Reversible: true),
         new(
-            "ApplyBalancedUpdates",
+            "ApplyUpdates",
             "Updates → Pending",
             "Update All",
             "Installs approved pending updates using your active safety policy while pausing locked apps.",
@@ -381,7 +381,7 @@ public static class LocalGuardActionCatalog
 
         if (finding.Category.Contains("Updates", StringComparison.OrdinalIgnoreCase))
         {
-            return ById["ApplyBalancedUpdates"];
+            return ById["ApplyUpdates"];
         }
 
         return new LocalGuardActionDescriptor(

@@ -124,19 +124,7 @@ public enum ProductFeature
     HtmlJsonReports,
     ScheduledAutomation,
     ComplianceExports,
-    MultiDeviceManifestExport,
-    CustomPolicyProfiles
-}
-
-public enum MaintenanceProfile
-{
-    Balanced = 0,
-    Conservative = 1,
-    BleedingEdge = 2,
-    Developer = 3,
-    AiPowerUser = 4,
-    SecurityFirst = 5,
-    Reproducible = 6
+    MultiDeviceManifestExport
 }
 
 public enum PlanItemDisposition

@@ -60,7 +60,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     private readonly Action _releaseBusy;
     private readonly Func<Task> _refreshScan;
     private readonly Action<string> _setShellStatus;
-    private readonly Action<MaintenanceProfile> _onProfileChanged;
+    private readonly Action<UpdateChoices> _onChoicesChanged;
     private readonly Action? _onOnlineCheckRequested;
     private readonly Action? _onPinnedChanged;
     private readonly Action<string, ToastSeverity>? _onNotify;
@@ -73,7 +73,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     private DeviceScanSnapshot? _snapshot;
     private CancellationTokenSource? _batchCts;
 
-    [ObservableProperty] private MaintenanceProfile _selectedProfile;
+    [ObservableProperty] private UpdateScope _selectedScope;
     [ObservableProperty] private bool _hasOnlineUpdateCheck;
     [ObservableProperty] private string _planSummaryText = "Check online to see available app and Windows updates.";
     [ObservableProperty] private string _lastBatchSummaryText = "No updates installed in this session yet.";
@@ -96,7 +96,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _checkFailedText = string.Empty;
     [ObservableProperty] private bool _hasPlanItems;
 
-    public MaintenanceProfile[] ProfileOptions { get; } = Enum.GetValues<MaintenanceProfile>();
+    public UpdateScope[] ScopeOptions { get; } = Enum.GetValues<UpdateScope>();
     public ObservableCollection<PendingUpdateItem> PendingUpdates { get; } = [];
     public ObservableCollection<MaintenancePlanItem> PlanItems { get; } = [];
     public ObservableCollection<MaintenancePlanItem> FilteredPlanItems { get; } = [];
@@ -118,7 +118,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         Action releaseBusy,
         Func<Task> refreshScan,
         Action<string> setShellStatus,
-        Action<MaintenanceProfile> onProfileChanged,
+        Action<UpdateChoices> onChoicesChanged,
         Action? onOnlineCheckRequested = null,
         Action? onPinnedChanged = null,
         Action<string, ToastSeverity>? onNotify = null,
@@ -136,7 +136,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         _releaseBusy = releaseBusy;
         _refreshScan = refreshScan;
         _setShellStatus = setShellStatus;
-        _onProfileChanged = onProfileChanged;
+        _onChoicesChanged = onChoicesChanged;
         _onOnlineCheckRequested = onOnlineCheckRequested;
         _onPinnedChanged = onPinnedChanged;
         _onNotify = onNotify;
@@ -144,7 +144,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         _onNavigate = onNavigate;
         _makers = makers;
 
-        _selectedProfile = _db.GetMaintenanceProfile();
+        _selectedScope = _db.GetUpdateChoices().Scope;
         _closeOpenApps = _db.GetCloseOpenAppsForUpdates();
         _openToTest = _db.GetOpenToTestAfterUpdates();
         _goBackWhenBroken = _db.GetGoBackWhenBroken();
@@ -152,11 +152,12 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         RefreshBannerStates();
     }
 
-    partial void OnSelectedProfileChanged(MaintenanceProfile value)
+    partial void OnSelectedScopeChanged(UpdateScope value)
     {
-        _db.SetMaintenanceProfile(value);
+        var choices = _db.GetUpdateChoices() with { Scope = value };
+        _db.SetUpdateChoices(choices);
         RebuildPlan();
-        _onProfileChanged(value);
+        _onChoicesChanged(choices);
     }
 
     partial void OnUpdateSearchQueryChanged(string value)
@@ -329,7 +330,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     }
 
     private MaintenancePlan BuildPlan(DeviceScanSnapshot snapshot) => UpdatePlanner.BuildPlan(
-        snapshot, SelectedProfile, _getExclusions().ToList(), _db.GetPinnedPackages(), _db.GetSkippedVersions(), holds: _db.GetUpdateHoldRules());
+        snapshot, _db.GetUpdateChoices(), _getExclusions().ToList(), _db.GetPinnedPackages(), _db.GetSkippedVersions(), holds: _db.GetUpdateHoldRules());
 
     [RelayCommand]
     private void TryUpdateAgain(PendingUpdateItem? item)
@@ -437,7 +438,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             StringComparer.OrdinalIgnoreCase);
         var plan = new MaintenancePlan
         {
-            Profile = fullPlan.Profile,
+            Choices = fullPlan.Choices,
             Items = fullPlan.Items.Select(item => ApplySelection(item, selectedKeys.Contains($"{item.Update.Source}:{item.Update.Id}"))).ToList()
         };
 
@@ -454,7 +455,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         var spec = new ActionConfirmationSpec
         {
             Title = $"Update {approvedCount} Selected Package(s)",
-            Target = $"{approvedCount} update(s) · {SelectedProfile} policy",
+            Target = $"{approvedCount} update(s)",
             Safety = SafetyClassification.PotentiallyDisruptive,
             WhatChanges = "Updates all selected packages using their owning package managers, then compares each installed version with the expected one. If any update needs Admin permission, a Windows restore point is requested first." + openApps + DescribeDriverChange(driverCount) + DescribeStartCheck(),
             WhatStaysUntouched = "Your personal files, documents, and paused/unchecked apps stay untouched.",

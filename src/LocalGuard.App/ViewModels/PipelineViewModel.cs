@@ -41,11 +41,10 @@ public sealed partial class PipelineViewModel : ObservableObject, IDisposable
     private readonly Action<DeviceScanSnapshot, SnapshotDiff?> _onScanProduced;
     private readonly Action<string> _setShellStatus;
     private readonly Action _onHistoryChanged;
-    private readonly Action<MaintenanceProfile> _onProfileChanged;
+    private readonly Func<UpdateChoices> _getChoices;
 
     private CancellationTokenSource? _cts;
 
-    [ObservableProperty] private MaintenanceProfile _selectedProfile;
     [ObservableProperty] private bool _createRestorePointBeforeRun = true;
     [ObservableProperty] private bool _cleanSafeCachesAfterRun;
     [ObservableProperty] private bool _isPipelineRunning;
@@ -67,7 +66,7 @@ public sealed partial class PipelineViewModel : ObservableObject, IDisposable
     public PipelineViewModel(
         ChronologicalPipelineEngine pipeline,
         PackageAdapterRegistry registry,
-        MaintenanceProfile initialProfile,
+        Func<UpdateChoices> getChoices,
         Func<bool> getIncludeOnline,
         Func<int> getRetention,
         Func<IReadOnlyList<string>> getExclusions,
@@ -77,12 +76,11 @@ public sealed partial class PipelineViewModel : ObservableObject, IDisposable
         Action<DeviceScanSnapshot, SnapshotDiff?> onScanProduced,
         Action<string> setShellStatus,
         Action onHistoryChanged,
-        Action<MaintenanceProfile> onProfileChanged,
         SafeCacheCleaner? cacheCleaner = null)
     {
         _pipeline = pipeline;
         _cacheCleaner = cacheCleaner;
-        _selectedProfile = initialProfile;
+        _getChoices = getChoices;
         _ = getIncludeOnline;
         _getRetention = getRetention;
         _getExclusions = getExclusions;
@@ -92,7 +90,6 @@ public sealed partial class PipelineViewModel : ObservableObject, IDisposable
         _onScanProduced = onScanProduced;
         _setShellStatus = setShellStatus;
         _onHistoryChanged = onHistoryChanged;
-        _onProfileChanged = onProfileChanged;
 
         foreach (var adapter in registry.GetSupportedAdapters().OrderBy(a => a.DisplayName, StringComparer.OrdinalIgnoreCase))
         {
@@ -125,8 +122,6 @@ public sealed partial class PipelineViewModel : ObservableObject, IDisposable
         foreach (var item in EcosystemFilters) item.IsSelected = false;
         UpdateEcosystemFilterSummary();
     }
-
-    partial void OnSelectedProfileChanged(MaintenanceProfile value) => _onProfileChanged(value);
 
     [RelayCommand]
     private Task RunDryRunPipelineAsync() => ExecutePipelineAsync(dryRun: true);
@@ -179,7 +174,7 @@ public sealed partial class PipelineViewModel : ObservableObject, IDisposable
                 {
                     IncludeOnlineChecks = false,
                     DryRun = true,
-                    Profile = SelectedProfile,
+                    Choices = _getChoices(),
                     MaxSnapshotsRetained = Math.Clamp(_getRetention(), 5, 200)
                 });
                 _onScanProduced(res.PreScanSnapshot, res.Diff);
@@ -207,7 +202,7 @@ public sealed partial class PipelineViewModel : ObservableObject, IDisposable
         {
             var confirmed = await _confirmAction(
                 "Run Full Safe Maintenance Pipeline",
-                $"Profile: {SelectedProfile}",
+                $"Updates: {_getChoices()}",
                 SafetyClassification.Elevated,
                 "Checks for updates, then applies all approved ones. If any needs Admin permission, a Windows restore point is requested first. What you chose on the Updates page about opening updated apps and putting old versions back applies here too, and going back may ask for permission again.");
             if (!confirmed)
@@ -239,7 +234,7 @@ public sealed partial class PipelineViewModel : ObservableObject, IDisposable
                 IncludeOnlineChecks = true,
                 DryRun = dryRun,
                 CreateRestorePointBeforeChanges = CreateRestorePointBeforeRun,
-                Profile = SelectedProfile,
+                Choices = _getChoices(),
                 ExcludedPackageIds = _getExclusions().ToList(),
                 OnlySources = BuildSelectedSourcesFilter(),
                 MaxSnapshotsRetained = Math.Clamp(_getRetention(), 5, 200)

@@ -59,7 +59,7 @@ public sealed class PipelineOptions
     public bool IncludeOnlineChecks { get; set; }
     public bool DryRun { get; set; }
     public bool CreateRestorePointBeforeChanges { get; set; } = true;
-    public MaintenanceProfile Profile { get; set; } = MaintenanceProfile.Balanced;
+    public UpdateChoices Choices { get; set; } = new();
     public List<string> ExcludedPackageIds { get; set; } = [];
     public List<string> OnlySources { get; set; } = [];
     public double MinFreeSystemDriveGb { get; set; } = 2.0;

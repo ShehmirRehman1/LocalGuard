@@ -68,7 +68,7 @@ public sealed class WinGetInstallerKindTests
     public void AnUpdateThatIsAlwaysRefused_IsNeverRunByItself_AndSaysWhatToDo()
     {
         var update = new PendingUpdateItem { Id = "Example.App", Name = "Example", Source = "WinGet", CurrentVersion = "3.7.9", AvailableVersion = "4.0.2", FreshInstallVersion = "4.0.2" };
-        var item = Assert.Single(UpdatePlanner.BuildPlan(new DeviceScanSnapshot { Updates = new UpdateSummary { PendingUpdates = [update] } }, MaintenanceProfile.Balanced).Items);
+        var item = Assert.Single(UpdatePlanner.BuildPlan(new DeviceScanSnapshot { Updates = new UpdateSummary { PendingUpdates = [update] } }, new UpdateChoices()).Items);
 
         Assert.Equal(PlanItemDisposition.NeedsFreshInstall, item.Disposition);
         Assert.Contains("Uninstall", item.Reason, StringComparison.Ordinal);

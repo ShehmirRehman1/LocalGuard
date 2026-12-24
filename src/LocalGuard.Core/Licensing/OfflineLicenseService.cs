@@ -84,7 +84,6 @@ public sealed class OfflineLicenseService
         ProductFeature.ScheduledAutomation => true,
         ProductFeature.ComplianceExports => true,
         ProductFeature.MultiDeviceManifestExport => true,
-        ProductFeature.CustomPolicyProfiles => true,
         _ => false
     };
 

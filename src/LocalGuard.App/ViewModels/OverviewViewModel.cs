@@ -141,7 +141,7 @@ public sealed partial class OverviewViewModel : ObservableObject
                 SelectedFindingTargetSubView = "Cache";
                 SelectedFindingHasAction = true;
                 break;
-            case "ApplyBalancedUpdates":
+            case "ApplyUpdates":
                 SelectedFindingActionLabel = "Review Updates →";
                 SelectedFindingTargetSection = "Updates";
                 SelectedFindingTargetSubView = "Pending";

@@ -62,7 +62,7 @@ A job on GitHub renews the signed list every day. The app downloads it and check
 | Check every source for updates, only when asked | Tested |
 | Choose what to update, preview without changes, cancel midway | Tested |
 | Skip one version, pin a version, or exclude a package | Tested |
-| Policies: balanced, cautious, security fixes only, and others | Tested |
+| Choose all updates or only security fixes, and whether preview versions count | Tested |
 | Leave out preview versions, and hold back tools that are in use | Tested |
 | Run updates with one permission prompt per batch | Proven live with WinGet. The prompt itself was accepted automatically |
 | Update apps installed only for your account without administrator permission | Proven live with WinGet 1.29. Older WinGet versions do not say which apps these are, and then the update asks for permission |

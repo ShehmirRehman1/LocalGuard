@@ -27,7 +27,7 @@ public static class UpdatePlanner
 
     public static MaintenancePlan BuildPlan(
         DeviceScanSnapshot snapshot,
-        MaintenanceProfile profile,
+        UpdateChoices choices,
         IReadOnlyCollection<string>? excludedPackageIds = null,
         IReadOnlyCollection<PinnedPackageRecord>? pinnedPackages = null,
         IReadOnlyCollection<SkippedVersionRecord>? skippedVersions = null,
@@ -35,6 +35,7 @@ public static class UpdatePlanner
         UpdateHoldRules? holds = null)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
+        ArgumentNullException.ThrowIfNull(choices);
         holds ??= new UpdateHoldRules();
 
         var excluded = new HashSet<string>(excludedPackageIds ?? [], StringComparer.OrdinalIgnoreCase);
@@ -90,7 +91,7 @@ public static class UpdatePlanner
             .ThenBy(u => u.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        var plan = new MaintenancePlan { Profile = profile };
+        var plan = new MaintenancePlan { Choices = choices };
         var order = 1;
 
         foreach (var item in orderedUpdates)
@@ -128,21 +129,15 @@ public static class UpdatePlanner
                 planItem.Reason = $"Version {skipMatch.SkippedVersion} skipped by user; updates resume automatically on the next newer stable release.";
             }
             else if ((item.IsPreRelease || VersionStabilityFilter.IsPreReleaseVersion(item.AvailableVersion, item.Source)) &&
-                     profile != MaintenanceProfile.BleedingEdge)
+                     !choices.IncludePreviews)
             {
                 planItem.Disposition = PlanItemDisposition.SkippedByPolicy;
-                planItem.Reason = $"Pre-release version '{item.AvailableVersion}' skipped; LocalGuard targets latest stable releases by default.";
+                planItem.Reason = $"Version {item.AvailableVersion} is not finished yet. To get such versions too, turn on preview versions in Settings.";
             }
             else if (item.IsTruncated)
             {
                 planItem.Disposition = PlanItemDisposition.SkippedByPolicy;
-                planItem.RequiresReview = true;
                 planItem.Reason = "Skipped auto-upgrade: package manager reported a truncated identifier or version (…); verify exact ID manually.";
-            }
-            else if (profile == MaintenanceProfile.Reproducible)
-            {
-                planItem.Disposition = PlanItemDisposition.SkippedByPolicy;
-                planItem.Reason = "Reproducible profile keeps all currently pinned versions.";
             }
             else if (overlapSuppressedKeys.TryGetValue(normKey, out var overlapOwner))
             {
@@ -157,11 +152,11 @@ public static class UpdatePlanner
                 planItem.Disposition = PlanItemDisposition.SkippedOverlap;
                 planItem.Reason = $"Skipped in Chocolatey because canonical app '{canonical}' is also managed by WinGet.";
             }
-            else if (profile == MaintenanceProfile.SecurityFirst &&
+            else if (choices.Scope == UpdateScope.SecurityOnly &&
                      !IsSecurityRelevantUpdate(item, advisoryMatchedProducts))
             {
                 planItem.Disposition = PlanItemDisposition.SkippedByPolicy;
-                planItem.Reason = "SecurityFirst profile defers non-security feature updates.";
+                planItem.Reason = "Not a known security fix, and you chose to install only security fixes.";
             }
             else if (holds.Check(item, snapshot.SecurityPosture.AdvisoryMatches ?? []) is { } hold)
             {
@@ -175,17 +170,9 @@ public static class UpdatePlanner
             else
             {
                 planItem.Disposition = PlanItemDisposition.WillUpdate;
-                if (profile == MaintenanceProfile.Conservative && IsMajorVersionBump(item.CurrentVersion, item.AvailableVersion))
-                {
-                    planItem.RequiresReview = true;
-                    planItem.Reason = "Approved with review flag: major version upgrade under Conservative profile.";
-                }
-                else
-                {
-                    planItem.Reason = item.Id.Equals("Microsoft.PowerShell", StringComparison.OrdinalIgnoreCase)
-                        ? "Prioritized PowerShell runtime update."
-                        : $"Approved under {profile} profile.";
-                }
+                planItem.Reason = item.Id.Equals("Microsoft.PowerShell", StringComparison.OrdinalIgnoreCase)
+                    ? "Ready to install. Goes first, because other tools use it."
+                    : "Ready to install.";
             }
 
             plan.Items.Add(planItem);
@@ -281,20 +268,5 @@ public static class UpdatePlanner
         var rightIdx = idx + word.Length;
         var rightOk = rightIdx == text.Length || !char.IsLetterOrDigit(text[rightIdx]);
         return leftOk && rightOk;
-    }
-
-    private static bool IsMajorVersionBump(string current, string available)
-    {
-        var currMajor = ExtractLeadingLong(current);
-        var availMajor = ExtractLeadingLong(available);
-        return currMajor.HasValue && availMajor.HasValue && availMajor.Value > currMajor.Value;
-    }
-
-    private static long? ExtractLeadingLong(string text)
-    {
-        if (string.IsNullOrWhiteSpace(text)) return null;
-        var clean = text.Trim().TrimStart('v', 'V');
-        var digits = new string(clean.TakeWhile(char.IsDigit).ToArray());
-        return long.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : null;
     }
 }

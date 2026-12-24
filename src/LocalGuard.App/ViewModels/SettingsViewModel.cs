@@ -33,7 +33,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     private readonly Action<string> _setShellStatus;
     private readonly Action _onHistoryChanged;
     private readonly Action _onExclusionsChanged;
-    private readonly Action<MaintenanceProfile> _onProfileChanged;
+    private readonly Action<UpdateChoices> _onChoicesChanged;
     private readonly Action<string, string?>? _onNavigate;
     private readonly Action<bool>? _onTechnicalModeChanged;
     private readonly AppUpdateService _appUpdateService;
@@ -45,7 +45,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private string _licenseKeyInput = string.Empty;
     [ObservableProperty] private LicenseEntitlement _currentEntitlement;
-    [ObservableProperty] private MaintenanceProfile _selectedProfile;
+    [ObservableProperty] private UpdateScope _selectedUpdateScope;
+    [ObservableProperty] private bool _includePreviews;
     [ObservableProperty] private UpdateWaitOption _selectedUpdateWait;
     [ObservableProperty] private bool _allowScheduledUpdatesOnMetered;
     [ObservableProperty] private int _retentionCount;
@@ -66,7 +67,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _availableAppUpdateSummary = string.Empty;
 
     public int[] BackgroundCheckOptions { get; } = [0, 6, 12, 24];
-    public MaintenanceProfile[] ProfileOptions { get; } = Enum.GetValues<MaintenanceProfile>();
+    public UpdateScope[] UpdateScopeOptions { get; } = Enum.GetValues<UpdateScope>();
     public UpdateWaitOption[] UpdateWaitOptions { get; } = [.. UpdateHoldRules.WaitDayOptions.Select(d => new UpdateWaitOption(d))];
     public ObservableCollection<string> ExcludedPackageIds { get; } = [];
     public ObservableCollection<string> DiscoveredPackageIdChoices { get; } = [];
@@ -78,7 +79,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         Action<string> setShellStatus,
         Action onHistoryChanged,
         Action onExclusionsChanged,
-        Action<MaintenanceProfile> onProfileChanged,
+        Action<UpdateChoices> onChoicesChanged,
         Action<string, string?>? onNavigate = null,
         Action<bool>? onTechnicalModeChanged = null,
         AppUpdateService? appUpdateService = null,
@@ -92,7 +93,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         _setShellStatus = setShellStatus;
         _onHistoryChanged = onHistoryChanged;
         _onExclusionsChanged = onExclusionsChanged;
-        _onProfileChanged = onProfileChanged;
+        _onChoicesChanged = onChoicesChanged;
         _onNavigate = onNavigate;
         _onTechnicalModeChanged = onTechnicalModeChanged;
         _ownsAppUpdateService = appUpdateService is null;
@@ -101,7 +102,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         _onNotify = onNotify;
         _onAppUpdateAvailable = onAppUpdateAvailable;
 
-        _selectedProfile = _db.GetMaintenanceProfile();
+        (_selectedUpdateScope, _includePreviews) = _db.GetUpdateChoices();
         _selectedUpdateWait = new UpdateWaitOption(_db.GetUpdateWaitDays());
         _allowScheduledUpdatesOnMetered = _db.GetAllowScheduledUpdatesOnMetered();
         _retentionCount = int.TryParse(_db.GetSetting("ui.retention_count"), out var ret)
@@ -131,10 +132,15 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 
     internal Action End { get; set; } = () => { };
 
-    partial void OnSelectedProfileChanged(MaintenanceProfile value)
+    partial void OnSelectedUpdateScopeChanged(UpdateScope value) => SaveUpdateChoices();
+
+    partial void OnIncludePreviewsChanged(bool value) => SaveUpdateChoices();
+
+    private void SaveUpdateChoices()
     {
-        _db.SetMaintenanceProfile(value);
-        _onProfileChanged(value);
+        var choices = new UpdateChoices(SelectedUpdateScope, IncludePreviews);
+        _db.SetUpdateChoices(choices);
+        _onChoicesChanged(choices);
     }
 
     partial void OnSelectedUpdateWaitChanged(UpdateWaitOption value)

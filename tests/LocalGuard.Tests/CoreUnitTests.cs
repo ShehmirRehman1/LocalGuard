@@ -120,16 +120,13 @@ public sealed class CoreUnitTests
             }
         };
 
-        var plan = UpdatePlanner.BuildPlan(snapshot, MaintenanceProfile.Balanced, ["vercel"]);
+        var plan = UpdatePlanner.BuildPlan(snapshot, new UpdateChoices(), ["vercel"]);
 
         Assert.Equal("Microsoft.PowerShell", plan.Items[0].Update.Id);
         Assert.Equal(PlanItemDisposition.WillUpdate, plan.Items[0].Disposition);
         Assert.Equal(PlanItemDisposition.SkippedOverlap, plan.Items.First(i => i.Update.Id == "python314").Disposition);
         Assert.Equal(PlanItemDisposition.DeferredByLock, plan.Items.First(i => i.Update.Id == "@anthropic-ai/claude-code").Disposition);
         Assert.Equal(PlanItemDisposition.ExcludedByUser, plan.Items.First(i => i.Update.Id == "vercel").Disposition);
-
-        var reproPlan = UpdatePlanner.BuildPlan(snapshot, MaintenanceProfile.Reproducible);
-        Assert.Equal(0, reproPlan.ApprovedCount);
     }
 
     [Fact]

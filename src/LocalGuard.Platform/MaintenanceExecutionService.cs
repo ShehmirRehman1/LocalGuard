@@ -200,7 +200,7 @@ public sealed class MaintenanceExecutionService
         {
             Source = "MaintenanceExecution",
             Action = "ApplyUpdatePlan",
-            Target = $"{plan.Profile} ({plan.ApprovedCount} approved)",
+            Target = $"{plan.Choices} ({plan.ApprovedCount} approved)",
             Reason = "User executed maintenance update plan",
             PrivilegeLevel = "MixedStandardAndBroker",
             Result = $"Succeeded={report.SucceededCount}; Failed={report.FailedCount}; Deferred={report.DeferredCount}; Skipped={report.SkippedCount}; LeftForLater={report.LeftForLaterCount}; Cancelled={report.CancelledCount}",

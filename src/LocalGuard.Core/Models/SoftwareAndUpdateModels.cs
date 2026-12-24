@@ -225,7 +225,7 @@ public sealed class PinnedPackageRecord
 
 public sealed class MaintenancePlan
 {
-    public MaintenanceProfile Profile { get; set; } = MaintenanceProfile.Balanced;
+    public UpdateChoices Choices { get; set; } = new();
     public DateTimeOffset CreatedUtc { get; set; } = DateTimeOffset.UtcNow;
     public List<MaintenancePlanItem> Items { get; set; } = [];
     public int ApprovedCount => Items.Count(i => i.Disposition == PlanItemDisposition.WillUpdate);
@@ -240,7 +240,6 @@ public sealed class MaintenancePlanItem
     public PendingUpdateItem Update { get; set; } = new();
     public PlanItemDisposition Disposition { get; set; } = PlanItemDisposition.WillUpdate;
     public string Reason { get; set; } = string.Empty;
-    public bool RequiresReview { get; set; }
 }
 
 public sealed class BatchExecutionReport

@@ -206,7 +206,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
             _setShellStatus("Enter a valid 24-hour schedule time (HH:mm) and valid day before scheduling.");
             return Task.CompletedTask;
         }
-        return _runBroker(BrokerActionId.ScheduleUnattendedUpdateTask, spec, $"Schedule unattended safe conservative auto-updates ({spec})");
+        return _runBroker(BrokerActionId.ScheduleUnattendedUpdateTask, spec, $"Schedule updates without questions ({spec})");
     }
 
     internal string? BuildScheduleSpec()

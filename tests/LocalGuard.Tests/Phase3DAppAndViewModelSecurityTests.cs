@@ -137,18 +137,37 @@ public sealed class Phase3DAppAndViewModelSecurityTests
     }
 
     [Fact]
-    public void MainViewModel_ProfileAndRetentionSync_PersistsAcrossViewModels()
+    public void UpdateChoices_AreRemembered_AndUnreadableValuesMeanTheDefault()
+    {
+        using var env = new AppTestEnv();
+        Assert.Equal(new UpdateChoices(), env.Db.GetUpdateChoices());
+
+        var chosen = new UpdateChoices(UpdateScope.SecurityOnly, IncludePreviews: true);
+        env.Db.SetUpdateChoices(chosen);
+        Assert.Equal(chosen, env.Db.GetUpdateChoices());
+
+        env.Db.SetSetting("updates.scope", "7");
+        Assert.Equal(UpdateScope.Everything, env.Db.GetUpdateChoices().Scope);
+    }
+
+    [Fact]
+    public void MainViewModel_ScreensShareTheUpdateChoices()
     {
         using var env = new AppTestEnv();
 
-        env.Main.Settings.SelectedProfile = MaintenanceProfile.SecurityFirst;
-        Assert.Equal(MaintenanceProfile.SecurityFirst, env.Main.Updates.SelectedProfile);
-        Assert.Equal(MaintenanceProfile.SecurityFirst, env.Main.Pipeline.SelectedProfile);
+        env.Main.Settings.SelectedUpdateScope = UpdateScope.SecurityOnly;
+        Assert.Equal(UpdateScope.SecurityOnly, env.Main.Updates.SelectedScope);
 
-        env.Main.Updates.SelectedProfile = MaintenanceProfile.Conservative;
-        Assert.Equal(MaintenanceProfile.Conservative, env.Main.Settings.SelectedProfile);
-        Assert.Equal(MaintenanceProfile.Conservative, env.Main.Pipeline.SelectedProfile);
-        Assert.Equal(MaintenanceProfile.Conservative, env.Db.GetMaintenanceProfile());
+        env.Main.Settings.IncludePreviews = true;
+        env.Main.Updates.SelectedScope = UpdateScope.Everything;
+        Assert.Equal(UpdateScope.Everything, env.Main.Settings.SelectedUpdateScope);
+        Assert.Equal(new UpdateChoices(UpdateScope.Everything, IncludePreviews: true), env.Db.GetUpdateChoices());
+    }
+
+    [Fact]
+    public void MainViewModel_RetentionIsKeptWithinItsLimits()
+    {
+        using var env = new AppTestEnv();
 
         env.Main.Settings.RetentionCount = 9999;
         Assert.Equal(200, env.Main.Settings.RetentionCount);

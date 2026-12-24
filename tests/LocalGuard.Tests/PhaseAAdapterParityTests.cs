@@ -180,13 +180,13 @@ public sealed class PhaseAAdapterParityTests
                 }
             };
 
-            var plan = UpdatePlanner.BuildPlan(snap, MaintenanceProfile.Balanced, excludedPackageIds: null, pinnedPackages: pins);
+            var plan = UpdatePlanner.BuildPlan(snap, new UpdateChoices(), excludedPackageIds: null, pinnedPackages: pins);
             var tsItem = Assert.Single(plan.Items, i => i.Update.Id == "typescript");
             var truncItem = Assert.Single(plan.Items, i => i.Update.Id == "Vendor.VeryLong…");
             Assert.Equal(PlanItemDisposition.SkippedByPolicy, tsItem.Disposition);
             Assert.Contains("Pinned", tsItem.Reason, StringComparison.OrdinalIgnoreCase);
             Assert.Equal(PlanItemDisposition.SkippedByPolicy, truncItem.Disposition);
-            Assert.True(truncItem.RequiresReview);
+            Assert.Contains("verify exact ID", truncItem.Reason, StringComparison.Ordinal);
 
             db.UnpinPackage("npm", "typescript");
             Assert.Empty(db.GetPinnedPackages());

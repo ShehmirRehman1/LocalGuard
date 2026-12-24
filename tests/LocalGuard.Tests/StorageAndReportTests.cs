@@ -18,9 +18,6 @@ public sealed class StorageAndReportTests
             var db = new LocalGuardDb(dbPath);
             db.Initialize();
 
-            db.SetMaintenanceProfile(MaintenanceProfile.Developer);
-            Assert.Equal(MaintenanceProfile.Developer, db.GetMaintenanceProfile());
-
             db.SetExcludedPackageIds(["pkg.one", "pkg.two", "pkg.one"]);
             Assert.Equal(2, db.GetExcludedPackageIds().Count);
 

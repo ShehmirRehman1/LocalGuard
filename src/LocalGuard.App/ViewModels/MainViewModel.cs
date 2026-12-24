@@ -48,7 +48,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private DateTimeOffset? _lastScanLocalTime;
     private DateTimeOffset? _activeOpStartedUtc;
     private int _busyGate;
-    private bool _syncingProfile;
+    private bool _showingUpdateChoices;
     private bool _suppressStatusToast;
     private readonly List<CommandPaletteItem> _allPaletteItems = [];
 
@@ -141,7 +141,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             ReleaseBusy,
             RefreshScanAsync,
             msg => SetStatusWithAutoToast(msg),
-            SyncProfile,
+            ShowUpdateChoices,
             onOnlineCheckRequested: () => _ = RunOnlineUpdateScanAsync(),
             onPinnedChanged: () => Applications?.ReloadPinnedPackages(),
             onNotify: (msg, sev) => NotifyToast(msg, sev),
@@ -156,7 +156,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             msg => SetStatusWithAutoToast(msg),
             () => Activity.ReloadHistoryAndAudit(),
             () => Updates.RebuildPlan(),
-            SyncProfile,
+            ShowUpdateChoices,
             onNavigate: Navigate,
             onTechnicalModeChanged: SaveTechnicalMode,
             appUpdateService: _appUpdateService,
@@ -198,7 +198,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Pipeline = new PipelineViewModel(
             pipeline,
             registry,
-            _db.GetMaintenanceProfile(),
+            _db.GetUpdateChoices,
             () => IncludeOnlineChecks,
             () => Settings.RetentionCount,
             () => Settings.ExcludedPackageIds.ToList(),
@@ -208,7 +208,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             ApplySnapshot,
             msg => SetStatusWithAutoToast(msg),
             () => Activity.ReloadHistoryAndAudit(),
-            SyncProfile,
             cacheCleaner: cacheCleaner);
 
         Security = new SecurityViewModel(
@@ -739,21 +738,19 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         return Task.FromResult(false);
     }
 
-    private void SyncProfile(MaintenanceProfile profile)
+    private void ShowUpdateChoices(UpdateChoices choices)
     {
-        if (_syncingProfile) return;
-        _syncingProfile = true;
+        if (_showingUpdateChoices) return;
+        _showingUpdateChoices = true;
         try
         {
-            _db.SetMaintenanceProfile(profile);
-            if (Settings.SelectedProfile != profile) Settings.SelectedProfile = profile;
-            if (Updates.SelectedProfile != profile) Updates.SelectedProfile = profile;
-            if (Pipeline.SelectedProfile != profile) Pipeline.SelectedProfile = profile;
+            Settings.SelectedUpdateScope = choices.Scope;
+            Updates.SelectedScope = choices.Scope;
             Updates.RebuildPlan();
         }
         finally
         {
-            _syncingProfile = false;
+            _showingUpdateChoices = false;
         }
     }
 

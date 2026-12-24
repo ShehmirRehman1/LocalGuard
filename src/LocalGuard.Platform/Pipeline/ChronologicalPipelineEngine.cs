@@ -144,13 +144,13 @@ public sealed class ChronologicalPipelineEngine
             $"{overlaps} overlap(s), {locks} running lock(s), {advisories} advisory match(es).");
 
         // 3. PLAN
-        UpdateStage(PipelineStageId.Plan, PipelineStageStatus.Running, $"Building explainable maintenance plan ({options.Profile})...");
-        var plan = UpdatePlanner.BuildPlan(preScan, options.Profile, options.ExcludedPackageIds, _db.GetPinnedPackages(), _db.GetSkippedVersions(), options.OnlySources, _db.GetUpdateHoldRules());
+        UpdateStage(PipelineStageId.Plan, PipelineStageStatus.Running, $"Building the update plan ({options.Choices})...");
+        var plan = UpdatePlanner.BuildPlan(preScan, options.Choices, options.ExcludedPackageIds, _db.GetPinnedPackages(), _db.GetSkippedVersions(), options.OnlySources, _db.GetUpdateHoldRules());
         result.Plan = plan;
         UpdateStage(PipelineStageId.Plan, PipelineStageStatus.Succeeded,
             $"Plan ready: {plan.ApprovedCount} approved, {plan.DeferredCount} deferred, {plan.SkippedCount} skipped.");
         EmitLog(PipelineStageId.Plan, "Info",
-            $"Plan built ({plan.Profile}): {plan.ApprovedCount} will update, {plan.DeferredCount} deferred, {plan.SkippedCount} skipped.");
+            $"Plan built ({plan.Choices}): {plan.ApprovedCount} will update, {plan.DeferredCount} deferred, {plan.SkippedCount} skipped.");
         result.SourcesWithoutAnswer = preScan.Coverage.UpdateSourcesWithoutAnswer(options.OnlySources);
         foreach (var source in result.SourcesWithoutAnswer) EmitLog(PipelineStageId.Plan, "Warn", $"{source.Title} could not be checked, so they are missing here. {source.Reason}");
 
@@ -350,7 +350,7 @@ public sealed class ChronologicalPipelineEngine
             Source = "Pipeline",
             Action = result.DryRun ? "ChronologicalPipelineDryRun" : "ChronologicalPipelineRun",
             Target = result.PreScanSnapshot.MachineName,
-            Reason = $"Profile={result.Plan.Profile}; SafetyPassed={result.SafetyGuardPassed}",
+            Reason = $"Updates={result.Plan.Choices}; SafetyPassed={result.SafetyGuardPassed}",
             PrivilegeLevel = "LeastPrivilegeSingleBatch",
             Result = result.Cancelled ? "Cancelled" : $"Status={result.OverallStatus}; Verified={result.VerificationItems.Count(v => v.VersionVerified)}/{result.VerificationItems.Count}",
             VerificationStatus = verificationStatus,

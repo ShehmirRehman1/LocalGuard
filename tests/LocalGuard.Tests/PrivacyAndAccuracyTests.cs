@@ -88,7 +88,7 @@ public sealed class PrivacyAndAccuracyTests : IDisposable
                 OnlineChecksPerformed = true,
                 PendingUpdates = [new PendingUpdateItem { Name = "sample", Id = "sample", CurrentVersion = "0.9", AvailableVersion = available, Source = source }]
             }
-        }, MaintenanceProfile.Conservative);
+        }, new UpdateChoices());
 
         Assert.Equal(expectUpdate, plan.Items[0].Disposition != PlanItemDisposition.SkippedByPolicy);
     }
@@ -118,7 +118,7 @@ public sealed class PrivacyAndAccuracyTests : IDisposable
                     new PendingUpdateItem { Name = "Git", Id = "Git.Git.Preview", CurrentVersion = "2.49.0", AvailableVersion = "2.51.0", Source = "WinGet" }
                 ]
             }
-        }, MaintenanceProfile.Balanced);
+        }, new UpdateChoices());
 
         var kept = Assert.Single(Assert.Single(ApplicationsViewModel.BuildOverlapRows([overlap])).Installations, i => i.IsRecommendedToKeep);
 

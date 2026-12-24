@@ -291,7 +291,7 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
 
         var plan = new MaintenancePlan
         {
-            Profile = MaintenanceProfile.Balanced,
+            Choices = new UpdateChoices(),
             Items =
             [
                 new MaintenancePlanItem

@@ -197,7 +197,7 @@ internal static partial class BrokerSchedule
             throw new ArgumentException($"Invalid schedule specification '{scheduleSpec}'. {err}", nameof(scheduleSpec));
         }
 
-        List<string> arguments = unattendedUpdate ? ["--headless-update", "--profile", "conservative"] : ["--headless-scan"];
+        List<string> arguments = unattendedUpdate ? ["--headless-update"] : ["--headless-scan"];
         if (unattendedUpdate && parsed.OnlySources.Count > 0) arguments.AddRange(["--only", string.Join(',', parsed.OnlySources)]);
         if (unattendedUpdate && parsed.Cleanup) arguments.Add("--cleanup");
         if (!unattendedUpdate && parsed.Online) arguments.Add("--online");

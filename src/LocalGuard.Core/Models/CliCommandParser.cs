@@ -22,9 +22,21 @@ public sealed class CliInvocation
     /// <summary>Opened by LocalGuard's own installer after an update.</summary>
     public bool IsAfterUpdate { get; set; }
     public bool Cleanup { get; set; }
-    public MaintenanceProfile Profile { get; set; } = MaintenanceProfile.Balanced;
+
+    /// <summary>This run takes only security fixes, whatever Settings says.</summary>
+    public bool SecurityOnly { get; set; }
+
+    /// <summary>This run also takes preview versions, whatever Settings says.</summary>
+    public bool Previews { get; set; }
     public List<string> OnlySources { get; set; } = [];
     public string? ParseError { get; set; }
+
+    /// <summary>The saved choices, changed by what was asked for in this one run.</summary>
+    public UpdateChoices ChoicesOver(UpdateChoices saved)
+    {
+        ArgumentNullException.ThrowIfNull(saved);
+        return new UpdateChoices(SecurityOnly ? UpdateScope.SecurityOnly : saved.Scope, Previews || saved.IncludePreviews);
+    }
 }
 
 public static class CliCommandParser
@@ -35,9 +47,6 @@ public static class CliCommandParser
 
         var inv = new CliInvocation();
         if (args.Count == 0) return inv;
-
-        var profileExplicit = false;
-        var hasHeadlessUpdateDefault = false;
 
         var i = 0;
         while (i < args.Count)
@@ -66,7 +75,6 @@ public static class CliCommandParser
                 {
                     inv.Yes = true;
                     inv.Unattended = true;
-                    hasHeadlessUpdateDefault = true;
                 }
                 continue;
             }
@@ -77,28 +85,8 @@ public static class CliCommandParser
             else if (arg.Equals("--notify", StringComparison.OrdinalIgnoreCase)) inv.Notify = true;
             else if (arg.Equals("--updated", StringComparison.OrdinalIgnoreCase)) inv.IsAfterUpdate = true;
             else if (arg.Equals("--cleanup", StringComparison.OrdinalIgnoreCase)) inv.Cleanup = true;
-            else if (arg.Equals("--profile", StringComparison.OrdinalIgnoreCase))
-            {
-                if (i >= args.Count)
-                {
-                    inv.ParseError = "Missing value for '--profile'.";
-                    return inv;
-                }
-
-                var rawVal = args[i].Trim();
-                i++;
-                if (rawVal.StartsWith('-') ||
-                    int.TryParse(rawVal, out _) ||
-                    !Enum.TryParse<MaintenanceProfile>(rawVal, ignoreCase: true, out var prof) ||
-                    !Enum.IsDefined(prof))
-                {
-                    inv.ParseError = $"Invalid maintenance profile '{rawVal}'.";
-                    return inv;
-                }
-
-                inv.Profile = prof;
-                profileExplicit = true;
-            }
+            else if (arg.Equals("--security-only", StringComparison.OrdinalIgnoreCase)) inv.SecurityOnly = true;
+            else if (arg.Equals("--previews", StringComparison.OrdinalIgnoreCase)) inv.Previews = true;
             else if (arg.Equals("--only", StringComparison.OrdinalIgnoreCase))
             {
                 if (i >= args.Count)
@@ -128,11 +116,6 @@ public static class CliCommandParser
                 inv.ParseError = $"Unknown CLI argument '{arg}'.";
                 return inv;
             }
-        }
-
-        if (hasHeadlessUpdateDefault && !profileExplicit)
-        {
-            inv.Profile = MaintenanceProfile.Conservative;
         }
 
         // Explicit --dry-run overrides --headless-update implicit --yes

@@ -84,14 +84,14 @@ public sealed class CoreTruthTests : IDisposable
             SoftwareInventory = new() { Applications = [.. apps], Overlaps = Core.Identity.SoftwareIdentityResolver.DetectOverlaps(apps) },
             Updates = new() { OnlineChecksPerformed = true, PendingUpdates = [new() { Id = "@anthropic-ai/claude-code", Name = "@anthropic-ai/claude-code", Source = "npm", CurrentVersion = "1.0.0", AvailableVersion = "2.0.0" }] }
         };
-        Assert.Equal(PlanItemDisposition.WillUpdate, Assert.Single(UpdatePlanner.BuildPlan(scan, MaintenanceProfile.Balanced).Items).Disposition);
+        Assert.Equal(PlanItemDisposition.WillUpdate, Assert.Single(UpdatePlanner.BuildPlan(scan, new UpdateChoices()).Items).Disposition);
     }
 
     [Fact]
     public void Browsers_count_as_security_updates()
     {
         var scan = new DeviceScanSnapshot { Updates = new() { PendingUpdates = [new() { Id = "Brave.Brave", Name = "Brave", Source = "WinGet", CurrentVersion = "1.0", AvailableVersion = "1.1" }] } };
-        Assert.Equal(PlanItemDisposition.WillUpdate, Assert.Single(UpdatePlanner.BuildPlan(scan, MaintenanceProfile.SecurityFirst).Items).Disposition);
+        Assert.Equal(PlanItemDisposition.WillUpdate, Assert.Single(UpdatePlanner.BuildPlan(scan, new UpdateChoices(UpdateScope.SecurityOnly)).Items).Disposition);
     }
 
     [Fact]

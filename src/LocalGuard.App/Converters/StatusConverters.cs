@@ -287,40 +287,29 @@ public sealed class DispositionToLabelConverter : IValueConverter
         throw new NotSupportedException();
 }
 
-public sealed class MaintenanceProfileToLabelConverter : IValueConverter
+public sealed class UpdateScopeToLabelConverter : IValueConverter
 {
-    public static readonly MaintenanceProfileToLabelConverter Instance = new();
+    public static readonly UpdateScopeToLabelConverter Instance = new();
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
     {
-        MaintenanceProfile.Balanced => "Balanced",
-        MaintenanceProfile.Conservative => "Conservative",
-        MaintenanceProfile.BleedingEdge => "Bleeding Edge",
-        MaintenanceProfile.Developer => "Developer",
-        MaintenanceProfile.AiPowerUser => "AI Power User",
-        MaintenanceProfile.SecurityFirst => "Security First",
-        MaintenanceProfile.Reproducible => "Reproducible",
-        null => string.Empty,
-        _ => value.ToString() ?? string.Empty
+        UpdateScope.Everything => "All updates",
+        UpdateScope.SecurityOnly => "Only security fixes",
+        _ => string.Empty
     };
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();
 }
 
-public sealed class MaintenanceProfileToDescriptionConverter : IValueConverter
+public sealed class UpdateScopeToDescriptionConverter : IValueConverter
 {
-    public static readonly MaintenanceProfileToDescriptionConverter Instance = new();
+    public static readonly UpdateScopeToDescriptionConverter Instance = new();
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
     {
-        MaintenanceProfile.Balanced => "Routine updates; pauses risky major jumps",
-        MaintenanceProfile.Conservative => "Waits for patches to prove stable",
-        MaintenanceProfile.BleedingEdge => "Installs newest releases immediately",
-        MaintenanceProfile.Developer => "Protects SDKs, runtimes, and IDE tools",
-        MaintenanceProfile.AiPowerUser => "Prioritizes AI coding CLIs and agents",
-        MaintenanceProfile.SecurityFirst => "Applies security and OS fixes first",
-        MaintenanceProfile.Reproducible => "Holds versions pinned unless unlocked",
+        UpdateScope.Everything => "Every newer version LocalGuard finds",
+        UpdateScope.SecurityOnly => "Windows, browsers, security tools and apps with known holes",
         _ => string.Empty
     };
 

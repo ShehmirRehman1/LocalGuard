@@ -33,23 +33,23 @@
 
       <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,8"
                  IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Pending}">
-        <ComboBox ItemsSource="{Binding ProfileOptions}"
-                  SelectedItem="{Binding SelectedProfile}"
-                  AutomationProperties.Name="Update safety policy"
+        <ComboBox ItemsSource="{Binding ScopeOptions}"
+                  SelectedItem="{Binding SelectedScope}"
+                  AutomationProperties.Name="What to update"
                   MinWidth="138"
                   Margin="0,0,8,0">
           <ComboBox.SelectionBoxItemTemplate>
-            <DataTemplate x:DataType="models:MaintenanceProfile">
-              <TextBlock Text="{Binding Converter={x:Static conv:MaintenanceProfileToLabelConverter.Instance}}"
+            <DataTemplate x:DataType="models:UpdateScope">
+              <TextBlock Text="{Binding Converter={x:Static conv:UpdateScopeToLabelConverter.Instance}}"
                          VerticalAlignment="Center" />
             </DataTemplate>
           </ComboBox.SelectionBoxItemTemplate>
           <ComboBox.ItemTemplate>
-            <DataTemplate x:DataType="models:MaintenanceProfile">
+            <DataTemplate x:DataType="models:UpdateScope">
               <StackPanel Spacing="1">
-                <TextBlock Text="{Binding Converter={x:Static conv:MaintenanceProfileToLabelConverter.Instance}}"
+                <TextBlock Text="{Binding Converter={x:Static conv:UpdateScopeToLabelConverter.Instance}}"
                            Classes="lg-body" FontWeight="Medium" />
-                <TextBlock Text="{Binding Converter={x:Static conv:MaintenanceProfileToDescriptionConverter.Instance}}"
+                <TextBlock Text="{Binding Converter={x:Static conv:UpdateScopeToDescriptionConverter.Instance}}"
                            Classes="lg-caption" />
               </StackPanel>
             </DataTemplate>

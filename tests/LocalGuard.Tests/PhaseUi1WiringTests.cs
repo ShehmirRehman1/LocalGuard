@@ -168,7 +168,7 @@ public sealed class PhaseUi1WiringTests
             using var vm = new PipelineViewModel(
                 engine,
                 registry,
-                MaintenanceProfile.Balanced,
+                () => new UpdateChoices(),
                 () => false,
                 () => 30,
                 () => [],
@@ -177,8 +177,7 @@ public sealed class PhaseUi1WiringTests
                 () => { },
                 (_, _) => { },
                 _ => { },
-                () => { },
-                _ => { });
+                () => { });
 
             Assert.Equal(3, vm.EcosystemFilters.Count);
             Assert.Empty(vm.BuildSelectedSourcesFilter());

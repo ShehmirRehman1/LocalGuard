@@ -337,20 +337,16 @@ public sealed partial class LocalGuardDb
         SetSetting("updates.excluded_ids", JsonSerializer.Serialize(clean, JsonOptions));
     }
 
-    public MaintenanceProfile GetMaintenanceProfile()
-    {
-        var raw = GetSetting("updates.profile")?.Trim();
-        if (string.IsNullOrWhiteSpace(raw) || int.TryParse(raw, out _))
-        {
-            return MaintenanceProfile.Balanced;
-        }
-        return Enum.TryParse<MaintenanceProfile>(raw, out var profile) && Enum.IsDefined(profile)
-            ? profile
-            : MaintenanceProfile.Balanced;
-    }
+    public UpdateChoices GetUpdateChoices() => new(
+        GetSetting("updates.scope") == nameof(UpdateScope.SecurityOnly) ? UpdateScope.SecurityOnly : UpdateScope.Everything,
+        GetSetting("updates.include_previews") == "true");
 
-    public void SetMaintenanceProfile(MaintenanceProfile profile) =>
-        SetSetting("updates.profile", profile.ToString());
+    public void SetUpdateChoices(UpdateChoices choices)
+    {
+        ArgumentNullException.ThrowIfNull(choices);
+        SetSetting("updates.scope", choices.Scope.ToString());
+        SetSetting("updates.include_previews", choices.IncludePreviews ? "true" : "false");
+    }
 
     public List<PinnedPackageRecord> GetPinnedPackages()
     {

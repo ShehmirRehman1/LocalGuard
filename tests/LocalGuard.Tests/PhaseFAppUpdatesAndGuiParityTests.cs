@@ -223,7 +223,7 @@ public sealed class PhaseFAppUpdatesAndGuiParityTests
             TargetId = "WEEKLY:SUN@03:30|NOTIFY,CLEANUP,ONLY:WinGet+npm"
         }).IsValid);
         var update = BrokerSchedule.BuildScheduleScript(exe, "WEEKLY:SUN@03:30|NOTIFY,CLEANUP,ONLY:WinGet+npm", unattendedUpdate: true);
-        Assert.Contains("'--headless-update --profile conservative --only WinGet,npm --cleanup --notify'", update, StringComparison.Ordinal);
+        Assert.Contains("'--headless-update --only WinGet,npm --cleanup --notify'", update, StringComparison.Ordinal);
 
         // Fail-closed rejections
         Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleScanTask, TargetId = "DAILY@09:00|CLEANUP" }).IsValid);
