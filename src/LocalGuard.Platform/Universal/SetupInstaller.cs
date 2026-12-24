@@ -32,7 +32,7 @@ public sealed class SetupInstaller(
         var together = installable.Where(NeedsAdministrator).ToList();
         if (together.Count > 0)
         {
-            foreach (var (result, exitCode) in await InstallTogetherAsync(together, progress, ct).ConfigureAwait(false))
+            foreach (var (result, exitCode) in await InstallTogetherAsync(together, installable.Count, progress, ct).ConfigureAwait(false))
             {
                 var isForOneAccount = result.App.Source.StartsWith("winget", StringComparison.OrdinalIgnoreCase) && InstallerExitCodes.RefusesAdministrator(exitCode) && !ct.IsCancellationRequested;
                 results.Add(isForOneAccount ? await InstallSingleAsync(result.App, ct).ConfigureAwait(false) : result);
@@ -57,7 +57,7 @@ public sealed class SetupInstaller(
         return results;
     }
 
-    private async Task<List<(SetupResult Result, int ExitCode)>> InstallTogetherAsync(List<ManifestPackageEntry> apps, Action<string> progress, CancellationToken ct)
+    private async Task<List<(SetupResult Result, int ExitCode)>> InstallTogetherAsync(List<ManifestPackageEntry> apps, int allCount, Action<string> progress, CancellationToken ct)
     {
         var steps = apps.Select(a => (App: a, Step: new BrokerBatchStep { Action = AdministratorAction(a.Source)!.Value, TargetId = a.Id.Trim(), DisplayName = $"Install {a.Id.Trim()}", Reason = "Chosen from a setup list" })).ToList();
         progress(apps.Count == 1 ? $"Installing {apps[0].Id}" : $"Installing {apps.Count} apps");
@@ -66,7 +66,7 @@ public sealed class SetupInstaller(
             e =>
             {
                 var index = e.EventType == "StepStarted" ? steps.FindIndex(s => s.Step.StepId == e.StepId) : -1;
-                if (index >= 0) progress($"Installing {index + 1} of {apps.Count}: {steps[index].App.Id}");
+                if (index >= 0) progress($"Installing {index + 1} of {allCount}: {steps[index].App.Id}");
             },
             ct).ConfigureAwait(false);
 

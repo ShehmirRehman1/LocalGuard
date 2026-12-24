@@ -24,7 +24,7 @@ internal static partial class WindowsRepairFindings
             return action switch
             {
                 BrokerActionId.SfcVerifyOnly or BrokerActionId.SfcScanNow => ReadFileCheck(action == BrokerActionId.SfcScanNow, startedLocal, readLog()),
-                BrokerActionId.DismCheckHealth or BrokerActionId.DismScanHealth => ReadImageState(output),
+                BrokerActionId.DismCheckHealth or BrokerActionId.DismScanHealth => ReadImageState(action == BrokerActionId.DismScanHealth, output),
                 _ => judged
             };
         }
@@ -69,10 +69,11 @@ internal static partial class WindowsRepairFindings
     private static string Name(SortedSet<string> files) =>
         $"{files.Count.ToString(CultureInfo.InvariantCulture)} damaged system file{(files.Count == 1 ? string.Empty : "s")}: {string.Join(", ", files.Take(NamesShown))}{(files.Count > NamesShown ? " and others" : string.Empty)}";
 
-    private static (bool Succeeded, string Summary) ReadImageState(string output) =>
+    private static (bool Succeeded, string Summary) ReadImageState(bool isDeep, string output) =>
         output.Split('\n', StringSplitOptions.TrimEntries).LastOrDefault(l => l is "Healthy" or "Repairable" or "NonRepairable") switch
         {
-            "Healthy" => (true, "Windows found no damage in its system image."),
+            "Healthy" when isDeep => (true, "Windows found no damage in its system image."),
+            "Healthy" => (true, "Windows has no damage of its system image on record. The deep scan looks for new damage."),
             "Repairable" => (false, "The system image of Windows is damaged and can be repaired. Use \"Repair Windows System Image\" next."),
             "NonRepairable" => (false, "The system image of Windows is damaged and cannot be repaired. Windows has to be installed again; your files can stay."),
             _ => (true, NotReadable)

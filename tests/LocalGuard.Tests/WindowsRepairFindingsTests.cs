@@ -47,11 +47,14 @@ public sealed class WindowsRepairFindingsTests
     [InlineData("???", true, "Windows finished the check. Its own answer is below.")]
     public void TheImageCheck_IsReadInEveryLanguage(string answer, bool succeeded, string summary)
     {
-        foreach (var action in new[] { BrokerActionId.DismCheckHealth, BrokerActionId.DismScanHealth })
-        {
-            Assert.Equal((succeeded, summary), WindowsRepairFindings.Refine(action, (true, "Done."), Started, $"\n{answer}\n", () => []));
-        }
+        Assert.Equal((succeeded, summary), WindowsRepairFindings.Refine(BrokerActionId.DismScanHealth, (true, "Done."), Started, $"\n{answer}\n", () => []));
+        if (!succeeded) Assert.Equal((false, summary), WindowsRepairFindings.Refine(BrokerActionId.DismCheckHealth, (true, "Done."), Started, answer, () => []));
     }
+
+    [Fact]
+    public void TheQuickImageCheck_OnlyKnowsEarlierFindings_AndSaysSo() => Assert.Equal(
+        (true, "Windows has no damage of its system image on record. The deep scan looks for new damage."),
+        WindowsRepairFindings.Refine(BrokerActionId.DismCheckHealth, (true, "Done."), Started, "Healthy", () => []));
 
     [Fact]
     public void AFailure_AndOtherActions_StayAsTheyAre()

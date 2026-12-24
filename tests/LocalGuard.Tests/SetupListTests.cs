@@ -36,7 +36,7 @@ public sealed class SetupListTests
         Assert.Equal(["admin: WingetInstallPackage Example.App, ChocoInstallPackage example", "new tools", "npm install -g -- example-tool"], _log);
         Assert.All(results, r => Assert.True(r.Succeeded));
         Assert.Equal(3, results.Count);
-        Assert.Equal("Installing 3 of 3: example-tool", progress[^1]);
+        Assert.Equal(["Installing 1 of 3: Example.App", "Installing 2 of 3: example", "Installing 3 of 3: example-tool"], progress.Where(p => p.Contains(" of ", StringComparison.Ordinal)));
     }
 
     [Theory]

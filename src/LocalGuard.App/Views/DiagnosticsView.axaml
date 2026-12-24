@@ -357,7 +357,7 @@
                 </Border>
                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                   <TextBlock Text="Quick System Image Check" Classes="lg-body" FontWeight="Medium" />
-                  <TextBlock Text="Reads existing Windows health flags instantly · Admin · ~5 sec" Classes="lg-caption" TextWrapping="Wrap" />
+                  <TextBlock Text="Reads what Windows already knows, does not look for new damage · Admin · ~5 sec" Classes="lg-caption" TextWrapping="Wrap" />
                 </StackPanel>
                 <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="Check Health" Command="{Binding RunDismCheckHealthCommand}" IsEnabled="{Binding !IsRepairRunning}" VerticalAlignment="Center" />
               </Grid>
