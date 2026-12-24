@@ -81,6 +81,15 @@ public static class CachePlaces
         yield return new("nuget-http-cache", "NuGet v3 HTTP cache", Path.Combine(local, "NuGet", "v3-cache"));
         yield return Cargo(profile);
         yield return new("go-build-cache", "Go build cache", Path.Combine(local, "go-build")) { IsChosen = false };
+        yield return new("go-module-cache", "Go module downloads", Path.Combine(profile, "go", "pkg", "mod")) { IsChosen = false, Tool = new("go", ["clean", "-modcache"], IsOnlyWay: true), Note = "Go projects download their parts again when they are built next." };
+        yield return new("scoop-cache", "Scoop download cache", Path.Combine(profile, "scoop", "cache"));
+        yield return new("bun-cache", "Bun package cache", Path.Combine(profile, ".bun", "install", "cache"));
+        yield return new("deno-cache", "Deno package cache", Path.Combine(local, "deno"))
+        {
+            IsChosen = false,
+            Note = "Deno programs download their parts again at the next start, which needs the internet.",
+            Folders = Existing([Path.Combine(local, "deno", "npm"), Path.Combine(local, "deno", "remote"), Path.Combine(local, "deno", "gen"), Path.Combine(local, "deno", "dl")])
+        };
         yield return new("user-temp-old", "Your temporary files older than 7 days", temp) { MinAge = TimeSpan.FromDays(7) };
         yield return new("crash-dumps-old", "Memory images of crashed apps older than 14 days", Path.Combine(local, "CrashDumps")) { MinAge = TimeSpan.FromDays(14) };
 

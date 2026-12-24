@@ -101,6 +101,27 @@ public sealed class DeeperCleaningTests : IDisposable
     }
 
     [Fact]
+    public async Task DownloadsOfScoopBunAndDeno_AreDeleted_AndTheirToolsAreNot()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        string[] kept = [Path.Combine(_folders.Profile, "scoop", "apps", "jq", "jq.exe"), Path.Combine(_folders.Profile, ".bun", "install", "global", "tool.js"), Path.Combine(_folders.Local, "deno", "location_data", "saved")];
+        string[] gone = [Path.Combine(_folders.Profile, "scoop", "cache", "jq#1.exe"), Path.Combine(_folders.Profile, ".bun", "install", "cache", "a.npm"), Path.Combine(_folders.Local, "deno", "npm", "a.js")];
+        foreach (var file in kept.Concat(gone))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            await File.WriteAllTextAsync(file, "x");
+        }
+
+        foreach (var id in new[] { "scoop-cache", "bun-cache", "deno-cache" }) Assert.True((await CleanAsync(id)).IsComplete);
+
+        Assert.All(kept, file => Assert.True(File.Exists(file), file));
+        Assert.All(gone, file => Assert.False(File.Exists(file), file));
+        Assert.True(Find("scoop-cache").IsChosen);
+        Assert.False(Find("deno-cache").IsChosen);
+        Assert.True(Find("go-module-cache").Tool!.IsOnlyWay); // Go makes these files read-only
+    }
+
+    [Fact]
     public void FolderThatIsNoChromiumApp_IsNotListed()
     {
         Put("roaming/Example Editor/Cache", "important.bin");
