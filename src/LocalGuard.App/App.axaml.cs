@@ -15,6 +15,7 @@ using LocalGuard.Platform.Pipeline;
 using LocalGuard.Platform.Makers;
 using LocalGuard.Platform.Uninstall;
 using LocalGuard.Platform.Universal;
+using LocalGuard.Platform.Windows;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LocalGuard.App;
@@ -56,6 +57,7 @@ public partial class App : Application
         collection.AddSingleton<PathRepairService>();
         collection.AddSingleton<LocalNotificationService>();
         collection.AddSingleton<MaintenanceExecutionService>();
+        if (OperatingSystem.IsWindows()) collection.AddSingleton<IRecycleBin, WindowsRecycleBin>().AddSingleton<RecycleBinCleaner>();
         if (OperatingSystem.IsWindows()) collection.AddSingleton<UninstallService>();
         if (OperatingSystem.IsWindows()) collection.AddSingleton<MakerUpdateService>();
         collection.AddSingleton(sp =>

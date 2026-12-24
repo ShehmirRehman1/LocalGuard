@@ -8,6 +8,7 @@ using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
 using LocalGuard.Platform;
 using LocalGuard.Platform.Universal;
+using LocalGuard.Platform.Windows;
 
 namespace LocalGuard.App.ViewModels;
 
@@ -104,7 +105,8 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         Func<BrokerBatchRequest, Action<BrokerStreamEvent>?, Task<BrokerBatchResult>>? executeBrokerBatch = null,
         Func<BrokerActionId, string?, string, Task<BrokerResult>>? executeBrokerWithResult = null,
         Func<ActionConfirmationSpec, Task<bool>>? onConfirmSpec = null,
-        Action<string, ToastSeverity>? onNotify = null)
+        Action<string, ToastSeverity>? onNotify = null,
+        RecycleBinCleaner? recycleBin = null)
     {
         _cacheCleaner = cacheCleaner;
         _pathRepair = pathRepair;
@@ -120,6 +122,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         _executeBrokerWithResult = executeBrokerWithResult;
         _onConfirmSpec = onConfirmSpec;
         _onNotify = onNotify;
+        _recycleBin = recycleBin;
         Space = new SpaceFinderViewModel(setShellStatus);
 
         RefreshUserPathPreviewInternal();
@@ -137,6 +140,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         ViewModelHelpers.ReplaceCollection(CacheFootprints, snapshot.Diagnostics.CacheFootprints);
         ViewModelHelpers.ReplaceCollection(AdapterDiagnostics, snapshot.AdapterDiagnostics);
         PreviousWindowsUtc = snapshot.Diagnostics.PreviousWindowsUtc;
+        RecycleBinContents = snapshot.Diagnostics.RecycleBin;
 
         // Sort largest-first; isolate 0 MB empty caches inside collapsed expander
         var nonZero = snapshot.Diagnostics.CacheFootprints

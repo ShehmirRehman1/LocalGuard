@@ -71,17 +71,21 @@ internal static class ShellLauncher
     }
 
     /// <summary>Opens the Windows page with the installed apps. The address is fixed.</summary>
-    internal static bool OpenInstalledApps(out string? error)
+    internal static bool OpenInstalledApps(out string? error) => OpenInExplorer("ms-settings:appsfeatures", out error);
+
+    internal static bool OpenRecycleBin(out string? error) => OpenInExplorer("shell:RecycleBinFolder", out error);
+
+    private static bool OpenInExplorer(string fixedAddress, out string? error)
     {
         try
         {
-            using var proc = Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), "ms-settings:appsfeatures") { UseShellExecute = false });
+            using var proc = Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), fixedAddress) { UseShellExecute = false });
             error = null;
             return true;
         }
         catch (Exception ex)
         {
-            RunContext.Log.Error("ShellLauncher", "Windows Settings could not be opened", ex);
+            RunContext.Log.Error("ShellLauncher", "A Windows page could not be opened", ex);
             error = ex.Message;
             return false;
         }

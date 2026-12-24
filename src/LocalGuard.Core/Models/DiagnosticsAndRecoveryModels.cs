@@ -11,7 +11,16 @@ public sealed class DiagnosticsReport
 
     /// <summary>When the previous Windows was put aside in C:\Windows.old, or null when there is none.</summary>
     public DateTimeOffset? PreviousWindowsUtc { get; set; }
+
+    /// <summary>What is in the Recycle Bin of this account, on all drives. Null when Windows did not tell.</summary>
+    public RecycleBinContents? RecycleBin { get; set; }
     public double TotalReclaimableCacheMb => Math.Round(CacheFootprints.Where(c => c.IsSafeCache).Sum(c => c.SizeMb ?? 0), 2);
+}
+
+public sealed record RecycleBinContents(double SizeMb, long Items)
+{
+    /// <summary>"Things", because a deleted folder counts as one, whatever is in it.</summary>
+    public string CountText => Items == 1 ? "1 thing" : $"{Items} things";
 }
 
 public sealed class PathDuplicate

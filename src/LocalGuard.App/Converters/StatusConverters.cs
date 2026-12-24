@@ -999,6 +999,7 @@ public sealed class AuditActionToLabelConverter : IValueConverter
             "DefenderUpdateSignatures" => "Updated Defender Definitions",
             "EnableCoreDefenderAsrAudit" => "Enabled Exploit Protection (Audit)",
             "CleanupWindowsTempAndDeliveryOpt" => "Cleaned Windows Temp Files",
+            "EmptyRecycleBin" => "Emptied the Recycle Bin",
             "RemovePreviousWindows" => "Removed the Previous Windows",
             "DismStartComponentCleanup" => "Cleaned Old Update Files",
             "DismCheckHealth" => "Quick System Image Check",

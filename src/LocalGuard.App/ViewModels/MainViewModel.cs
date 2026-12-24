@@ -20,6 +20,7 @@ using LocalGuard.Platform.Adapters;
 using LocalGuard.Platform.Pipeline;
 using LocalGuard.Platform.Uninstall;
 using LocalGuard.Platform.Universal;
+using LocalGuard.Platform.Windows;
 using Lucide.Avalonia;
 
 namespace LocalGuard.App.ViewModels;
@@ -108,7 +109,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         string? maintenanceLockName = null,
         AppUpdateService? appUpdateService = null,
         UninstallService? uninstaller = null,
-        MakerUpdateService? makers = null)
+        MakerUpdateService? makers = null,
+        RecycleBinCleaner? recycleBin = null)
     {
         _orchestrator = orchestrator;
         _db = db;
@@ -184,7 +186,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             executeBrokerBatch: (request, onProgress) => ExecuteBrokerBatchCoreAsync(request, onProgress, CancellationToken.None),
             executeBrokerWithResult: ExecuteBrokerWithResultAsync,
             onConfirmSpec: ConfirmActionSpecOrDefaultAsync,
-            onNotify: (msg, sev) => NotifyToast(msg, sev));
+            onNotify: (msg, sev) => NotifyToast(msg, sev),
+            recycleBin: recycleBin);
 
         Overview = new OverviewViewModel(
             ExecuteBrokerAndRescanAsync,

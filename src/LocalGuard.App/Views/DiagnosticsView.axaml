@@ -121,6 +121,22 @@
         </Border>
       </StackPanel>
 
+      <Border Classes="lg-inset-group" IsVisible="{Binding HasRecycleBinContents}">
+        <Border Classes="lg-inset-row-last">
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="14">
+            <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgWarningTintBg}">
+              <LucideIcon Kind="Trash" Size="14" Foreground="{DynamicResource LgWarning}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+              <TextBlock Text="{Binding RecycleBinText, StringFormat='Recycle Bin: {0}'}" Classes="lg-body" FontWeight="Medium" />
+              <TextBlock Text="These can be your own files, and emptying cannot be undone. It is never part of the other cleaning." Classes="lg-caption" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button Grid.Column="2" Classes="lg-btn-ghost" Content="Look Inside" Command="{Binding OpenRecycleBinCommand}" VerticalAlignment="Center" />
+            <Button Grid.Column="3" Classes="lg-btn-subtle lg-btn-uniform" Content="Empty Recycle Bin" Command="{Binding EmptyRecycleBinCommand}" VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+      </Border>
+
       <!-- Empty 0 MB caches collapsed cleanly out of the way -->
       <Border Classes="lg-inset-group" IsVisible="{Binding HasEmptyCaches}">
         <Expander Classes="lg-disclosure" IsExpanded="False" HorizontalAlignment="Stretch" Padding="18,10">

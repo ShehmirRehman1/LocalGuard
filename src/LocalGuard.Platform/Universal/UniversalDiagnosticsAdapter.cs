@@ -5,16 +5,18 @@ using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Security;
+using LocalGuard.Platform.Windows;
 
 namespace LocalGuard.Platform.Universal;
 
-public sealed partial class UniversalDiagnosticsAdapter(ILocalGuardLogger? logger = null, Func<IReadOnlyList<CachePlace>>? findPlaces = null) : IDiagnosticsProvider
+public sealed partial class UniversalDiagnosticsAdapter(ILocalGuardLogger? logger = null, Func<IReadOnlyList<CachePlace>>? findPlaces = null, IRecycleBin? recycleBin = null) : IDiagnosticsProvider
 {
     // Port 9 only: 127.0.0.1:9000 is a normal address
     [GeneratedRegex(@"127\.0\.0\.1:9(?!\d)", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     internal static partial Regex SinkholeRegex();
 
     private readonly Func<IReadOnlyList<CachePlace>> _findPlaces = findPlaces ?? CachePlaces.FindForThisUser;
+    private readonly IRecycleBin _recycleBin = recycleBin ?? new WindowsRecycleBin();
     private readonly ILocalGuardLogger _logger = logger ?? NullLocalGuardLogger.Instance;
     private static readonly string[] KeyCommandsToCheck =
     [
@@ -37,6 +39,7 @@ public sealed partial class UniversalDiagnosticsAdapter(ILocalGuardLogger? logge
             Checks.Run("environment.running-tools", check => DetectRunningLocks(report, check));
             Checks.Run("environment.variables", _ => DetectBrokenEnvVars(report));
             Checks.Run("environment.caches", check => MeasureCaches(report, check, cancellationToken));
+            Checks.Run("environment.recycle-bin", check => MeasureRecycleBin(report, check));
             Checks.Run("environment.previous-windows", check => FindPreviousWindows(report, check));
             return report;
         }, cancellationToken);
@@ -247,6 +250,19 @@ public sealed partial class UniversalDiagnosticsAdapter(ILocalGuardLogger? logge
             });
             check.Found(1);
         }
+    }
+
+    private void MeasureRecycleBin(DiagnosticsReport report, CheckScope check)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            check.NotApplicable("Only the Recycle Bin of Windows is measured.");
+            return;
+        }
+
+        report.RecycleBin = _recycleBin.Read();
+        if (report.RecycleBin is { } contents) check.Found((int)Math.Min(int.MaxValue, contents.Items));
+        else check.CouldNotCheck("Windows did not say what is in the Recycle Bin.");
     }
 
     private static void FindPreviousWindows(DiagnosticsReport report, CheckScope check)
