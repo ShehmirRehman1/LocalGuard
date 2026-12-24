@@ -22,7 +22,7 @@ public sealed class CargoAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync("cargo", ["install", "--list"], 15000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("cargo", ["install", "--list"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeCheckFailure("Cargo", res) is { } failure) return FailedDiscovery(failure);
 
         result.Applications = ParseCargoInstallList(res.StdOut);
@@ -96,7 +96,7 @@ public sealed class CargoAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafePackageId(packageId)) return false;
-        var res = await ProcessRunner.RunAsync("cargo", ["install", "--list"], 10000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("cargo", ["install", "--list"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0 &&
                ParseCargoInstallList(res.StdOut).Any(a => a.PackageId?.Equals(packageId.Trim(), StringComparison.OrdinalIgnoreCase) == true);
     }

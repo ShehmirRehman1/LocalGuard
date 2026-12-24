@@ -23,7 +23,7 @@ public sealed class PnpmAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync(CliCommandName, ["list", "-g", "--depth=0", "--json"], 20000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(CliCommandName, ["list", "-g", "--depth=0", "--json"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (!res.Started || res.ExitCode != 0 || string.IsNullOrWhiteSpace(res.StdOut))
         {
             // pnpm answers with this error until it is set up for tools that work everywhere, so there is nothing to list
@@ -41,7 +41,7 @@ public sealed class PnpmAdapter : BasePackageAdapter
         CancellationToken ct)
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
-        var res = await ProcessRunner.RunAsync(CliCommandName, ["outdated", "-g", "--json"], 20000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(CliCommandName, ["outdated", "-g", "--json"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         // pnpm exits 1 when outdated packages exist
         if (DescribeJsonCheckFailure("pnpm", res, 0, 1) is { } failure) return FailedCheck(failure);
         if (string.IsNullOrWhiteSpace(res.StdOut))

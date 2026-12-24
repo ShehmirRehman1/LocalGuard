@@ -37,7 +37,7 @@ public sealed partial class MacSoftwareUpdateAdapter : BasePackageAdapter
         CancellationToken ct)
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
-        var res = await ProcessRunner.RunAsync("softwareupdate", ["--list"], 30000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("softwareupdate", ["--list"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeCheckFailure("macOS Software Update", res) is { } failure) return FailedCheck(failure);
         if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
@@ -89,7 +89,7 @@ public sealed partial class MacSoftwareUpdateAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafeUpdateLabel(packageId)) return false;
-        var res = await ProcessRunner.RunAsync("softwareupdate", ["--list"], 15000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("softwareupdate", ["--list"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }
 }

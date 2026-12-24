@@ -91,6 +91,18 @@ public sealed class SourceChangeTests
         Assert.Equal(succeeded, result.Succeeded);
     }
 
+    /// <summary>Right after a restart, 10 of 15 sources gave no answer within 8 to 20 seconds, so their updates were missing.</summary>
+    [Fact]
+    public void ASlowPc_HasTimeToAnswer()
+    {
+        var folder = Path.Combine(HonestRecordsTests.RepositoryRoot(), "src", "LocalGuard.Platform", "Adapters");
+        var tooShort = Directory.GetFiles(folder, "*.cs")
+            .SelectMany(file => File.ReadLines(file).Select((line, i) => (Place: $"{Path.GetFileName(file)}:{i + 1}", line)))
+            .Where(l => System.Text.RegularExpressions.Regex.IsMatch(l.line, @", \d{4,5}, (ct|cancellationToken)\)", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1)))
+            .Select(l => l.Place);
+        Assert.Empty(tooShort);
+    }
+
     [Fact]
     public void ColourCodes_AreNotPartOfAnAnswer() =>
         Assert.Equal("Found latest stable version v2.9.10 [y]", ProcessRunner.WithoutColours("\u001b[0m\u001b[38;5;245mFound latest stable version \u001b[32mv2.9.10\u001b[39m [y]"));

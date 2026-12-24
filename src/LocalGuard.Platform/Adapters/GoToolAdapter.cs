@@ -28,7 +28,7 @@ public sealed class GoToolAdapter : BasePackageAdapter
         foreach (var file in Directory.EnumerateFiles(binDir))
         {
             if (OperatingSystem.IsWindows() && !file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) continue;
-            var res = await ProcessRunner.RunAsync("go", ["version", "-m", file], 6000, ct).ConfigureAwait(false);
+            var res = await ProcessRunner.RunAsync("go", ["version", "-m", file], AnswerTimeoutMs, ct).ConfigureAwait(false);
             if (!res.Started || res.ExitCode != 0) continue;
 
             var parsed = ParseGoVersionModuleOutput(res.StdOut, Path.GetFileNameWithoutExtension(file), file);
@@ -162,10 +162,10 @@ public sealed class GoToolAdapter : BasePackageAdapter
 
     private static async Task<string?> ResolveGoBinDirectoryAsync(CancellationToken ct)
     {
-        var own = await ProcessRunner.RunAsync("go", ["env", "GOBIN"], 6000, ct).ConfigureAwait(false);
+        var own = await ProcessRunner.RunAsync("go", ["env", "GOBIN"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (own is { Started: true, ExitCode: 0 } && own.StdOut.Trim() is { Length: > 0 } gobin) return gobin;
 
-        var res = await ProcessRunner.RunAsync("go", ["env", "GOPATH"], 6000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("go", ["env", "GOPATH"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (res.Started && res.ExitCode == 0 && !string.IsNullOrWhiteSpace(res.StdOut))
         {
             var firstGopath = res.StdOut.Trim()

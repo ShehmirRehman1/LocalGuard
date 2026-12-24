@@ -22,7 +22,7 @@ public sealed class VsCodeExtensionAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync(CliCommandName, ["--list-extensions", "--show-versions"], 15000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(CliCommandName, ["--list-extensions", "--show-versions"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeCheckFailure("VS Code", res) is { } failure) return FailedDiscovery(failure);
 
         result.Applications = ParseExtensionList(res.StdOut);
@@ -120,7 +120,7 @@ public sealed class VsCodeExtensionAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafePackageId(packageId)) return false;
-        var res = await ProcessRunner.RunAsync(CliCommandName, ["--list-extensions", "--show-versions"], 10000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(CliCommandName, ["--list-extensions", "--show-versions"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0 &&
                ParseExtensionList(res.StdOut).Any(a => a.PackageId?.Equals(packageId.Trim(), StringComparison.OrdinalIgnoreCase) == true);
     }

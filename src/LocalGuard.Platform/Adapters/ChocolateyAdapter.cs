@@ -23,7 +23,7 @@ public sealed class ChocolateyAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync("choco", ["list", "--limit-output"], 20000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("choco", ["list", "--limit-output"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
 
         foreach (var raw in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
@@ -44,7 +44,7 @@ public sealed class ChocolateyAdapter : BasePackageAdapter
         CancellationToken ct)
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
-        var res = await ProcessRunner.RunAsync("choco", ["outdated", "--limit-output"], 25000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("choco", ["outdated", "--limit-output"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         // choco exits 2 when outdated packages exist and enhanced exit codes are enabled
         if (DescribeCheckFailure("Chocolatey", res, 0, 2) is { } failure) return FailedCheck(failure);
 
@@ -134,7 +134,7 @@ public sealed class ChocolateyAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafePackageId(packageId)) return false;
-        var res = await ProcessRunner.RunAsync("choco", ["list", "--exact", packageId.Trim(), "--limit-output"], 10000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("choco", ["list", "--exact", packageId.Trim(), "--limit-output"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }
 }

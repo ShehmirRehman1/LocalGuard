@@ -139,7 +139,7 @@ public sealed class WindowsSoftwareInventoryProvider : ISoftwareInventoryProvide
             return [];
         }
 
-        var res = await ProcessRunner.RunAsync("wsl.exe", ["--list", "--verbose"], 10000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("wsl.exe", ["--list", "--verbose"], 60_000, ct).ConfigureAwait(false);
         var distros = res is { Started: true, ExitCode: 0 } ? WslAdapter.ParseWslVerboseOutput(res.StdOut) : [];
         check.Found(distros.Count);
         // WSL answers with an error when it is there but holds no Linux, so only a missing answer is a gap

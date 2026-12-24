@@ -34,7 +34,7 @@ public sealed class MicrosoftStoreAdapter : BasePackageAdapter
             "Get-AppxPackage | Where-Object { -not $_.IsFramework -and $_.SignatureKind -eq 'Store' } | " +
             "Select-Object Name, PackageFamilyName, Version | ConvertTo-Json -Compress";
 
-        var res = await ProcessRunner.RunAsync(WindowsPowerShell, ["-NoProfile", "-Command", script], 20000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(WindowsPowerShell, ["-NoProfile", "-Command", script], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeJsonCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
         if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
@@ -88,7 +88,7 @@ public sealed class MicrosoftStoreAdapter : BasePackageAdapter
         CancellationToken ct)
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
-        var res = await WinGetCommand.RunAsync(["upgrade", "--source", "msstore", "--accept-source-agreements"], 25000, ct).ConfigureAwait(false);
+        var res = await WinGetCommand.RunAsync(["upgrade", "--source", "msstore", "--accept-source-agreements"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (WinGetAdapter.DescribeUpgradeListFailure(res) is { } failure) return FailedCheck(failure);
 
         foreach (var item in WinGetAdapter.ParseUpgradeTable(res.StdOut, includeTruncatedIds: false, skipMsStore: false))
@@ -144,7 +144,7 @@ public sealed class MicrosoftStoreAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafePackageId(packageId)) return false;
-        var res = await WinGetCommand.RunAsync(["list", "--id", packageId.Trim(), "--exact", "--source", "msstore", "--accept-source-agreements"], 10000, ct).ConfigureAwait(false);
+        var res = await WinGetCommand.RunAsync(["list", "--id", packageId.Trim(), "--exact", "--source", "msstore", "--accept-source-agreements"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }
 }

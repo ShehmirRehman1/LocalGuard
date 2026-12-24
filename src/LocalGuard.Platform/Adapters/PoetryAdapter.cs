@@ -25,7 +25,7 @@ public sealed partial class PoetryAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync("poetry", ["--version"], 8000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("poetry", ["--version"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeCheckFailure("Poetry", res) is { } failure) return FailedDiscovery(failure);
         var ver = ParsePoetryVersion(res.StdOut);
         if (!string.IsNullOrWhiteSpace(ver))
@@ -62,7 +62,7 @@ public sealed partial class PoetryAdapter : BasePackageAdapter
 
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
-        var res = await ProcessRunner.RunAsync("poetry", ["--version"], 8000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("poetry", ["--version"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }
 }

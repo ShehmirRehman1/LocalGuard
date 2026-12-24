@@ -119,7 +119,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
         }
         else
         {
-            var res = await WinGetCommand.RunAsync(["upgrade", "--source", "winget", "--include-unknown", "--accept-source-agreements"], 35000, ct).ConfigureAwait(false);
+            var res = await WinGetCommand.RunAsync(["upgrade", "--source", "winget", "--include-unknown", "--accept-source-agreements"], AnswerTimeoutMs, ct).ConfigureAwait(false);
             if (DescribeUpgradeListFailure(res) is { } failure) return FailedCheck(failure);
 
             parsed = ParseUpgradeTable(res.StdOut, includeTruncatedIds: true);
@@ -159,7 +159,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
             "[pscustomobject]@{ Name=$_.Name; Id=$_.Id; InstalledVersion=$_.InstalledVersion; AvailableVersion=($_.AvailableVersions | Select-Object -First 1) } }; " +
             "$pkgs | ConvertTo-Json -Compress";
 
-        var res = await ProcessRunner.RunAsync("pwsh", ["-NoProfile", "-Command", script], 20000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("pwsh", ["-NoProfile", "-Command", script], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (!res.Started || res.ExitCode != 0 || string.IsNullOrWhiteSpace(res.StdOut)) return null;
 
         return ParseWinGetClientJson(res.StdOut);

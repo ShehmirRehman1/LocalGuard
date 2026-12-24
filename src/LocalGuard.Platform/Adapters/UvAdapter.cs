@@ -26,7 +26,7 @@ public sealed class UvAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await _uv(["tool", "list"], 15000, ct).ConfigureAwait(false);
+        var res = await _uv(["tool", "list"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeCheckFailure("uv", res) is { } failure) return FailedDiscovery(failure);
 
         result.Applications = ParseUvToolList(res.StdOut);
@@ -69,7 +69,7 @@ public sealed class UvAdapter : BasePackageAdapter
         var result = await ChangeAsync(["tool", "upgrade", id], onOutputLine, ct).ConfigureAwait(false);
         if (!result.Succeeded) return result;
 
-        var tools = await _uv(["tool", "list", "--show-version-specifiers", "--show-with"], 15000, ct).ConfigureAwait(false);
+        var tools = await _uv(["tool", "list", "--show-version-specifiers", "--show-with"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         var line = Array.Find(tools.StdOut.Split('\n', StringSplitOptions.TrimEntries), l => l.StartsWith($"{id} v{oldVersion} ", StringComparison.OrdinalIgnoreCase));
         if (line?.Contains("[required:", StringComparison.Ordinal) != true) return result;
         if (!line.Contains("[with:", StringComparison.Ordinal)) return await ChangeAsync(["tool", "install", $"{id}@latest"], onOutputLine, ct).ConfigureAwait(false);
@@ -111,7 +111,7 @@ public sealed class UvAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafePackageId(packageId)) return false;
-        var res = await _uv(["tool", "list"], 8000, ct).ConfigureAwait(false);
+        var res = await _uv(["tool", "list"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0 &&
                ParseUvToolList(res.StdOut).Any(a => a.PackageId?.Equals(packageId.Trim(), StringComparison.OrdinalIgnoreCase) == true);
     }

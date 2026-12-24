@@ -23,7 +23,7 @@ public sealed class PipxAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync("pipx", ["list", "--json"], 20000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("pipx", ["list", "--json"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeJsonCheckFailure("pipx", res) is { } failure) return FailedDiscovery(failure);
         if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
@@ -107,7 +107,7 @@ public sealed class PipxAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafePackageId(packageId)) return false;
-        var res = await ProcessRunner.RunAsync("pipx", ["list", "--short"], 10000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("pipx", ["list", "--short"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (!res.Started || res.ExitCode != 0) return false;
         var target = packageId.Trim();
         return res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries)

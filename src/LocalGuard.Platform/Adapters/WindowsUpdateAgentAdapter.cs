@@ -190,6 +190,7 @@ public abstract partial class WindowsUpdateAgentAdapter(ILocalGuardLogger logger
             object? searcherObj = null;
             object? resultObj = null;
             object? updatesObj = null;
+            object? historyObj = null;
             try
             {
                 var sessionType = Type.GetTypeFromProgID("Microsoft.Update.Session");
@@ -213,7 +214,10 @@ public abstract partial class WindowsUpdateAgentAdapter(ILocalGuardLogger logger
                         SafeReleaseCom(update);
                     }
                 }
-                return installed;
+
+                if (installed is not null) return installed;
+                historyObj = searcher.QueryHistory(0, Math.Min(50, (int)searcher.GetTotalHistoryCount()));
+                return historyObj is null ? null : ReadHistory(historyObj, id, DateTime.UtcNow);
             }
             catch (Exception ex)
             {
@@ -222,12 +226,30 @@ public abstract partial class WindowsUpdateAgentAdapter(ILocalGuardLogger logger
             }
             finally
             {
+                SafeReleaseCom(historyObj);
                 SafeReleaseCom(updatesObj);
                 SafeReleaseCom(resultObj);
                 SafeReleaseCom(searcherObj);
                 SafeReleaseCom(sessionObj);
             }
         }, AnswerLimit, () => null, ct);
+
+    /// <summary>Windows Update finds no trace of a driver once it is installed. Its history does, with the newest entry first.</summary>
+    internal static bool? ReadHistory(dynamic entries, Guid id, DateTime nowUtc)
+    {
+        const int installed = 2;
+        var longestRun = TimeSpan.FromHours(4); // an older entry belongs to another installation
+        bool? answer = null;
+        foreach (dynamic entry in entries)
+        {
+            object identity = entry.UpdateIdentity;
+            if (answer is null && Guid.TryParse((string?)((dynamic)identity).UpdateID, out Guid found) && found == id && nowUtc - (DateTime)entry.Date < longestRun) answer = (int)entry.ResultCode == installed;
+            SafeReleaseCom(identity);
+            SafeReleaseCom(entry);
+        }
+
+        return answer;
+    }
 
     private DateTimeOffset? ReadReleaseDate(dynamic update)
     {

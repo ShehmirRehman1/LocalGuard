@@ -39,7 +39,7 @@ public sealed partial class WinGetAdapter
 
     private async Task<(string? Type, string? Problem)> FindInstallerTypeAsync(string id, string version, CancellationToken ct)
     {
-        var listed = await _winget(["list", "--id", id, "--exact", "--source", WinGetSource.Of(id), "--accept-source-agreements", "--disable-interactivity"], 20000, ct).ConfigureAwait(false);
+        var listed = await _winget(["list", "--id", id, "--exact", "--source", WinGetSource.Of(id), "--accept-source-agreements", "--disable-interactivity"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (listed is not { Started: true, TimedOut: false, ExitCode: 0 } || ParseList(listed.StdOut) is not { Count: > 0 } rows) return (null, $"WinGet did not say how {id} is installed.");
         if (rows.Count > 1) return (null, $"{id} is installed more than once, so it is not clear which one should go back.");
 
@@ -47,7 +47,7 @@ public sealed partial class WinGetAdapter
         if (types is not [{ Count: > 0 } fitting]) return (null, $"Windows does not say clearly how {id} was installed, and another kind of installer would add a second copy.");
 
         var answers = await Task.WhenAll(fitting.Select(async type => (Type: type, Shown: await _winget(
-            ["show", "--id", id, "--exact", "--version", version, "--source", WinGetSource.Of(id), "--installer-type", type, "--accept-source-agreements", "--disable-interactivity"], 20000, ct).ConfigureAwait(false)))).ConfigureAwait(false);
+            ["show", "--id", id, "--exact", "--version", version, "--source", WinGetSource.Of(id), "--installer-type", type, "--accept-source-agreements", "--disable-interactivity"], AnswerTimeoutMs, ct).ConfigureAwait(false)))).ConfigureAwait(false);
         return Array.Find(answers, a => a.Shown is { Started: true, TimedOut: false, ExitCode: 0 } && FingerprintRegex().IsMatch(a.Shown.StdOut)).Type is { } found
             ? (found, null)
             : (null, $"WinGet has no installer for version {version} that would replace the installed {id}.");

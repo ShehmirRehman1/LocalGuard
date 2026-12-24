@@ -24,7 +24,7 @@ public static partial class PackageRegistryHttpClient
 
     private static HttpClient CreateClient()
     {
-        var client = RecordedHttp.CreateClient("Look up the newest version of a package", TimeSpan.FromSeconds(8));
+        var client = RecordedHttp.CreateClient("Look up the newest version of a package", TimeSpan.FromSeconds(30));
         client.DefaultRequestHeaders.UserAgent.ParseAdd($"LocalGuard/{AppVersionInfo.CurrentVersion}");
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         return client;

@@ -59,6 +59,28 @@ public sealed class WindowsUpdateOfferTests
         Assert.Contains("1 update(s) from Windows Update have no identifier", result.Note, StringComparison.Ordinal);
     }
 
+    private static object Entry(Guid id, int result, DateTime date)
+    {
+        dynamic identity = new ExpandoObject();
+        identity.UpdateID = id.ToString();
+        dynamic entry = new ExpandoObject();
+        entry.UpdateIdentity = identity;
+        entry.ResultCode = result;
+        entry.Date = date;
+        return entry;
+    }
+
+    /// <summary>Windows Update forgets a driver once it is installed, so only its history can tell.</summary>
+    [Fact]
+    public void TheHistory_TellsWhetherAnUpdateWasInstalled()
+    {
+        var (id, now) = (Guid.NewGuid(), new DateTime(2026, 12, 24, 1, 30, 0, DateTimeKind.Utc));
+        Assert.True(WindowsUpdateAgentAdapter.ReadHistory(new[] { Entry(Guid.NewGuid(), 4, now), Entry(id, 2, now), Entry(id, 4, now.AddMinutes(-30)) }, id, now));
+        Assert.False(WindowsUpdateAgentAdapter.ReadHistory(new[] { Entry(id, 4, now) }, id, now));
+        Assert.Null(WindowsUpdateAgentAdapter.ReadHistory(new[] { Entry(Guid.NewGuid(), 2, now) }, id, now));
+        Assert.Null(WindowsUpdateAgentAdapter.ReadHistory(new[] { Entry(id, 2, now.AddDays(-2)) }, id, now)); // an older installation proves nothing about this one
+    }
+
     [Fact]
     public void ARunThatNeedsARestart_IsNotSimplyDone()
     {

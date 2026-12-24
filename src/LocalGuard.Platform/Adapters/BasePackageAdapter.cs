@@ -19,6 +19,9 @@ public abstract partial class BasePackageAdapter : IPackageManagerAdapter
     /// <summary>Some tools build from source or download gigabytes. Stopping them halfway would leave a damaged install.</summary>
     protected const int ChangeTimeoutMs = 3_600_000;
 
+    /// <summary>For questions. All sources are asked at once, and right after a restart even "list" can take half a minute. A source without an answer hides its updates.</summary>
+    protected const int AnswerTimeoutMs = 90_000;
+
     protected ILocalGuardLogger Logger { get; }
 
     protected BasePackageAdapter(ILocalGuardLogger logger)
@@ -120,7 +123,7 @@ public abstract partial class BasePackageAdapter : IPackageManagerAdapter
         var cli = ResolveSmokeBinary(packageId);
         if (cli is null) return true;
         if (!ProcessRunner.CommandExists(cli)) return false;
-        var res = await ProcessRunner.RunAsync(cli, ["--version"], 8000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(cli, ["--version"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }
 

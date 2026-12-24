@@ -42,7 +42,7 @@ public sealed partial class NativeAiCliAdapter : BasePackageAdapter
 
         foreach (var (pkgId, name, exePath, _) in candidates)
         {
-            var res = await ProcessRunner.RunAsync(exePath, ["--version"], 5000, ct).ConfigureAwait(false);
+            var res = await ProcessRunner.RunAsync(exePath, ["--version"], AnswerTimeoutMs, ct).ConfigureAwait(false);
             var extracted = ExtractVersionToken(res.StdOut);
             var version = res.Started && res.ExitCode == 0 && !string.IsNullOrWhiteSpace(extracted)
                 ? extracted
@@ -72,7 +72,7 @@ public sealed partial class NativeAiCliAdapter : BasePackageAdapter
         {
             if (pkgId.Equals("claude-native", StringComparison.OrdinalIgnoreCase))
             {
-                var currRes = await ProcessRunner.RunAsync(exePath, ["--version"], 5000, ct).ConfigureAwait(false);
+                var currRes = await ProcessRunner.RunAsync(exePath, ["--version"], AnswerTimeoutMs, ct).ConfigureAwait(false);
                 if (currRes is not { Started: true, ExitCode: 0 } || ExtractVersionToken(currRes.StdOut) is not { Length: > 0 } curr) return FailedCheck($"{name} did not say which version it is ({ProcessRunner.Describe(currRes)}).");
 
                 // Compare native binary version against public Anthropic npm release version metadata (same semver release train)
@@ -127,7 +127,7 @@ public sealed partial class NativeAiCliAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         var cli = packageId.StartsWith("claude", StringComparison.OrdinalIgnoreCase) ? ResolveNativeClaudePath() ?? "claude" : "ollama";
-        var res = await ProcessRunner.RunAsync(cli, ["--version"], 6000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(cli, ["--version"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }
 

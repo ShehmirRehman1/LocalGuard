@@ -23,7 +23,7 @@ public sealed class HomebrewAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync("brew", ["list", "--versions"], 20000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("brew", ["list", "--versions"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
         foreach (var raw in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -39,7 +39,7 @@ public sealed class HomebrewAdapter : BasePackageAdapter
         CancellationToken ct)
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
-        var res = await ProcessRunner.RunAsync("brew", ["outdated", "--json=v2"], 25000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("brew", ["outdated", "--json=v2"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeJsonCheckFailure("Homebrew", res) is { } failure) return FailedCheck(failure);
         if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
@@ -124,7 +124,7 @@ public sealed class HomebrewAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafePackageId(packageId)) return false;
-        var res = await ProcessRunner.RunAsync("brew", ["list", "--versions", "--", packageId.Trim()], 8000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("brew", ["list", "--versions", "--", packageId.Trim()], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }
 }

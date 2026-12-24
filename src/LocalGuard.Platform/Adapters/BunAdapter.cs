@@ -22,7 +22,7 @@ public sealed class BunAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync("bun", ["pm", "ls", "-g"], 15000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("bun", ["pm", "ls", "-g"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         // Bun exits with an error when no global package was ever installed, so only a missing answer counts as a failure
         if (!res.Started || res.TimedOut) return FailedDiscovery(DescribeCheckFailure("Bun", res)!);
         if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
@@ -101,7 +101,7 @@ public sealed class BunAdapter : BasePackageAdapter
     {
         var cli = ResolveSmokeBinary(packageId) ?? "bun";
         if (!ProcessRunner.CommandExists(cli)) return true;
-        var res = await ProcessRunner.RunAsync(cli, ["--version"], 8000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(cli, ["--version"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }
 }

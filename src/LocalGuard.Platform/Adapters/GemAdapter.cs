@@ -29,7 +29,7 @@ public sealed partial class GemAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync(CliCommandName, ["list", "--local"], 15000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(CliCommandName, ["list", "--local"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
 
         result.Applications = ParseGemList(res.StdOut);
@@ -57,7 +57,7 @@ public sealed partial class GemAdapter : BasePackageAdapter
         CancellationToken ct)
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
-        var res = await ProcessRunner.RunAsync(CliCommandName, ["outdated"], 20000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(CliCommandName, ["outdated"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeCheckFailure("RubyGems", res) is { } failure) return FailedCheck(failure);
         if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
@@ -110,7 +110,7 @@ public sealed partial class GemAdapter : BasePackageAdapter
         var done = await RunProcessExecutionAsync(CliCommandName, ["install", id, "-v", version], $"gem install {id} -v {version}", onOutputLine, ct).ConfigureAwait(false);
         if (!done.Succeeded) return done;
 
-        var installed = await ProcessRunner.RunAsync(CliCommandName, ["list", "--local"], 15000, ct).ConfigureAwait(false);
+        var installed = await ProcessRunner.RunAsync(CliCommandName, ["list", "--local"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         foreach (var newer in NewerThan(installed.StdOut, id, version).Where(IsSafeVersion))
         {
             done = await RunProcessExecutionAsync(CliCommandName, ["uninstall", id, "-v", newer, "-Ix"], $"gem uninstall {id} -v {newer}", onOutputLine, ct).ConfigureAwait(false);
@@ -139,7 +139,7 @@ public sealed partial class GemAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafePackageId(packageId)) return false;
-        var res = await ProcessRunner.RunAsync(CliCommandName, ["list", "--local"], 8000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(CliCommandName, ["list", "--local"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0 &&
                ParseGemList(res.StdOut).Any(a => a.PackageId?.Equals(packageId.Trim(), StringComparison.OrdinalIgnoreCase) == true);
     }

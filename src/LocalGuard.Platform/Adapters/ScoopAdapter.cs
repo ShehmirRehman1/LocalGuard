@@ -27,7 +27,7 @@ public sealed class ScoopAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await _scoop(["list"], 20000, ct).ConfigureAwait(false);
+        var res = await _scoop(["list"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
 
         var pastHeader = false;
@@ -48,7 +48,7 @@ public sealed class ScoopAdapter : BasePackageAdapter
         CancellationToken ct)
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
-        var res = await _scoop(["status"], 20000, ct).ConfigureAwait(false);
+        var res = await _scoop(["status"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeCheckFailure("Scoop", res) is { } failure) return FailedCheck(failure);
         result.PendingUpdates.AddRange(ParseStatus(res.StdOut));
         result.Note = DescribeOldList(res.StdOut);
@@ -128,10 +128,10 @@ public sealed class ScoopAdapter : BasePackageAdapter
         if (cli is not null)
         {
             if (!ProcessRunner.CommandExists(cli)) return false;
-            var r = await ProcessRunner.RunAsync(cli, ["--version"], 8000, ct).ConfigureAwait(false);
+            var r = await ProcessRunner.RunAsync(cli, ["--version"], AnswerTimeoutMs, ct).ConfigureAwait(false);
             return r.Started && r.ExitCode == 0;
         }
-        var res = await _scoop(["list", id], 10000, ct).ConfigureAwait(false);
+        var res = await _scoop(["list", id], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }
 }

@@ -1002,7 +1002,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
     private static async Task<List<ScheduledTaskEntry>> CollectScheduledTasksAsync(CheckScope check, ILocalGuardLogger logger, CancellationToken ct)
     {
         var list = new List<ScheduledTaskEntry>();
-        var res = await ProcessRunner.RunAsync("schtasks.exe", ["/query", "/fo", "CSV", "/v"], 20000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("schtasks.exe", ["/query", "/fo", "CSV", "/v"], 60_000, ct).ConfigureAwait(false);
         if (!res.Started || res.ExitCode != 0 || string.IsNullOrWhiteSpace(res.StdOut))
         {
             check.CouldNotCheck($"The Windows task list could not be read ({ProcessRunner.Describe(res)}).");
@@ -1066,7 +1066,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
     private static async Task<List<NetworkListenerEntry>> CollectNetworkListenersAsync(CheckScope check, CancellationToken ct)
     {
         var list = new List<NetworkListenerEntry>();
-        var res = await ProcessRunner.RunAsync("netstat.exe", ["-ano"], 15000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("netstat.exe", ["-ano"], 60_000, ct).ConfigureAwait(false);
         if (!res.Started || res.ExitCode != 0 || string.IsNullOrWhiteSpace(res.StdOut))
         {
             check.CouldNotCheck($"The list of open connections could not be read ({ProcessRunner.Describe(res)}).");

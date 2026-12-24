@@ -23,7 +23,7 @@ public sealed class AptAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync("dpkg-query", ["-W", "-f=${Package}\t${Version}\n"], 15000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("dpkg-query", ["-W", "-f=${Package}\t${Version}\n"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
         foreach (var raw in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -40,7 +40,7 @@ public sealed class AptAdapter : BasePackageAdapter
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
         if (!ProcessRunner.CommandExists("apt")) return result;
-        var res = await ProcessRunner.RunAsync("apt", ["list", "--upgradable"], 20000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("apt", ["list", "--upgradable"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeCheckFailure("apt", res) is { } failure) return FailedCheck(failure);
 
         result.PendingUpdates.AddRange(ParseAptUpgradable(res.StdOut));
@@ -132,7 +132,7 @@ public sealed class AptAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafePackageId(packageId)) return false;
-        var res = await ProcessRunner.RunAsync("dpkg", ["-s", "--", packageId.Trim()], 8000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("dpkg", ["-s", "--", packageId.Trim()], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }
 }

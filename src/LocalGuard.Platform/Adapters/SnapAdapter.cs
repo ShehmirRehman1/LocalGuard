@@ -23,7 +23,7 @@ public sealed class SnapAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync("snap", ["list"], 15000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("snap", ["list"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
 
         foreach (var raw in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(1))
@@ -40,7 +40,7 @@ public sealed class SnapAdapter : BasePackageAdapter
         CancellationToken ct)
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
-        var res = await ProcessRunner.RunAsync("snap", ["refresh", "--list"], 20000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("snap", ["refresh", "--list"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeCheckFailure("snap", res) is { } failure) return FailedCheck(failure);
         if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
@@ -102,7 +102,7 @@ public sealed class SnapAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafePackageId(packageId)) return false;
-        var res = await ProcessRunner.RunAsync("snap", ["list", packageId.Trim()], 8000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("snap", ["list", packageId.Trim()], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }
 }

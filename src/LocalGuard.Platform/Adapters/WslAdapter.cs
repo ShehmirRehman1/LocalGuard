@@ -22,7 +22,7 @@ public sealed class WslAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync("wsl.exe", ["--list", "--verbose"], 10000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("wsl.exe", ["--list", "--verbose"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (!res.Started || res.TimedOut) return FailedDiscovery($"WSL did not answer ({ProcessRunner.Describe(res)}).");
         if (res.ExitCode != 0) return result; // WSL is there, but no Linux is installed in it
 
@@ -46,7 +46,7 @@ public sealed class WslAdapter : BasePackageAdapter
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
 
-        var listRes = await ProcessRunner.RunAsync("wsl.exe", ["--list", "--verbose"], 10000, ct).ConfigureAwait(false);
+        var listRes = await ProcessRunner.RunAsync("wsl.exe", ["--list", "--verbose"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (!listRes.Started || listRes.TimedOut) return FailedCheck($"WSL did not answer ({ProcessRunner.Describe(listRes)}).");
         if (listRes.ExitCode != 0) return result; // WSL is there, but no Linux is installed in it
 
@@ -149,7 +149,7 @@ public sealed class WslAdapter : BasePackageAdapter
 
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
-        var res = await ProcessRunner.RunAsync("wsl.exe", ["--status"], 8000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("wsl.exe", ["--status"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }
 }

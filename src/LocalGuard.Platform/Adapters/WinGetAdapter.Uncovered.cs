@@ -16,7 +16,7 @@ public sealed partial class WinGetAdapter
     public async Task<(List<UncoveredApp>? Apps, string? Problem)> FindUncoveredAsync(IReadOnlyList<InstalledApplication> installed, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(installed);
-        var res = await _winget(["list", "--accept-source-agreements", "--disable-interactivity"], 35000, ct).ConfigureAwait(false);
+        var res = await _winget(["list", "--accept-source-agreements", "--disable-interactivity"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeCheckFailure("WinGet", res) is { } failure) return (null, failure);
         if (ParseList(res.StdOut) is not { Count: > 0 } rows) return (null, "WinGet returned a list of apps that could not be read.");
 
@@ -48,7 +48,7 @@ public sealed partial class WinGetAdapter
     {
         var found = new UncoveredApp { Name = app.Name, Version = app.Version, Publisher = app.Publisher ?? string.Empty };
         var name = UncoveredApps.CleanName(app.Name);
-        var res = await _winget(["search", "--name", name, "--source", "winget", "--accept-source-agreements", "--disable-interactivity"], 20000, ct).ConfigureAwait(false);
+        var res = await _winget(["search", "--name", name, "--source", "winget", "--accept-source-agreements", "--disable-interactivity"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (res is { Started: true, TimedOut: false, ExitCode: NoApplicationsFound }) return found;
         if (res is not { Started: true, TimedOut: false, ExitCode: 0 } || ParseList(res.StdOut) is not { } rows)
         {

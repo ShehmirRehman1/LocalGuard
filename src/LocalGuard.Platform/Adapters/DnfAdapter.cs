@@ -23,7 +23,7 @@ public sealed class DnfAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync("rpm", ["-qa", "--queryformat", "%{NAME}\t%{VERSION}-%{RELEASE}\n"], 15000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("rpm", ["-qa", "--queryformat", "%{NAME}\t%{VERSION}-%{RELEASE}\n"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
 
         foreach (var raw in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
@@ -40,7 +40,7 @@ public sealed class DnfAdapter : BasePackageAdapter
         CancellationToken ct)
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
-        var res = await ProcessRunner.RunAsync("dnf", ["check-update", "-q"], 25000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("dnf", ["check-update", "-q"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         // dnf exits 100 when updates are available
         if (DescribeCheckFailure("dnf", res, 0, 100) is { } failure) return FailedCheck(failure);
         if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
@@ -109,7 +109,7 @@ public sealed class DnfAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafePackageId(packageId)) return false;
-        var res = await ProcessRunner.RunAsync("rpm", ["-q", "--", packageId.Trim()], 8000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("rpm", ["-q", "--", packageId.Trim()], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }
 }

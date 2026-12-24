@@ -22,7 +22,7 @@ public sealed class PacmanAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync("pacman", ["-Q"], 15000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("pacman", ["-Q"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
 
         foreach (var raw in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
@@ -39,7 +39,7 @@ public sealed class PacmanAdapter : BasePackageAdapter
         CancellationToken ct)
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
-        var res = await ProcessRunner.RunAsync("pacman", ["-Qu"], 20000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("pacman", ["-Qu"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         // pacman exits 1 with no output when nothing is outdated
         if (res is { Started: true, TimedOut: false, ExitCode: 1 } && string.IsNullOrWhiteSpace(res.StdOut + res.StdErr)) return result;
         if (DescribeCheckFailure("pacman", res) is { } failure) return FailedCheck(failure);
@@ -93,7 +93,7 @@ public sealed class PacmanAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafePackageId(packageId)) return false;
-        var res = await ProcessRunner.RunAsync("pacman", ["-Q", "--", packageId.Trim()], 8000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("pacman", ["-Q", "--", packageId.Trim()], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }
 }

@@ -22,7 +22,7 @@ public sealed class ComposerAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync(CliCommandName, ["global", "show", "--format=json"], 15000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(CliCommandName, ["global", "show", "--format=json"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeJsonCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
         if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
@@ -60,7 +60,7 @@ public sealed class ComposerAdapter : BasePackageAdapter
         CancellationToken ct)
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
-        var res = await ProcessRunner.RunAsync(CliCommandName, ["global", "outdated", "--direct", "--format=json"], 20000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(CliCommandName, ["global", "outdated", "--direct", "--format=json"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeJsonCheckFailure("Composer", res) is { } failure) return FailedCheck(failure);
         if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
@@ -125,7 +125,7 @@ public sealed class ComposerAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafePackageId(packageId)) return false;
-        var res = await ProcessRunner.RunAsync(CliCommandName, ["global", "show", "--format=json"], 10000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(CliCommandName, ["global", "show", "--format=json"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0 &&
                ParseComposerShowJson(res.StdOut).Any(a => a.PackageId?.Equals(packageId.Trim(), StringComparison.OrdinalIgnoreCase) == true);
     }

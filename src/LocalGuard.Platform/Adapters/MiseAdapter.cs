@@ -27,7 +27,7 @@ public sealed class MiseAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await _mise(["ls", "--json"], 15000, ct).ConfigureAwait(false);
+        var res = await _mise(["ls", "--json"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeJsonCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
         if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
@@ -82,12 +82,12 @@ public sealed class MiseAdapter : BasePackageAdapter
         CancellationToken ct)
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
-        var res = await _mise(["outdated", "--json"], 20000, ct).ConfigureAwait(false);
+        var res = await _mise(["outdated", "--json"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeJsonCheckFailure("mise", res) is { } failure) return FailedCheck(failure);
         if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
         result.PendingUpdates.AddRange(ParseMiseOutdatedJson(res.StdOut));
-        var held = await _mise(["outdated", "--bump", "--json"], 20000, ct).ConfigureAwait(false);
+        var held = await _mise(["outdated", "--bump", "--json"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (held is { Started: true, TimedOut: false, ExitCode: 0 }) result.Note = DescribeHeldBack(held.StdOut);
         if (result.Note is not null) RunContext.Current?.Check?.Limit(result.Note);
         return result;
@@ -212,7 +212,7 @@ public sealed class MiseAdapter : BasePackageAdapter
 
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
-        var res = await _mise(["--version"], 8000, ct).ConfigureAwait(false);
+        var res = await _mise(["--version"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }
 }

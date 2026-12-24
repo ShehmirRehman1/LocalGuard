@@ -22,7 +22,7 @@ public sealed class FlatpakAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync("flatpak", ["list", "--app", "--columns=name,application,version"], 15000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("flatpak", ["list", "--app", "--columns=name,application,version"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
         foreach (var raw in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -46,7 +46,7 @@ public sealed class FlatpakAdapter : BasePackageAdapter
         CancellationToken ct)
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
-        var res = await ProcessRunner.RunAsync("flatpak", ["remote-ls", "--updates", "--columns=name,application,version"], 20000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("flatpak", ["remote-ls", "--updates", "--columns=name,application,version"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeCheckFailure("Flatpak", res) is { } failure) return FailedCheck(failure);
 
         foreach (var raw in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
@@ -88,7 +88,7 @@ public sealed class FlatpakAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafePackageId(packageId)) return false;
-        var res = await ProcessRunner.RunAsync("flatpak", ["info", "--", packageId.Trim()], 8000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("flatpak", ["info", "--", packageId.Trim()], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }
 }

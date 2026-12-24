@@ -22,7 +22,7 @@ public sealed class DotnetToolAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync("dotnet", ["tool", "list", "-g"], 15000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("dotnet", ["tool", "list", "-g"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (res.TimedOut) return FailedDiscovery(DescribeCheckFailure(".NET", res)!);
         if ($"{res.StdOut}{res.StdErr}".Contains("No .NET SDKs were found", StringComparison.OrdinalIgnoreCase)) return result; // tools need the SDK
         if (DescribeCheckFailure(".NET", res) is { } failure) return FailedDiscovery(failure);
@@ -91,7 +91,7 @@ public sealed class DotnetToolAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafePackageId(packageId)) return false;
-        var res = await ProcessRunner.RunAsync("dotnet", ["tool", "list", "-g"], 10000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("dotnet", ["tool", "list", "-g"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0 &&
                ParseToolListOutput(res.StdOut).Any(a => a.PackageId?.Equals(packageId.Trim(), StringComparison.OrdinalIgnoreCase) == true);
     }

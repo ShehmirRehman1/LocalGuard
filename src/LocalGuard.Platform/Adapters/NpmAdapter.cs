@@ -23,7 +23,7 @@ public sealed class NpmAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync(CliCommandName, ["ls", "-g", "--depth=0", "--json"], 20000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(CliCommandName, ["ls", "-g", "--depth=0", "--json"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         // npm exits 1 when some package has a problem, and still lists all of them
         if (DescribeJsonCheckFailure("npm", res, 0, 1) is not null || string.IsNullOrWhiteSpace(res.StdOut))
         {
@@ -38,7 +38,7 @@ public sealed class NpmAdapter : BasePackageAdapter
         CancellationToken ct)
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
-        var res = await ProcessRunner.RunAsync(CliCommandName, ["outdated", "-g", "--depth=0", "--json"], 25000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(CliCommandName, ["outdated", "-g", "--depth=0", "--json"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         // npm exits 1 when outdated packages exist
         if (DescribeJsonCheckFailure("npm", res, 0, 1) is { } failure) return FailedCheck(failure);
         if (string.IsNullOrWhiteSpace(res.StdOut))

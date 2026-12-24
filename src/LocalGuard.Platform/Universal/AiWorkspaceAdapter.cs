@@ -40,7 +40,7 @@ public static partial class AiWorkspaceAdapter
         var resolved = ProcessRunner.ResolveExecutable(command);
         if (resolved is null) return null;
 
-        var res = await ProcessRunner.RunAsync(resolved, args, 8000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(resolved, args, 30_000, ct).ConfigureAwait(false);
         var verLine = (res.ExitCode == 0 ? res.StdOut : res.StdErr)
             .Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Select(l => l.Trim())

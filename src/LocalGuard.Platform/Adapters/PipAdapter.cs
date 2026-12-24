@@ -61,7 +61,7 @@ public sealed class PipAdapter : BasePackageAdapter
         if (exe is null) return result;
 
         var args = viaModule ? new[] { "-m", "pip", "list", "--format=json" } : new[] { "list", "--format=json" };
-        var res = await ProcessRunner.RunAsync(exe, args, 20000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(exe, args, AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeJsonCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
         if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
@@ -100,7 +100,7 @@ public sealed class PipAdapter : BasePackageAdapter
         if (exe is null) return result;
 
         var args = viaModule ? new[] { "-m", "pip", "list", "--outdated", "--format=json" } : new[] { "list", "--outdated", "--format=json" };
-        var res = await ProcessRunner.RunAsync(exe, args, 25000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(exe, args, AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeJsonCheckFailure("pip", res) is { } failure) return FailedCheck(failure);
         if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
@@ -194,7 +194,7 @@ public sealed class PipAdapter : BasePackageAdapter
         if (exe is null) return false;
         var id = packageId.Trim();
         var args = viaModule ? new[] { "-m", "pip", "show", "--", id } : new[] { "show", "--", id };
-        var res = await ProcessRunner.RunAsync(exe, args, 8000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(exe, args, AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }
 }

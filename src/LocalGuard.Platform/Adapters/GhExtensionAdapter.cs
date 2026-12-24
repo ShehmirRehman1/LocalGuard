@@ -25,7 +25,7 @@ public sealed partial class GhExtensionAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync("gh", ["extension", "list"], 10000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("gh", ["extension", "list"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if ($"{res.StdOut}{res.StdErr}".Contains("no installed extensions", StringComparison.OrdinalIgnoreCase)) return result;
         if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
 
@@ -58,7 +58,7 @@ public sealed partial class GhExtensionAdapter : BasePackageAdapter
         CancellationToken ct)
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
-        var res = await ProcessRunner.RunAsync("gh", ["extension", "upgrade", "--all", "--dry-run"], 15000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("gh", ["extension", "upgrade", "--all", "--dry-run"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if ($"{res.StdOut}{res.StdErr}".Contains("no installed extensions", StringComparison.OrdinalIgnoreCase)) return result;
         if (DescribeCheckFailure("GitHub CLI", res) is { } failure) return FailedCheck(failure);
 
@@ -121,7 +121,7 @@ public sealed partial class GhExtensionAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafePackageId(packageId)) return false;
-        var res = await ProcessRunner.RunAsync("gh", ["extension", "list"], 8000, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync("gh", ["extension", "list"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (!res.Started || res.ExitCode != 0) return false;
         var target = packageId.Trim();
         return ParseExtensionList(res.StdOut).Any(a =>
