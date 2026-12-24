@@ -62,6 +62,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Driver updates:** drivers offered by Windows Update are listed as optional and are installed only if you tick them, after a restore point is requested.
 - **Drive health over time:** each scan records drive wear, temperature and errors, and warns when a drive gets worse. NVMe drives are read without administrator permission.
 
+### Changed
+- **Two settings in place of seven update modes:** *What to Update* (all updates or only security fixes) and *Also Offer Preview Versions*. Most of the old modes did the same thing. Scheduled updates follow these settings too. On the command line, `--security-only` and `--previews` replace `--profile`.
+
 ### Removed
 - **Workstation map:** it was saved after every scan and shown nowhere. The warnings about runtime upgrades stay.
 - **Work that never reached a screen:** two unused admin actions, and values and buttons that nothing used. A test now fails when something is collected or built but not shown.
