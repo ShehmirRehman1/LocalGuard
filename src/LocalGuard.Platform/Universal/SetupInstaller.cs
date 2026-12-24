@@ -104,13 +104,12 @@ public sealed class SetupInstaller(
 
     internal static (string File, string[] Arguments) CommandFor(string source, string id)
     {
-        var batch = OperatingSystem.IsWindows() ? ".cmd" : string.Empty;
         return source.Trim().ToLowerInvariant() switch
         {
             "winget" => ("winget", ["install", "--id", id, "--exact", "--source", WinGetSource.Of(id), "--accept-source-agreements", "--accept-package-agreements", "--disable-interactivity"]),
-            "npm" => ($"npm{batch}", ["install", "-g", "--", id]),
-            "pnpm" => ($"pnpm{batch}", ["add", "-g", "--", id]),
-            "scoop" => ($"scoop{batch}", ["install", id]),
+            "npm" => ("npm", ["install", "-g", "--", id]),
+            "pnpm" => ("pnpm", ["add", "-g", "--", id]),
+            "scoop" => ("scoop", ["install", id]),
             "pip" => (OperatingSystem.IsWindows() ? "python" : "python3", ["-m", "pip", "install", "--", id]),
             "pipx" => ("pipx", ["install", id]),
             "uv" => ("uv", ["tool", "install", "--", id]),

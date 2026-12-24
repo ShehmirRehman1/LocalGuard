@@ -70,6 +70,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Scheduled runs that never happened:** Windows skipped them on battery without a word, never made up for a run while the PC was off, and could break off a running update when the charger was unplugged. Now a missed run is made up for, nothing is broken off, and LocalGuard itself puts updates off on battery and says so. Save your schedule once more to get this.
 - **Untrue words before saving an update schedule:** it said that installed apps never change and showed internal codes. Now it says when, what changes, and that Windows may ask for permission at that moment.
 - **The Windows file check said "completed successfully" also when it found damaged files.** Windows gives the same code either way. LocalGuard now names the damaged files, says what was repaired and what to do next, on Windows in any language.
+- **Updating Composer packages never worked on Windows.** LocalGuard named the version in a way that its own safety check refuses.
+- **pnpm from WinGet and Composer from Scoop were never found**, because LocalGuard looked for one file ending only.
 - **The cleaning summary counts only places where something was freed**, and shows what a tool printed only when that tool failed.
 - **Cleaning covers four more caches:** downloads of Scoop, Bun, Go modules and Deno.
 - **Right after a restart, 10 of 15 sources gave no answer** and their updates were missing, because LocalGuard waited only 8 to 20 seconds. It now waits up to 90 seconds; all sources are asked at the same time.

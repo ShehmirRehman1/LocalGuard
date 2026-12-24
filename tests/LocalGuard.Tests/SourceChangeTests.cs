@@ -37,6 +37,15 @@ public sealed class SourceChangeTests
         Assert.True((await Scoop("ok", null).UninstallAsync("jq", NoAdministrator, null, CancellationToken.None)).Succeeded);
     }
 
+    /// <summary>On Windows Composer is a batch file, and "^" is refused there because cmd.exe reads it as a command sign.</summary>
+    [Fact]
+    public void Composer_CanUpdateOnWindows()
+    {
+        var item = new PendingUpdateItem { Name = "phpunit/php-timer", Id = "phpunit/php-timer", CurrentVersion = "6.0.0", AvailableVersion = "9.0.0", Source = "composer" };
+        Assert.DoesNotContain(ComposerAdapter.UpdateArguments(item), ProcessRunner.ContainsCmdMetacharacters);
+        Assert.Equal("phpunit/php-timer", ComposerAdapter.UpdateArguments(item)[^1]);
+    }
+
     /// <summary>mise keeps a tool in its settings after "uninstall" and lists it as missing.</summary>
     [Fact]
     public void Mise_AToolThatIsOnlyInItsSettings_IsNotInstalled()

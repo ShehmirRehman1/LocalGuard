@@ -18,7 +18,7 @@ public sealed class NpmAdapter : BasePackageAdapter
         AdapterCapabilities.Uninstall | AdapterCapabilities.SmokeVerify |
         AdapterCapabilities.UserScope;
 
-    protected override string CliCommandName => OperatingSystem.IsWindows() ? "npm.cmd" : "npm";
+    protected override string CliCommandName => "npm";
 
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {

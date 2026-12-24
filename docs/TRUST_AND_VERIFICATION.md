@@ -14,7 +14,7 @@ Whether you are a developer or asking an AI agent to review this repository befo
 | [`src/LocalGuard.Broker/BrokerRequestRules.cs`](../src/LocalGuard.Broker/BrokerRequestRules.cs) | Decides what may be asked: only actions in the `BrokerActionId` list, and only with a target and version of a safe form |
 | [`src/LocalGuard.Broker/BrokerCommands.cs`](../src/LocalGuard.Broker/BrokerCommands.cs) | The fixed command behind each package, repair and settings action (never arbitrary shell strings) |
 | [`src/LocalGuard.Broker/BrokerExecutor.cs`](../src/LocalGuard.Broker/BrokerExecutor.cs) | Checks every request against the rules first, then runs its steps in order and reports each one |
-| [`src/LocalGuard.Platform/Adapters/PackageRegistryHttpClient.cs`](../src/LocalGuard.Platform/Adapters/PackageRegistryHttpClient.cs) | Direct public package metadata HTTP client (bounded 8s timeout, 8 MB response cap, user-triggered only) |
+| [`src/LocalGuard.Platform/Adapters/PackageRegistryHttpClient.cs`](../src/LocalGuard.Platform/Adapters/PackageRegistryHttpClient.cs) | Direct public package metadata HTTP client (bounded 30s timeout, 8 MB response cap, user-triggered only) |
 | [`src/LocalGuard.Core/Advisories/LocalAdvisoryService.cs`](../src/LocalGuard.Core/Advisories/LocalAdvisoryService.cs) | Combines the signed list with the opt-in OSV.dev lookup for developer packages (zero device identifiers) |
 | [`src/LocalGuard.Core/Advisories/Feed/HoleFeedStore.cs`](../src/LocalGuard.Core/Advisories/Feed/HoleFeedStore.cs) | Downloads the signed daily security list. Same file for everyone, no information about the PC is sent, and a list with a wrong signature or an older date is refused |
 | [`src/LocalGuard.Core/Updates/AppUpdateService.cs`](../src/LocalGuard.Core/Updates/AppUpdateService.cs) | Opt-in GitHub Releases app update checker & SHA-256-verified installer downloader (fail-closed against `checksums.txt`, strict host allowlist, zero telemetry) |
@@ -94,7 +94,9 @@ Every tagged release ([`.github/workflows/release.yml`](../.github/workflows/rel
 
 ## 5. Exact Network & Privacy Disclosure
 
-LocalGuard operates **offline by default**. It makes **zero** background telemetry calls, has no user accounts, and sends no device identifiers. Outbound HTTPS calls occur **only** when the user starts them, or through a background check or schedule the user has turned on. Both are off by default.
+LocalGuard operates **offline by default**. It makes **zero** background telemetry calls, has no user accounts, and sends no device identifiers. Outbound HTTPS calls occur **only** when the user starts them, or through a background check or schedule the user has turned on. Both are off by default. After an update or another change LocalGuard scans again, and that scan goes online only if the one shown before it did.
+
+For notifications LocalGuard registers its name with Windows for this account only (`HKCU\Software\Classes\AppUserModelId\LocalGuard`). Uninstalling removes it.
 
 ### Direct HTTPS Endpoints in Source Code (`src/`)
 
@@ -102,7 +104,7 @@ LocalGuard operates **offline by default**. It makes **zero** background telemet
 | :--- | :--- | :--- |
 | `github.com` / `release-assets.githubusercontent.com` | `HoleFeedStore.cs` | *Update Security List*, or an online check when the saved list is about a day old — anonymous HTTPS GET of `hole-feed.lghf` from this repository (16 MB cap, ECDSA P-256 signature checked before the content is read) |
 | `api.osv.dev` | `LocalAdvisoryService.cs` | Opt-in OSV.dev advisory lookup — package name + version only (zero machine/user IDs) |
-| `pypi.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public package metadata and release date GET (`User-Agent: LocalGuard/0.7.0`, 8s timeout, 8 MB cap) |
+| `pypi.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public package metadata and release date GET (`User-Agent: LocalGuard/0.7.0`, 30s timeout, 8 MB cap) |
 | `crates.io` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public crate metadata and release date GET |
 | `api.nuget.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public NuGet version index and release date GET |
 | `registry.npmjs.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public npm package metadata and release date GET |

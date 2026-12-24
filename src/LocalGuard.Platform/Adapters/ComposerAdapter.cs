@@ -17,7 +17,7 @@ public sealed class ComposerAdapter : BasePackageAdapter
         AdapterCapabilities.Upgrade | AdapterCapabilities.Uninstall |
         AdapterCapabilities.SmokeVerify | AdapterCapabilities.UserScope;
 
-    protected override string CliCommandName => OperatingSystem.IsWindows() ? "composer.bat" : "composer";
+    protected override string CliCommandName => "composer";
 
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
@@ -108,10 +108,11 @@ public sealed class ComposerAdapter : BasePackageAdapter
         CancellationToken ct)
     {
         if (!IsSafePackageId(item.Id)) return Task.FromResult(InvalidTargetResult("Composer package ID", item.Id));
-        var id = item.Id.Trim();
-        var req = IsSafeVersion(item.AvailableVersion) ? $"{id}:^{item.AvailableVersion.Trim()}" : id;
-        return RunProcessExecutionAsync(CliCommandName, ["global", "require", "--", req], $"composer global update {id}", onOutputLine, ct);
+        return RunProcessExecutionAsync(CliCommandName, UpdateArguments(item), $"composer global update {item.Id.Trim()}", onOutputLine, ct);
     }
+
+    /// <summary>Without a version Composer takes the newest one that fits and writes its own "^" rule. A "^" from here is refused by Windows batch files.</summary>
+    internal static string[] UpdateArguments(PendingUpdateItem item) => ["global", "require", "--", item.Id.Trim()];
 
     public override Task<AdapterExecutionResult> UninstallAsync(
         string packageId,

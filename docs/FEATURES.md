@@ -67,7 +67,7 @@ The daily job that publishes the signed list has not run yet, so the app cannot 
 | Run updates with one permission prompt per batch | Proven live with WinGet. The prompt itself was accepted automatically |
 | Update apps installed only for your account without administrator permission | Proven live with WinGet 1.29. Older WinGet versions do not say which apps these are, and then the update asks for permission |
 | Say what the Windows permission window will show before it appears | Tested |
-| Check the installed version after each update | Proven live with WinGet, Chocolatey, Scoop, npm, pnpm, Bun, Deno, pip, pipx, uv, mise, .NET tools, Go, RubyGems, VS Code extensions and PowerShell modules |
+| Check the installed version after each update | Proven live with WinGet, Chocolatey, Scoop, npm, pnpm, Bun, Deno, pip, pipx, uv, mise, .NET tools, Go, Cargo, Composer, RubyGems, VS Code extensions and PowerShell modules |
 | Install Windows updates | Proven live with one security update, also after the restart |
 | Offer driver updates from Windows Update. Never ticked for you, and never part of a scheduled run | Proven live with one driver |
 | Wait 3 days (or 0 to 30) before taking a brand-new version. Windows, browser and known security hole updates do not wait | Tested |
@@ -84,7 +84,7 @@ Release dates come from each package source, so a publisher could state a wrong 
 | Feature | State |
 | :--- | :--- |
 | Restore point before changes, when System Restore is on | Proven live |
-| Go back to the previous version, for 17 of 26 Windows sources, and check that it is really back | Proven live with 16 of them. Rust programs (Cargo) are not proven live |
+| Go back to the previous version, for 17 of 26 Windows sources, and check that it is really back | Proven live with all 17 |
 | Undo history | Tested |
 | Restore the user PATH from its automatic backup | Tested |
 
@@ -102,7 +102,7 @@ Release dates come from each package source, so a publisher could state a wrong 
 | Name apps that crash since their update, from Windows' crash records | Tested, reading the records works live |
 | Updates from the maker's own server for 282 apps, with a check of content and signer | Proven live with one app. A file with other content and a file from another signer were refused |
 | Show the maker's release notes for WinGet and Chocolatey updates before installing | Tested, works live with WinGet |
-| Uninstall, for 19 of 26 Windows sources | Proven live with 15 of them. Microsoft Store, Cargo, Composer and GitHub CLI extensions are not proven live |
+| Uninstall, for 19 of 26 Windows sources | Proven live with 18 of them. GitHub CLI extensions are not proven live, they need a GitHub login |
 | Uninstall of any other desktop app with its own uninstaller, and a check that it is gone | Proven live with three apps and three kinds of uninstallers |
 | Leftovers of an uninstalled app: find, move aside, put back, delete for good. Not covered: registry entries for all users, services, tasks, shortcuts for all users, things on other drives, and folders with another name than the app | Find, move aside and put back: proven live. Delete for good: proven live with a settings folder, tested for program folders |
 | Repair Windows files (SFC, DISM) and optimize the system drive | Proven live: a damaged Windows file and its damaged spare copy were found, named and repaired |

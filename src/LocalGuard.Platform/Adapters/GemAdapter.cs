@@ -24,7 +24,7 @@ public sealed partial class GemAdapter : BasePackageAdapter
         AdapterCapabilities.Uninstall | AdapterCapabilities.SmokeVerify |
         AdapterCapabilities.UserScope;
 
-    protected override string CliCommandName => OperatingSystem.IsWindows() ? "gem.cmd" : "gem";
+    protected override string CliCommandName => "gem";
 
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {

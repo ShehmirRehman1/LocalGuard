@@ -75,7 +75,7 @@ public static class CachePlaces
         var (profile, local, roaming, temp) = folders;
         yield return Npm(Path.Combine(local, "npm-cache"));
         yield return new("pnpm-cache", "pnpm metadata cache", Path.Combine(local, "pnpm-cache"));
-        yield return new("pnpm-store", "pnpm content store", Path.Combine(local, "pnpm")) { IsChosen = false, Folders = [Path.Combine(local, "pnpm", "store")], Tool = new("pnpm.cmd", ["store", "prune"], IsOnlyWay: true), Note = "Only packages that no project uses any more are deleted, so less than this size is freed." };
+        yield return new("pnpm-store", "pnpm content store", Path.Combine(local, "pnpm")) { IsChosen = false, Folders = [Path.Combine(local, "pnpm", "store")], Tool = new("pnpm", ["store", "prune"], IsOnlyWay: true), Note = "Only packages that no project uses any more are deleted, so less than this size is freed." };
         yield return Pip(Path.Combine(local, "pip", "Cache"));
         yield return Uv(Path.Combine(local, "uv", "cache"));
         yield return new("nuget-http-cache", "NuGet v3 HTTP cache", Path.Combine(local, "NuGet", "v3-cache"));
@@ -164,7 +164,7 @@ public static class CachePlaces
         }
     }
 
-    private static CachePlace Npm(string path) => new("npm-cache", "npm download cache", path) { Folders = [Path.Combine(path, "_cacache"), Path.Combine(path, "_logs")], Tool = new(OperatingSystem.IsWindows() ? "npm.cmd" : "npm", ["cache", "clean", "--force"], AlsoEmpty: "_logs") };
+    private static CachePlace Npm(string path) => new("npm-cache", "npm download cache", path) { Folders = [Path.Combine(path, "_cacache"), Path.Combine(path, "_logs")], Tool = new("npm", ["cache", "clean", "--force"], AlsoEmpty: "_logs") };
     private static CachePlace Pip(string path) => new("pip-cache", "Python pip cache", path) { Tool = new("pip", ["cache", "purge"]) };
     private static CachePlace Uv(string path) => new("uv-cache", "uv package cache", path) { Tool = new("uv", ["cache", "clean"]) };
     private static CachePlace Cargo(string profile) => new("cargo-cache", "Cargo registry archives", Path.Combine(profile, ".cargo", "registry", "cache"));

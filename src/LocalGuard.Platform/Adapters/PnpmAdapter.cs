@@ -18,7 +18,7 @@ public sealed class PnpmAdapter : BasePackageAdapter
         AdapterCapabilities.Uninstall | AdapterCapabilities.SmokeVerify |
         AdapterCapabilities.UserScope;
 
-    protected override string CliCommandName => OperatingSystem.IsWindows() ? "pnpm.cmd" : "pnpm";
+    protected override string CliCommandName => "pnpm";
 
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
