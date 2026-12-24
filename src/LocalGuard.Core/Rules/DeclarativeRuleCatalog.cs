@@ -145,8 +145,8 @@ public static class DeclarativeRuleCatalog
                 if (snapshot.RecoveryInfo is not { SystemRestoreEnabled: true, RestorePoints: { } points }) return false; // unknown is not zero
                 value = points.Count;
                 return true;
-            case "exposed_listener_count":
-                value = snapshot.SecurityPosture.NetworkListeners.Where(l => l.IsExposedExternally).DistinctBy(l => (l.Protocol, l.Port, l.ProcessId)).Count(); // IPv4 and IPv6 are listed apart
+            case "exposed_program_count":
+                value = snapshot.SecurityPosture.NetworkListeners.Where(l => l.IsExposedExternally && !WindowsParts.Has(l.ProcessName)).DistinctBy(l => l.ProcessName, StringComparer.OrdinalIgnoreCase).Count();
                 return true;
             default:
                 return false;

@@ -29,7 +29,7 @@ public static class ReportExporter
         ArgumentNullException.ThrowIfNull(data);
         var sb = new StringBuilder();
         sb.AppendLine("Name,PackageId,Version,Source,Publisher,CanonicalId,InstallLocation");
-        foreach (var app in data.Scan.SoftwareInventory.Applications)
+        foreach (var app in data.Scan.SoftwareInventory.Apps())
         {
             sb.AppendLine(string.Join(',', new[] { app.Name, app.PackageId, app.Version, app.Source, app.Publisher, app.CanonicalId, app.InstallLocation }.Select(CsvField)));
         }

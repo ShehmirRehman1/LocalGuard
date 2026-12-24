@@ -63,10 +63,13 @@ public static partial class AiWorkspaceAdapter
             Name = displayName,
             Command = command,
             ResolvedPath = resolved,
-            Version = verLine,
+            Version = res.ExitCode == 0 ? VersionIn(verLine) : verLine,
             Manager = ClassifyManager(resolved)
         };
     }
+
+    /// <summary>Tools put their name around the version, each in its own way.</summary>
+    public static string VersionIn(string answer) => ToolVersionRegex().Match(answer) is { Success: true } found ? found.Value : answer;
 
     public static List<McpServerInfo> ParseMcpJsonConfig(string json, string sourceLabel, string filePath = "")
     {
@@ -112,7 +115,7 @@ public static partial class AiWorkspaceAdapter
                 }
                 else if (prop.Value.TryGetProperty("url", out var urlEl) && urlEl.ValueKind == JsonValueKind.String)
                 {
-                    command = "HTTP/SSE";
+                    command = "A web address";
                 }
 
                 if (prop.Value.TryGetProperty("args", out var argsEl) && argsEl.ValueKind == JsonValueKind.Array)
@@ -154,7 +157,7 @@ public static partial class AiWorkspaceAdapter
                 {
                     Name = name,
                     SourceConfig = sourceLabel,
-                    Command = "configured"
+                    Command = string.Empty
                 };
                 servers[name] = info;
             }
@@ -409,13 +412,16 @@ public static partial class AiWorkspaceAdapter
     private static string ClassifyManager(string path)
     {
         var lower = path.ToLowerInvariant();
-        if (lower.Contains(@"appdata\roaming\npm") || lower.Contains("/.npm")) return "npm-global";
+        if (lower.Contains(@"appdata\roaming\npm") || lower.Contains("/.npm")) return "npm";
         if (lower.Contains("chocolatey")) return "Chocolatey";
         if (lower.Contains("scoop")) return "Scoop";
-        if (lower.Contains("windowsapps")) return "WindowsApps";
+        if (lower.Contains("windowsapps")) return "Microsoft Store";
         if (lower.Contains("homebrew") || lower.Contains("/opt/homebrew")) return "Homebrew";
-        return "Native/User";
+        return string.Empty;
     }
+
+    [GeneratedRegex(@"\d+(\.\d+)+(-[0-9A-Za-z.]+)?", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    private static partial Regex ToolVersionRegex();
 
     [GeneratedRegex(@"^\[mcp_servers\.(?<name>[A-Za-z0-9._-]+?)(?:\.(?<sub>env|headers))?\]\z", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex CodexMcpHeaderRegex();

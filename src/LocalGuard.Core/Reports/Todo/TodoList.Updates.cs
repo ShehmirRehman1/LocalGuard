@@ -104,7 +104,7 @@ public static partial class TodoList
 
             // Without a look at the internet nobody knows yet whether there is an update
             return scan.Updates.OnlineChecksPerformed
-                ? item with { Steps = [$"If {name} has a menu, look there for updates, often under Help.", "Otherwise get the newest version from its maker's own web page.", $"Click {ButtonNames.ScanPc} in LocalGuard to check."], Note = hole.Remediation, RowName = null }
+                ? item with { Icon = TodoIcon.Shield, Title = $"Holes in {name}", Steps = [$"Get {(hole.FixedInVersion is { Length: > 0 } version ? $"version {version} or newer" : "the newest version")} from its maker's own web page.", $"Click {ButtonNames.ScanPc} in LocalGuard to check."], RowName = null, Note = string.Empty }
                 : item with { Place = GuidePlace.To(AppGuide.Get("LookForUpdates")), LastButton = AppGuide.Get("UpdateThis"), Steps = [.. StepsTo(GuidePlace.To(AppGuide.Get("LookForUpdates")), null), $"Click {ButtonNames.Update} beside {name}."], Note = hole.Remediation, RowName = null };
         }
 

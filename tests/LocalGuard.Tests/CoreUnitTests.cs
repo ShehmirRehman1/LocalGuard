@@ -113,7 +113,7 @@ public sealed class CoreUnitTests
                 PendingUpdates =
                 [
                     new PendingUpdateItem { Name = "python314", Id = "python314", Source = "Chocolatey", CurrentVersion = "3.14.0", AvailableVersion = "3.14.7" },
-                    new PendingUpdateItem { Name = "Claude Code", Id = "@anthropic-ai/claude-code", Source = "npm", IsBlockedByRunningProcess = true, BlockingReason = "claude.exe running" },
+                    new PendingUpdateItem { Name = "Claude Code", Id = "@anthropic-ai/claude-code", Source = "npm", BlockedBy = ["claude"] },
                     new PendingUpdateItem { Name = "PowerShell", Id = "Microsoft.PowerShell", Source = "WinGet", CurrentVersion = "7.6.10", AvailableVersion = "7.6.11" },
                     new PendingUpdateItem { Name = "Vercel CLI", Id = "vercel", Source = "npm", CurrentVersion = "59.0", AvailableVersion = "60.0" }
                 ]

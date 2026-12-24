@@ -124,7 +124,7 @@ public static class CachePlaces
         foreach (var place in FindApps(roaming)) yield return place;
 
         yield return SharedDotCache(profile);
-        yield return new("npm-globals", "npm global modules (protected)", Path.Combine(roaming, "npm")) { IsCleanable = false, IsChosen = false, Risk = SafetyClassification.Destructive };
+        yield return new("npm-globals", "Programs installed with npm", Path.Combine(roaming, "npm")) { IsCleanable = false, IsChosen = false, Risk = SafetyClassification.Destructive };
     }
 
     private static IEnumerable<CachePlace> FindBrowsers(string local)
@@ -154,8 +154,9 @@ public static class CachePlaces
     private static IEnumerable<CachePlace> FindApps(string roaming) =>
         from app in FoldersIn(roaming)
         where Directory.Exists(Path.Combine(app, "Cache")) && Directory.Exists(Path.Combine(app, "Code Cache")) && File.Exists(Path.Combine(app, "Local State"))
-        let name = Path.GetFileName(app)
-        select new CachePlace($"app-cache-{name.ToLowerInvariant()}", $"{name}: saved copies of online content", app) { IsChosen = false, Note = AppNote, Folders = [.. ChromiumCaches(app), .. Existing(EditorCaches.Select(c => Path.Combine(app, c)))] };
+        let folder = Path.GetFileName(app)
+        let name = folder == "Code" ? "Visual Studio Code" : char.ToUpperInvariant(folder[0]) + folder[1..]
+        select new CachePlace($"app-cache-{folder.ToLowerInvariant()}", $"{name}: saved copies of online content", app) { IsChosen = false, Note = AppNote, Folders = [.. ChromiumCaches(app), .. Existing(EditorCaches.Select(c => Path.Combine(app, c)))] };
 
     private static List<string> ChromiumCaches(string root)
     {
@@ -182,7 +183,7 @@ public static class CachePlaces
     private static CachePlace Pip(string path) => new("pip-cache", "Python pip cache", path) { Tool = new("pip", ["cache", "purge"]) };
     private static CachePlace Uv(string path) => new("uv-cache", "uv package cache", path) { Tool = new("uv", ["cache", "clean"]) };
     private static CachePlace Cargo(string profile) => new("cargo-cache", "Cargo registry archives", Path.Combine(profile, ".cargo", "registry", "cache"));
-    private static CachePlace SharedDotCache(string profile) => new("shared-dot-cache", "Shared ~/.cache (inspect manually)", Path.Combine(profile, ".cache")) { IsCleanable = false, IsChosen = false, Risk = SafetyClassification.PotentiallyDisruptive };
+    private static CachePlace SharedDotCache(string profile) => new("shared-dot-cache", "Shared folder of several tools (.cache)", Path.Combine(profile, ".cache")) { IsCleanable = false, IsChosen = false, Risk = SafetyClassification.PotentiallyDisruptive };
 
     /// <summary>Longest time for one place. A scan must not wait minutes for a folder with a million small files.</summary>
     public static readonly TimeSpan MeasureLimit = TimeSpan.FromSeconds(20);

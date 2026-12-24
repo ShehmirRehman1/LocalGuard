@@ -106,7 +106,7 @@ internal sealed class PageStage : IDisposable
         Log = new LogViewModel(Logger);
         LicensePublicKey = _licenseKey.ExportSubjectPublicKeyInfo();
         Settings = new SettingsViewModel(Db, new OfflineLicenseService(Db, LicensePublicKey), Shell, () => Did.Add("plan"));
-        Reports = new ReportsViewModel(Db, Logger, Shell, () => Settings.HidesPersonalDetails, text => { Copied = text; return Task.FromResult(true); }, Path.Combine(Dir, "reports")) { OpenPath = (path, _, _) => Did.Add($"open {Path.GetFileName(path)}") };
+        Reports = new ReportsViewModel(Db, Logger, Shell, () => Settings.HidesPersonalDetails, text => { Copied = text; return Task.FromResult(true); }) { OpenPath = (path, _, _) => Did.Add($"open {Path.GetFileName(path)}") };
         ActivityPages = new ActivityPages(Activity, Reports, Log, Shell, () => Do("administrator"));
         _releases = new OwnReleases(() => OwnVersion);
         _ownUpdates = new AppUpdateService(httpHandler: _releases, currentVersionOverride: "0.7.0");

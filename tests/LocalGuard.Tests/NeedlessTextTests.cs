@@ -17,8 +17,7 @@ public sealed partial class NeedlessTextTests
         ["Settings can hold saved games."] = "Warns before something is lost.",
         ["Reports contain your name and this PC's name."] = "Warns before something private is passed on. Only shown when they are not hidden.",
         ["Check Online sends package names to osv.dev."] = "Says what leaves the PC, before the click.",
-        ["LocalGuard works the same without one."] = "Nobody shall think that they have to buy a key.",
-        ["Look for updates inside these apps."] = "The only thing that helps there."
+        ["LocalGuard works the same without one."] = "Nobody shall think that they have to buy a key."
     };
 
     // These say how something is right now
@@ -44,10 +43,9 @@ public sealed partial class NeedlessTextTests
         "Windows does not say how healthy it is.",
         "How much it lost could not be read.",
         "Compared with when it was new.",
-        "No program can be reached from outside.",
-        "Other devices in your network can try to connect to it.",
-        "Only programs on this PC can connect to it.",
+        "Only Windows itself waits for connections from other devices.",
         "Not running.",
+        "Not connected.",
         "Running now.",
         "Attackers already use some of them.",
         "Microsoft Defender did not answer, so this could not be checked.",

@@ -13,7 +13,18 @@ public static class Details
         return (DateTime.Now.Date - local.Date).Days switch { 0 => $"Today, {clock}", 1 => $"Yesterday, {clock}", _ => $"{local.ToString("MMM d", CultureInfo.CurrentCulture)}, {clock}" };
     }
 
+    /// <summary>A time that is still to come.</summary>
+    public static string Next(DateTime time)
+    {
+        var clock = time.ToString("h:mm tt", CultureInfo.CurrentCulture);
+        return (time.Date - DateTime.Now.Date).Days switch { 0 => $"Today, {clock}", 1 => $"Tomorrow, {clock}", _ => $"{time.ToString("MMM d", CultureInfo.CurrentCulture)}, {clock}" };
+    }
+
     public static string Day(DateTimeOffset time) => time.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.CurrentCulture);
+
+    /// <summary>A date that was read as 2026-12-24. Everything else stays as it is.</summary>
+    public static string Day(string date) =>
+        DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day.ToString("MMM d, yyyy", CultureInfo.CurrentCulture) : date;
 
     public static string WhenExactly(DateTimeOffset time) => time.ToLocalTime().ToString("MMM d, h:mm:ss tt", CultureInfo.CurrentCulture);
 

@@ -35,7 +35,7 @@ public sealed partial class PcPages
 
     private Row ToolRow((BrokerActionId Action, string Name, string Takes) tool) => new($"{tool.Action}", tool.Name)
     {
-        Value = tool.Takes, Path = $"{Tool}{tool.Action}", Busy = _pc.Running == tool.Action ? "Running" : string.Empty, Button = _shell.RowButton(ButtonNames.StartTool, () => _pc.RunToolAsync(tool.Action, tool.Name))
+        Value = tool.Takes, Path = _pc.LastRun(tool.Action) is null ? null : $"{Tool}{tool.Action}", Busy = _pc.Running == tool.Action ? "Running" : string.Empty, Button = _shell.RowButton(ButtonNames.StartTool, () => _pc.RunToolAsync(tool.Action, tool.Name))
     };
 
     private Page? ToolPage(string name)
@@ -83,10 +83,10 @@ public sealed partial class PcPages
     private Page RestorePoints()
     {
         var points = Points() ?? [];
-        List<Group> groups = [new Group(string.Empty, [PageParts.Fact("Goes back", "Windows and settings"), PageParts.Fact("Stays as it is", "Your own files"), .. _pc.Scan is { } scan ? [new TextRow("state", scan.RecoveryInfo.SystemRestoreSummary)] : Array.Empty<Row>()])];
+        List<Group> groups = [new Group(string.Empty, [PageParts.Fact("Goes back", "Windows and settings"), PageParts.Fact("Stays as it is", "Your own files")])];
         groups.Add(points.Count > 0
             ? new Group("Saved restore points", points.Select(p => new Row($"{p.SequenceNumber}", p.Description.Length > 0 ? p.Description : p.Type) { Value = p.CreationTimeUtc is { } made ? PageParts.Ago(made) : Unknown })) { Most = 5 }
-            : new Group("Saved restore points", [PageParts.Empty(_pc.Scan, "RecoveryInfo.RestorePoints", "There is none yet.")]));
+            : new Group("Saved restore points", [new TextRow("state", _pc.Scan?.RecoveryInfo.SystemRestoreSummary ?? "Not looked yet.")]));
         if (points.Count > 0) groups.Add(new Group(string.Empty, [new Row("back", ButtonNames.GoBackToRestorePoint) { Outside = () => _shell.OpenWindows(WindowsPages.SystemRestore) }]));
         return new Page
         {

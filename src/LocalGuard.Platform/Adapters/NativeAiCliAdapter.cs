@@ -90,8 +90,7 @@ public sealed partial class NativeAiCliAdapter : BasePackageAdapter
                     };
                     if (runningLocks.Any(p => p.ProcessName.Equals("claude", StringComparison.OrdinalIgnoreCase)))
                     {
-                        item.IsBlockedByRunningProcess = true;
-                        item.BlockingReason = "claude.exe is currently running.";
+                        item.BlockedBy = ["claude"];
                     }
                     result.PendingUpdates.Add(item);
                 }

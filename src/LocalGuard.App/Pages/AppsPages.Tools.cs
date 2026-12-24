@@ -16,7 +16,7 @@ public sealed partial class AppsPages
         groups.AddGroup("Package managers", here.Select(ManagerRow), most: 8);
         groups.AddGroup("Linux", Inventory.WslDistros.Select(d => new Row($"linux:{d.Name}", d.Name)
         {
-            Icon = PageIcon.Terminal, Value = $"{d.State}{(d.IsDefault ? ", standard" : string.Empty)}, WSL {d.Version}", Button = _shell.RowButton(ButtonNames.UpdateLinuxPackages, () => _apps.UpdateLinuxAsync(d.Name))
+            Icon = PageIcon.Terminal, Value = $"{d.State}{(d.IsDefault ? ", standard" : string.Empty)}, WSL {d.Version}", Button = IsPartOfDocker(d.Name) ? null : _shell.RowButton(ButtonNames.UpdateLinuxPackages, () => _apps.UpdateLinuxAsync(d.Name))
         }));
         if (Inventory.WslDistros.Count == 0 && WhyUnknown("SoftwareInventory.WslDistros") is { } why) groups.Add(new Group("Linux", [new TextRow("unknown", $"This could not be fully checked. {why}")]));
         groups.AddGroup("Not on this PC", _apps.Managers.Where(m => !m.IsHere).Select(ManagerRow), most: 3);
@@ -26,6 +26,9 @@ public sealed partial class AppsPages
             Lead = _shell.Lead(_apps.Scan is null ? string.Empty : here.Count == 0 ? "No package manager is here." : $"{Words.Count(here.Count, "package manager")} on this PC.")
         };
     }
+
+    /// <summary>Docker Desktop runs in a Linux of its own, which has no packages and is updated with Docker.</summary>
+    private static bool IsPartOfDocker(string name) => name.StartsWith("docker-desktop", StringComparison.OrdinalIgnoreCase);
 
     private static Row ManagerRow(PackageManagerState manager) => new(manager.Id, manager.Name)
     {
@@ -82,9 +85,10 @@ public sealed partial class AppsPages
             new Group(string.Empty, [server.CanToggleInApp && _shell.Work() is null
                 ? new SwitchRow("on", ButtonNames.ToggleAiServer, server.IsEnabled, on => _ = SwitchAsync(server, on))
                 : PageParts.Fact(ButtonNames.ToggleAiServer, server.IsEnabled ? "Yes" : "No")]),
-            new Group(string.Empty, [PageParts.Fact("Set up in", server.SourceConfig), PageParts.Fact("Starts with", server.Command.Length > 0 ? server.Command : "Not given"), PageParts.Fact("Details passed to it", $"{server.ArgCount}"), PageParts.Fact("Secrets and settings passed to it", $"{server.EnvVarCount}, not read")])
+            new Group(string.Empty, [PageParts.Fact("Set up in", server.SourceConfig), PageParts.Fact("Details passed to it", $"{server.ArgCount}"), PageParts.Fact("Secrets and settings passed to it", $"{server.EnvVarCount}, not read")])
         ];
         groups.AddGroup("More", server.FilePath.Length > 0 ? [new Row("file", "Its settings file") { Outside = ShowFile(server.FilePath) }] : []);
+        groups.AddTechnical(_shell, server.Command.Length > 0 ? [new TextRow("command", $"Starts with {server.Command}")] : []);
         return new Page { Kind = PageKind.One, Icon = PageIcon.Network, Title = server.Name, Lead = _shell.Lead(string.Empty), Buttons = _shell.Buttons(), Groups = groups };
     }
 

@@ -152,7 +152,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
         catch (Exception ex)
         {
             _logger.Warn("WindowsSecurity", "Defender PUA/Tamper WMI check failed", ex);
-            return UnknownCheck("defender.hardening", "Locked antivirus settings", "Microsoft Defender did not answer.");
+            return UnknownCheck("defender.hardening", "Locked settings and unwanted apps", "Microsoft Defender did not answer.");
         }
 
         var details = $"IsTamperProtected={tamperProtected?.ToString() ?? "Unknown"}; BehaviorMonitor={behaviorMonitor?.ToString() ?? "Unknown"}; PUAProtection={puaProtection?.ToString() ?? "Unknown"}";
@@ -162,7 +162,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             return new SecurityCheckResult
             {
                 Id = "defender.pua",
-                Title = "Locked antivirus settings",
+                Title = "Unwanted apps",
                 Status = HealthStatus.AttentionRequired,
                 PlainSummary = "Microsoft Defender does not block unwanted apps, such as those that show ads.",
                 TechnicalDetails = details,
@@ -177,7 +177,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             return new SecurityCheckResult
             {
                 Id = "defender.pua",
-                Title = "Locked antivirus settings",
+                Title = "Unwanted apps",
                 Status = HealthStatus.AttentionRequired,
                 PlainSummary = "Microsoft Defender only writes down unwanted apps and does not block them.",
                 TechnicalDetails = details,
@@ -202,15 +202,15 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
 
         if (tamperProtected is null || puaProtection is null)
         {
-            return UnknownCheck("defender.hardening", "Locked antivirus settings", "Microsoft Defender did not say whether both protections are on.", details);
+            return UnknownCheck("defender.hardening", "Locked settings and unwanted apps", "Microsoft Defender did not say whether both protections are on.", details);
         }
 
         return new SecurityCheckResult
         {
             Id = "defender.hardening",
-            Title = "Locked antivirus settings",
+            Title = "Locked settings and unwanted apps",
             Status = HealthStatus.Healthy,
-            PlainSummary = "Microsoft Defender Tamper Protection and PUA filtering are active.",
+            PlainSummary = "Microsoft Defender blocks unwanted apps, and other programs cannot switch it off.",
             TechnicalDetails = details
         };
     }
@@ -490,20 +490,11 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
         var (shellCode, shellDesc) = WindowsBitLockerShellProbe.TryGetSystemDriveStatus(_logger);
         if (shellCode is int code && code is >= 1 and <= 5)
         {
-            var isProtected = code is 1 or 3;
-            return new SecurityCheckResult
-            {
-                Id = "bitlocker",
-                Title = "Drive encryption (BitLocker)",
-                Status = isProtected ? HealthStatus.Healthy : HealthStatus.AttentionRequired,
-                PlainSummary = isProtected
-                    ? $"{shellDesc} on the Windows system drive (verified via standard-user Shell property)."
-                    : $"{shellDesc} on the Windows system drive.",
-                TechnicalDetails = $"Shell System.Volume.BitLockerProtection={code} ({shellDesc})",
-                RecommendedActionText = isProtected
-                    ? null
-                    : "Review Device Encryption / BitLocker in Windows Settings and ensure your recovery key is backed up."
-            };
+            var drive = Path.GetPathRoot(Environment.SystemDirectory)?.TrimEnd('\\') ?? "C:";
+            var check = DescribeEncryption([(drive, code is 1 or 3 ? 1u : 0u)], drive);
+            check.TechnicalDetails = $"System.Volume.BitLockerProtection={code} ({shellDesc})";
+            if (check.Status == HealthStatus.Healthy) check.PlainSummary = $"The drive {drive} is encrypted."; // the others were not looked at
+            return check;
         }
 
         // Unelevated fallback via BitLocker Status registry keys
@@ -778,8 +769,8 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
     {
         var locations = new[]
         {
-            ("HKCU Run", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Run"),
-            ("HKLM Run", Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run"),
+            ("Registry, for this account", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Run"),
+            ("Registry, for everyone", Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run"),
             ("HKLM WOW64 Run", Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run")
         };
 
@@ -811,7 +802,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
 
         var startupFolders = new[]
         {
-            ("User Startup Folder", Environment.GetFolderPath(Environment.SpecialFolder.Startup)),
+            ("Startup folder of this account", Environment.GetFolderPath(Environment.SpecialFolder.Startup)),
             ("Common Startup Folder", Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup))
         };
 

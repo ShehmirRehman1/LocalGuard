@@ -22,6 +22,7 @@ public sealed record HomeActions
     public required Action<WindowsPage> OpenWindows { get; init; }
     public required Func<Task> UpdateLocalGuard { get; init; }
     public required Action ForgetWarning { get; init; }
+    public required Func<bool> ShowsTechnicalDetails { get; init; }
 }
 
 /// <summary>What is running right now.</summary>
@@ -103,7 +104,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
 
     private Page Home()
     {
-        List<Group> groups = [.. ProblemGroups(Problems)];
+        List<Group> groups = [.. ProblemGroups(Problems, Problems.Any(p => p.Urgency == TodoUrgency.FixNow) ? 4 : 7)];
         if (LocalGuardRows() is { Count: > 0 } own) groups.Add(new Group("LocalGuard", own));
         if (Problems.Count == 0 && _scan is { } scan) groups.Add(new Group(string.Empty, FactsOf(scan)));
 
@@ -146,11 +147,11 @@ public sealed class HomePages(HomeActions actions) : IPageSource
         var n => $"{n} things are not known yet"
     };
 
-    private List<Group> ProblemGroups(IReadOnlyList<TodoItem> problems)
+    private List<Group> ProblemGroups(IReadOnlyList<TodoItem> problems, int most = 4)
     {
         List<Group> groups = [];
         groups.AddGroup("Fix now", problems.Where(p => p.Urgency == TodoUrgency.FixNow).Select(RowOf), Tone.Bad);
-        groups.AddGroup("Can wait", problems.Where(p => p.Urgency == TodoUrgency.FixSoon).Select(RowOf), Tone.Wait, most: 4);
+        groups.AddGroup("Can wait", problems.Where(p => p.Urgency == TodoUrgency.FixSoon).Select(RowOf), Tone.Wait, most: most);
         return groups;
     }
 
@@ -221,21 +222,22 @@ public sealed class HomePages(HomeActions actions) : IPageSource
         var fix = FixFor(item);
         List<Group> groups = [];
         if (id == "coverage.gaps") groups.Add(new Group("Not known yet", _scan!.Coverage.Gaps.Select(g => new TextRow(g.Id, $"{g.Title}: {g.Reason}"))) { Most = 5 });
-        var steps = item.InWindows?.Steps ?? item.Steps;
-        if (fix is null && steps.Count > 0) groups.Add(new Group("What to do", steps.Select((step, i) => new TextRow($"{i}", step, i + 1))));
+        var place = item.InWindows is null ? ElsewherePath(item.Place) : null;
+        var steps = item.InWindows?.Steps ?? (place is null ? item.Steps : TodoList.StepsAtThePlace(item));
+        if (fix is null && steps.Count > 0) groups.Add(new Group("What to do", steps.Select((step, i) => new TextRow($"{i}", step, steps.Count > 1 ? i + 1 : null))));
         if (fix is null && item.Note.Length > 0) groups.Add(new Group("Good to know", [new TextRow("note", item.Note)]));
-        if (_scan?.Findings.Find(f => f.RuleId == id) is { } finding)
+        if (actions.ShowsTechnicalDetails() && _scan?.Findings.Find(f => f.RuleId == id) is { } finding)
         {
-            groups.AddGroup("Details", [PageParts.HowBad(finding.Severity), PageParts.Fact("Kind", finding.Category), .. finding.TechnicalDetails.Length > 0 ? [new TextRow("details", finding.TechnicalDetails)] : Array.Empty<Row>()]);
+            groups.AddGroup("Technical details", [PageParts.HowBad(finding.Severity), PageParts.Fact("Kind", finding.Category), .. finding.TechnicalDetails.Length > 0 ? [new TextRow("details", finding.TechnicalDetails)] : Array.Empty<Row>()]);
         }
 
         return new Page
         {
-            Kind = PageKind.One, Icon = IconOf(item), Title = item.Title, Lead = id == "coverage.gaps" ? item.Reason + "." : item.Why, Groups = groups,
+            Kind = PageKind.One, Icon = IconOf(item), Title = item.Title, Lead = id == "coverage.gaps" ? item.Reason + "." : item.WhyInShort ?? item.Why, Groups = groups,
             Buttons = _work is not null ? []
                 : fix is not null ? [new PageButton(fix.Verb, fix.Run)]
                 : item.InWindows is { } help ? [new PageButton(ButtonNames.OpenInWindows, () => actions.OpenWindows(help.Page))]
-                : ElsewherePath(item.Place) is { } place ? [new PageButton($"Open {item.Place!.Tab ?? item.Place.Screen}", () => Opened?.Invoke(place))]
+                : place is not null ? [new PageButton($"Open {item.Place!.Tab ?? item.Place.Screen}", () => Opened?.Invoke(place))]
                 : []
         };
     }

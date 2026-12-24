@@ -11,8 +11,8 @@ public static class SnapshotDiffService
         ArgumentNullException.ThrowIfNull(previous);
         ArgumentNullException.ThrowIfNull(current);
 
-        var prevApps = BuildIndexedAppMap(previous.SoftwareInventory.Applications);
-        var currApps = BuildIndexedAppMap(current.SoftwareInventory.Applications);
+        var prevApps = BuildIndexedAppMap(previous.SoftwareInventory.Apps());
+        var currApps = BuildIndexedAppMap(current.SoftwareInventory.Apps());
 
         var added = new List<InstalledApplication>();
         var updated = new List<VersionChange>();

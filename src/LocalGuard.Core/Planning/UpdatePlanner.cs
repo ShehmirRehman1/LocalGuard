@@ -179,7 +179,7 @@ public static class UpdatePlanner
             else if (item.IsBlockedByRunningProcess)
             {
                 planItem.Disposition = PlanItemDisposition.DeferredByLock;
-                planItem.Reason = item.BlockingReason ?? "Application process is currently running.";
+                planItem.Reason = item.BlockingReason;
             }
             else
             {

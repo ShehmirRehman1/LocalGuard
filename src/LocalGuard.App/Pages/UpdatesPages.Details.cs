@@ -30,11 +30,11 @@ public sealed partial class UpdatesPages
         return new Page
         {
             Kind = PageKind.One, Picture = PictureOf(update), Title = update.Name, Groups = groups,
-            Lead = isBusy ? $"{doing}…" : !UpdatesViewModel.IsReady(item) ? item.Update.BlockingReason ?? item.Reason : hole is not null ? hole.Summary : $"Version {update.AvailableVersion} is ready.",
+            Lead = isBusy ? $"{doing}…" : !UpdatesViewModel.IsReady(item) ? item.Reason : hole is not null ? hole.Summary : $"Version {update.AvailableVersion} is ready.",
             Buttons = item.Disposition switch
             {
                 PlanItemDisposition.NeedsFreshInstall => _shell.Buttons(new PageButton("Open Apps", () => _shell.OpenPage(AppGuide.PathTo("Uninstall")))),
-                PlanItemDisposition.KeepsFailing => _shell.Buttons(new PageButton(ButtonNames.TryAgain, () => _updates.TryAgainAsync(key))),
+                PlanItemDisposition.KeepsFailing or PlanItemDisposition.DeferredByLock => _shell.Buttons(new PageButton(ButtonNames.TryAgain, () => _updates.TryAgainAsync(key))),
                 _ => UpdatesViewModel.CanInstall(item) ? _shell.Buttons(new PageButton(ButtonNames.Update, () => _updates.UpdateOneAsync(key))) : _shell.Buttons()
             }
         };
@@ -44,7 +44,7 @@ public sealed partial class UpdatesPages
     {
         yield return PageParts.Fact("Installed", update.CurrentVersion);
         yield return PageParts.Fact("New", update.IsPreRelease ? $"{update.AvailableVersion}, not finished yet" : update.AvailableVersion);
-        yield return PageParts.Fact("Released", update.ReleasedUtc is { } day ? Details.Day(day) : "Its source does not say");
+        yield return PageParts.Fact("Released", update.ReleasedUtc is { } day ? Details.Day(day) : "Unknown");
         yield return PageParts.Fact("Comes from", SourceNames.Title(update.Source));
         yield return PageParts.Fact("Asks for permission", update.RequiresElevation ? "Yes" : "No");
     }
@@ -86,7 +86,7 @@ public sealed partial class UpdatesPages
         if (_updates.Find(key)?.Update is not { } update) return PageParts.Gone("Nothing waits any more");
         var news = _updates.NewsAbout(update);
         List<Group> groups = [];
-        if (news?.Text is { } text) groups.Add(new Group("From its maker", text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select((line, i) => new TextRow($"{i}", line))) { Most = 12 });
+        if (news?.Text is { } text) groups.Add(new Group("From its maker", text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select((line, i) => new TextRow($"{i}", line.TrimStart('-', '*', '•', ' ')))) { Most = 12 });
         if (news?.Page is { } page) groups.Add(new Group(string.Empty, [_shell.Web("page", ButtonNames.OpenMakersPage, page)]));
         return new Page
         {

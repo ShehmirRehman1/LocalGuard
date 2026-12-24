@@ -39,7 +39,7 @@ public sealed class UpdatesPagesTests : IDisposable
                 OnlineChecksPerformed = true,
                 PendingUpdates = [Update("attacked"), Update("quiet"), Update("calm"), Update("tool", "npm"), Update("other", "npm"), failing, Update("pinned"), Update("photos", "MicrosoftStore"), Update("sound", UpdateHoldRules.DriverSource), Update("KB1", "WindowsUpdate"), fresh],
                 FromMakers = [new MakerUpdate { Name = "Atlas", Publisher = "Atlas Ltd", InstalledVersion = "1.0", NewVersion = "1.1", Page = "https://example.com/atlas", Url = "https://example.com/atlas.exe", FirstSeen = new DateOnly(2026, 12, 1) }],
-                Uncovered = [new UncoveredApp { Name = "Editor", Version = "1.0", Reason = UncoveredReason.NewerExists, OfferedVersion = "2.0" }, new UncoveredApp { Name = "Scanner", Version = "1.0", Publisher = "Scan Ltd" }],
+                Uncovered = [new UncoveredApp { Name = "Editor", Version = "1.0", Reason = UncoveredReason.NewerExists, OfferedVersion = "2.0" }, new UncoveredApp { Name = "Scanner", Version = "1.0" }],
                 CrashingSinceUpdate = [new UpdateTrouble { Name = "Papyrus", Source = "WinGet", PreviousVersion = "1.0", NewVersion = "2.0", Crashes = 4, UpdatedUtc = DateTimeOffset.UtcNow.AddDays(-2), LastCrashUtc = DateTimeOffset.UtcNow }]
             },
             SecurityPosture = new SecurityPosture { AdvisoryMatches = [new VulnerabilityAdvisoryMatch { AdvisoryId = "CVE-2026-1", ProductName = "Attacked", PackageId = "attacked", Confidence = AdvisoryConfidence.High, Severity = FindingSeverity.High, ExploitedCveIds = ["CVE-2026-1"], Summary = "Attackers can run programs." }] },
@@ -169,7 +169,7 @@ public sealed class UpdatesPagesTests : IDisposable
         Assert.Equal("4 updates need you", page.Title);
         Assert.Equal(ButtonNames.UpdateFromMaker, page.Row("Atlas")!.Button!.Text);
         Assert.Equal("1.0 → 2.0", page.Row("Editor")!.Value);
-        Assert.Contains(page.Groups.Single(g => g.Heading == "Not watched").Visible, r => r.Title.StartsWith("Scanner 1.0, by Scan Ltd.", StringComparison.Ordinal));
+        Assert.Contains(page.Groups.Single(g => g.Heading == "Not watched").Visible, r => r is { Title: "Scanner", Value: "1.0" });
         await page.Row("Failing")!.Button!.Command.ExecuteAsync(null);
         Assert.Equal("Update Failing?", _stage.Asked!.Title);
     }

@@ -416,7 +416,7 @@ public static class DiagnosticRuleEngine
             .Select(g => (Name: g.Key, Count: g.Count()))
             .OrderByDescending(p => p.Count).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        var windowsParts = programs.Where(p => IsWindowsPart(p.Name)).Select(p => p.Name).ToList();
+        var windowsParts = programs.Where(p => WindowsParts.Has(p.Name)).Select(p => p.Name).ToList();
         var isWindowsAffected = windowsParts.Count > 0 && osPlatform.Equals("Windows", StringComparison.OrdinalIgnoreCase);
         return new DiagnosticFinding
         {
@@ -433,15 +433,6 @@ public static class DiagnosticRuleEngine
             SuggestedBrokerAction = isWindowsAffected ? BrokerActionId.SfcVerifyOnly : null
         };
     }
-
-    // Only names that nothing else uses, so that somebody's own program is never blamed on Windows
-    private static readonly HashSet<string> WindowsPrograms = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Windows", "explorer.exe", "svchost.exe", "dwm.exe", "winlogon.exe", "csrss.exe", "lsass.exe", "services.exe", "spoolsv.exe", "taskhostw.exe",
-        "SearchHost.exe", "SearchIndexer.exe", "ShellExperienceHost.exe", "StartMenuExperienceHost.exe", "RuntimeBroker.exe", "sihost.exe", "ctfmon.exe", "SystemSettings.exe"
-    };
-
-    private static bool IsWindowsPart(string name) => WindowsPrograms.Contains(name);
 
     private static void EvaluateRecovery(RecoveryInfo recovery, List<DiagnosticFinding> findings)
     {
@@ -470,7 +461,7 @@ public static class DiagnosticRuleEngine
                 RuleId = $"software.overlap.{SanitizeId(overlap.CanonicalId)}",
                 Category = "Applications",
                 Severity = overlap.IsConflict ? FindingSeverity.Medium : FindingSeverity.Low,
-                Title = overlap.IsConflict ? $"Two versions of {overlap.DisplayName} get in each other's way" : $"{overlap.DisplayName} is listed by more than one package manager",
+                Title = overlap.IsConflict ? $"Two versions of {overlap.DisplayName} get in each other's way" : $"{overlap.DisplayName} is there twice",
                 PlainSummary = overlap.Explanation,
                 TechnicalDetails = string.Join(Environment.NewLine,
                     overlap.Installations.Select(i => $"{i.Source}: {i.Name} ({i.PackageId ?? "no-id"}) v{i.Version}")),

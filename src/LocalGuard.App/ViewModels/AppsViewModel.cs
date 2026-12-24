@@ -1,3 +1,4 @@
+using LocalGuard.Core.Identity;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Planning;
@@ -13,7 +14,14 @@ namespace LocalGuard.App.ViewModels;
 /// <param name="Key">Such as "WinGet:Example.Papyrus". A second copy with the same name ends with "#2".</param>
 /// <param name="Id">What it is called at its source.</param>
 /// <param name="IsPackage">A developer package and not an app with a window.</param>
-public sealed record InstalledApp(string Key, string Id, InstalledApplication App, bool IsPackage);
+/// <param name="IsPart">Something that other apps brought along, such as a runtime of Microsoft.</param>
+public sealed record InstalledApp(string Key, string Id, InstalledApplication App, bool IsPackage, bool IsPart)
+{
+    public string Name { get; } = AppNames.Shown(App.Name);
+
+    /// <summary>What a person would call an app.</summary>
+    public bool IsApp => !IsPackage && !IsPart;
+}
 
 /// <summary>A package manager and what it said in the last scan.</summary>
 /// <param name="Answers">One for each question it was asked.</param>
@@ -57,12 +65,12 @@ public sealed partial class AppsViewModel
         Scan = snapshot;
         var seen = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         List<InstalledApp> apps = [];
-        foreach (var app in snapshot.SoftwareInventory.Applications.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase))
+        foreach (var app in snapshot.SoftwareInventory.Apps().OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase))
         {
             var id = string.IsNullOrWhiteSpace(app.PackageId) ? app.Name : app.PackageId;
             var key = $"{app.Source}:{id}";
             var copy = seen[key] = seen.GetValueOrDefault(key) + 1;
-            apps.Add(new InstalledApp(copy == 1 ? key : $"{key}#{copy}", id, app, UpdateGroup.Of(app.Source) == UpdateGroup.Developers));
+            apps.Add(new InstalledApp(copy == 1 ? key : $"{key}#{copy}", id, app, UpdateGroup.Of(app.Source) == UpdateGroup.Developers, AppNames.IsPart(app)));
         }
 
         Apps = apps;
@@ -73,8 +81,13 @@ public sealed partial class AppsViewModel
 
     public InstalledApp? Find(string key) => Apps.FirstOrDefault(a => a.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
 
-    public InstalledApp? Find(InstalledApplication app) => Apps.FirstOrDefault(a => ReferenceEquals(a.App, app)) ??
-        Apps.FirstOrDefault(a => a.App.Source.Equals(app.Source, StringComparison.OrdinalIgnoreCase) && a.App.Name == app.Name && a.App.PackageId == app.PackageId && a.App.Version == app.Version);
+    /// <summary>Also finds the app when this is only its entry in the list of Windows.</summary>
+    public InstalledApp? Find(InstalledApplication app)
+    {
+        app = SameApp.Of(app, Scan?.SoftwareInventory.Applications ?? []);
+        return Apps.FirstOrDefault(a => ReferenceEquals(a.App, app)) ??
+            Apps.FirstOrDefault(a => a.App.Source.Equals(app.Source, StringComparison.OrdinalIgnoreCase) && a.App.Name == app.Name && a.App.PackageId == app.PackageId && a.App.Version == app.Version);
+    }
 
     /// <summary>The copy to keep. The update plan makes the same choice, so the one that stays is the one that gets updates.</summary>
     public static InstalledApplication? CopyToKeep(SoftwareOverlap overlap) => UpdatePlanner.SelectPreferredInstallation(overlap.Installations) ?? overlap.Installations.FirstOrDefault();

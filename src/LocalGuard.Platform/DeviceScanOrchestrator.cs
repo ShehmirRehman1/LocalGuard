@@ -110,6 +110,7 @@ public sealed class DeviceScanOrchestrator
         onProgress?.Invoke("Analyzing overlaps & security advisories…");
         Checks.Run("software.duplicates", check =>
         {
+            SameApp.Connect(software.Applications);
             software.Overlaps = SoftwareIdentityResolver.DetectOverlaps(software.Applications);
             check.Found(software.Overlaps.Count);
         });
@@ -186,7 +187,7 @@ public sealed class DeviceScanOrchestrator
             Target = "This PC",
             Reason = "User or automated device health scan",
             PrivilegeLevel = snapshot.IsElevated ? "Elevated" : "StandardUser",
-            Result = $"{snapshot.SoftwareInventory.Applications.Count} apps, {(snapshot.Findings.Count == 1 ? "1 problem" : $"{snapshot.Findings.Count} problems")}",
+            Result = $"{snapshot.SoftwareInventory.Apps().Count} apps, {(snapshot.Findings.Count == 1 ? "1 problem" : $"{snapshot.Findings.Count} problems")}",
             VerificationStatus = snapshot.Coverage.IsComplete ? "Verified" : "Partial",
             Details = $"{snapshot.Coverage.Headline} It took {snapshot.DurationMs / 1000.0:F1} seconds. Waiting updates: {snapshot.Updates.PendingUpdates.Count}. Apps installed twice: {snapshot.SoftwareInventory.Overlaps.Count}. Known holes: {security.AdvisoryMatches.Count}."
         });

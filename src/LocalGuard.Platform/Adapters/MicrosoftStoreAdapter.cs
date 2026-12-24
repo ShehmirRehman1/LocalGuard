@@ -39,12 +39,14 @@ public sealed class MicrosoftStoreAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
+        var names = WinGetNames.ReadAsync(ct);
         var res = await ProcessRunner.RunAsync(WindowsPowerShell, ["-NoProfile", "-Command", ListScript], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeJsonCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
         if (!string.IsNullOrWhiteSpace(res.StdErr)) RunContext.Log.Warn("MicrosoftStore", $"The names from the Start menu are missing: {res.StdErr.Trim()}");
         if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
         result.Applications = ParseAppxStoreJson(res.StdOut);
+        WinGetNames.Apply(result.Applications, await names.ConfigureAwait(false));
         return result;
     }
 

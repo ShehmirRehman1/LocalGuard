@@ -40,6 +40,7 @@ public sealed class NothingHiddenTests
         ["VulnerabilityAdvisoryMatch.ListProductId"] = "Internal name in the security list.",
         ["VulnerabilityAdvisoryMatch.FixState"] = "The Security page shows Remediation, which says it in words.",
         ["InstalledApplication.CanonicalId"] = "Internal name used to find duplicates.",
+        ["InstalledApplication.WindowsEntries"] = "Only used to list an app once instead of twice.",
         ["CacheFootprintItem.Exists"] = "Folders that do not exist are not listed.",
     };
 

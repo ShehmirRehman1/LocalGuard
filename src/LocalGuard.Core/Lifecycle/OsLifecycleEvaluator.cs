@@ -135,7 +135,7 @@ public static class OsLifecycleEvaluator
         }
 
         var lastDay = isLongTerm ? release.LongTerm!.Value : IsCompanyEdition(os.Edition) ? release.Company : release.HomeAndPro;
-        var name = $"Windows 11 {release.Name} (build {os.Build})";
+        var name = $"Windows 11 {release.Name}";
         (os.LifecycleStatus, os.LifecycleNote) = (lastDay.DayNumber - today.DayNumber) switch
         {
             < 0 => (OsLifecycleStatus.EndOfLife, $"{name} gets no security updates since {InWords(lastDay)}. Update to a newer Windows version."),

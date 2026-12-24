@@ -1,3 +1,4 @@
+using LocalGuard.App.Converters;
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
@@ -90,7 +91,7 @@ public sealed partial class PcPages : IPageSource
         groups.Add(new Group("To go back to",
         [
             new Row("restore", TabNames.RestorePoints) { Icon = PageIcon.Restore, Value = Points() is { Count: > 0 } points ? points[0].CreationTimeUtc is { } made ? PageParts.Ago(made) : $"{points.Count}" : WhyUnknown("RecoveryInfo.RestorePoints") is null ? "None" : "Unknown", Path = "pc/restore" },
-            new Row("drivers", TabNames.Drivers) { Icon = PageIcon.Printer, Value = _pc.DriverCopies.Count > 0 ? $"Saved {PageParts.Ago(_pc.DriverCopies[0].CreatedUtc).ToLowerInvariant()}" : "No copy yet", Path = "pc/drivers" },
+            new Row("drivers", TabNames.Drivers) { Icon = PageIcon.Chip, Value = _pc.DriverCopies.Count > 0 ? $"Saved {PageParts.Ago(_pc.DriverCopies[0].CreatedUtc).ToLowerInvariant()}" : "No copy yet", Path = "pc/drivers" },
             ListsRow(),
             new Row("older", TabNames.InstalledLately) { Icon = PageIcon.Update, Path = "updates/history" }
         ]));
@@ -181,23 +182,29 @@ public sealed partial class PcPages : IPageSource
     private Page Crashes()
     {
         List<Group> groups = [];
-        groups.AddGroup("Apps, last 7 days", Hardware.RecentCrashes.Select((c, i) => CrashRow(c, i, _pictures.For(c.ProductName, c.ProductName))), most: 6);
-        groups.AddGroup("Shutdowns nobody asked for, last 30 days", Hardware.UnexpectedShutdownEvents.Select((c, i) => CrashRow(c, Hardware.RecentCrashes.Count + i, null)), most: 6);
+        groups.AddGroup("Apps, last 7 days", Hardware.RecentCrashes.Index().GroupBy(c => c.Item.ProductName, StringComparer.OrdinalIgnoreCase).OrderByDescending(p => p.Count()).Select(p => new Row($"{p.First().Index}", NameOf(p.First().Item))
+        {
+            Picture = _pictures.For(ProgramOf(p.Key), ProgramOf(p.Key)), Path = $"{Crash}{p.First().Index}",
+            Value = p.Count() == 1 ? PageParts.Ago(p.First().Item.TimestampUtc) : $"{p.Count()} times, {PageParts.Ago(p.Max(c => c.Item.TimestampUtc)).ToLowerInvariant()}"
+        }), most: 6);
+        groups.AddGroup("Shutdowns nobody asked for, last 30 days", Hardware.UnexpectedShutdownEvents.Select((c, i) => new Row($"off{i}", NameOf(c)) { Icon = PageIcon.Restart, Value = PageParts.Ago(c.TimestampUtc), Path = $"{Crash}{Hardware.RecentCrashes.Count + i}" }), most: 6);
         if (Hardware.RecentCrashes.Count == 0) groups.Insert(0, new Group(string.Empty, [PageParts.Empty(_pc.Scan, "HardwareInfo.RecentCrashes", "No app crashed in the last 7 days.")]));
         if (Hardware.UnexpectedShutdownEvents.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_pc.Scan, "HardwareInfo.UnexpectedShutdownEvents", "No unexpected shutdown in the last 30 days.")]));
         return new Page { Kind = PageKind.Hub, Title = TabNames.Crashes, Groups = groups };
     }
 
-    private static string NameOf(ReliabilityEvent crash) => crash.ProductName.Length > 0 ? crash.ProductName : "Unexpected shutdown";
+    private static string NameOf(ReliabilityEvent crash) => crash.ProductName.Length > 0 ? crash.ProductName : "Turned off without shutting down";
 
-    private static Row CrashRow(ReliabilityEvent crash, int number, Avalonia.Media.IImage? picture) => new($"{number}", NameOf(crash))
-    {
-        Picture = picture, Icon = PageIcon.Restart, Value = PageParts.Ago(crash.TimestampUtc), Path = $"{Crash}{number}"
-    };
+    private static string ProgramOf(string file) => file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? file[..^4] : file;
 
-    private static Page CrashPage(ReliabilityEvent crash) => new()
+    private Page CrashPage(ReliabilityEvent crash)
     {
-        Kind = PageKind.One, Icon = PageIcon.Warning, Title = NameOf(crash), Lead = Converters.Details.When(crash.TimestampUtc),
-        Groups = [new Group("What Windows wrote down", [new TextRow("what", crash.Summary.Length > 0 ? crash.Summary : "Nothing more."), PageParts.Fact("Written by", crash.Source)])]
-    };
+        if (crash.ProductName.Length == 0) return new Page { Kind = PageKind.One, Icon = PageIcon.Restart, Title = NameOf(crash), Lead = $"{Details.When(crash.TimestampUtc)}." };
+        var all = Hardware.RecentCrashes.FindAll(c => c.ProductName.Equals(crash.ProductName, StringComparison.OrdinalIgnoreCase));
+        List<Group> groups = [];
+        if (AppsPages.PathOf(ProgramOf(crash.ProductName), _pc.Scan?.SoftwareInventory) is { } app) groups.Add(new Group(string.Empty, [new Row("app", ProgramOf(crash.ProductName)) { Picture = _pictures.For(ProgramOf(crash.ProductName), ProgramOf(crash.ProductName)), Path = app }]));
+        groups.AddGroup("Last 7 days", all.OrderByDescending(c => c.TimestampUtc).Select((c, i) => new Row($"{i}", Details.When(c.TimestampUtc)) { Value = c.Source.Contains("Hang", StringComparison.OrdinalIgnoreCase) ? "Stopped answering" : "Crashed" }), most: 8);
+        groups.AddTechnical(_shell, all.Select(c => c.Summary).Where(s => s.Length > 0).Distinct(StringComparer.Ordinal).Take(3).Select((s, i) => new TextRow($"said{i}", s)));
+        return new Page { Kind = PageKind.One, Picture = _pictures.For(ProgramOf(crash.ProductName), ProgramOf(crash.ProductName)), Icon = PageIcon.Warning, Title = NameOf(crash), Groups = groups };
+    }
 }

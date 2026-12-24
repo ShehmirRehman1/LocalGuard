@@ -71,12 +71,14 @@ public sealed class StoragePages : IPageSource
         if (cleanable.Count > 0) groups.Add(new Group($"{SizeText.OfMb(canGo)} can go", cleanable.OrderByDescending(p => p.IsSelectedForCleanup).ThenByDescending(p => p.SizeMb ?? 0).Select(TickOf)) { Sign = canGo > MbPerGb ? Tone.Wait : Tone.Quiet, Most = 6 });
         else groups.Add(new Group(string.Empty, [PageParts.Empty(scan, "Diagnostics.CacheFootprints", "No temporary files worth cleaning.")]));
 
+        var isBinFull = scan.Diagnostics.RecycleBin is { SizeMb: > MbPerGb };
+        if (isBinFull) groups.Add(new Group(string.Empty, [BinRow(scan)]));
         groups.Add(new Group("Files of Windows", StorageViewModel.WindowsParts.Select(p => new TickRow(p.Id, p.Name, _storage.IsChosen(p.Id), on => _storage.Choose(p.Id, on)))));
         if (scan.Diagnostics.PreviousWindowsUtc is { } old) groups.Add(new Group(string.Empty, [new Row("old", "Previous Windows") { Icon = PageIcon.Windows, Value = $"From {PageParts.Ago(old)}", Path = OldWindows }]));
         groups.Add(new Group(string.Empty,
         [
             new Row("big", TabNames.BigFiles) { Icon = PageIcon.Look, Value = _finder.Found is { } found ? $"{found.Files.Count} found" : string.Empty, Path = "storage/big" },
-            new Row("bin", TabNames.RecycleBin) { Icon = PageIcon.Trash, Value = scan.Diagnostics.RecycleBin switch { null => "Unknown", { Items: 0 } => "Empty", var bin => SizeText.OfMb(bin.SizeMb) }, Path = "storage/bin" },
+            .. isBinFull ? Array.Empty<Row>() : [BinRow(scan)],
             new Row("what", TabNames.WhatIsCleaned) { Icon = PageIcon.List, Value = Words.Count(_storage.Places.Count, "place"), Path = "storage/what" },
             new Row("done", TabNames.CleanedLately) { Icon = PageIcon.Time, Value = _storage.History.Count > 0 ? PageParts.Ago(_storage.History[0].TimestampUtc) : "Never", Path = "storage/done" }
         ]));
@@ -90,6 +92,12 @@ public sealed class StoragePages : IPageSource
             Buttons = _shell.Buttons(_storage.HasChoice ? new PageButton(_storage.ChosenMb > 0.05 ? $"{ButtonNames.CleanSelected} {SizeText.OfMb(_storage.ChosenMb)}" : ButtonNames.CleanSelected, _storage.CleanAsync) : null)
         };
     }
+
+    private Row BinRow(DeviceScanSnapshot scan) => new("bin", TabNames.RecycleBin)
+    {
+        Icon = PageIcon.Trash, Path = "storage/bin", Value = scan.Diagnostics.RecycleBin switch { null => "Unknown", { Items: 0 } => "Empty", var bin => SizeText.OfMb(bin.SizeMb) },
+        Button = scan.Diagnostics.RecycleBin is { Items: > 0 } ? _shell.RowButton(ButtonNames.EmptyRecycleBin, _storage.EmptyRecycleBinAsync) : null
+    };
 
     internal static Row VolumeRow(DiskHealthInfo volume) => new(volume.Name, $"Drive {LetterOf(volume)}")
     {
@@ -128,7 +136,7 @@ public sealed class StoragePages : IPageSource
         return new Page
         {
             Kind = PageKind.One, Icon = PageIcon.Folder, Title = place.Category, Groups = groups,
-            Lead = $"{SizeOf(place)}."
+            Lead = SizeOf(place)
         };
     }
 

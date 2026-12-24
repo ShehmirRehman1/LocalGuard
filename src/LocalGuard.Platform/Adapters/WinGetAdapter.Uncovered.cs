@@ -46,7 +46,7 @@ public sealed partial class WinGetAdapter
 
     private async Task<UncoveredApp> LookUpAsync(InstalledApplication app, CancellationToken ct)
     {
-        var found = new UncoveredApp { Name = app.Name, Version = app.Version, Publisher = app.Publisher ?? string.Empty };
+        var found = new UncoveredApp { Name = app.Name, Version = app.Version };
         var name = UncoveredApps.CleanName(app.Name);
         var res = await _winget(["search", "--name", name, "--source", "winget", "--accept-source-agreements", "--disable-interactivity"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (res is { Started: true, TimedOut: false, ExitCode: NoApplicationsFound }) return found;
@@ -58,7 +58,6 @@ public sealed partial class WinGetAdapter
         }
 
         if (rows.Where(r => r.Name.Equals(name, StringComparison.OrdinalIgnoreCase) && !HasTruncation(r.Id)).ToList() is not [var match]) return found;
-        found.OfferedId = match.Id;
         found.OfferedVersion = match.Version;
         found.Reason = UncoveredApps.Judge(app.Version, app.Publisher, match.Id, match.Version);
         return found;

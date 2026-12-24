@@ -211,6 +211,29 @@ public sealed class WholeWindowTests
     });
 #endif
 
+    /// <summary>To look at the app with a real scan: set LOCALGUARD_SCAN to a copy of its database, and LOCALGUARD_PICTURES to a folder outside the repository.</summary>
+    [Fact]
+    public Task ASavedScan_CanBeLookedAt() => Opened((window, env, settle) =>
+    {
+        if (Environment.GetEnvironmentVariable("LOCALGUARD_SCAN") is not { Length: > 0 } copy) return;
+        env.Main.ApplySnapshot(new LocalGuard.Core.Storage.LocalGuardDb(copy).GetLatestSnapshot()!, null);
+
+        var seen = new Dictionary<string, int>(StringComparer.Ordinal);
+        var open = new Queue<string>(env.Main.Menu.Select(m => m.Key));
+        while (open.TryDequeue(out var path))
+        {
+            // Of many pages of one kind, such as those of 200 apps, three are enough to look at
+            var parts = path.Split('/');
+            var kind = parts.Length > 2 ? string.Join('/', parts[..^1]) : path;
+            if (seen.GetValueOrDefault(path) > 0 || (seen[kind] = seen.GetValueOrDefault(kind) + 1) > 3) continue;
+            seen[path] = 1;
+            env.Main.Navigate(parts[0], path.Contains('/', StringComparison.Ordinal) ? path[(parts[0].Length + 1)..] : null);
+            foreach (var row in env.Main.Pages.Current!.Groups.SelectMany(g => g.Visible).Append(env.Main.Pages.Current.Hint).OfType<LocalGuard.App.Pages.Row>()) if (row.Path is { } next) open.Enqueue(next);
+            settle();
+            Picture(window, "y-" + string.Concat(path.Select(c => char.IsAsciiLetterOrDigit(c) ? c : '-')));
+        }
+    });
+
     internal static IEnumerable<T> Seen<T>(Window window) where T : Control => window.GetVisualDescendants().OfType<T>().Where(c => c.IsEffectivelyVisible);
 
     internal static void Picture(Window window, string name)

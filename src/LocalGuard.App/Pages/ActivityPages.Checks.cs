@@ -81,7 +81,7 @@ public sealed partial class ActivityPages
         return new Page
         {
             Kind = PageKind.Hub, Title = "Left out",
-            Groups = [.. left.GroupBy(c => c.Reason, StringComparer.Ordinal).OrderByDescending(g => g.Count()).Select(g => new Group(g.Count() == 1 ? string.Empty : $"{g.Count()} for one reason", [new TextRow("why", g.Key.Length > 0 ? g.Key : "No reason was given."), .. g.Select(CheckRow)]) { Most = 4 })]
+            Groups = [.. left.GroupBy(c => c.Reason, StringComparer.Ordinal).OrderByDescending(g => g.Count()).Select(g => new Group(string.Empty, [new TextRow("why", g.Key.Length > 0 ? g.Key : "No reason was given."), .. g.Select(CheckRow)]) { Most = 4 })]
         };
     }
 
@@ -106,11 +106,18 @@ public sealed partial class ActivityPages
         };
     }
 
-    private Page ServersPage() => new()
+    private Page ServersPage()
     {
-        Kind = PageKind.One, Icon = PageIcon.Network, Title = ButtonNames.ContactedServers,
-        Groups = [new Group(string.Empty, _activity.Scan is { } scan ? CoverageText.Contacts(scan).Select((text, i) => new TextRow($"{i}", text)) : [new TextRow("none", "Not looked yet.")])]
-    };
+        List<Group> groups = [];
+        foreach (var purpose in Coverage.NetworkContacts.GroupBy(c => c.Purpose, StringComparer.Ordinal))
+        {
+            groups.AddGroup(purpose.Key, purpose.Select(c => new Row(c.Host, c.Host) { Value = $"{Words.Count(c.Requests, "request")}{(c.Failed > 0 ? $", {c.Failed} failed" : string.Empty)}", Tone = c.Failed > 0 ? Tone.Wait : Tone.Quiet }), most: 8);
+        }
+
+        if (groups.Count == 0) groups.Add(new Group(string.Empty, [new TextRow("none", Coverage.Checks.Count > 0 ? "None." : "Not looked yet.")]));
+        if (_activity.Scan?.Updates.OnlineChecksPerformed == true) groups.Add(new Group("Not listed", [new TextRow("others", "Servers that Windows Update, WinGet, npm and others contacted themselves.")]));
+        return new Page { Kind = PageKind.Hub, Title = ButtonNames.ContactedServers, Groups = groups };
+    }
 
     private static Page NeverPage() => new()
     {

@@ -190,9 +190,10 @@ public sealed partial class UpdatesViewModel : IDisposable
     public async Task UpdateOneAsync(string key)
     {
         if (Find(key)?.Update is not { } update) return;
+        _executor.LookAgainWhatIsOpen(update);
         if (update.IsBlockedByRunningProcess)
         {
-            _shell.Notify($"{update.Name} cannot be updated now. {update.BlockingReason}", ToastSeverity.Warning);
+            _shell.Notify($"{update.BlockingReason} Close it and try again.", ToastSeverity.Warning);
             return;
         }
 

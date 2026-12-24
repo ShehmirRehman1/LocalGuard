@@ -26,6 +26,7 @@ internal static class Program
         TaskScheduler.UnobservedTaskException += (_, e) => logger.Error("App", "Background work failed and nobody looked at the result", e.Exception);
 
         var cli = CliCommandParser.Parse(args);
+        if (cli.Mode != CliMode.Gui) WriteEveryCharacter();
         if (!string.IsNullOrWhiteSpace(cli.ParseError))
         {
             Console.Error.WriteLine($"Error: {cli.ParseError}");
@@ -47,6 +48,13 @@ internal static class Program
         };
         logger.Log(new LogEvent(LogLevel.Info, "app.stop", "App", $"LocalGuard ended with code {exitCode}. Lost log lines: {logger.LostLines}."));
         return exitCode;
+    }
+
+    // The console of Windows starts with an old character set, which turns an arrow or a dash into "?"
+    private static void WriteEveryCharacter()
+    {
+        try { Console.OutputEncoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false); }
+        catch (IOException) { /* Quiet: there is no console, so nothing is written to one */ }
     }
 
     private static int RunWindow(string[] args)
@@ -291,7 +299,7 @@ internal static class Program
 
             Console.WriteLine(snapshot.Coverage.Headline);
             foreach (var gap in CoverageText.Gaps(snapshot.Coverage)) Console.WriteLine($"  Not fully checked: {gap}");
-            Console.WriteLine($"LocalGuard headless scan complete: Duration={snapshot.DurationMs}ms, Status={snapshot.OverallStatus}, Findings={snapshot.Findings.Count}, Apps={snapshot.SoftwareInventory.Applications.Count}, PendingUpdates={snapshot.Updates.PendingUpdates.Count}, Report={htmlPath}, Pdf={pdfPath}");
+            Console.WriteLine($"LocalGuard headless scan complete: Duration={snapshot.DurationMs}ms, Status={snapshot.OverallStatus}, Findings={snapshot.Findings.Count}, Apps={snapshot.SoftwareInventory.Apps().Count}, PendingUpdates={snapshot.Updates.PendingUpdates.Count}, Report={htmlPath}, Pdf={pdfPath}");
             return 0;
         }
         catch (OperationCanceledException)

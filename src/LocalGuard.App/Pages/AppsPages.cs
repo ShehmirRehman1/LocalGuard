@@ -1,6 +1,7 @@
 using LocalGuard.App.Converters;
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Guide;
+using LocalGuard.Core.Identity;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Planning;
 
@@ -16,6 +17,7 @@ public sealed partial class AppsPages : IPageSource
     private const string Aside = "apps/aside/";
     private const string Manager = "apps/from/";
     private const string Server = "apps/server/";
+    private const string Parts = "Parts that apps need";
 
     private readonly AppsViewModel _apps;
     private readonly UpdatesViewModel _updates;
@@ -35,6 +37,11 @@ public sealed partial class AppsPages : IPageSource
     }
 
     public event EventHandler? Changed;
+
+    /// <summary>The page of the installed app with this name, or null.</summary>
+    public static string? PathOf(string name, SoftwareInventory? inventory) =>
+        inventory?.Applications.Find(a => a.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is not { } entry ? null
+        : SameApp.Of(entry, inventory.Applications) is var app ? $"{One}{app.Source}:{(string.IsNullOrWhiteSpace(app.PackageId) ? app.Name : app.PackageId)}" : null;
 
     public Page? Build(string path) => path switch
     {
@@ -61,7 +68,7 @@ public sealed partial class AppsPages : IPageSource
 
     private Page Hub()
     {
-        var apps = _apps.Apps.Count(a => !a.IsPackage);
+        var apps = _apps.Apps.Count(a => a.IsApp);
         List<Group> groups = [];
         if (!_search.IsEmpty)
         {
@@ -100,10 +107,11 @@ public sealed partial class AppsPages : IPageSource
     /// <summary>What was typed can be an app or a package.</summary>
     private List<Group> Found()
     {
-        var found = _apps.Apps.Where(a => _search.Finds(a.App.Name, a.Id, a.App.Publisher)).ToList();
+        var found = _apps.Apps.Where(a => _search.Finds(a.Name, a.Id, a.App.Publisher)).ToList();
         List<Group> groups = [];
-        groups.AddGroup("Apps", found.Where(a => !a.IsPackage).Select(RowOf), most: 12);
-        groups.AddGroup("Developer packages", found.Where(a => a.IsPackage).Select(RowOf), most: 12);
+        groups.AddGroup("Apps", found.Where(a => a.IsApp).Select(RowOf), most: 12);
+        groups.AddGroup("Developer packages", found.Where(a => a.IsPackage && !a.IsPart).Select(RowOf), most: 12);
+        groups.AddGroup(Parts, found.Where(a => a.IsPart).Select(RowOf), most: 12);
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [new TextRow("none", "No app has this name.")]));
         return groups;
     }
@@ -111,7 +119,7 @@ public sealed partial class AppsPages : IPageSource
     private Page All()
     {
         var isChoosing = _isChoosing && _shell.Work() is null;
-        var apps = _apps.Apps.Where(a => !a.IsPackage && _search.Finds(a.App.Name, a.Id, a.App.Publisher)).ToList();
+        var apps = _apps.Apps.Where(a => a.IsApp && _search.Finds(a.Name, a.Id, a.App.Publisher)).ToList();
         var most = _search.IsEmpty ? 8 : 0;
         List<Group> groups = [];
         if (isChoosing)
@@ -123,6 +131,8 @@ public sealed partial class AppsPages : IPageSource
             var waiting = apps.Where(a => ReadyFor(a) is not null).ToList();
             groups.AddGroup("Update ready", waiting.Select(RowOf), most: _search.IsEmpty ? 3 : 0, detail: $"{waiting.Count}");
             groups.AddGroup(waiting.Count > 0 ? "Other apps" : string.Empty, apps.Except(waiting).Select(RowOf), most: most, detail: waiting.Count > 0 ? $"{apps.Count - waiting.Count}" : string.Empty);
+            var parts = _apps.Apps.Where(a => a.IsPart && _search.Finds(a.Name, a.Id, a.App.Publisher)).ToList();
+            groups.AddGroup(Parts, parts.Select(RowOf), most: _search.IsEmpty ? 3 : 0, detail: $"{parts.Count}");
         }
 
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [new TextRow("none", _search.IsEmpty ? "No app was found." : "No app has this name.")]));
@@ -149,7 +159,7 @@ public sealed partial class AppsPages : IPageSource
         await _apps.UninstallManyAsync(keys);
     }
 
-    private TickRow TickOf(InstalledApp app) => new(app.Key, app.App.Name, _chosen.Contains(app.Key), ticked =>
+    private TickRow TickOf(InstalledApp app) => new(app.Key, app.Name, _chosen.Contains(app.Key), ticked =>
     {
         if (ticked) _chosen.Add(app.Key);
         else _chosen.Remove(app.Key);
@@ -159,15 +169,15 @@ public sealed partial class AppsPages : IPageSource
     /// <summary>The version that waits for this app, or null.</summary>
     private MaintenancePlanItem? ReadyFor(InstalledApp app) => _updates.Find(app.Key) is { } item && UpdatesViewModel.IsReady(item) ? item : null;
 
-    private Row RowOf(InstalledApp app) => new(app.Key, app.App.Name)
+    private Row RowOf(InstalledApp app) => new(app.Key, app.Name)
     {
         Picture = PictureOf(app), Path = One + app.Key, Busy = _apps.Doing.GetValueOrDefault(app.Key, string.Empty),
         Value = ReadyFor(app) is { } waiting ? waiting.Update.AvailableVersion : app.App.Version
     };
 
-    public IEnumerable<Thing> Things => _apps.Apps.Select(a => new Thing(a.App.Name, "App", One + a.Key, PageIcon.Apps, () => PictureOf(a)));
+    public IEnumerable<Thing> Things => _apps.Apps.Select(a => new Thing(a.Name, "App", One + a.Key, PageIcon.Apps, () => PictureOf(a)));
 
-    private Avalonia.Media.IImage PictureOf(InstalledApp app) => _pictures.For(app.App.Name, app.Id);
+    private Avalonia.Media.IImage PictureOf(InstalledApp app) => _pictures.For(app.Name, app.Id);
 
     private Page AppPage(string key)
     {
@@ -178,6 +188,8 @@ public sealed partial class AppsPages : IPageSource
         List<Row> facts = [PageParts.Fact("Version", app.App.Version.Length > 0 ? app.App.Version : "Unknown")];
         if (app.App.Publisher is { Length: > 0 } maker) facts.Add(PageParts.Fact("Maker", maker));
         facts.Add(PageParts.Fact("Comes from", SourceNames.Title(app.App.Source)));
+        var alone = _updates.Scan?.Updates.Uncovered.Find(u => u.Name == app.App.Name && u.Version == app.App.Version);
+        if (alone is not null) facts.Add(PageParts.Fact("Updates", alone.Reason switch { UncoveredReason.NewerExists => $"{alone.OfferedVersion} exists", UncoveredReason.UpToDate => "Up to date", UncoveredReason.VersionUnreadable => $"{alone.OfferedVersion} is the newest known", UncoveredReason.CouldNotSearch => "The search failed", _ => "Not watched" }, alone.Reason == UncoveredReason.NewerExists ? Tone.Wait : Tone.Quiet));
 
         List<Row> more = [];
         if (app.App.InstallLocation is { Length: > 0 } folder && Directory.Exists(folder)) more.Add(_shell.Folder("folder", ButtonNames.OpenInstallFolder, folder));
@@ -186,15 +198,15 @@ public sealed partial class AppsPages : IPageSource
 
         return new Page
         {
-            Kind = PageKind.One, Picture = PictureOf(app), Title = app.App.Name,
+            Kind = PageKind.One, Picture = PictureOf(app), Title = app.Name,
             Lead = isBusy ? $"{doing}…" : waiting is not null ? $"Version {waiting.Update.AvailableVersion} is ready." : string.Empty,
             Buttons = _shell.Buttons(
                 waiting is null ? null : new PageButton(ButtonNames.Update, () => _updates.UpdateOneAsync(key)),
                 _apps.CanUninstall(app) ? new PageButton(ButtonNames.Uninstall, () => _apps.UninstallAsync(key), ButtonRole.Second) : null),
-            Groups =
+            Groups = alone is not null ? [new Group(string.Empty, facts), new Group("More", more)] : // LocalGuard cannot update it, so there is no rule to choose
             [
                 new Group(string.Empty, facts),
-                new Group(string.Empty, [_updatesPages.RuleRow(app.App.Name, app.App.Source, app.Id, app.App.Version, offered)]),
+                new Group(string.Empty, [_updatesPages.RuleRow(app.Name, app.App.Source, app.Id, app.App.Version, offered)]),
                 new Group("More", more)
             ]
         };

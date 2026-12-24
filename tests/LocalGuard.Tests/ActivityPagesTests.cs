@@ -178,7 +178,7 @@ public sealed class ActivityPagesTests : IDisposable
         Assert.Equal("Updates from npm", Assert.Single(_stage.At("activity/checks").Groups[0].Visible).Title);
 
         var left = _stage.At("activity/left-out");
-        Assert.Equal(["2 for one reason", ""], left.Groups.Select(g => g.Heading));
+        Assert.Equal([3, 2], left.Groups.Select(g => g.Visible.Count())); // the reason, then its checks
         Assert.Contains("api.example.com", _stage.At("activity/servers").Groups[0].Visible.First().Title, StringComparison.Ordinal);
         Assert.Equal(ScanCheckCatalog.NeverChecked.Count, _stage.At("activity/never").Groups[0].Visible.Count());
     }

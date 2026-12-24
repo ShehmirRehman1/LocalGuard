@@ -31,7 +31,7 @@ public sealed class MakerUpdateService : IDisposable
     private readonly HttpClient _client;
 
     public MakerUpdateService(LocalGuardDb db, ILocalGuardLogger logger)
-        : this(db, logger, OperatingSystem.IsWindows() ? new WindowsRegistryReader(logger) : null, ReadSignature, OperatingSystem.IsWindows() ? ProgramRun.For(logger) : null, Path.Combine(LocalGuardDb.GetDefaultDataDirectory(), "MakerDownloads"), null)
+        : this(db, logger, OperatingSystem.IsWindows() ? new WindowsRegistryReader(logger) : null, ReadSignature, OperatingSystem.IsWindows() ? ProgramRun.For(logger) : null, Path.Combine(db.Folder, "MakerDownloads"), null)
     {
     }
 

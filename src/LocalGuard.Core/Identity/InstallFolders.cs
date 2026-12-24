@@ -38,7 +38,7 @@ public static class InstallFolders
     // WinGet cuts long names off in its table
     private static bool IsSameName(string installed, string offered) => offered.EndsWith(Cut, StringComparison.Ordinal)
         ? offered.Length > 5 && installed.StartsWith(offered[..^Cut.Length].TrimEnd(), StringComparison.OrdinalIgnoreCase)
-        : installed.Equals(offered.Trim(), StringComparison.OrdinalIgnoreCase);
+        : AppNames.Shown(installed).Equals(AppNames.Shown(offered.Trim()), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A usable form of the folder an installer wrote down, or null when it is not a full local path.</summary>
     public static string? Clean(string? folder)

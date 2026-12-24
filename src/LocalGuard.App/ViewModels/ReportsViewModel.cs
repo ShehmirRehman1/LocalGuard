@@ -21,7 +21,7 @@ public enum ReportKind
 
 /// <summary>Copies and saves reports. They stay on this PC until the person sends them somewhere.</summary>
 /// <param name="copy">Puts a text on the clipboard. False when that did not work.</param>
-public sealed class ReportsViewModel(LocalGuardDb db, ILocalGuardLogger logger, Shell shell, Func<bool> hidesPersonalDetails, Func<string, Task<bool>> copy, string? folder = null)
+public sealed class ReportsViewModel(LocalGuardDb db, ILocalGuardLogger logger, Shell shell, Func<bool> hidesPersonalDetails, Func<string, Task<bool>> copy)
 {
     private readonly HashSet<ReportKind> _saved = [];
     private DeviceScanSnapshot? _scan;
@@ -29,7 +29,7 @@ public sealed class ReportsViewModel(LocalGuardDb db, ILocalGuardLogger logger, 
 
     public event EventHandler? Changed;
 
-    public string Folder { get; } = folder ?? Path.Combine(LocalGuardDb.GetDefaultDataDirectory(), "reports");
+    public string Folder { get; } = Path.Combine(db.Folder, "reports");
     public bool CanSave => _scan is not null;
     public bool HidesPersonalDetails => hidesPersonalDetails();
 

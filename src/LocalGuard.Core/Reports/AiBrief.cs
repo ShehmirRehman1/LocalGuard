@@ -56,7 +56,7 @@ public static class AiBrief
         ["processor"] = scan.HardwareInfo.CpuName,
         ["memoryGb"] = scan.HardwareInfo.TotalMemoryGb,
         ["drives"] = AiGuide.List(scan.HardwareInfo.Disks.Select(d => $"{d.Name}: {DeviceReportBuilder.FormatCompactDiskTelemetry(d)} ({DeviceReportBuilder.ToPlainHealthLabel(d.Status)})")),
-        ["installedApps"] = scan.SoftwareInventory.Applications.Count,
+        ["installedApps"] = scan.SoftwareInventory.Apps().Count,
         ["packageManagers"] = string.Join(", ", scan.SoftwareInventory.DetectedManagers),
         ["spaceThatCanBeFreedMb"] = Math.Round(scan.Diagnostics.TotalReclaimableCacheMb),
         ["restorePoints"] = scan.RecoveryInfo.RestorePoints?.Count,
@@ -71,7 +71,7 @@ public static class AiBrief
         if (data.Actions.Count > MostChanges) yield return $"{data.Actions.Count - MostChanges} of {data.Actions.Count} changes made with LocalGuard";
         (int Count, string Name)[] lists =
         [
-            (scan.SoftwareInventory.Applications.Count, "installed apps"), (scan.SecurityPosture.StartupEntries.Count, "programs that start with the PC"),
+            (scan.SoftwareInventory.Apps().Count, "installed apps"), (scan.SecurityPosture.StartupEntries.Count, "programs that start with the PC"),
             (scan.SecurityPosture.BrowserExtensions.Count, "browser extensions"), (scan.SecurityPosture.ThirdPartyServices.Count, "services"),
             (scan.SecurityPosture.NetworkListeners.Count, "programs waiting for network connections"), (scan.SecurityPosture.ScheduledTasks.Count, "scheduled tasks"),
             (scan.HardwareInfo.Drivers.Count, "device drivers"), (scan.SecurityPosture.KernelDrivers.Count, "driver files"), (scan.HardwareInfo.RecentCrashes.Count, "crashes")

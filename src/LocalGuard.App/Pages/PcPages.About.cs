@@ -1,3 +1,4 @@
+using LocalGuard.App.Converters;
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
@@ -28,7 +29,7 @@ public sealed partial class PcPages
                 PageParts.Fact("Model", Known(model)), PageParts.Fact("Processor", Known(pc.CpuName)), PageParts.Fact("Threads", $"{pc.LogicalCores}"),
                 PageParts.Fact("Processor in use", Percent(pc.CpuUtilizationPercent)), PageParts.Fact("Memory", pc.TotalMemoryGb is { } total ? $"{total:0.#} GB" : Unknown),
                 PageParts.Fact("Memory in use", Percent(pc.MemoryUtilizationPercent)), PageParts.Fact("Memory free", pc.AvailableMemoryGb is { } free ? $"{free:0.#} GB" : Unknown),
-                PageParts.Fact("Main board", Known(pc.Motherboard)), PageParts.Fact("BIOS", Known($"{pc.BiosVendor} {pc.BiosVersion}".Trim())), PageParts.Fact("BIOS from", Known(pc.BiosReleaseDate))
+                PageParts.Fact("Main board", Known(pc.Motherboard)), PageParts.Fact("BIOS", Known($"{pc.BiosVendor} {pc.BiosVersion}".Trim())), PageParts.Fact("BIOS from", Known(Details.Day(pc.BiosReleaseDate)))
             ])
         ];
         groups.Add(new Group("Memory modules", Rows(pc.RamModules, "HardwareInfo.RamModules", "Windows lists no memory module.", (m, i) => new Row($"{i}", m.Slot.Length > 0 ? m.Slot : $"Slot {i + 1}")
@@ -36,7 +37,7 @@ public sealed partial class PcPages
             Value = string.Join(", ", new[] { m.CapacityGb is { } gb ? $"{gb:0.#} GB" : null, m.SpeedMhz is { } mhz ? $"{mhz} MHz" : null, m.Manufacturer }.Where(t => !string.IsNullOrWhiteSpace(t)))
         })));
         groups.Add(new Group("Graphics", Rows(pc.Gpus, "HardwareInfo.Gpus", "No graphics card was found.", (g, i) => new Row($"{i}", g.Name) { Path = $"{Graphics}{i}" })));
-        groups.Add(new Group("Network", Rows(pc.NetworkAdapters, "HardwareInfo.NetworkAdapters", "No network adapter was found.", (n, i) => new Row($"{i}", n.Name) { Value = IsUp(n) ? "Connected" : "Not connected", Path = $"{Network}{i}" })) { Most = 5 });
+        groups.Add(new Group("Network", Rows([.. pc.NetworkAdapters.Index().OrderBy(n => IsVirtual(n.Item)).ThenByDescending(n => IsUp(n.Item))], "HardwareInfo.NetworkAdapters", "No network adapter was found.", (n, _) => new Row($"{n.Index}", n.Item.Name) { Value = IsUp(n.Item) ? "Connected" : "Not connected", Path = $"{Network}{n.Index}" })) { Most = 5 });
         return new Page { Kind = PageKind.Hub, Title = Known(os.Edition), Lead = os.LifecycleNote, Groups = groups };
     }
 
@@ -48,24 +49,34 @@ public sealed partial class PcPages
 
     private static bool IsUp(NetworkAdapterInfo adapter) => adapter.Status.Equals("Up", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Made by Windows for virtual machines and Linux, so nobody plugged it in.</summary>
+    private static bool IsVirtual(NetworkAdapterInfo adapter) => adapter.Name.StartsWith("vEthernet", StringComparison.OrdinalIgnoreCase);
+
     private static Page GraphicsPage(GpuInfo card) => new()
     {
         Kind = PageKind.One, Icon = PageIcon.Computer, Title = card.Name,
         Groups =
         [
-            new Group(string.Empty,
-            [
+            new Group(string.Empty, new[]
+            {
                 PageParts.Fact("Memory", card.VramGb is { } gb ? $"{gb:0.#} GB" : Unknown), PageParts.Fact("Memory in use", card.MemoryUsedMb is { } used ? SizeText.OfMb(used) : Unknown), PageParts.Fact("In use", Percent(card.UtilizationPercent)),
-                PageParts.Fact("Temperature", card.TemperatureCelsius is { } heat ? $"{heat} °C" : Unknown), PageParts.Fact("Driver", Known(card.DriverVersion)), PageParts.Fact("Driver from", Known(card.DriverDate))
-            ])
+                PageParts.Fact("Temperature", card.TemperatureCelsius is { } heat ? $"{heat} °C" : Unknown), PageParts.Fact("Driver", Known(card.DriverVersion)), PageParts.Fact("Driver from", Known(Details.Day(card.DriverDate)))
+            }.Where(fact => fact.Value != Unknown)) // most cards tell Windows only some of it
         ]
     };
 
-    private static Page NetworkPage(NetworkAdapterInfo adapter) => new()
+    private Page NetworkPage(NetworkAdapterInfo adapter)
     {
-        Kind = PageKind.One, Icon = PageIcon.Network, Title = adapter.Name, Lead = IsUp(adapter) ? "Connected." : $"Not connected. Windows says: {Known(adapter.Status)}.",
-        Groups = [new Group(string.Empty, [PageParts.Fact("Kind", Known(adapter.Type)), PageParts.Fact("Speed", adapter.SpeedMbps is { } speed ? $"{speed:N0} Mbit/s" : Unknown), PageParts.Fact("Hardware address", Known(adapter.MacAddress))]), new Group("Addresses", [new TextRow("ip", Known(adapter.IpAddresses))])]
-    };
+        var addresses = adapter.IpAddresses.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        var used = addresses.Where(a => !a.Contains(':', StringComparison.Ordinal)).ToList(); // the short ones, as on the box of a router
+        List<Row> facts = [PageParts.Fact("Kind", adapter.Type == "Wireless80211" ? "Wi-Fi" : Known(adapter.Type))];
+        if (adapter.SpeedMbps is { } speed) facts.Add(PageParts.Fact("Speed", $"{speed:N0} Mbit/s"));
+        facts.AddRange(used.Select((a, i) => new Row($"address{i}", used.Count == 1 ? "Address" : $"Address {i + 1}") { Value = a }));
+        facts.Add(PageParts.Fact("Hardware address", Known(adapter.MacAddress)));
+        List<Group> groups = [new Group(string.Empty, facts)];
+        groups.AddTechnical(_shell, addresses.Except(used, StringComparer.OrdinalIgnoreCase).Select((a, i) => new TextRow($"inside{i}", $"Address: {a}")));
+        return new Page { Kind = PageKind.One, Icon = PageIcon.Network, Title = adapter.Name, Lead = IsUp(adapter) ? "Connected." : "Not connected.", Groups = groups };
+    }
 
     // ---- drivers
 
@@ -82,7 +93,7 @@ public sealed partial class PcPages
             found.RemoveAll(d => d.Item.IsAgingThirdPartyDriver || d.Item.IsSigned == false);
         }
 
-        groups.AddGroup(_driverSearch.IsEmpty ? "All others" : "Found", found.Select(DriverRow), most: 6, detail: $"{found.Count}");
+        groups.AddGroup(!_driverSearch.IsEmpty ? "Found" : groups.Exists(g => g.Heading != "Saved copies") ? "All others" : "All", found.Select(DriverRow), most: 6, detail: $"{found.Count}");
         if (all.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_pc.Scan, "HardwareInfo.Drivers", "Windows lists no driver.")]));
         else if (groups.Count == 0) groups.Add(new Group(string.Empty, [new TextRow("nothing", "No driver has this name.")]));
         return new Page
@@ -98,12 +109,12 @@ public sealed partial class PcPages
 
     private Page DriverPage(DriverInfo driver) => new()
     {
-        Kind = PageKind.One, Icon = PageIcon.Printer, Title = driver.DeviceName,
+        Kind = PageKind.One, Icon = PageIcon.Chip, Title = driver.DeviceName,
         Groups =
         [
             new Group(string.Empty,
             [
-                PageParts.Fact("Version", Known(driver.Version)), PageParts.Fact("Maker", Known(driver.Provider)), PageParts.Fact("From", Known(driver.DriverDate)), PageParts.Fact("Age", driver.AgeYears is { } years ? $"{years:0.#} years" : Unknown),
+                PageParts.Fact("Version", Known(driver.Version)), PageParts.Fact("Maker", Known(driver.Provider)), PageParts.Fact("From", Known(Details.Day(driver.DriverDate))), PageParts.Fact("Age", driver.AgeYears is not { } years ? Unknown : years < 1 ? "Under a year" : Words.Count((int)years, "year")),
                 PageParts.Fact("Signed", driver.IsSigned switch { true => "Yes", false => "No", null => Unknown }, driver.IsSigned == false ? Tone.Wait : Tone.Quiet)
             ]),
             new Group(string.Empty, [DeviceManager()])
@@ -117,6 +128,6 @@ public sealed partial class PcPages
         if (copy.Notes.Length > 0) groups.Add(new Group(string.Empty, [new TextRow("note", copy.Notes)]));
         groups.Add(new Group("Where it is", Directory.Exists(copy.BackupPath) ? [new TextRow("path", copy.BackupPath), _shell.Folder("folder", ButtonNames.OpenInstallFolder, copy.BackupPath)] : [new TextRow("gone", $"The folder {copy.BackupPath} is no longer there.")]));
         groups.Add(new Group("To use it", [new TextRow("1", "Right-click the device and choose Update driver, then Browse my computer.", 1), new TextRow("2", "Pick this folder.", 2), DeviceManager()]));
-        return new Page { Kind = PageKind.One, Icon = PageIcon.Archive, Title = copy.DriverCount is { } count ? Words.Count(count, "driver") : "Copy of drivers", Lead = $"Saved {Converters.Details.When(copy.CreatedUtc)}.", Groups = groups };
+        return new Page { Kind = PageKind.One, Icon = PageIcon.Archive, Title = copy.DriverCount is { } count ? Words.Count(count, "driver") : "Copy of drivers", Lead = $"Saved {Details.When(copy.CreatedUtc)}.", Groups = groups };
     }
 }

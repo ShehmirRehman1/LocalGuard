@@ -44,7 +44,7 @@ public sealed partial class MainViewModel
     /// <summary>LocalGuard was opened again by its own installer.</summary>
     public void ReportOwnUpdate()
     {
-        AppUpdateService.RemoveInstallers(Path.Combine(LocalGuardDb.GetDefaultDataDirectory(), "Updates"));
+        AppUpdateService.RemoveInstallers(Path.Combine(_db.Folder, "Updates"));
         var text = $"LocalGuard was updated to version {AppVersionInfo.CurrentVersion}.";
         _db.AppendAudit(new AuditRecord { Source = "AppUpdates", Action = "OwnUpdateFinished", Target = AppVersionInfo.CurrentVersion, Reason = "Opened again by its own installer", Result = "Succeeded", VerificationStatus = "Verified", Details = text });
         NotifyToast(text, ToastSeverity.Success);

@@ -3,6 +3,7 @@ using LocalGuard.App.Converters;
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Guide;
+using LocalGuard.Core.Identity;
 using LocalGuard.Core.Models;
 
 namespace LocalGuard.App.Pages;
@@ -31,11 +32,10 @@ public sealed partial class UpdatesPages
         groups.AddGroup("Failed", stuck.Where(i => i.Disposition == PlanItemDisposition.KeepsFailing).Select(i => HeldRow(i, ButtonNames.TryAgain)), Tone.Wait);
         groups.AddGroup("Uninstall and install again", stuck.Where(i => i.Disposition == PlanItemDisposition.NeedsFreshInstall).Select(HeldRow), Tone.Wait);
         var byHand = unwatched.Where(a => a.Reason == UncoveredReason.NewerExists).ToList();
-        groups.AddGroup("Update them yourself", byHand.Select(a => new Row(a.Name + a.Version, a.Name) { Picture = _pictures.For(a.Name, null), Value = $"{a.Version} → {a.OfferedVersion}" }), Tone.Wait, 6,
+        groups.AddGroup("Update them yourself", byHand.Select(UncoveredRow), Tone.Wait, 6,
             "Look for updates in the menu of the app, often under Help.");
-        groups.AddGroup("Up to date, but not updated by LocalGuard", unwatched.Where(a => a.Reason == UncoveredReason.UpToDate).Select(ExplainedRow), most: 3);
-        groups.AddGroup("Not watched", unwatched.Where(a => a.Reason is not (UncoveredReason.UpToDate or UncoveredReason.NewerExists)).Select(ExplainedRow), most: 3,
-            footer: "Look for updates inside these apps.");
+        groups.AddGroup("Not watched", unwatched.Where(a => a.Reason is not (UncoveredReason.UpToDate or UncoveredReason.NewerExists)).Select(UncoveredRow), most: 5);
+        groups.AddGroup("Up to date, but they update themselves", unwatched.Where(a => a.Reason == UncoveredReason.UpToDate).Select(UncoveredRow), most: 5);
 
         return new Page
         {
@@ -73,7 +73,11 @@ public sealed partial class UpdatesPages
         };
     }
 
-    private static TextRow ExplainedRow(UncoveredApp app) => new(app.Name + app.Version, $"{app.Name} {app.Version}{(app.Publisher.Length > 0 ? $", by {app.Publisher}" : string.Empty)}. {app.Explain()}");
+    private Row UncoveredRow(UncoveredApp app) => new(app.Name + app.Version, AppNames.Shown(app.Name))
+    {
+        Picture = _pictures.For(app.Name, null), Path = AppsPages.PathOf(app.Name, _updates.Scan?.SoftwareInventory),
+        Value = app.Reason == UncoveredReason.NewerExists ? $"{app.Version} → {app.OfferedVersion}" : app.Version
+    };
 
     private Page Automatic()
     {

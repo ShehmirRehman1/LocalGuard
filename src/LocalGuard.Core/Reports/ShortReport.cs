@@ -31,7 +31,7 @@ public static class ShortReport
                 $"System: {scan.OsInfo.Edition} {scan.OsInfo.Version} (Build {scan.OsInfo.Build}), {scan.OsInfo.LifecycleStatus}",
                 $"Scanned: {scan.TimestampUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss}, took {scan.DurationMs / 1000.0:F1} seconds",
                 $"PC: {hardware.Manufacturer} {hardware.Model}, {hardware.CpuName}, {(hardware.TotalMemoryGb is { } memory ? $"{memory:F1} GB memory" : "memory size unknown")}",
-                $"Software: {scan.SoftwareInventory.Applications.Count} apps, {scan.SoftwareInventory.Overlaps.Count} listed twice",
+                $"Software: {scan.SoftwareInventory.Apps().Count} apps, {scan.SoftwareInventory.Overlaps.Count} listed twice",
                 $"Updates: {DescribeUpdates(scan.Updates)}",
                 $"Waiting restart: {scan.OsInfo.PendingReboot switch { true => "yes", false => "no", null => "unknown" }}"
             ]),
@@ -64,7 +64,7 @@ public static class ShortReport
         sections.Add(new("About this report",
         [
             data.Privacy.Describe(),
-            $"This is the short report. Not in it: the list of {scan.SoftwareInventory.Applications.Count} apps, {hardware.Drivers.Count} device drivers, {scan.SecurityPosture.StartupEntries.Count} startup entries, {scan.SecurityPosture.BrowserExtensions.Count} browser extensions, {scan.SecurityPosture.ThirdPartyServices.Count} services, {scan.SecurityPosture.ScheduledTasks.Count} scheduled tasks and all technical details. The full report (JSON) has everything."
+            $"This is the short report. Not in it: the list of {scan.SoftwareInventory.Apps().Count} apps, {hardware.Drivers.Count} device drivers, {scan.SecurityPosture.StartupEntries.Count} startup entries, {scan.SecurityPosture.BrowserExtensions.Count} browser extensions, {scan.SecurityPosture.ThirdPartyServices.Count} services, {scan.SecurityPosture.ScheduledTasks.Count} scheduled tasks and all technical details. The full report (JSON) has everything."
         ]));
         return sections;
     }

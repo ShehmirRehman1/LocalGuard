@@ -14,13 +14,6 @@ public static class HoleMatcher
     private static readonly string[] AppSources = ["WinGet", "Chocolatey", "Scoop", "WindowsRegistry", "MicrosoftStore"];
 
     // Shared runtimes, helper packages and Windows patches. They are not apps a person would look for in the list.
-    private static readonly string[] ComponentPrefixes =
-    [
-        "Microsoft.VCLibs", "Microsoft.UI.Xaml", "Microsoft.WindowsAppRuntime", "MicrosoftCorporationII.WinAppRuntime",
-        "Microsoft.DotNet.Native", "Microsoft.Winget.", "Microsoft.AppInstaller", "Microsoft.DesktopAppInstaller",
-        "chocolatey-", "KB1", "KB2", "KB3", "KB4", "KB5"
-    ];
-
     public static HoleEvaluation Evaluate(SoftwareInventory inventory, HoleFeed feed)
     {
         ArgumentNullException.ThrowIfNull(inventory);
@@ -74,7 +67,7 @@ public static class HoleMatcher
     internal static List<(InstalledApplication App, HoleProduct? Product)> Recognise(SoftwareInventory inventory, HoleFeed feed)
     {
         // Entries with a package id come first so a duplicate registry entry never hides the updatable one.
-        var apps = inventory.Applications.Where(IsApp)
+        var apps = inventory.Apps().Where(IsApp)
             .OrderBy(a => string.IsNullOrWhiteSpace(a.PackageId))
             .Select(a => (App: a, Product: FindProduct(a, feed)))
             .ToList();
@@ -126,7 +119,7 @@ public static class HoleMatcher
 
     private static bool IsApp(InstalledApplication app) =>
         !string.IsNullOrWhiteSpace(app.Name) &&
-        !Array.Exists(ComponentPrefixes, p => (app.PackageId ?? app.Name).StartsWith(p, StringComparison.OrdinalIgnoreCase)) &&
+        !AppNames.IsPart(app) &&
         Array.Exists(AppSources, s => app.Source.StartsWith(s, StringComparison.OrdinalIgnoreCase));
 
     private static bool IsChocolatey(InstalledApplication app) => app.Source.StartsWith("Chocolatey", StringComparison.OrdinalIgnoreCase);

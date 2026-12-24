@@ -1,5 +1,6 @@
 using System.Text.Json;
 using LocalGuard.Core.Abstractions;
+using LocalGuard.Core.Identity;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
@@ -44,6 +45,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
         var tempFile = Path.Combine(tempDir, $"localguard-winget-{Guid.NewGuid():N}.json");
         try
         {
+            var names = WinGetNames.ReadAsync(ct);
             var res = await WinGetCommand.RunAsync(["export", "-o", tempFile, "--include-versions", "--accept-source-agreements"],
                 35000,
                 ct).ConfigureAwait(false);
@@ -88,6 +90,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
                 }
             }
 
+            WinGetNames.Apply(result.Applications, await names.ConfigureAwait(false));
             RunContext.Current?.Check?.Limit("Only apps that WinGet itself knows are in this list. The others are in the Windows list.");
         }
         catch (Exception ex)
@@ -128,19 +131,14 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
 
         await Task.WhenAll(MarkAccountAppsAsync(parsed, ct), new WinGetInstallerKinds(_winget).CorrectAsync(parsed, ct)).ConfigureAwait(false);
 
-        var gitRunning = runningLocks.Any(p =>
-            p.ProcessName.Equals("bash", StringComparison.OrdinalIgnoreCase) ||
-            p.ProcessName.Equals("sh", StringComparison.OrdinalIgnoreCase) ||
-            p.ProcessName.Equals("mintty", StringComparison.OrdinalIgnoreCase) ||
-            p.ProcessName.Equals("git-bash", StringComparison.OrdinalIgnoreCase));
-
+        string[] ofGit = ["bash", "sh", "mintty", "git-bash"];
         foreach (var item in parsed)
         {
-            if (item.Id.Equals("Git.Git", StringComparison.OrdinalIgnoreCase) && gitRunning)
+            if (item.Id.Equals("Git.Git", StringComparison.OrdinalIgnoreCase))
             {
-                item.IsBlockedByRunningProcess = true;
-                item.BlockingReason = "Git Bash/MSYS process is currently running.";
+                item.BlockedBy = [.. runningLocks.Select(p => p.ProcessName.ToLowerInvariant()).Where(p => ofGit.Contains(p, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal)];
             }
+
             result.PendingUpdates.Add(item);
         }
 
@@ -304,7 +302,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
 
         list.Add(new PendingUpdateItem
         {
-            Name = name,
+            Name = AppNames.Shown(name),
             Id = id,
             CurrentVersion = curr,
             AvailableVersion = avail,

@@ -26,6 +26,7 @@ public sealed class MaintenanceExecutionService
     private readonly UpdateAftercare _aftercare;
     private readonly Func<double?> _freeSystemDriveGb;
     private readonly IOpenApps _openApps;
+    private readonly Func<string, bool> _isRunning;
 
     public MaintenanceExecutionService(
         IBrokerClient broker,
@@ -35,7 +36,8 @@ public sealed class MaintenanceExecutionService
         Func<double?>? freeSystemDriveGb = null,
         IOpenApps? openApps = null,
         ICrashRecords? crashes = null,
-        TimeSpan? watchFor = null)
+        TimeSpan? watchFor = null,
+        Func<string, bool>? isRunning = null)
     {
         ArgumentNullException.ThrowIfNull(broker);
         ArgumentNullException.ThrowIfNull(registry);
@@ -43,6 +45,7 @@ public sealed class MaintenanceExecutionService
         _broker = broker;
         _registry = registry;
         _db = db;
+        _isRunning = isRunning ?? IsRunning;
         logger ??= NullLocalGuardLogger.Instance;
         _openApps = openApps ?? new OpenApps(logger);
         _runner = new UpdateBatchRunner(broker, registry, _openApps);
@@ -52,6 +55,20 @@ public sealed class MaintenanceExecutionService
             new PackageRollback(broker, registry, db),
             db);
         _freeSystemDriveGb = freeSystemDriveGb ?? UpdateSafeguards.ReadFreeSystemDriveGb;
+    }
+
+    /// <summary>Looks again whether the programs that lock this update are still open. The scan can be hours old.</summary>
+    public void LookAgainWhatIsOpen(PendingUpdateItem update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        update.BlockedBy.RemoveAll(program => !_isRunning(program));
+    }
+
+    private static bool IsRunning(string program)
+    {
+        var found = System.Diagnostics.Process.GetProcessesByName(program);
+        foreach (var process in found) process.Dispose();
+        return found.Length > 0;
     }
 
     /// <summary>Names of the apps among these updates that have a window open right now.</summary>
@@ -125,10 +142,8 @@ public sealed class MaintenanceExecutionService
         ArgumentNullException.ThrowIfNull(item);
         safeguards ??= new UpdateSafeguards();
 
-        if (item.IsBlockedByRunningProcess)
-        {
-            return NotRun(item, "Deferred", item.BlockingReason ?? "Blocked by running process.");
-        }
+        LookAgainWhatIsOpen(item);
+        if (item.IsBlockedByRunningProcess) return NotRun(item, "Deferred", item.BlockingReason);
 
         var adapter = _registry.FindAdapter(item.Source);
         if (adapter is null || !adapter.Capabilities.HasFlag(AdapterCapabilities.Upgrade))

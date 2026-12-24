@@ -42,5 +42,5 @@ public enum PageIcon
     Sound,
     Archive,
     Warning,
-    Printer
+    Chip
 }

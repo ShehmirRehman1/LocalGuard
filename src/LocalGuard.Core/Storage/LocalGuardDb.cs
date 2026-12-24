@@ -42,6 +42,9 @@ public sealed partial class LocalGuardDb
         return Path.Combine(baseDir, "LocalGuard");
     }
 
+    /// <summary>Where this database is. Reports, removed files and downloads belong beside it.</summary>
+    public string Folder => Path.GetDirectoryName(Path.GetFullPath(DbPath))!;
+
     public static string GetDefaultDbPath() => Path.Combine(GetDefaultDataDirectory(), "localguard.db");
 
     public void Initialize()
@@ -150,7 +153,7 @@ public sealed partial class LocalGuardDb
             insert.Parameters.AddWithValue("$id", snapshot.Id);
             insert.Parameters.AddWithValue("$ts", snapshot.TimestampUtc.ToString("O", CultureInfo.InvariantCulture));
             insert.Parameters.AddWithValue("$status", (int)snapshot.OverallStatus);
-            insert.Parameters.AddWithValue("$apps", snapshot.SoftwareInventory.Applications.Count);
+            insert.Parameters.AddWithValue("$apps", snapshot.SoftwareInventory.Apps().Count);
             insert.Parameters.AddWithValue("$findings", snapshot.Findings.Count);
             insert.Parameters.AddWithValue("$points", DeviceReportBuilder.ComputeHealthScore(snapshot));
             insert.Parameters.AddWithValue("$duration", snapshot.DurationMs);

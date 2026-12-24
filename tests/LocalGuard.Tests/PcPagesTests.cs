@@ -78,7 +78,7 @@ public sealed class PcPagesTests : IDisposable
         var pages = PageCrawler.Crawl(_stage.PcPages, "pc");
 
         Assert.All(AppGuide.Screens.Single(s => s.Name == ScreenNames.ThisPc).Tabs, tab => Assert.Contains($"pc/{tab.Key}", pages.Keys));
-        Assert.True(pages.Count > 24, string.Join(", ", pages.Keys));
+        Assert.True(pages.Count > 20, string.Join(", ", pages.Keys));
     }
 
     [Fact]

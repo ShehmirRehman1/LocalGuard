@@ -294,7 +294,7 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
                     new PendingUpdateItem { Name = "Git Choco", Id = "git", Source = "Chocolatey", CurrentVersion = "2.47.0", AvailableVersion = "2.48.0" },
                     new PendingUpdateItem { Name = "HugeVer", Id = "foo.bar", Source = "WinGet", CurrentVersion = "1.0.0", AvailableVersion = "99999999999.0.0" },
                     new PendingUpdateItem { Name = "CustomTool", Id = "custom.tool", Source = "WinGet", CurrentVersion = "1.0.0", AvailableVersion = "2.0.0" },
-                    new PendingUpdateItem { Name = "LockedApp", Id = "locked.app", Source = "WinGet", CurrentVersion = "1.0.0", AvailableVersion = "1.1.0", IsBlockedByRunningProcess = true, BlockingReason = "Process busy" },
+                    new PendingUpdateItem { Name = "LockedApp", Id = "locked.app", Source = "WinGet", CurrentVersion = "1.0.0", AvailableVersion = "1.1.0", BlockedBy = ["Process"] },
                     new PendingUpdateItem { Name = "PinnedApp", Id = "pinned.app", Source = "WinGet", CurrentVersion = "1.0.0", AvailableVersion = "1.2.0" },
                     new PendingUpdateItem { Name = "SkippedApp", Id = "skipped.app", Source = "WinGet", CurrentVersion = "1.0.0", AvailableVersion = "1.3.0" },
                     new PendingUpdateItem { Name = "ExcludedApp", Id = "excluded.app", Source = "WinGet", CurrentVersion = "1.0.0", AvailableVersion = "1.4.0" },
@@ -539,8 +539,8 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
             {
                 PendingUpdates =
                 [
-                    new PendingUpdateItem { Name = "Claude Code", Id = "@anthropic-ai/claude-code", Source = "npm", CurrentVersion = "1.0.0", AvailableVersion = "1.1.0", IsBlockedByRunningProcess = true },
-                    new PendingUpdateItem { Name = "Codex", Id = "@openai/codex", Source = "npm", CurrentVersion = "1.0.0", AvailableVersion = "1.1.0", IsBlockedByRunningProcess = true }
+                    new PendingUpdateItem { Name = "Claude Code", Id = "@anthropic-ai/claude-code", Source = "npm", CurrentVersion = "1.0.0", AvailableVersion = "1.1.0", BlockedBy = ["tool"] },
+                    new PendingUpdateItem { Name = "Codex", Id = "@openai/codex", Source = "npm", CurrentVersion = "1.0.0", AvailableVersion = "1.1.0", BlockedBy = ["tool"] }
                 ]
             },
             Diagnostics = new DiagnosticsReport

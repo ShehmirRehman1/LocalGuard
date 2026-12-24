@@ -1,6 +1,7 @@
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Rules;
 using LocalGuard.Core.Reports;
 using LocalGuard.Core.Security;
 
@@ -107,9 +108,9 @@ public sealed partial class SecurityPages : IPageSource
         groups.Add(new Group("Access",
         [
             new Row("start", TabNames.StartsWithWindows) { Icon = PageIcon.Startup, Value = Counted("SecurityPosture.StartupEntries", starting, "Nothing"), Path = "security/start" },
-            new Row("network", TabNames.NetworkAccess) { Icon = PageIcon.Network, Value = Counted("SecurityPosture.NetworkListeners", Now.NetworkListeners.Where(l => l.IsExposedExternally).DistinctBy(l => l.ProcessName, StringComparer.OrdinalIgnoreCase).Count(), "Nothing"), Path = "security/network" },
+            new Row("network", TabNames.NetworkAccess) { Icon = PageIcon.Network, Value = Counted("SecurityPosture.NetworkListeners", Now.NetworkListeners.Where(l => l.IsExposedExternally && !WindowsParts.Has(l.ProcessName)).DistinctBy(l => l.ProcessName, StringComparer.OrdinalIgnoreCase).Count(), Now.NetworkListeners.Exists(l => l.IsExposedExternally) ? "Only Windows" : "Nothing"), Path = "security/network" },
             new Row("addons", TabNames.BrowserAddOns) { Icon = PageIcon.Web, Value = Counted("SecurityPosture.BrowserExtensions", Now.BrowserExtensions.Count, "None"), Path = "security/addons" },
-            new Row("drivers", TabNames.DriverFiles) { Icon = PageIcon.Printer, Value = Counted("SecurityPosture.KernelDrivers", Now.KernelDrivers.Count, "None"), Path = "security/drivers" }
+            new Row("drivers", TabNames.DriverFiles) { Icon = PageIcon.Chip, Value = Counted("SecurityPosture.KernelDrivers", Now.KernelDrivers.Count, "None"), Path = "security/drivers" }
         ]));
         return new Page
         {

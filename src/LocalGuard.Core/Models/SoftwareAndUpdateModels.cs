@@ -1,8 +1,15 @@
+using LocalGuard.Core.Identity;
+
 namespace LocalGuard.Core.Models;
 
 public sealed class SoftwareInventory
 {
+    /// <summary>Every entry of every list, so an app can be in it more than once.</summary>
     public List<InstalledApplication> Applications { get; set; } = [];
+
+    /// <summary>Every app once.</summary>
+    public IReadOnlyList<InstalledApplication> Apps() => SameApp.Once(Applications);
+
     public List<SoftwareOverlap> Overlaps { get; set; } = [];
     public List<string> DetectedManagers { get; set; } = [];
     public List<WslDistroInfo> WslDistros { get; set; } = [];
@@ -62,6 +69,9 @@ public sealed class InstalledApplication
     public string Source { get; set; } = string.Empty;
     public string? Publisher { get; set; }
     public string? InstallLocation { get; set; }
+
+    /// <summary>Names of the entries that this app has in the lists of Windows and the Store, as WinGet says.</summary>
+    public List<string> WindowsEntries { get; set; } = [];
     public string? CanonicalId { get; set; }
 }
 
@@ -140,22 +150,10 @@ public sealed class UncoveredApp
 {
     public string Name { get; set; } = string.Empty;
     public string Version { get; set; } = string.Empty;
-    public string Publisher { get; set; } = string.Empty;
     public UncoveredReason Reason { get; set; }
 
-    /// <summary>The app of the same name in WinGet, or empty.</summary>
-    public string OfferedId { get; set; } = string.Empty;
+    /// <summary>The newest version that WinGet has under this name, or empty.</summary>
     public string OfferedVersion { get; set; } = string.Empty;
-
-    public string Explain() => Reason switch
-    {
-        UncoveredReason.UpToDate => $"You have the newest version WinGet knows ({OfferedVersion}).",
-        UncoveredReason.NewerExists => $"Version {OfferedVersion} exists. Update it inside the app or from its maker's website.",
-        UncoveredReason.OtherMaker => $"WinGet has an app with this name ({OfferedId}, version {OfferedVersion}), but it may be from another maker. Look for updates inside the app.",
-        UncoveredReason.VersionUnreadable => $"Its version could not be compared. The newest one WinGet knows is {OfferedVersion}.",
-        UncoveredReason.CouldNotSearch => "The search for this app failed, so nothing is known about its updates.",
-        _ => "WinGet has no certain match for it. Look for updates inside the app or on its maker's website."
-    };
 }
 
 public sealed class PendingUpdateItem
@@ -166,8 +164,16 @@ public sealed class PendingUpdateItem
     public string AvailableVersion { get; set; } = string.Empty;
     public string Source { get; set; } = string.Empty;
     public bool RequiresElevation { get; set; }
-    public bool IsBlockedByRunningProcess { get; set; }
-    public string? BlockingReason { get; set; }
+
+    /// <summary>Programs that were open during the scan and lock the files of this update, such as "codex".</summary>
+    public List<string> BlockedBy { get; set; } = [];
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsBlockedByRunningProcess => BlockedBy.Count > 0;
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string BlockingReason => BlockedBy.Count == 0 ? string.Empty : $"{string.Join(" and ", BlockedBy.Select(b => b + ".exe"))} {(BlockedBy.Count == 1 ? "is" : "are")} open.";
+
     public BrokerActionId? SuggestedBrokerAction { get; set; }
     public bool IsTruncated { get; set; }
     public bool IsPreRelease { get; set; }

@@ -1,5 +1,6 @@
 using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Guide;
+using LocalGuard.Core.Identity;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Security;
 
@@ -120,12 +121,14 @@ public static partial class TodoList
         var unwatched = updates.Uncovered.Where(a => a.Reason is not (UncoveredReason.UpToDate or UncoveredReason.NewerExists)).ToList();
         if (unwatched.Count > 0)
         {
+            var needYou = new GuidePlace(ScreenNames.Updates, TabNames.NeedYou);
             yield return new TodoItem
             {
                 Id = "updates.unwatched", Urgency = TodoUrgency.NotChecked, Icon = TodoIcon.Update,
                 Title = unwatched.Count == 1 ? "1 app is not watched for updates" : $"{unwatched.Count} apps are not watched for updates",
-                Reason = "No source knows them for certain", Why = $"LocalGuard cannot tell whether these are up to date: {string.Join(", ", unwatched.Select(a => a.Name))}.",
-                Steps = ["Open each app and look for updates in its menu, often under Help.", "Uninstall the ones you do not need."]
+                Reason = "No source knows them for certain", Why = $"LocalGuard cannot tell whether these are up to date: {string.Join(", ", unwatched.Select(a => AppNames.Shown(a.Name)))}.",
+                WhyInShort = "LocalGuard cannot tell whether they are up to date.",
+                Steps = [.. StepsTo(needYou, null), "Look for updates in the menu of each app, often under Help."], Place = needYou, About = ScreenNames.Updates
             };
         }
 
@@ -165,12 +168,22 @@ public static partial class TodoList
     private static List<string> StepsTo(GuidePlace? place, string? row)
     {
         if (place?.AppScreen is not { } screen) return [];
-        var steps = new List<string> { $"Open {screen.Name}." };
-        if (place.Tab is not null) steps.Add($"Choose {place.Tab}.");
+        List<string> steps = [.. ClicksTo(screen, place.Tab)];
         if (row is not null && place.Entry is { IsBehindTheRow: false } beside) return [.. steps, $"Click {beside.Button} beside {row}."];
         if (row is not null) steps.Add($"Open {row}.");
         if (place.Entry is { } entry) steps.Add($"Click {entry.Button}.");
         return steps;
+    }
+
+    private static IEnumerable<string> ClicksTo(GuideScreen screen, string? tab) => tab is null ? [$"Open {screen.Name}."] : [$"Open {screen.Name}.", $"Choose {tab}."];
+
+    /// <summary>What is left to do for somebody who is already at the place, because a button of the app leads there.</summary>
+    public static IReadOnlyList<string> StepsAtThePlace(TodoItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (item.Place?.AppScreen is not { } screen) return item.Steps;
+        var clicks = ClicksTo(screen, item.Place.Tab).ToList();
+        return item.Steps.Take(clicks.Count).SequenceEqual(clicks, StringComparer.Ordinal) ? [.. item.Steps.Skip(clicks.Count)] : item.Steps;
     }
 
     private static string FirstSentence(string text)

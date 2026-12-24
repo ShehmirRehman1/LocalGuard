@@ -39,6 +39,9 @@ public sealed record TodoItem
     public required string Why { get; init; }
     public required IReadOnlyList<string> Steps { get; init; }
 
+    /// <summary>For the app, when the page behind the button already names everything that <see cref="Why"/> lists.</summary>
+    public string? WhyInShort { get; init; }
+
     /// <summary>What to know before or after, such as how to go back.</summary>
     public string Note { get; init; } = string.Empty;
 

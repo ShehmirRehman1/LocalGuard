@@ -127,9 +127,9 @@ public sealed class ChronologicalPipelineEngine
         result.PreScanSnapshot = preScan;
         result.OverallStatus = preScan.OverallStatus;
         UpdateStage(PipelineStageId.Discover, PipelineStageStatus.Succeeded,
-            $"Discovered {preScan.SoftwareInventory.Applications.Count} apps, {preScan.SecurityPosture.Checks.Count} security checks in {preScan.DurationMs} ms.");
+            $"Discovered {preScan.SoftwareInventory.Apps().Count} apps, {preScan.SecurityPosture.Checks.Count} security checks in {preScan.DurationMs} ms.");
         EmitLog(PipelineStageId.Discover, "Info",
-            $"Discovery complete: OS={preScan.OsInfo.Edition} {preScan.OsInfo.Version}, Apps={preScan.SoftwareInventory.Applications.Count}, Findings={preScan.Findings.Count}.");
+            $"Discovery complete: OS={preScan.OsInfo.Edition} {preScan.OsInfo.Version}, Apps={preScan.SoftwareInventory.Apps().Count}, Findings={preScan.Findings.Count}.");
 
         // 2. CORRELATE
         UpdateStage(PipelineStageId.Correlate, PipelineStageStatus.Running, "Correlating cross-manager overlaps, running locks, and advisories...");

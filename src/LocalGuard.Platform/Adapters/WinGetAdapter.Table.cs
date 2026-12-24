@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using LocalGuard.Core.Identity;
 using LocalGuard.Core.Models;
 using LocalGuard.Platform.Universal;
 
@@ -58,7 +59,7 @@ public sealed partial class WinGetAdapter
 
             items.Add(new PendingUpdateItem
             {
-                Name = name,
+                Name = AppNames.Shown(name),
                 Id = id,
                 CurrentVersion = Cell(line, columns.Version, columns.Available),
                 AvailableVersion = available,

@@ -29,12 +29,13 @@ public static class WindowsPages
     public static readonly WindowsPage SystemRestore = new("rstrui.exe");
     public static readonly WindowsPage DeviceManager = new("devmgmt.msc");
     public static readonly WindowsPage TaskScheduler = new("taskschd.msc");
+    public static readonly WindowsPage Services = new("services.msc");
     public static readonly WindowsPage ComputerManagement = new("compmgmt.msc");
 
     public static IReadOnlyList<WindowsPage> All { get; } =
     [
         Antivirus, AntivirusSettings, AppControl, CoreIsolation, ExploitProtection, DeviceEncryption, RemoteDesktop, WindowsUpdate, StartupApps, InstalledApps,
-        AskBeforeChanges, SignIn, SystemRestore, DeviceManager, TaskScheduler, ComputerManagement
+        AskBeforeChanges, SignIn, SystemRestore, DeviceManager, TaskScheduler, Services, ComputerManagement
     ];
 }
 

@@ -42,7 +42,7 @@ public sealed class UninstallService
         ArgumentNullException.ThrowIfNull(logger);
         _broker = broker;
         _db = db;
-        _own = new SetAsideStore(Path.Combine(LocalGuardDb.GetDefaultDataDirectory(), "Removed"));
+        _own = new SetAsideStore(Path.Combine(db.Folder, "Removed"));
         if (!OperatingSystem.IsWindows()) return;
         var places = LeftoverPlaces.ForThisPc();
         _registry = new WindowsRegistryReader(logger);

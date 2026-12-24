@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
 
 namespace LocalGuard.Core.Identity;
@@ -247,6 +248,10 @@ public static class SoftwareIdentityResolver
     {
         AnnotateCanonicalIds(apps);
 
+        // The Store and WinGet can both list one and the same app. The entries of Windows are needed to notice old records.
+        var once = SameApp.Once(apps).ToHashSet();
+        apps = [.. apps.Where(a => once.Contains(a) || !a.Source.Equals("MicrosoftStore", StringComparison.OrdinalIgnoreCase))];
+
         var overlaps = new List<SoftwareOverlap>();
 
         // 1. Canonical cross-manager or conflicting dual-package detections
@@ -303,9 +308,9 @@ public static class SoftwareIdentityResolver
                     DisplayName = display,
                     Installations = items,
                     Explanation = distinctPackageManagers.TrueForAll(m => m.Equals("WinGet", StringComparison.OrdinalIgnoreCase) || m.Equals("Chocolatey", StringComparison.OrdinalIgnoreCase))
-                        ? $"{string.Join(" and ", distinctPackageManagers)} both know {display}. When both update it, they can get in each other's way."
-                        : $"{display} came from {string.Join(" and ", distinctPackageManagers)}. These can be separate copies, so LocalGuard updates each of them.",
-                    Recommendation = $"Keep the copy you use (for example, the one from {distinctPackageManagers[0]}) and remove the others, so that no old copy with security holes stays behind."
+                        ? $"{NamesOf(distinctPackageManagers)} both know {display}. When both update it, they can get in each other's way."
+                        : $"{display} came from {NamesOf(distinctPackageManagers)}. These can be separate copies, so LocalGuard updates each of them.",
+                    Recommendation = $"Keep the copy you use (for example, the one from {SourceNames.Of(distinctPackageManagers[0])}) and remove the others, so that no old copy with security holes stays behind."
                 });
             }
         }
@@ -331,7 +336,7 @@ public static class SoftwareIdentityResolver
                     CanonicalId = SameFolderPrefix + group.Key,
                     DisplayName = items[0].Name,
                     Installations = items,
-                    Explanation = $"{string.Join(" and ", managers)} both look after the same folder: {group.Key}",
+                    Explanation = $"{NamesOf(managers)} both look after the same folder: {group.Key}",
                     Recommendation = "Update it from one of them only."
                 });
             }
@@ -339,6 +344,8 @@ public static class SoftwareIdentityResolver
 
         return overlaps;
     }
+
+    private static string NamesOf(IEnumerable<string> managers) => string.Join(" and ", managers.Select(SourceNames.Of));
 
     /// <summary>Chocolatey keeps its own list, which stays behind when an app updates itself or is removed another way.</summary>
     private static (string Explanation, string Recommendation)? DescribeStaleRecord(string display, List<InstalledApplication> items)

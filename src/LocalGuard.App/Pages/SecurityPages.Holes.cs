@@ -1,6 +1,7 @@
 using LocalGuard.App.Converters;
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Guide;
+using LocalGuard.Core.Identity;
 using LocalGuard.Core.Models;
 
 namespace LocalGuard.App.Pages;
@@ -80,8 +81,8 @@ public sealed partial class SecurityPages
     {
         var coverage = Now.HoleCoverage ?? new HoleCoverage();
         List<Group> groups = [];
-        groups.AddGroup("Not in the list", coverage.AppsWithoutData.Order(StringComparer.CurrentCultureIgnoreCase).Select((a, i) => new Row($"{i}", a) { Picture = _pictures.For(a, a) }), most: 8, detail: $"{coverage.AppsWithoutData.Count}");
-        groups.AddGroup("Their version could not be read", coverage.AppsWithUnreadableVersion.Order(StringComparer.CurrentCultureIgnoreCase).Select((a, i) => new Row($"{i}", a) { Picture = _pictures.For(a, a) }), most: 8);
+        groups.AddGroup("Not in the list", coverage.AppsWithoutData.Order(StringComparer.CurrentCultureIgnoreCase).Select((a, i) => new Row($"{i}", AppNames.Shown(a)) { Picture = _pictures.For(a, a), Path = AppsPages.PathOf(a, _security.Scan?.SoftwareInventory) }), most: 8, detail: $"{coverage.AppsWithoutData.Count}");
+        groups.AddGroup("Their version could not be read", coverage.AppsWithUnreadableVersion.Order(StringComparer.CurrentCultureIgnoreCase).Select((a, i) => new Row($"{i}", AppNames.Shown(a)) { Picture = _pictures.For(a, a), Path = AppsPages.PathOf(a, _security.Scan?.SoftwareInventory) }), most: 8);
         return new Page { Kind = PageKind.Hub, Title = "Could not be checked", Groups = groups };
     }
 
@@ -90,10 +91,10 @@ public sealed partial class SecurityPages
         var closed = Now.ClosedHoles;
         return new Page
         {
-            Kind = PageKind.Hub, Title = closed.Count > 0 ? $"{Words.Count(closed.Sum(h => h.CveIds.Count), "hole")} gone" : "Nothing yet",
+            Kind = PageKind.Hub, Title = closed.Count > 0 ? $"{Words.Count(closed.Sum(h => h.CveIds.Count), "hole")} gone" : "Gone in the last year",
             Groups = [closed.Count > 0
                 ? new Group(string.Empty, closed.Select((h, i) => new Row($"{i}", h.ProductName) { Picture = _pictures.For(h.ProductName, h.ProductName), Value = $"{Words.Count(h.CveIds.Count, "hole")}, {PageParts.Ago(h.ClosedUtc)}", Path = $"{Closed}{i}" })) { Most = 10 }
-                : new Group(string.Empty, [PageParts.Empty(_security.Scan, "SecurityPosture.ClosedHoles", "When an update closes a known hole, it is listed here.")])]
+                : new Group(string.Empty, [PageParts.Empty(_security.Scan, "SecurityPosture.ClosedHoles", "None.")])]
         };
     }
 

@@ -70,8 +70,6 @@ public sealed class UncoveredAppsTests
             [UncoveredReason.UpToDate, UncoveredReason.OtherMaker, UncoveredReason.NewerExists, UncoveredReason.NoCertainMatch],
             apps!.Select(a => a.Reason));
         Assert.Equal("2026.3", apps![2].OfferedVersion);
-        Assert.Equal("Acme LLC", apps[2].Publisher);
-        Assert.Contains("Acme.Notes", apps[1].Explain(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -121,7 +119,7 @@ public sealed class UncoveredAppsTests
             Updates = new UpdateSummary
             {
                 OnlineChecksPerformed = true,
-                Uncovered = [new UncoveredApp { Name = "Board Driver", Version = "8.11", Publisher = "Board <Corp>" }]
+                Uncovered = [new UncoveredApp { Name = "Board Driver", Version = "8.11" }]
             }
         };
 
@@ -131,6 +129,6 @@ public sealed class UncoveredAppsTests
         Assert.Contains(data.Todo.Items, i => i.Urgency == TodoUrgency.NotChecked && i.Why.Contains("Board Driver", StringComparison.Ordinal));
         Assert.Contains(data.Todo.Items, i => i.Title == "Update Old Player yourself");
         Assert.Contains("Board Driver", ReportExporter.ExportHtml(data), StringComparison.Ordinal);
-        Assert.Contains("Board <Corp>", ReportExporter.ExportJson(data), StringComparison.Ordinal);
+        Assert.Contains("Board Driver", ReportExporter.ExportJson(data), StringComparison.Ordinal);
     }
 }

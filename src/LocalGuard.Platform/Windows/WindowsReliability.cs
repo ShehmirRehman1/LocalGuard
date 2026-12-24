@@ -74,7 +74,7 @@ internal static partial class WindowsReliability
         [
             .. times.Select(t => new ReliabilityEvent
             {
-                TimestampUtc = t, Source = "Microsoft-Windows-Kernel-Power", ProductName = "Event ID 41", Summary = "The PC started again without having shut down properly."
+                TimestampUtc = t, Source = "Microsoft-Windows-Kernel-Power", Summary = "The PC started again without having shut down properly."
             })
         ];
         check.Found(times.Count);

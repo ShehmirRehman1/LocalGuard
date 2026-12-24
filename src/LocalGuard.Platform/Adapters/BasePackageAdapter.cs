@@ -280,24 +280,13 @@ public abstract partial class BasePackageAdapter : IPackageManagerAdapter
 
     public static void ApplyAiLockCheck(PendingUpdateItem item, IReadOnlyList<RunningLockProcess> runningLocks)
     {
-        if (item.Id.Equals("@openai/codex", StringComparison.OrdinalIgnoreCase) &&
-            runningLocks.Any(p => p.ProcessName.Equals("codex", StringComparison.OrdinalIgnoreCase)))
+        string? program = item.Id.ToLowerInvariant() switch
         {
-            item.IsBlockedByRunningProcess = true;
-            item.BlockingReason = "codex.exe is currently running and locks its binary.";
-        }
-        else if (item.Id.Equals("@anthropic-ai/claude-code", StringComparison.OrdinalIgnoreCase) &&
-                 runningLocks.Any(p => p.ProcessName.Equals("claude", StringComparison.OrdinalIgnoreCase)))
-        {
-            item.IsBlockedByRunningProcess = true;
-            item.BlockingReason = "claude.exe is currently running.";
-        }
-        else if ((item.Id.Equals("@opencode/cli", StringComparison.OrdinalIgnoreCase) ||
-                  item.Id.Equals("opencode-ai", StringComparison.OrdinalIgnoreCase)) &&
-                 runningLocks.Any(p => p.ProcessName.Equals("opencode", StringComparison.OrdinalIgnoreCase)))
-        {
-            item.IsBlockedByRunningProcess = true;
-            item.BlockingReason = "opencode.exe is currently running.";
-        }
+            "@openai/codex" => "codex",
+            "@anthropic-ai/claude-code" => "claude",
+            "@opencode/cli" or "opencode-ai" => "opencode",
+            _ => null
+        };
+        if (program is not null && runningLocks.Any(p => p.ProcessName.Equals(program, StringComparison.OrdinalIgnoreCase))) item.BlockedBy = [program];
     }
 }

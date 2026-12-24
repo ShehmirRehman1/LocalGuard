@@ -81,6 +81,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Database upgrade steps:** there is one schema. A file with another layout, or a damaged one, is deleted and a new one is started. No copy is kept.
 
 ### Fixed
+- **Each app is listed once, under its real name:** an app that WinGet and Windows both know used to count twice, and cut-off names such as "Microsoft Visual C++ 2015-2022 Redist…" are now complete.
+- **No network warning for Windows itself:** programs that wait for connections are listed once with all their ports, and those of Windows are apart. The warning now counts only other programs, so it no longer shows on every PC.
+- **An update held back by an open app can be tried again** after closing the app, without a new scan.
+- **Crashes are grouped by program,** with a link to the app, instead of one line per crash.
+- **A full Recycle Bin** can be emptied from the first Storage page.
+- **Services can be switched off through Windows:** each one has a button that opens the right window of Windows.
+- **Plain dates and names** for drivers, planned tasks, network adapters, AI tools and drive encryption, in place of the raw words of Windows.
+- **The command line** shows arrows and dashes instead of question marks.
 - *Settings > What to Update* always explained *Only security fixes*, whatever was chosen.
 - **The line at the top says what LocalGuard waits for:** it was empty during uninstalls and some updates.
 - **Uninstalled means gone:** WinGet reports success while the window of an uninstaller is still asking "Are you sure?". LocalGuard now starts the app's own uninstaller itself, waits for it, and says "uninstalled" only when Windows no longer lists the app. Apps from Chocolatey get the same check.

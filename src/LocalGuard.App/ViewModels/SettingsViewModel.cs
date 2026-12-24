@@ -68,7 +68,7 @@ public sealed class SettingsViewModel
         set => Set("ui.retention_count", Math.Clamp(value, FewestScans, MostScans));
     }
 
-    public string DataFolder { get; } = LocalGuardDb.GetDefaultDataDirectory();
+    public string DataFolder => _db.Folder;
     public LicenseEntitlement License { get; private set; }
 
     /// <summary>What is typed right now.</summary>

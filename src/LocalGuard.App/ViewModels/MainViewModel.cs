@@ -108,6 +108,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         Home = new HomePages(new HomeActions
         {
+            ShowsTechnicalDetails = () => Settings!.ShowsTechnicalDetails, // made further down, and only read when a page is built
             Scan = RunQuickLocalScanAsync,
             LookOnline = RunOnlineUpdateScanAsync,
             Stop = CancelCurrentOperation,
