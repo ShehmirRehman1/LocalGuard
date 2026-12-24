@@ -3,7 +3,7 @@
 ; cannot tamper with DLLs loaded by the elevated LocalGuard.Broker helper.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.7.0"
+  #define MyAppVersion "1.0.0"
 #endif
 
 #ifndef SourceDir
@@ -24,7 +24,6 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL=https://github.com/ShehmirRehman1/LocalGuard
 AppSupportURL=https://github.com/ShehmirRehman1/LocalGuard/issues
 AppUpdatesURL=https://github.com/ShehmirRehman1/LocalGuard/releases
-LicenseFile=..\LICENSE
 DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
@@ -33,7 +32,8 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 Compression=lzma2/ultra64
 SolidCompression=yes
-WizardStyle=modern
+WizardStyle=modern dynamic
+SetupIconFile=..\src\LocalGuard.App\Assets\LocalGuard.ico
 OutputBaseFilename=LocalGuard-Setup-{#MyAppVersion}-win-x64
 AppMutex={#RunningNames}
 UninstallDisplayIcon={app}\{#MyAppExeName}

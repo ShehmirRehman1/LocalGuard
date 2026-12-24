@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.0.0] — 2026-12-24
+
 ### Added
 - **Network, a new part of the app:** what gets blocked, how safe the network you are in is, and which programs use it. Windows itself does the blocking, so it goes on while LocalGuard is closed. Each change asks first and can be undone.
   - **Known attackers:** one click blocks the networks on the public DROP list of Spamhaus, which belong to criminals, in both directions. The list is checked line by line before it is used, and a list that is over a month old is a finding.
@@ -98,6 +100,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Database upgrade steps:** there is one schema. A file with another layout, or a damaged one, is deleted and a new one is started. No copy is kept.
 
 ### Fixed
+- **LocalGuard has a logo:** the program, the installer, the Start menu, the icon next to the clock, the permission window and notifications showed three different pictures or none. The licenses now come with the download, and the installer no longer asks to accept one.
 - **Undo says only what is true:** turning on the firewall, the blocking of unwanted apps and the protection of sign-ins promised an *Undo* button that does not exist. The question now names the place in Windows that switches it off again, also in *Fix All*.
 - **`--only` with a misspelled name** updated nothing and reported success. Now it is an error that names the word.
 - **A planned run that was already deleted in Windows** can be switched off in LocalGuard. It used to fail each time, and the switch stayed on.

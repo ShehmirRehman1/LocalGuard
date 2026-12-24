@@ -3,6 +3,7 @@
     <!-- A console program would show an empty black window during every administrator action -->
     <OutputType>WinExe</OutputType>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\LocalGuard.App\Assets\LocalGuard.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>

@@ -16,23 +16,23 @@ Every public release published on [GitHub Releases](https://github.com/ShehmirRe
 
 1. **SHA-256 Checksums (`checksums.txt`):** Verify any downloaded installer or portable archive on Windows PowerShell:
    ```powershell
-   Get-FileHash .\LocalGuard-Setup-0.7.0-win-x64.exe -Algorithm SHA256
+   Get-FileHash .\LocalGuard-Setup-1.0.0-win-x64.exe -Algorithm SHA256
    ```
    Compare the output hash against `checksums.txt`.
 2. **CycloneDX SBOM (`bom.json`):** Full machine-readable software bill of materials listing all runtime dependencies.
 3. **GitHub Build Provenance Attestation:** Cryptographically verifies that the release artifact was built directly from this repository by GitHub Actions:
    ```powershell
-   gh attestation verify .\LocalGuard-Setup-0.7.0-win-x64.exe --repo ShehmirRehman1/LocalGuard
+   gh attestation verify .\LocalGuard-Setup-1.0.0-win-x64.exe --repo ShehmirRehman1/LocalGuard
    ```
 
-> **Note on Code Signing:** Early community releases (`v0.7.x`) are not yet Authenticode code-signed, so Windows SmartScreen may show an *"Unknown publisher"* warning. Always verify downloads against `checksums.txt` or GitHub Build Provenance before running.
+> **Note on Code Signing:** LocalGuard is not yet Authenticode code-signed, so Windows SmartScreen may show an *"Unknown publisher"* warning. Always verify downloads against `checksums.txt` or GitHub Build Provenance before running.
 
 ## Supported Versions
 
 | Version | Supported |
 | :--- | :---: |
-| `0.7.x` | Yes |
-| `< 0.7.0` | No |
+| `1.0.x` | Yes |
+| `< 1.0.0` | No |
 
 ## Reporting a Vulnerability
 

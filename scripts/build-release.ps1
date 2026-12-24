@@ -75,6 +75,11 @@ try {
         throw "Build/test analyzer leakage detected in publish output: $names"
     }
 
+    # Whoever gets the program gets the licenses with it
+    foreach ($text in "LICENSE", "THIRD-PARTY-NOTICES.md") {
+        Copy-Item (Join-Path $repoRoot $text) $OutputDir
+    }
+
     $checksumsFile = Join-Path $OutputDir "checksums.txt"
     $lines = Get-ChildItem -Path $OutputDir -File |
         Where-Object { $_.Name -ne "checksums.txt" } |

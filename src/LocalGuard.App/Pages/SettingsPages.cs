@@ -93,7 +93,7 @@ public sealed class SettingsPages : IPageSource
         var isBusy = _own.IsChecking || _own.IsInstalling;
         return new Page
         {
-            Kind = PageKind.One, Icon = PageIcon.Protected, Title = $"LocalGuard {AppVersionInfo.CurrentVersion}", Lead = _own.Status,
+            Kind = PageKind.One, Icon = PageIcon.Logo, Title = $"LocalGuard {AppVersionInfo.CurrentVersion}", Lead = _own.Status,
             Buttons = isBusy ? [] : _shell.Buttons(_own.Newer is not null ? new PageButton(ButtonNames.UpdateNow, _own.InstallAsync) : new PageButton(ButtonNames.CheckForUpdates, () => _own.CheckAsync())), Groups = groups
         };
     }

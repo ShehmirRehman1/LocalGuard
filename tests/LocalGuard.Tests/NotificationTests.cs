@@ -20,6 +20,7 @@ public sealed class NotificationTests
             LocalNotificationService.IntroduceSender(place);
             using var sender = place.OpenSubKey(LocalNotificationService.SenderId);
             Assert.Equal("LocalGuard", sender?.GetValue("DisplayName"));
+            Assert.True(File.Exists(sender?.GetValue("IconUri") as string), "The notification has no picture.");
         }
 
         Registry.CurrentUser.DeleteSubKeyTree(name);

@@ -59,6 +59,7 @@ public sealed class LocalNotificationService(ILocalGuardLogger? logger = null, F
     {
         using var sender = senders.CreateSubKey(SenderId);
         sender.SetValue("DisplayName", "LocalGuard");
+        if (Path.Combine(AppContext.BaseDirectory, "LocalGuard.png") is var logo && File.Exists(logo)) sender.SetValue("IconUri", logo);
     }
 
     public static string BuildToastXmlBase64(string title, string body)

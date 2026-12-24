@@ -3,6 +3,7 @@
     <OutputType>WinExe</OutputType>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\LocalGuard.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
 
@@ -22,6 +23,12 @@
     <ProjectReference Include="..\LocalGuard.Core\LocalGuard.Core.csproj" />
     <ProjectReference Include="..\LocalGuard.Platform\LocalGuard.Platform.csproj" />
     <ProjectReference Include="..\LocalGuard.Broker\LocalGuard.Broker.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\LocalGuard.ico" />
+    <!-- Windows shows it beside notifications, and wants a file -->
+    <Content Include="Assets\LocalGuard.png" Link="LocalGuard.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <Target Name="CopyBrokerBinary" AfterTargets="Build">

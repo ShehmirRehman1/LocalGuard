@@ -86,7 +86,7 @@ Every tagged release ([`.github/workflows/release.yml`](../.github/workflows/rel
 6. **SHA-256 Checksums (`checksums.txt`):** Generated for every downloadable release asset (`.exe`, `.zip`, `bom.json`).
 7. **GitHub Build Provenance Attestation:** Signed via `actions/attest-build-provenance@v2` so users can cryptographically verify downloads originated from this repository's workflow:
    ```powershell
-   gh attestation verify .\LocalGuard-Setup-0.7.0-win-x64.exe --repo ShehmirRehman1/LocalGuard
+   gh attestation verify .\LocalGuard-Setup-1.0.0-win-x64.exe --repo ShehmirRehman1/LocalGuard
    ```
 
 ---
@@ -103,7 +103,7 @@ For notifications LocalGuard registers its name with Windows for this account on
 | :--- | :--- | :--- |
 | `github.com` / `release-assets.githubusercontent.com` | `HoleFeedStore.cs` | *Update List*, or an online check when the saved list is about a day old — anonymous HTTPS GET of `hole-feed.lghf` from this repository (16 MB cap, ECDSA P-256 signature checked before the content is read) |
 | `api.osv.dev` | `LocalAdvisoryService.cs` | Opt-in OSV.dev advisory lookup — package name + version only (zero machine/user IDs) |
-| `pypi.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public package metadata and release date GET (`User-Agent: LocalGuard/0.7.0`, 30s timeout, 8 MB cap) |
+| `pypi.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public package metadata and release date GET (`User-Agent: LocalGuard/1.0.0`, 30s timeout, 8 MB cap) |
 | `crates.io` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public crate metadata and release date GET |
 | `api.nuget.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public NuGet version index and release date GET |
 | `registry.npmjs.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public npm package metadata and release date GET |
@@ -158,7 +158,7 @@ Reviewers inspecting [`src/LocalGuard.Core/Licensing/OfflineLicenseService.cs`](
 
 Transparency includes stating what is **not** yet complete:
 
-- **Public Beta (`v0.7.0`):** LocalGuard is marked as a **Pre-release / Public Beta** while gathering real-world feedback across diverse PC configurations.
-- **Code Signing:** Early community releases (`v0.7.x`) are not yet Authenticode code-signed, so Windows SmartScreen may display an *"Unknown publisher"* warning. Always verify downloads with `checksums.txt` or `gh attestation verify` first.
+- **One main tester:** LocalGuard has been tried on two PCs so far, a real one and a clean test PC. [FEATURES.md](FEATURES.md) says for each feature whether it ran on a real Windows or only in tests.
+- **Code Signing:** LocalGuard is not yet Authenticode code-signed, so Windows SmartScreen may display an *"Unknown publisher"* warning. Always verify downloads with `checksums.txt` or `gh attestation verify` first.
 - **Interactive UAC End-to-End Automation:** Automated tests verify broker allowlists, named-pipe auth, and fail-closed confirmation paths, while live Windows UAC click-through prompts require manual human approval.
 - **macOS and Linux are experimental:** Windows 11 received full live screenshot and UIAutomation verification. macOS and Linux are continuously compiled and tested in GitHub Actions CI (`macos-latest`, `ubuntu-latest`) for core/provider/hermetic correctness, though native macOS/Linux desktop installers and pixel audits are not yet packaged.

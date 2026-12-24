@@ -48,6 +48,24 @@
     </DrawingGroup>
   </DrawingImage>
 
+  <!-- The same drawing as Assets/LocalGuard.ico -->
+  <DrawingImage x:Key="LgIconLogo">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#6aa8ff" Offset="0" /><GradientStop Color="#3C73E1" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M32 13 17 19v12c0 10 6 17 15 21 9-4 15-11 15-21V19z" Brush="#fff" />
+        <GeometryDrawing Geometry="m24.6 32.2 5.4 5.4 9.6-11">
+          <GeometryDrawing.Pen><Pen Brush="#2F66D6" Thickness="4.6" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
   <DrawingImage x:Key="LgIconChecks">
     <DrawingGroup>
       <DrawingGroup.Children>

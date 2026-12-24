@@ -22,12 +22,6 @@ public sealed class PhaseFAppUpdatesAndGuiParityTests
             Task.FromResult(responder(request));
     }
 
-    [Fact]
-    public void AppVersionInfo_ReadsSingleSourcedVersion070()
-    {
-        Assert.Equal("0.7.0", AppVersionInfo.CurrentVersion);
-    }
-
     [Theory]
     [InlineData("0.6.0", "0.7.0", true)]
     [InlineData("0.7.0", "0.7.1", true)]

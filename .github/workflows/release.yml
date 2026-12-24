@@ -35,7 +35,7 @@ jobs:
 
       - name: Install Inno Setup (for Windows Installer)
         shell: pwsh
-        run: choco install innosetup -y --no-progress
+        run: choco install innosetup --version=6.7.1 -y --no-progress
 
       - name: Publish Self-Contained Binaries, Installer & Portable ZIP
         shell: pwsh
@@ -100,32 +100,6 @@ jobs:
         run: |
           $v = $env:RELEASE_VERSION
           $tag = $env:GITHUB_REF_NAME
-          $installer = "LocalGuard-Setup-$v-win-x64.exe"
-          $portable = "LocalGuard-$v-win-x64-portable.zip"
-          $notes = @"
-          ## LocalGuard $tag
-
-          **Privacy-first Windows maintenance & safe patching. Restore points, package-overlap detection, and redacted AI-ready briefs. Zero telemetry.**
-
-          ### Downloads (Windows 10 / 11 · 64-bit)
-          No ``.NET`` installation required — both downloads are **self-contained**.
-
-          - **Installer (Recommended):** ``$installer`` — installs cleanly to ``Program Files`` with Start Menu shortcut and uninstaller.
-          - **Portable Archive:** ``$portable`` — extract anywhere and run ``LocalGuard.App.exe``.
-          - **Integrity & Supply Chain:** ``checksums.txt`` (SHA-256 hashes) and ``bom.json`` (CycloneDX SBOM).
-
-          ### Verify Your Download (Optional)
-          ``````powershell
-          Get-FileHash .\$installer -Algorithm SHA256
-          gh attestation verify .\$installer --repo ShehmirRehman1/LocalGuard
-          ``````
-
-          > **SmartScreen Notice:** Early community builds are not yet Authenticode code-signed, so Windows may show an *"Unknown publisher"* prompt. Click **More info → Run anyway** after verifying the SHA-256 hash against ``checksums.txt``.
-
-          See [CHANGELOG.md](https://github.com/ShehmirRehman1/LocalGuard/blob/main/CHANGELOG.md) for full details.
-          "@
           $notesPath = "artifacts/release-notes.md"
-          $notes | Set-Content -Path $notesPath -Encoding UTF8
-          $extraFlags = @()
-          if ($v.StartsWith("0.")) { $extraFlags += "--prerelease" }
-          gh release create $tag artifacts/release-assets/* --title "LocalGuard $tag (Public Beta)" --notes-file $notesPath --verify-tag @extraFlags
+          (Get-Content -Raw docs/RELEASE_NOTES.md).Replace("{version}", $v) | Set-Content -Path $notesPath -Encoding UTF8
+          gh release create $tag artifacts/release-assets/* --title "LocalGuard $v" --notes-file $notesPath --verify-tag

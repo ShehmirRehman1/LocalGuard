@@ -8,7 +8,7 @@ namespace LocalGuard.Core.Updates;
 /// </summary>
 public static class AppVersionInfo
 {
-    private const string FallbackVersion = "0.7.0";
+    private const string FallbackVersion = "1.0.0";
 
     public static string CurrentVersion { get; } = ReadCurrentVersion();
 

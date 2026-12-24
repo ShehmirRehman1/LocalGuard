@@ -215,7 +215,7 @@ public sealed class WholeWindowTests
     public Task TheShowcase_IsDrawn() => Opened((window, env, settle) =>
     {
         env.Main.LoadSyntheticDemoSnapshot();
-        foreach (var name in new[] { "home", "updates", "security", "apps", "storage", "pc", "activity", "settings" })
+        foreach (var name in new[] { "home", "updates", "security", "network", "apps", "storage", "pc", "activity", "settings" })
         {
             env.Main.Navigate(name, null);
             settle();

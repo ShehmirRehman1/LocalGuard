@@ -47,5 +47,6 @@ public enum PageIcon
     Devices,
     Live,
     Door,
-    Block
+    Block,
+    Logo
 }
