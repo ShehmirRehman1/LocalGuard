@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
@@ -60,6 +61,30 @@ public sealed partial class WinGetAdapter
 
         Task<ProcessRunResult> FindAsync(string scope) =>
             _winget(["list", "--id", packageId, "--exact", "--source", WinGetSource.Of(packageId), "--scope", scope, "--accept-source-agreements", "--disable-interactivity"], AnswerTimeoutMs, ct);
+    }
+
+    /// <summary>How long Windows may take to forget an app after its uninstaller ended.</summary>
+    internal TimeSpan GoneWithin { get; init; } = TimeSpan.FromSeconds(6);
+
+    /// <summary>WinGet reports success as soon as an uninstaller ends, also when a copy of it still asks "Are you sure?".</summary>
+    private async Task CheckIsGoneAsync(string id, AdapterExecutionResult result, CancellationToken ct)
+    {
+        var waited = Stopwatch.StartNew();
+        while (true)
+        {
+            var answer = await _winget(["list", "--id", id, "--exact", "--source", WinGetSource.Of(id), "--accept-source-agreements", "--disable-interactivity"], AnswerTimeoutMs, ct).ConfigureAwait(false);
+            if (answer is { Started: true, TimedOut: false, ExitCode: NoApplicationsFound }) return;
+            if (answer is not { Started: true, TimedOut: false, ExitCode: 0 })
+            {
+                result.Summary = $"{result.Summary} LocalGuard could not check whether it is gone.".Trim();
+                return;
+            }
+
+            if (waited.Elapsed >= GoneWithin) break;
+            await Task.Delay(TimeSpan.FromSeconds(1), ct).ConfigureAwait(false);
+        }
+
+        (result.Succeeded, result.Summary) = (false, $"WinGet reported success for {id}, but still lists it. If its uninstaller is still open, finish it there, then scan again.");
     }
 
     private async Task<AdapterExecutionResult> RunForThisAccountAsync(string[] args, string label, Action<string>? onOutputLine, CancellationToken ct, bool isInstall = true)

@@ -8,6 +8,7 @@ using LocalGuard.Core.Planning;
 using LocalGuard.Core.Security;
 using LocalGuard.Core.Storage;
 using LocalGuard.Core.Uninstall;
+using LocalGuard.Platform.Adapters;
 using LocalGuard.Platform.Windows;
 using Microsoft.Win32;
 
@@ -23,7 +24,6 @@ public sealed record LeftoverReport(int Done, IReadOnlyList<string> Problems);
 public sealed class UninstallService
 {
     private const string Windows = "WindowsRegistry";
-    private const string WinGet = "WinGet";
     private const string Chocolatey = "Chocolatey";
     private readonly IBrokerClient _broker;
     private readonly LocalGuardDb _db;
@@ -32,6 +32,7 @@ public sealed class UninstallService
     private readonly LeftoverFinder? _finder;
     private readonly SetAsideStore _own;
     private readonly SetAsideStore? _shared;
+    private readonly Func<string, CancellationToken, Task<string?>> _findWinGetKey = WinGetWindowsEntry.FindKeyAsync;
 
     public UninstallService(IBrokerClient broker, LocalGuardDb db, ILocalGuardLogger logger)
     {
@@ -47,14 +48,20 @@ public sealed class UninstallService
         _shared = new SetAsideStore(Path.Combine(places.SharedPrograms[0], ProgramFolderRules.SetAsideFolderName));
     }
 
-    internal UninstallService(IBrokerClient broker, LocalGuardDb db, IRegistryReader registry, ProgramUninstaller uninstaller, LeftoverFinder finder, SetAsideStore own, SetAsideStore shared) =>
-        (_broker, _db, _registry, _uninstaller, _finder, _own, _shared) = (broker, db, registry, uninstaller, finder, own, shared);
+    internal UninstallService(IBrokerClient broker, LocalGuardDb db, IRegistryReader registry, ProgramUninstaller uninstaller, LeftoverFinder finder, SetAsideStore own, SetAsideStore shared, Func<string, CancellationToken, Task<string?>>? findWinGetKey = null) =>
+        (_broker, _db, _registry, _uninstaller, _finder, _own, _shared, _findWinGetKey) = (broker, db, registry, uninstaller, finder, own, shared, findWinGetKey ?? ((_, _) => Task.FromResult<string?>(null)));
 
     /// <summary>The entry of an app in the Windows list, or null when there is none or it is not clear which one.</summary>
-    public RemovableApp? FindEntry(InstalledApplication app)
+    public async Task<RemovableApp?> FindEntryAsync(InstalledApplication app, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(app);
         if (_registry is null) return null;
+        if (IsFromWinGet(app))
+        {
+            var key = await _findWinGetKey(app.PackageId ?? app.Name, ct).ConfigureAwait(false);
+            return key is null ? null : InstalledPrograms.ReadWithFolders(_registry).Find(a => a.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+        }
+
         var all = InstalledPrograms.ReadWithFolders(_registry);
         var matches = app.Source.Equals(Windows, StringComparison.OrdinalIgnoreCase)
             ? all.Where(a => InstalledPrograms.IdOf(a).Equals(app.PackageId, StringComparison.OrdinalIgnoreCase) && a.Name == app.Name && a.Version == app.Version)
@@ -76,17 +83,16 @@ public sealed class UninstallService
     public static ProgramCommand? OwnUninstaller(InstalledApplication app, RemovableApp? entry)
     {
         ArgumentNullException.ThrowIfNull(app);
-        if (entry is null) return null;
-        var isSure = app.Source.Equals(Windows, StringComparison.OrdinalIgnoreCase) || (app.Source.Equals(WinGet, StringComparison.OrdinalIgnoreCase) && app.Version == entry.Version);
-        return isSure ? CommandOf(entry) : null;
+        return entry is not null && (app.Source.Equals(Windows, StringComparison.OrdinalIgnoreCase) || IsFromWinGet(app)) ? CommandOf(entry) : null;
     }
 
-    /// <summary>What is wrong when a package manager says an app is uninstalled, but Windows still lists it. Null when it is gone, or when that list says nothing about it.</summary>
+    private static bool IsFromWinGet(InstalledApplication app) => app.Source.Equals("WinGet", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>What is wrong when Chocolatey says an app is uninstalled, but Windows still lists it. Null when it is gone. WinGet checks its own work, and the other managers do not use that list.</summary>
     public async Task<string?> FindUninstallProblemAsync(InstalledApplication app, RemovableApp? entry, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(app);
-        var isInWindowsList = app.Source.Equals(WinGet, StringComparison.OrdinalIgnoreCase) || app.Source.Equals(Chocolatey, StringComparison.OrdinalIgnoreCase);
-        if (_uninstaller is null || entry is null || !isInWindowsList || await _uninstaller.IsGoneSoonAsync(entry, ct).ConfigureAwait(false)) return null;
+        if (_uninstaller is null || entry is null || !app.Source.Equals(Chocolatey, StringComparison.OrdinalIgnoreCase) || await _uninstaller.IsGoneSoonAsync(entry, ct).ConfigureAwait(false)) return null;
         return $"{app.Source} reported success, but {entry.Name} is still in the Windows list of apps. If its uninstaller is still open, finish it there, then scan again.";
     }
 

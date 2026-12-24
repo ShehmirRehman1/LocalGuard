@@ -20,7 +20,7 @@ public sealed partial class ApplicationsViewModel
     private async Task UninstallApplicationAsync(InstalledApplication? app)
     {
         if (app is null) return;
-        var entry = _uninstaller is null ? null : await Task.Run(() => _uninstaller.FindEntry(app));
+        var entry = _uninstaller is null ? null : await Task.Run(() => _uninstaller.FindEntryAsync(app));
         var isMaker = _uninstaller is not null && app.Source.Equals(WindowsList, StringComparison.OrdinalIgnoreCase);
         var command = UninstallService.OwnUninstaller(app, entry);
         if (isMaker && command is null)

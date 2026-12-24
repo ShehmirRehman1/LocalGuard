@@ -83,6 +83,22 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         if (OperatingSystem.IsWindows()) Assert.All(asked, spec => Assert.False(string.IsNullOrWhiteSpace(spec.AdminPromptNote), spec.Title));
     }
 
+    /// <summary>During a wait of many minutes, the line at the top must say what LocalGuard waits for.</summary>
+    [Fact]
+    public void WhileSomethingRuns_TheTopLineIsNeverEmpty_AndShowsWhatAPageSays()
+    {
+        using var env = new AppTestEnv();
+
+        Assert.True(env.Main.TryAcquireBusy());
+        Assert.Equal("Working…", env.Main.ActiveOperationText);
+        env.Main.SetStatusWithAutoToast("The uninstaller of Acme Paint is open.");
+        Assert.Equal("The uninstaller of Acme Paint is open.", env.Main.ActiveOperationText);
+
+        env.Main.ReleaseBusy();
+        env.Main.SetStatusWithAutoToast("Done.");
+        Assert.Empty(env.Main.ActiveOperationText);
+    }
+
     [Fact]
     public async Task MainViewModel_BusyGate_IsAtomicAndPostOperationRescanExecutes()
     {

@@ -501,7 +501,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void SetStatusWithAutoToast(string value) => StatusMessage = value;
+    internal void SetStatusWithAutoToast(string value)
+    {
+        if (IsScanning) ActiveOperationText = value;
+        StatusMessage = value;
+    }
 
     partial void OnStatusMessageChanged(string value)
     {
@@ -531,6 +535,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _activeMaintenanceLock = procLock;
         _activeOpStartedUtc = DateTimeOffset.UtcNow;
         ActiveOperationElapsedText = "0s";
+        ActiveOperationText = "Working…";
         IsScanning = true;
         return true;
     }

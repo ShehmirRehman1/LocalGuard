@@ -94,7 +94,7 @@ public sealed class AccountAppsTests
     [InlineData(NotInstalled, 0, true)]
     public async Task Uninstall_asks_for_admin_unless_the_app_is_only_for_this_account(int accountExit, int everyoneExit, bool usesAdmin)
     {
-        var winget = new FakeWinget(args => Done(args.Contains("user") ? accountExit : args.Contains("machine") ? everyoneExit : 0));
+        var winget = new FakeWinget(args => Done(args.Contains("user") ? accountExit : args.Contains("machine") ? everyoneExit : args[0] == "list" ? NotInstalled : 0)); // the last question comes after the uninstall
         var broker = new CountingBroker();
 
         var res = await winget.Adapter.UninstallAsync("Some.App", broker, null, CancellationToken.None);

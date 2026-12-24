@@ -278,7 +278,7 @@ public sealed class UninstallTests : IDisposable
         db.Initialize();
         var broker = new RecordingBroker();
         var service = new UninstallService(broker, db, live, new ProgramUninstaller(live, () => new FakeProcess(StartResult.Started), Quick, NullLocalGuardLogger.Instance), Finder(live), new SetAsideStore(Path.Combine(_dir, "Removed")), new SetAsideStore(Path.Combine(_dir, "PF", "Shared")));
-        var entry = service.FindEntry(new InstalledApplication { Name = "Acme Paint", Version = "1.0", Source = "WindowsRegistry", PackageId = "paint" })!;
+        var entry = (await service.FindEntryAsync(new InstalledApplication { Name = "Acme Paint", Version = "1.0", Source = "WindowsRegistry", PackageId = "paint" }))!;
         var settings = Folder("Roaming", "Acme Paint");
         var program = Folder("PF", "Acme Paint");
 

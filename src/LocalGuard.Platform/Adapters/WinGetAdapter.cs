@@ -259,9 +259,11 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
     {
         if (!IsSafePackageId(packageId)) return InvalidTargetResult("WinGet package ID", packageId);
         var id = packageId.Trim();
-        return await IsOnlyForThisAccountAsync(id, ct).ConfigureAwait(false)
+        var result = await IsOnlyForThisAccountAsync(id, ct).ConfigureAwait(false)
             ? await RunForThisAccountAsync(["uninstall", "--id", id, "--exact", "--source", WinGetSource.Of(id)], $"Uninstall of {id}", onOutputLine, ct, isInstall: false).ConfigureAwait(false)
             : await RunSingleBrokerStepAsync(broker, BrokerActionId.WingetUninstallPackage, id, null, $"Uninstall {id}", $"WinGet uninstall {id}", onOutputLine, ct).ConfigureAwait(false);
+        if (result.Succeeded) await CheckIsGoneAsync(id, result, ct).ConfigureAwait(false);
+        return result;
     }
 
     /// <summary>Null when the answer cannot be read, so that nobody takes it for an empty list.</summary>
