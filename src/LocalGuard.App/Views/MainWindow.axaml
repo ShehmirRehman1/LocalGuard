@@ -309,7 +309,7 @@
             <LucideIcon Grid.Column="0" Kind="Search" Size="16" Foreground="{DynamicResource LgTextMuted}" VerticalAlignment="Center" />
             <TextBox Grid.Column="1" x:Name="CommandPaletteInput"
                      Classes="lg-spotlight-input"
-                     Watermark="Search commands or jump to a section…"
+                     PlaceholderText="Search commands or jump to a section…"
                      Text="{Binding CommandPaletteQuery}"
                      KeyDown="OnCommandPaletteInputKeyDown" />
             <Button Grid.Column="2" Classes="lg-btn-ghost"

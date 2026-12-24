@@ -23,12 +23,12 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
 
-  <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+  <Style Selector="TextBox:pointerover /template/ Border#PART_ContentPresenterBorder">
     <Setter Property="Background" Value="{DynamicResource LgBgElevated}" />
     <Setter Property="BorderBrush" Value="{DynamicResource LgBorderStrong}" />
   </Style>
 
-  <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+  <Style Selector="TextBox:focus /template/ Border#PART_ContentPresenterBorder">
     <Setter Property="Background" Value="{DynamicResource LgBgInput}" />
     <Setter Property="BorderBrush" Value="{DynamicResource LgAccent}" />
     <Setter Property="BorderThickness" Value="1" />
@@ -56,7 +56,7 @@
     <Setter Property="MinHeight" Value="32" />
   </Style>
 
-  <Style Selector="TextBox.lg-search-input /template/ Border#PART_BorderElement, TextBox.lg-search-input:pointerover /template/ Border#PART_BorderElement, TextBox.lg-search-input:focus /template/ Border#PART_BorderElement">
+  <Style Selector="TextBox.lg-search-input /template/ Border#PART_ContentPresenterBorder, TextBox.lg-search-input:pointerover /template/ Border#PART_ContentPresenterBorder, TextBox.lg-search-input:focus /template/ Border#PART_ContentPresenterBorder">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
@@ -72,7 +72,7 @@
     <Setter Property="MinHeight" Value="38" />
   </Style>
 
-  <Style Selector="TextBox.lg-spotlight-input /template/ Border#PART_BorderElement, TextBox.lg-spotlight-input:pointerover /template/ Border#PART_BorderElement, TextBox.lg-spotlight-input:focus /template/ Border#PART_BorderElement">
+  <Style Selector="TextBox.lg-spotlight-input /template/ Border#PART_ContentPresenterBorder, TextBox.lg-spotlight-input:pointerover /template/ Border#PART_ContentPresenterBorder, TextBox.lg-spotlight-input:focus /template/ Border#PART_ContentPresenterBorder">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
@@ -114,7 +114,7 @@
     <Setter Property="MinHeight" Value="34" />
   </Style>
 
-  <Style Selector="ToggleSwitch:checked /template/ Border#SwitchKnobBounds">
+  <Style Selector="ToggleSwitch:checked /template/ Border#SwitchBackgroundBorder">
     <Setter Property="Background" Value="{DynamicResource LgSuccess}" />
     <Setter Property="BorderBrush" Value="{DynamicResource LgSuccess}" />
   </Style>
@@ -238,14 +238,14 @@
     <Setter Property="Padding" Value="0" />
   </Style>
 
-  <Style Selector="Expander.lg-disclosure /template/ ToggleButton#PART_toggle">
+  <Style Selector="Expander.lg-disclosure /template/ ToggleButton#ExpanderHeader">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Padding" Value="0,4" />
     <Setter Property="Foreground" Value="{DynamicResource LgTextSecondary}" />
   </Style>
 
-  <Style Selector="Expander.lg-disclosure /template/ Border#PART_ContentBorder">
+  <Style Selector="Expander.lg-disclosure /template/ Border#ExpanderContent">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Padding" Value="0,6,0,0" />

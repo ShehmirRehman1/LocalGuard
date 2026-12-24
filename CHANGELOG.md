@@ -63,6 +63,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Drive health over time:** each scan records drive wear, temperature and errors, and warns when a drive gets worse. NVMe drives are read without administrator permission.
 
 ### Changed
+- **Newest libraries:** the window toolkit moved from Avalonia 11 to 12, with its themes, and the tests to xUnit 3. A test now checks that every part of the theme that our styles name really exists. Four style rules had never worked, so switches and focused text fields now show the right colors.
 - **Two settings in place of seven update modes:** *What to Update* (all updates or only security fixes) and *Also Offer Preview Versions*. Most of the old modes did the same thing. Scheduled updates follow these settings too. On the command line, `--security-only` and `--previews` replace `--profile`.
 
 ### Removed
@@ -74,6 +75,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Database upgrade steps:** there is one schema. A file with another layout, or a damaged one, is deleted and a new one is started. No copy is kept.
 
 ### Fixed
+- *Settings > What to Update* always explained *Only security fixes*, whatever was chosen.
 - **The line at the top says what LocalGuard waits for:** it was empty during uninstalls and some updates.
 - **Uninstalled means gone:** WinGet reports success while the window of an uninstaller is still asking "Are you sure?". LocalGuard now starts the app's own uninstaller itself, waits for it, and says "uninstalled" only when Windows no longer lists the app. Apps from Chocolatey get the same check.
 - **Updates that fail because the app is running:** many installers refuse while their app runs, and only say "error". LocalGuard now names that as the likely reason, also for apps that only show a small icon next to the clock or run with administrator rights.

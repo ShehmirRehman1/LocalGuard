@@ -241,6 +241,7 @@ public sealed class Milestone4LongevityRollbackAndNotificationsTests
 
         var approvedBuildAndTestTools = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
+            "Avalonia.Headless",
             "coverlet.collector",
             "Meziantou.Analyzer",
             "Microsoft.CodeAnalysis.BannedApiAnalyzers",

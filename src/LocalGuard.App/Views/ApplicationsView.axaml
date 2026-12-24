@@ -50,7 +50,7 @@
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
             <LucideIcon Grid.Column="0" Kind="Search" Size="13" Foreground="{DynamicResource LgTextMuted}" VerticalAlignment="Center" />
             <TextBox Grid.Column="1" Classes="lg-search-input"
-                     Watermark="Search apps, packages, or publishers…"
+                     PlaceholderText="Search apps, packages, or publishers…"
                      Text="{Binding AppSearchQuery}" />
             <Button Grid.Column="2" Classes="lg-btn-icon"
                     AutomationProperties.Name="Clear app search"

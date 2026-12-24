@@ -139,7 +139,7 @@
                   <TextBlock Text="Run Time (24-hour, HH:mm)" Classes="lg-body" FontWeight="Medium" />
                   <TextBlock Text="Local time when scheduled tasks run (e.g., 10:00)" Classes="lg-caption" />
                 </StackPanel>
-                <TextBox Grid.Column="2" Text="{Binding ScheduleTimeText}" Watermark="10:00"
+                <TextBox Grid.Column="2" Text="{Binding ScheduleTimeText}" PlaceholderText="10:00"
                          MinWidth="200" HorizontalAlignment="Right" VerticalAlignment="Center" />
               </Grid>
             </Border>

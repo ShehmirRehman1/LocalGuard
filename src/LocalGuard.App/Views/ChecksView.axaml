@@ -29,7 +29,7 @@
           <Border Classes="lg-search-box" MinWidth="240" VerticalAlignment="Center">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
               <LucideIcon Grid.Column="0" Kind="Search" Size="13" Foreground="{DynamicResource LgTextMuted}" VerticalAlignment="Center" />
-              <TextBox Grid.Column="1" Classes="lg-search-input" Watermark="Filter checks…" Text="{Binding SearchQuery}" />
+              <TextBox Grid.Column="1" Classes="lg-search-input" PlaceholderText="Filter checks…" Text="{Binding SearchQuery}" />
               <Button Grid.Column="2" Classes="lg-btn-icon"
                       AutomationProperties.Name="Clear check filter"
                       IsVisible="{Binding SearchQuery, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"

@@ -10,6 +10,8 @@
               CanMaximize="False"
               IsTitleBarVisible="True"
               IsFullScreenButtonVisible="False"
+              IsMinimizeButtonVisible="False"
+              IsRestoreButtonVisible="False"
               WindowStartupLocation="CenterOwner"
               Background="{DynamicResource LgBgCanvas}">
 

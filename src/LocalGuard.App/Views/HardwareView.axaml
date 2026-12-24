@@ -393,7 +393,7 @@
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
               <LucideIcon Grid.Column="0" Kind="Search" Size="13" Foreground="{DynamicResource LgTextMuted}" VerticalAlignment="Center" />
               <TextBox Grid.Column="1" Classes="lg-search-input"
-                       Watermark="Filter drivers or providers…"
+                       PlaceholderText="Filter drivers or providers…"
                        Text="{Binding DriverSearchQuery}" />
               <Button Grid.Column="2" Classes="lg-btn-icon"
                       AutomationProperties.Name="Clear driver filter"

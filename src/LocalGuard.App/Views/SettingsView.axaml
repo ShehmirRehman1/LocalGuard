@@ -19,7 +19,7 @@
               </Border>
               <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                 <TextBlock Text="What to Update" Classes="lg-body" FontWeight="Medium" />
-                <TextBlock Text="Only security fixes: Windows, browsers, security tools and apps with known holes. Scheduled updates follow this too." Classes="lg-caption" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding SelectedUpdateScope, Converter={x:Static conv:UpdateScopeToDescriptionConverter.Instance}, StringFormat='{}{0}. Scheduled updates follow this too.'}" Classes="lg-caption" TextWrapping="Wrap" />
               </StackPanel>
               <ComboBox Grid.Column="2" Classes="lg-combo-uniform"
                         AutomationProperties.Name="What to update"
@@ -208,7 +208,7 @@
           <Border Classes="lg-inset-row">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
               <TextBox Grid.Column="0"
-                       Watermark="Type a package ID to skip (e.g., Git.Git)…"
+                       PlaceholderText="Type a package ID to skip (e.g., Git.Git)…"
                        Text="{Binding NewExcludePackageId}" />
               <Button Grid.Column="1" Classes="lg-btn-primary lg-btn-uniform"
                       Content="Add Exclusion"
@@ -350,7 +350,7 @@
 
           <Border Classes="lg-inset-row-last">
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
-              <TextBox Grid.Column="0" Watermark="Paste offline license key…" Text="{Binding LicenseKeyInput}" />
+              <TextBox Grid.Column="0" PlaceholderText="Paste offline license key…" Text="{Binding LicenseKeyInput}" />
               <Button Grid.Column="1" Classes="lg-btn-primary lg-btn-uniform" Content="Activate" Command="{Binding ActivateLicenseCommand}" />
               <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="Revert Personal" Command="{Binding ClearLicenseCommand}" />
             </Grid>
