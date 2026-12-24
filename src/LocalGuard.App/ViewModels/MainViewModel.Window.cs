@@ -114,7 +114,11 @@ public sealed partial class MainViewModel
         RunManyAsAdmin = request => ExecuteBrokerBatchCoreAsync(request, null, CancellationToken.None),
         ShowsTechnicalDetails = () => Settings.ShowsTechnicalDetails,
         HistoryChanged = () => Activity.ReloadHistory(),
-        OpenPage = path => Pages.Open(path)
+        OpenPage = path => Pages.Open(path),
+        OpenWindows = page =>
+        {
+            if (StartWindowsPage(page) is { } problem) NotifyToast($"Windows did not open it. {problem}", ToastSeverity.Error);
+        }
     };
 
     partial void OnIsScanningChanged(bool value) => ShowWork();

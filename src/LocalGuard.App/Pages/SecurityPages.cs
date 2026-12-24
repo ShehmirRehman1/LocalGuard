@@ -1,6 +1,7 @@
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Reports;
 using LocalGuard.Core.Security;
 
 namespace LocalGuard.App.Pages;
@@ -26,13 +27,15 @@ public sealed partial class SecurityPages : IPageSource
     private readonly AppPictures _pictures;
     private readonly Shell _shell;
     private readonly Func<string, IEnumerable<Row>> _problems;
+    private readonly Func<IReadOnlyList<PendingUpdateItem>, Task> _update;
     private readonly SearchField _startSearch;
     private readonly SearchField _driverSearch;
 
     /// <param name="problems">The open problems of a part of the app, as on Home.</param>
-    public SecurityPages(SecurityViewModel security, AppPictures pictures, Shell shell, Func<string, IEnumerable<Row>> problems)
+    /// <param name="update">Installs updates, after a question.</param>
+    public SecurityPages(SecurityViewModel security, AppPictures pictures, Shell shell, Func<string, IEnumerable<Row>> problems, Func<IReadOnlyList<PendingUpdateItem>, Task> update)
     {
-        (_security, _pictures, _shell, _problems) = (security, pictures, shell, problems);
+        (_security, _pictures, _shell, _problems, _update) = (security, pictures, shell, problems, update);
         _startSearch = new SearchField("Search what starts", Tell);
         _driverSearch = new SearchField("Search driver files", Tell);
         security.Changed += (_, _) => Tell();
@@ -179,7 +182,9 @@ public sealed partial class SecurityPages : IPageSource
         if (Now.Checks.Find(c => c.Id == id) is not { } check) return PageParts.Gone("It is no longer there", "The last scan did not look at this setting.");
         var setting = ProtectionCatalog.Find(check.ProtectionId);
         List<Group> groups = [];
-        if (check.RecommendedActionText is { Length: > 0 } advice) groups.Add(new Group("What to do", [new TextRow("do", advice)]));
+        var help = check.SuggestedBrokerAction is null && check.Status is HealthStatus.Critical or HealthStatus.AttentionRequired ? TodoList.HelpFor(check) : null;
+        if (help is not null) groups.Add(new Group("What to do", help.Steps.Select((step, i) => new TextRow($"{i}", step, help.Steps.Count > 1 ? i + 1 : null))));
+        else if (check.SuggestedBrokerAction is null && check.RecommendedActionText is { Length: > 0 } advice) groups.Add(new Group("What to do", [new TextRow("do", advice)]));
         if (setting is not null) groups.Add(new Group("Good to know", [new TextRow("may", setting.MayBreak)]));
         List<Row> technical = check.TechnicalDetails.Length > 0 ? [new TextRow("details", check.TechnicalDetails)] : [];
         if (id == "exploit.protection" && Now.ExploitProtectionSummary != check.PlainSummary) technical.Add(new TextRow("switches", Now.ExploitProtectionSummary)); // what the administrator check read
@@ -190,7 +195,8 @@ public sealed partial class SecurityPages : IPageSource
             Kind = PageKind.One, Icon = check.Status switch { HealthStatus.Healthy => PageIcon.Protected, HealthStatus.Critical => PageIcon.Danger, HealthStatus.AttentionRequired => PageIcon.Warning, _ => PageIcon.Look },
             Title = check.Title, Lead = _shell.Lead(check.PlainSummary), Groups = groups,
             Buttons = _shell.Buttons(
-                check.SuggestedBrokerAction is { } action ? new PageButton(VerbOf(action), () => _security.FixAsync(check)) : isUnknown ? new PageButton(ButtonNames.ProbeFirmware, _security.CheckAsAdministratorAsync) : null,
+                check.SuggestedBrokerAction is { } action ? new PageButton(VerbOf(action), () => _security.FixAsync(check)) : help is not null ? new PageButton(ButtonNames.OpenInWindows, () => _shell.OpenWindows(help.Page))
+                : isUnknown ? new PageButton(ButtonNames.ProbeFirmware, _security.CheckAsAdministratorAsync) : null,
                 check.Status == HealthStatus.Healthy && _security.CanUndo(check.ProtectionId) ? new PageButton(ButtonNames.Undo, () => _security.UndoAsync(check.ProtectionId!), ButtonRole.Second) : null)
         };
     }

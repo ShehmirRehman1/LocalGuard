@@ -126,7 +126,7 @@ public sealed partial class PcPages : IPageSource
         return new Page
         {
             Kind = PageKind.Hub, Title = TabNames.Drives, Groups = groups,
-            Lead = _shell.Lead(Hardware.PrivilegedProbeTimestampUtc is { } read ? $"Fully read {PageParts.Ago(read).ToLowerInvariant()}." : "Wear and temperature of some drives need a permission."),
+            Lead = _shell.Lead(Hardware.PrivilegedProbeTimestampUtc is { } read ? $"Fully read {PageParts.Ago(read).ToLowerInvariant()}." : "Some values need a permission."),
             Buttons = _shell.Buttons(new PageButton(ButtonNames.ProbeFirmware, _pc.CheckAsAdministratorAsync, ButtonRole.Second))
         };
     }

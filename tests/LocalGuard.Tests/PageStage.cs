@@ -75,7 +75,7 @@ internal sealed class PageStage : IDisposable
         Db.SetUpdateWaitDays(0);
         Shell = new Shell
         {
-            Confirm = spec => { Asked = spec; return Task.FromResult(Agrees); }, LookOnline = () => Do("online"), Rescan = () => Do("scan"), Stop = () => Did.Add("stop"), Work = () => Work, ShowsTechnicalDetails = () => ShowsTechnicalDetails, OpenPage = path => Did.Add(path),
+            Confirm = spec => { Asked = spec; return Task.FromResult(Agrees); }, LookOnline = () => Do("online"), Rescan = () => Do("scan"), Stop = () => Did.Add("stop"), Work = () => Work, ShowsTechnicalDetails = () => ShowsTechnicalDetails, OpenPage = path => Did.Add(path), OpenWindows = page => Did.Add($"windows {page.Address}"),
             Notify = (text, _) => Did.Add(text), RunAsAdmin = (action, _, _) => { Did.Add($"{action}"); return Task.FromResult(new BrokerResult { Succeeded = true }); },
             RunManyAsAdmin = batch => { Batches.Add(batch); return Task.FromResult(new BrokerBatchResult { Succeeded = true, CompletedCount = batch.Steps.Count }); },
             OpenFile = _ => Task.FromResult(FileToOpen), SaveFile = (choice, content) => { Saved = content; return Task.FromResult<string?>($"{choice.Name}.{choice.Extension}"); }
@@ -99,7 +99,7 @@ internal sealed class PageStage : IDisposable
         StoragePages = new StoragePages(Storage, Finder, Shell);
         PcPages = new PcPages(Pc, PathFolders, Lists, pictures, Shell, _ => Problems);
         Security = new SecurityViewModel(new LocalAdvisoryService(Dir), Db, Shell, (action, target, previous, _) => { Changes.Add((action, target, previous)); return Task.FromResult(ChangeWorks); });
-        SecurityPages = new SecurityPages(Security, pictures, Shell, _ => Problems);
+        SecurityPages = new SecurityPages(Security, pictures, Shell, _ => Problems, updates => { Did.Add($"update {string.Join(",", updates.Select(u => u.Id))}"); return Task.CompletedTask; });
         Logger = new RotatingFileLogger(Path.Combine(Dir, "logs"));
         Activity = new ActivityViewModel(Db);
         Log = new LogViewModel(Logger);

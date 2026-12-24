@@ -12,6 +12,9 @@ public static class ButtonNames
 
     // Home
     public const string SeeEveryCheck = "All Checks";
+    public const string OpenInWindows = "Open in Windows";
+    public const string OpenDeviceManager = "Device Manager of Windows";
+    public const string GoBackToRestorePoint = "Go back to a restore point";
 
     // Updates
     public const string LookForUpdates = "Look for Updates";

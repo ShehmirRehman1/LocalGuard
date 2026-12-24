@@ -163,7 +163,7 @@ public sealed class ActivityPagesTests : IDisposable
 
         var check = _stage.At("activity/check/test.security chip");
         Assert.NotNull(check.Row("Windows shows this only to an administrator."));
-        Assert.NotNull(check.Row(ScanCheckCatalog.AdminHint));
+        Assert.Null(check.Row(ScanCheckCatalog.AdminHint)); // the button says it
         Assert.NotNull(check.Row("Access denied (5)"));
         Assert.NotNull(check.Button(ButtonNames.ProbeFirmware));
         Assert.NotNull(_stage.At("activity/check/test.antivirus").Row("It does not see other accounts."));

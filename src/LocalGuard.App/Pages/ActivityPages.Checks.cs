@@ -90,7 +90,7 @@ public sealed partial class ActivityPages
         if (Coverage.Checks.FirstOrDefault(c => c.Id == id) is not { } check) return PageParts.Gone("This check is no longer there", "The last scan did not make it.");
         List<Group> groups = [];
         groups.AddGroup("What was found", new[] { check.Reason }.Where(t => t.Length > 0).Select(t => new TextRow("reason", t)));
-        if (!check.IsAnswered && check.HowToFix.Length > 0) groups.Add(new Group("What helps", [new TextRow("fix", check.HowToFix)]));
+        if (!check.IsAnswered && check.HowToFix.Length > 0 && !ScanCheckCatalog.WaitsForPermission(check)) groups.Add(new Group("What helps", [new TextRow("fix", check.HowToFix)]));
         if (check.Limit.Length > 0) groups.Add(new Group("What it does not see", [new TextRow("limit", check.Limit)]));
 
         List<Row> facts = [PageParts.Fact("Belongs to", check.Area)];

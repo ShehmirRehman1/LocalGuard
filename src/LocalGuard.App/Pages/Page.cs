@@ -146,6 +146,9 @@ public sealed class Page
     public IReadOnlyList<Group> Groups { get; init; } = [];
 
     public bool IsHub => Kind == PageKind.Hub;
+
+    /// <summary>With a search field, the title stays above it instead.</summary>
+    public bool ScrollsHeader => IsHub && Search is null;
     public bool IsOne => Kind == PageKind.One;
     public bool IsHome => Kind == PageKind.Home;
     /// <summary>Home with its list beside the score.</summary>

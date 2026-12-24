@@ -45,6 +45,9 @@ public sealed record TodoItem
     /// <summary>Null when LocalGuard cannot help and the steps are in Windows or in another program.</summary>
     public GuidePlace? Place { get; init; }
 
+    /// <summary>The page of Windows that solves it, when LocalGuard cannot.</summary>
+    public WindowsHelp? InWindows { get; init; }
+
     /// <summary>The button that does it in the end, when it is not the one at <see cref="Place"/>. Its permission and undo count.</summary>
     public GuideEntry? LastButton { get; init; }
     public GuideEntry? MainButton => LastButton ?? Place?.Entry;

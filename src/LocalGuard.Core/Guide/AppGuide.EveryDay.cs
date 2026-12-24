@@ -15,6 +15,7 @@ public static partial class AppGuide
         new("FixAll", ScreenNames.Home, null, ButtonNames.FixAll, "Appears when LocalGuard can solve two or more problems itself. Lists them first, then turns on protections and installs updates with one permission.", GuideEffect.Changes, GuideAdmin.Yes, "A protection has Undo on its page. " + OldVersion),
         new("RestartPc", ScreenNames.Home, null, ButtonNames.RestartPc, "Appears when Windows waits for a restart. Asks first, then restarts the PC. Save your open work before.", GuideEffect.Changes, Undo: "Nothing to undo."),
         new("UpdateLocalGuardFromTop", ScreenNames.Home, null, ButtonNames.UpdateNow, "Appears when a newer LocalGuard exists. Installs it and opens LocalGuard again.", GuideEffect.Changes, GuideAdmin.Yes, "Older versions stay available on the GitHub page of LocalGuard."),
+        new("OpenInWindows", ScreenNames.Home, null, ButtonNames.OpenInWindows, "Appears when only Windows itself can change something. Opens the right page of Windows, and the page in LocalGuard says what to click there."),
         new("SeeEveryCheck", ScreenNames.Home, null, ButtonNames.SeeEveryCheck, "Opens the list of all checks, with what was found and what could not be checked."),
 
         new("LookForUpdates", ScreenNames.Updates, null, ButtonNames.LookForUpdates, "Asks each package manager online for newer versions. It installs nothing."),

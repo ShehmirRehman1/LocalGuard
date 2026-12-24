@@ -78,7 +78,7 @@ public sealed partial class ActivityPages
         return new Page
         {
             Kind = PageKind.Hub, Title = TabNames.Log, Search = _logSearch, Groups = groups,
-            Lead = read is null ? "Reading…" : problems == 0 ? $"No warnings in the newest {Words.Count(lines.Count, "line")}." : $"{Words.Count(problems, "warning")} in the newest {lines.Count} lines.",
+            Lead = read is null ? "Reading…" : lines.Count == 0 ? string.Empty : problems == 0 ? $"No warnings in the newest {Words.Count(lines.Count, "line")}." : $"{Words.Count(problems, "warning")} in the newest {lines.Count} lines.",
             Buttons = [new PageButton(ButtonNames.ReadLogAgain, _log.ReadAsync, ButtonRole.Second), new PageButton(_log.OnlyProblems ? ButtonNames.ShowAll : ButtonNames.OnlyProblems, () => _log.ShowOnlyProblems(!_log.OnlyProblems), ButtonRole.Second)]
         };
     }

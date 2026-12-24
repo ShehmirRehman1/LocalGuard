@@ -1,0 +1,20 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LocalGuard.App.ViewModels"
+             xmlns:conv="using:LocalGuard.App.Converters"
+             x:Class="LocalGuard.App.Views.MessageStack"
+             HorizontalAlignment="Center" VerticalAlignment="Bottom">
+  <ItemsControl x:Name="List">
+    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+    <ItemsControl.ItemTemplate>
+      <DataTemplate x:DataType="vm:ToastNotification">
+        <Button Classes="lg-message" HorizontalAlignment="Center" Click="OnClick" AutomationProperties.Name="{Binding Message}" AutomationProperties.LiveSetting="Polite">
+          <Grid ColumnDefinitions="Auto,*">
+            <Image Width="26" Height="26" Margin="0,0,14,0" VerticalAlignment="Center" IsVisible="{Binding HasSign}" Source="{Binding Sign, Converter={x:Static conv:PictureConverter.Instance}}" />
+            <TextBlock Grid.Column="1" Classes="lg-type-row" Text="{Binding Message}" TextWrapping="Wrap" MaxWidth="600" />
+          </Grid>
+        </Button>
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+</UserControl>

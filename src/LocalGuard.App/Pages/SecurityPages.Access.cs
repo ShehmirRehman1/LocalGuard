@@ -35,16 +35,18 @@ public sealed partial class SecurityPages
 
     private Row FolderOf(string command) => new("folder", ButtonNames.OpenInstallFolder) { Icon = PageIcon.Folder, Outside = () => _security.OpenFolderOf(command) };
 
+    private PageButton OpenWindows(WindowsPage page) => new(ButtonNames.OpenInWindows, () => _shell.OpenWindows(page));
+
     private Page StartAppPage(StartupEntry app)
     {
         List<Group> groups = [];
         if (app.IsUnusual) groups.Add(new Group("Unusual place", [new TextRow("why", app.WhyUnusual)]) { Sign = Tone.Wait });
         groups.Add(new Group(string.Empty, [PageParts.Fact("Made by", app.Publisher is { Length: > 0 } maker ? maker : NotKnown), PageParts.Fact("Signature", Signed(app.IsAuthenticodeSigned), SignedTone(app.IsAuthenticodeSigned)), PageParts.Fact("Starts from", app.Location), FolderOf(app.Command)]));
-        groups.Add(new Group("To switch it off", [new TextRow("1", "Open the Windows settings and choose Apps, then Startup.", 1), new TextRow("2", "Turn it off there. If it is not in that list, look in the settings of the app itself.", 2)]));
+        groups.Add(new Group("To switch it off", [new TextRow("off", "Turn it off in the list that Windows opens. If it is not there, look in the settings of the app itself.")]));
         List<Row> technical = [new TextRow("command", app.Command)];
         if (app.ResolvedTargetPath is { Length: > 0 } file && !app.Command.Contains(file, StringComparison.OrdinalIgnoreCase)) technical.Add(new TextRow("file", $"Starts {file}"));
         groups.AddTechnical(_shell, technical);
-        return new Page { Kind = PageKind.One, Picture = _pictures.For(app.Name, app.Name), Icon = PageIcon.Startup, Title = app.Name, Lead = "Starts when you sign in.", Groups = groups };
+        return new Page { Kind = PageKind.One, Picture = _pictures.For(app.Name, app.Name), Icon = PageIcon.Startup, Title = app.Name, Lead = _shell.Lead("Starts when you sign in."), Groups = groups, Buttons = _shell.Buttons(OpenWindows(WindowsPages.StartupApps)) };
     }
 
     private Page ServicePage(ServiceSecurityEntry service)
@@ -63,10 +65,10 @@ public sealed partial class SecurityPages
                 PageParts.Fact("Next run", task.NextRun is "" or "N/A" ? "None planned" : task.NextRun), PageParts.Fact("State", task.State.Length > 0 ? task.State : NotKnown), PageParts.Fact("Made by", task.Author is "" or "N/A" ? NotKnown : task.Author),
                 PageParts.Fact("Signature", task.Publisher is { Length: > 0 } publisher ? publisher : Signed(task.IsAuthenticodeSigned), SignedTone(task.IsAuthenticodeSigned)), FolderOf(task.Action)
             ]),
-            new Group("To switch it off", [new TextRow("1", "Press the Windows key, type Task Scheduler and open it.", 1), new TextRow("2", $"Find {task.Path}, right-click it and choose Disable.", 2)])
+            new Group("To switch it off", [new TextRow("off", $"In the Task Scheduler of Windows, find {task.Path}, right-click it and choose Disable.")])
         ];
         groups.AddTechnical(_shell, [new TextRow("action", task.Action)]);
-        return new Page { Kind = PageKind.One, Picture = _pictures.For(task.TaskName, task.TaskName), Icon = PageIcon.Time, Title = task.TaskName, Lead = "Windows starts it at fixed times or events.", Groups = groups };
+        return new Page { Kind = PageKind.One, Picture = _pictures.For(task.TaskName, task.TaskName), Icon = PageIcon.Time, Title = task.TaskName, Lead = _shell.Lead("Windows starts it at fixed times or events."), Groups = groups, Buttons = _shell.Buttons(OpenWindows(WindowsPages.TaskScheduler)) };
     }
 
     // ---- network

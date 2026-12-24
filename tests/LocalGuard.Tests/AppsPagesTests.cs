@@ -241,7 +241,7 @@ public sealed class AppsPagesTests : IDisposable
     {
         _stage.Show(Scan(_stage.Dir));
         var page = _stage.At("apps/dev");
-        Assert.Equal("2 of 3 known package managers are here.", page.Lead);
+        Assert.Equal("2 package managers on this PC.", page.Lead);
         Assert.Equal("No full answer", page.Row("npm")!.Value);
         Assert.Contains("Updates: The server did not answer.", _stage.At("apps/from/npm").Groups[0].Visible.Select(r => r.Title));
 

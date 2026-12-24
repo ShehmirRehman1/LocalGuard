@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Logging;
 using System.Diagnostics;
 using System.Security.Cryptography;
@@ -70,8 +71,8 @@ internal static class ShellLauncher
         }
     }
 
-    /// <summary>Opens the Windows page with the installed apps. The address is fixed.</summary>
-    internal static bool OpenInstalledApps(out string? error) => OpenInExplorer("ms-settings:appsfeatures", out error);
+    /// <summary>Opens a page or tool of Windows. LocalGuard gives it no rights: Windows asks by itself where it needs a permission.</summary>
+    internal static bool OpenWindows(WindowsPage page, out string? error) => page.IsProgram ? Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, page.Address)) { UseShellExecute = true }, out error) : OpenInExplorer(page.Address, out error);
 
     internal static bool OpenRecycleBin(out string? error) => OpenInExplorer("shell:RecycleBinFolder", out error);
 
@@ -91,11 +92,14 @@ internal static class ShellLauncher
         }
     }
 
-    private static bool OpenInExplorer(string fixedAddress, out string? error)
+    private static bool OpenInExplorer(string fixedAddress, out string? error) =>
+        Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), fixedAddress) { UseShellExecute = false }, out error);
+
+    private static bool Start(ProcessStartInfo fixedStart, out string? error)
     {
         try
         {
-            using var proc = Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), fixedAddress) { UseShellExecute = false });
+            using var proc = Process.Start(fixedStart);
             error = null;
             return true;
         }

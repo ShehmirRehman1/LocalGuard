@@ -1,7 +1,5 @@
-using LocalGuard.Core.Logging;
 using System.ComponentModel;
 using Avalonia.Controls;
-using Avalonia.Controls.Notifications;
 using Avalonia.Input;
 using Avalonia.Threading;
 using LocalGuard.App.ViewModels;
@@ -12,41 +10,20 @@ namespace LocalGuard.App.Views;
 
 public partial class MainWindow : UrsaWindow
 {
-    private Ursa.Controls.WindowNotificationManager? _toastManager;
     private DispatcherTimer? _freshnessTimer;
     private DispatcherTimer? _elapsedTimer;
     private MainViewModel? _currentVm;
-    private bool _toastArmed;
 
     public MainWindow()
     {
         InitializeComponent();
         WindowFit.Apply(this);
-        InitializeToastManager();
         InitializeTimers();
         DataContextChanged += OnMainDataContextChanged;
         Closing += OnWindowClosing;
         Closed += OnWindowClosed;
         KeyDown += OnWindowKeyDown;
         PointerPressed += OnWindowPointerPressed;
-    }
-
-    private void InitializeToastManager()
-    {
-        try
-        {
-            // BottomRight prevents toasts from ever covering page titles or sub-tab bars
-            _toastManager = new Ursa.Controls.WindowNotificationManager(this)
-            {
-                MaxItems = 2,
-                Position = NotificationPosition.BottomRight
-            };
-        }
-        catch (Exception ex)
-        {
-            RunContext.Log.Warn("Window", "Messages in the corner of the window are not available", ex);
-            _toastManager = null;
-        }
     }
 
     private void InitializeTimers()
@@ -71,10 +48,9 @@ public partial class MainWindow : UrsaWindow
         {
             _currentVm = vm;
             vm.Ask = ShowQuestionAsync;
-            vm.ShowToast = ShowToast;
+            vm.ShowToast = message => Dispatcher.UIThread.Post(() => Messages.Show(message));
             vm.Files = new FilePicker(this, text => vm.NotifyToast(text, ToastSeverity.Error));
             vm.PropertyChanged += OnViewModelPropertyChanged;
-            _toastArmed = true;
         }
     }
 
@@ -146,41 +122,6 @@ public partial class MainWindow : UrsaWindow
 
     private static void OnSearchPressed(object? sender, PointerPressedEventArgs e) =>
         e.Handled = true;
-
-    private void ShowToast(ToastNotification toast)
-    {
-        if (!_toastArmed || _toastManager is null || string.IsNullOrWhiteSpace(toast.Message)) return;
-        var notificationType = toast.Severity switch
-        {
-            ToastSeverity.Success => NotificationType.Success,
-            ToastSeverity.Warning => NotificationType.Warning,
-            ToastSeverity.Error => NotificationType.Error,
-            _ => NotificationType.Information
-        };
-
-        Dispatcher.UIThread.Post(() =>
-        {
-            try
-            {
-                var title = toast.Severity switch
-                {
-                    ToastSeverity.Success => "Done",
-                    ToastSeverity.Warning => "Heads up",
-                    ToastSeverity.Error => "Action failed",
-                    _ => "LocalGuard"
-                };
-                _toastManager.Show(new Ursa.Controls.Notification(
-                    title,
-                    toast.Message,
-                    notificationType,
-                    toast.Severity == ToastSeverity.Error ? TimeSpan.FromSeconds(6) : TimeSpan.FromSeconds(4)));
-            }
-            catch (Exception ex)
-            {
-                RunContext.Log.Warn("Window", $"A message could not be shown: {toast.Message}", ex);
-            }
-        });
-    }
 
     /// <summary>Only when the person closes the window. When Windows shuts down or LocalGuard ends, it must not stand in the way.</summary>
     internal static bool GoesToTray(WindowCloseReason reason, bool keepsRunning) => keepsRunning && reason == WindowCloseReason.WindowClosing;

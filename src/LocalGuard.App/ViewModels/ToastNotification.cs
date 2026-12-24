@@ -1,3 +1,4 @@
+using LocalGuard.App.Pages;
 using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Reports;
@@ -14,9 +15,18 @@ public enum ToastSeverity
     Error
 }
 
-public sealed record ToastNotification(
-    string Message,
-    ToastSeverity Severity);
+public sealed record ToastNotification(string Message, ToastSeverity Severity)
+{
+    public Tone Sign => Severity switch
+    {
+        ToastSeverity.Success => Tone.Good,
+        ToastSeverity.Warning => Tone.Wait,
+        ToastSeverity.Error => Tone.Bad,
+        _ => Tone.Quiet
+    };
+
+    public bool HasSign => Sign != Tone.Quiet;
+}
 
 public static class BrokerErrorTranslator
 {

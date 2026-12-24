@@ -25,7 +25,7 @@ public sealed class HomePagesTests
         return new HomePages(new HomeActions
         {
             Scan = () => Did("scan"), LookOnline = () => Did("online"), Stop = () => did.Add("stop"), FixCheck = c => Did($"fix {c.Id}"),
-            Run = (action, _, _) => Did($"{action}"), Update = u => Did($"update {string.Join(",", u.Select(x => x.Id))}"), FixAll = p => Did($"all {p.Count}"), Restart = () => Did("restart"), UpdateLocalGuard = () => Did("own"), ForgetWarning = () => did.Add("forget")
+            Run = (action, _, _) => Did($"{action}"), Update = u => Did($"update {string.Join(",", u.Select(x => x.Id))}"), FixAll = p => Did($"all {p.Count}"), Restart = () => Did("restart"), OpenWindows = p => did.Add($"windows {p.Address}"), UpdateLocalGuard = () => Did("own"), ForgetWarning = () => did.Add("forget")
         });
     }
 
@@ -114,12 +114,12 @@ public sealed class HomePagesTests
     }
 
     [Fact]
-    public void AProblemWithoutAButton_ShowsTheSteps_AndThePlaceInTheApp()
+    public void AProblemLocalGuardCannotSolve_ShowsTheSteps_AndThePlace()
     {
         _home.Show(Troubled(), null);
         var byHand = _home.Build("home/security.uac")!;
-        Assert.Empty(byHand.Buttons);
-        Assert.Equal(["1", "2", "3"], byHand.Groups[0].Visible.Cast<TextRow>().Select(r => r.Number));
+        Assert.Equal(ButtonNames.OpenInWindows, Assert.Single(byHand.Buttons).Text);
+        Assert.Equal(["1", "2"], byHand.Groups[0].Visible.Cast<TextRow>().Select(r => r.Number));
 
         string? opened = null;
         _home.Opened = path => opened = path;

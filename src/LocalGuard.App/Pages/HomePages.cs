@@ -19,6 +19,7 @@ public sealed record HomeActions
     /// <summary>All of these at once, with one question.</summary>
     public required Func<IReadOnlyList<TodoItem>, Task> FixAll { get; init; }
     public required Func<Task> Restart { get; init; }
+    public required Action<WindowsPage> OpenWindows { get; init; }
     public required Func<Task> UpdateLocalGuard { get; init; }
     public required Action ForgetWarning { get; init; }
 }
@@ -192,7 +193,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
             groups.Add(new Group(string.Empty, [new Row("checks", ButtonNames.SeeEveryCheck) { Icon = PageIcon.Checks, Value = $"{scan.Coverage.Answered} of {scan.Coverage.Expected} done", Path = ActivityPages.ChecksPath }]));
         }
 
-        return new Page { Kind = PageKind.Hub, Title = "More about this PC", Lead = _scan is null ? string.Empty : DeviceReportBuilder.DescribeScoreBasis(_scan), Groups = groups };
+        return new Page { Kind = PageKind.Hub, Title = "More about this PC", Lead = _scan is null ? string.Empty : $"{_scan.Coverage.Answered} of {_scan.Coverage.Expected} checks count for the score.", Groups = groups };
     }
 
     private static IEnumerable<Row> StateOf(DeviceScanSnapshot scan)
@@ -220,7 +221,8 @@ public sealed class HomePages(HomeActions actions) : IPageSource
         var fix = FixFor(item);
         List<Group> groups = [];
         if (id == "coverage.gaps") groups.Add(new Group("Not known yet", _scan!.Coverage.Gaps.Select(g => new TextRow(g.Id, $"{g.Title}: {g.Reason}"))) { Most = 5 });
-        if (fix is null && item.Steps.Count > 0) groups.Add(new Group("What to do", item.Steps.Select((step, i) => new TextRow($"{i}", step, i + 1))));
+        var steps = item.InWindows?.Steps ?? item.Steps;
+        if (fix is null && steps.Count > 0) groups.Add(new Group("What to do", steps.Select((step, i) => new TextRow($"{i}", step, i + 1))));
         if (item.Note.Length > 0) groups.Add(new Group("Good to know", [new TextRow("note", item.Note)]));
         if (_scan?.Findings.Find(f => f.RuleId == id) is { } finding)
         {
@@ -232,6 +234,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
             Kind = PageKind.One, Icon = IconOf(item), Title = item.Title, Lead = id == "coverage.gaps" ? item.Reason + "." : item.Why, Groups = groups,
             Buttons = _work is not null ? []
                 : fix is not null ? [new PageButton(fix.Verb, fix.Run)]
+                : item.InWindows is { } help ? [new PageButton(ButtonNames.OpenInWindows, () => actions.OpenWindows(help.Page))]
                 : ElsewherePath(item.Place) is { } place ? [new PageButton($"Open {item.Place!.Tab ?? item.Place.Screen}", () => Opened?.Invoke(place))]
                 : []
         };

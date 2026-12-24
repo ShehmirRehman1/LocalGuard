@@ -6,6 +6,23 @@
              x:Class="LocalGuard.App.Views.PageView"
              x:DataType="p:PageNavigator">
 
+  <UserControl.Resources>
+    <!-- The title of a list, with its buttons -->
+    <DataTemplate x:Key="HubHeader" DataType="p:Page">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="30" MinHeight="48">
+        <StackPanel VerticalAlignment="Center">
+          <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock Classes="lg-type-hub" Text="{Binding Title}" AutomationProperties.HeadingLevel="1" /></Viewbox>
+          <TextBlock Classes="lg-type-lead" Text="{Binding Lead}" Margin="0,5,0,0" IsVisible="{Binding HasLead}" />
+        </StackPanel>
+        <Panel Grid.Column="1">
+              <ItemsControl ItemsSource="{Binding Buttons}" IsVisible="{Binding HasButtons}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="14" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              </ItemsControl>
+        </Panel>
+      </Grid>
+    </DataTemplate>
+  </UserControl.Resources>
+
   <UserControl.DataTemplates>
     <DataTemplate DataType="p:PageButton">
       <Button Classes="lg-pill" Classes.second="{Binding IsSecond}" Classes.danger="{Binding IsDanger}" Content="{Binding Text}" Command="{Binding Command}" />
@@ -128,17 +145,7 @@
       <Panel>
         <!-- One column -->
         <StackPanel Classes="lg-page" Classes.hub="{Binding IsHub}" IsVisible="{Binding !IsSplit}">
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="30" Margin="0,44,0,30" MinHeight="48" IsVisible="{Binding IsHub}">
-            <StackPanel VerticalAlignment="Center">
-              <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock Classes="lg-type-hub" Text="{Binding Title}" AutomationProperties.HeadingLevel="1" /></Viewbox>
-              <TextBlock Classes="lg-type-lead" Text="{Binding Lead}" Margin="0,5,0,0" IsVisible="{Binding HasLead}" />
-            </StackPanel>
-            <Panel Grid.Column="1">
-                  <ItemsControl ItemsSource="{Binding Buttons}" IsVisible="{Binding HasButtons}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0">
-                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="14" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                  </ItemsControl>
-            </Panel>
-          </Grid>
+          <ContentControl Content="{Binding}" ContentTemplate="{StaticResource HubHeader}" Focusable="False" Margin="0,44,0,30" IsVisible="{Binding ScrollsHeader}" />
           <StackPanel Margin="0,0,0,44" IsVisible="{Binding IsOne}">
             <Image Width="{StaticResource LgPageIcon}" Height="{StaticResource LgPageIcon}" Margin="0,20,0,30" HorizontalAlignment="Center" Source="{Binding Converter={x:Static conv:PictureConverter.Instance}}" />
             <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center" Margin="-90,0"><TextBlock Classes="lg-type-one" Text="{Binding Title}" AutomationProperties.HeadingLevel="1" /></Viewbox>
@@ -188,10 +195,13 @@
   </UserControl.DataTemplates>
 
   <DockPanel>
-  <TextBox DockPanel.Dock="Top" Classes="lg-page-search" MaxWidth="{StaticResource LgPageHubWidth}" Margin="30,10,30,0" IsVisible="{Binding Current.Search, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
-           Text="{Binding Current.Search.Text}" PlaceholderText="{Binding Current.Search.Hint}" AutomationProperties.Name="{Binding Current.Search.Hint}">
-    <TextBox.InnerLeftContent><LucideIcon Kind="Search" Size="20" Foreground="{DynamicResource LgTextMuted}" Margin="18,0,0,0" /></TextBox.InnerLeftContent>
-  </TextBox>
+  <!-- Stays while the rows scroll. The field is always the same one, so typing goes on while the page is described again -->
+  <StackPanel DockPanel.Dock="Top" MaxWidth="{StaticResource LgPageHubWidth}" Margin="30,44,30,0" IsVisible="{Binding Current.Search, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
+    <ContentControl Content="{Binding Current}" ContentTemplate="{StaticResource HubHeader}" Focusable="False" />
+    <TextBox Classes="lg-page-search" Margin="0,24,0,20" Text="{Binding Current.Search.Text}" PlaceholderText="{Binding Current.Search.Hint}" AutomationProperties.Name="{Binding Current.Search.Hint}">
+      <TextBox.InnerLeftContent><LucideIcon Kind="Search" Size="20" Foreground="{DynamicResource LgTextMuted}" Margin="18,0,0,0" /></TextBox.InnerLeftContent>
+    </TextBox>
+  </StackPanel>
   <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled">
     <Panel x:Name="Body">
       <ContentControl Content="{Binding Current}" Focusable="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />

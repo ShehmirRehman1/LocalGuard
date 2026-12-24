@@ -34,6 +34,9 @@ public static partial class TodoList
 
     private static bool IsSmall(DiagnosticFinding finding) => finding.Severity < FindingSeverity.Medium && !finding.RuleId.StartsWith("advisory.", StringComparison.Ordinal);
 
+    /// <summary>The page of Windows where a person can solve this, or null.</summary>
+    public static WindowsHelp? HelpFor(SecurityCheckResult check) => TodoTexts.ForCheck(check.Id)?.InWindows;
+
     private static IEnumerable<TodoItem> FromChecks(SecurityPosture posture) => posture.Checks
         .Where(c => c.Status is HealthStatus.Critical or HealthStatus.AttentionRequired)
         .OrderByDescending(c => c.Status)
@@ -58,6 +61,7 @@ public static partial class TodoList
                     : setting is not null ? $"{setting.WhatChanges} {setting.MayBreak} Undo is in the same place."
                     : $"{(check.SuggestedBrokerAction is { } action ? AppGuide.WhatHappens(action) : null)} Undo: {place.Entry!.Undo}".Trim(),
                 Place = isFixable || text?.Steps is null ? place : null,
+                InWindows = isFixable ? null : text?.InWindows,
                 RowName = check.Title
             };
         });
@@ -81,7 +85,8 @@ public static partial class TodoList
                     : place?.Entry is not null ? StepsTo(place, null, "Select")
                     : [.. StepsTo(place, null, "Select"), text?.LastStep is { Length: > 0 } last ? last : finding.Recommendation],
                 Note = text?.Note is { Length: > 0 } note ? note : place?.Entry is null ? string.Empty : finding.Recommendation,
-                Place = place?.AppScreen is null ? null : place
+                Place = place?.AppScreen is null ? null : place,
+                InWindows = text?.InWindows
             };
         });
 

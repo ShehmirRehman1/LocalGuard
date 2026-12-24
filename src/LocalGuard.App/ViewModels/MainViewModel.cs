@@ -55,6 +55,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>Restarts Windows. Says why when that did not work. A test puts its own here.</summary>
     internal Func<string?> RestartWindows { get; set; } = ShellLauncher.Restart;
+    internal Func<WindowsPage, string?> StartWindowsPage { get; set; } = page => ShellLauncher.OpenWindows(page, out var error) ? null : error;
 
     /// <summary>A message in the corner of the window.</summary>
     public Action<ToastNotification>? ShowToast { get; set; }
@@ -115,6 +116,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Update = updates => Updates!.UpdateAsync([.. updates.Select(UpdatesViewModel.KeyOf)]),
             FixAll = problems => new ProblemFixer(Updates!, Security!).FixAsync(problems, _shownSnapshot!),
             Restart = RestartPcAsync,
+            OpenWindows = page => _shell!.OpenWindows(page),
             UpdateLocalGuard = () => OwnUpdate!.InstallAsync(),
             ForgetWarning = DismissStorageWarning
         });
@@ -141,7 +143,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Pages = new PageNavigator(
         [
             Home, _updatesPages, new AppsPages(Apps, Updates, _updatesPages, pictures, _shell), new StoragePages(Storage, new SpaceFinderViewModel(), _shell),
-            new SecurityPages(Security, pictures, _shell, Home.ProblemsOf), new PcPages(Pc, PathFolders, AppLists, pictures, _shell, Home.ProblemsOf),
+            new SecurityPages(Security, pictures, _shell, Home.ProblemsOf, updates => Updates.UpdateAsync([.. updates.Select(UpdatesViewModel.KeyOf)])), new PcPages(Pc, PathFolders, AppLists, pictures, _shell, Home.ProblemsOf),
             new ActivityPages(Activity, Reports, new LogViewModel(logger), _shell, Security.CheckAsAdministratorAsync),
             new SettingsPages(Settings, OwnUpdate, _shell, () => (Schedule.SavedUpdate is not null, Updates.Rules.Count))
         ]);

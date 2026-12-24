@@ -61,8 +61,10 @@ public sealed partial class SecurityPages
         facts.Add(PageParts.Fact("How sure", hole.Confidence.ToString()));
         if (hole.FoundUtc is { } found) facts.Add(PageParts.Fact("On this PC since", Details.Day(found)));
         List<Group> groups = [];
-        if (hole.Remediation.Length > 0) groups.Add(new Group("What to do", [new TextRow("do", hole.Remediation)]));
-        if (_security.Scan!.Updates.PendingUpdates.Find(u => hole.PackageId is { Length: > 0 } id && u.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) is { } update) groups.Add(new Group("Waiting update", [new Row("update", update.Name) { Picture = _pictures.For(update.Name, update.Id), Value = update.AvailableVersion, Path = UpdatesPages.PathOf(update) }]));
+        var update = _security.Scan!.Updates.PendingUpdates.Find(u => hole.PackageId is { Length: > 0 } id && u.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+        var canUpdate = update is { NeedsFreshInstall: false, IsTruncated: false };
+        if (!canUpdate && hole.Remediation.Length > 0) groups.Add(new Group("What to do", [new TextRow("do", hole.Remediation)]));
+        if (update is not null) groups.Add(new Group("Waiting update", [new Row("update", update.Name) { Picture = _pictures.For(update.Name, update.Id), Value = update.AvailableVersion, Path = UpdatesPages.PathOf(update) }]));
         else if (hole.IsWindowsItself) groups.Add(new Group("Waiting update", [new Row("update", TabNames.Windows) { Icon = PageIcon.Update, Path = "updates/windows" }]));
         groups.Add(new Group(string.Empty, facts));
         if (hole.AttackChanceText.Length > 0) groups.Add(new Group("Attacks", [new TextRow("chance", $"{hole.AttackChanceText}.")]) { Sign = hole.ExploitedCveIds.Count > 0 ? Tone.Bad : Tone.Quiet });
@@ -71,7 +73,7 @@ public sealed partial class SecurityPages
         if (hole.CveIds.Except(hole.ExploitedCveIds, StringComparer.OrdinalIgnoreCase).ToList() is { Count: > 0 } others) technical.Add(new TextRow("others", $"Hole numbers: {string.Join(", ", others)}"));
         technical.Add(new TextRow("source", string.Join(", ", new[] { hole.AdvisoryId, hole.Source, hole.PackageId }.Where(t => !string.IsNullOrEmpty(t)))));
         groups.AddTechnical(_shell, technical);
-        return new Page { Kind = PageKind.One, Picture = _pictures.For(hole.ProductName, hole.PackageId ?? hole.ProductName), Icon = PageIcon.Danger, Title = hole.ProductName, Lead = hole.Summary, Groups = groups };
+        return new Page { Kind = PageKind.One, Picture = _pictures.For(hole.ProductName, hole.PackageId ?? hole.ProductName), Icon = PageIcon.Danger, Title = hole.ProductName, Lead = _shell.Lead(hole.Summary), Groups = groups, Buttons = _shell.Buttons(canUpdate ? new PageButton(ButtonNames.Update, () => _update([update!])) : null) };
     }
 
     private Page Unchecked()

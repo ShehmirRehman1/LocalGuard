@@ -94,7 +94,9 @@ public sealed partial class PcPages
 
     private static Row DriverRow((int Index, DriverInfo Item) driver) => new($"{driver.Index}", driver.Item.DeviceName) { Value = driver.Item.Version, Path = $"{Driver}{driver.Index}" };
 
-    private static Page DriverPage(DriverInfo driver) => new()
+    private Row DeviceManager() => new("windows", ButtonNames.OpenDeviceManager) { Outside = () => _shell.OpenWindows(WindowsPages.DeviceManager) };
+
+    private Page DriverPage(DriverInfo driver) => new()
     {
         Kind = PageKind.One, Icon = PageIcon.Printer, Title = driver.DeviceName,
         Groups =
@@ -103,7 +105,8 @@ public sealed partial class PcPages
             [
                 PageParts.Fact("Version", Known(driver.Version)), PageParts.Fact("Maker", Known(driver.Provider)), PageParts.Fact("From", Known(driver.DriverDate)), PageParts.Fact("Age", driver.AgeYears is { } years ? $"{years:0.#} years" : Unknown),
                 PageParts.Fact("Signed", driver.IsSigned switch { true => "Yes", false => "No", null => Unknown }, driver.IsSigned == false ? Tone.Wait : Tone.Quiet)
-            ])
+            ]),
+            new Group(string.Empty, [DeviceManager()])
         ]
     };
 
@@ -113,7 +116,7 @@ public sealed partial class PcPages
         List<Group> groups = [];
         if (copy.Notes.Length > 0) groups.Add(new Group(string.Empty, [new TextRow("note", copy.Notes)]));
         groups.Add(new Group("Where it is", Directory.Exists(copy.BackupPath) ? [new TextRow("path", copy.BackupPath), _shell.Folder("folder", ButtonNames.OpenInstallFolder, copy.BackupPath)] : [new TextRow("gone", $"The folder {copy.BackupPath} is no longer there.")]));
-        groups.Add(new Group("To use it", [new TextRow("1", "Open the Device Manager of Windows and find the device.", 1), new TextRow("2", "Choose Update driver, then Browse my computer.", 2), new TextRow("3", "Pick this folder.", 3)]));
+        groups.Add(new Group("To use it", [new TextRow("1", "Right-click the device and choose Update driver, then Browse my computer.", 1), new TextRow("2", "Pick this folder.", 2), DeviceManager()]));
         return new Page { Kind = PageKind.One, Icon = PageIcon.Archive, Title = copy.DriverCount is { } count ? Words.Count(count, "driver") : "Copy of drivers", Lead = $"Saved {Converters.Details.When(copy.CreatedUtc)}.", Groups = groups };
     }
 }

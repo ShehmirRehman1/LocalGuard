@@ -204,7 +204,7 @@ public sealed partial class AppsViewModel
             Undo = "Nothing to undo yet.",
             Verb = "Open Settings"
         };
-        if (await _shell.Confirm(spec) && !ShellLauncher.OpenInstalledApps(out var error)) _shell.Notify($"Windows Settings could not be opened: {error}", ToastSeverity.Error);
+        if (await _shell.Confirm(spec) && !ShellLauncher.OpenWindows(WindowsPages.InstalledApps, out var error)) _shell.Notify($"Windows Settings could not be opened: {error}", ToastSeverity.Error);
     }
 
     private static Question MakerSpec(InstalledApplication app, ProgramCommand command) => new()

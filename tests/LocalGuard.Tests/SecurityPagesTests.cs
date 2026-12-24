@@ -166,6 +166,9 @@ public sealed class SecurityPagesTests : IDisposable
 
         var hole = _stage.At("security/hole/1");
         Assert.Equal("updates/app/WinGet:Example.Browser", hole.Row("Example Browser")!.Path);
+        Assert.DoesNotContain(hole.Groups, g => g.Heading == "What to do"); // the button does it
+        hole.Button(ButtonNames.Update)!.Command.Execute(null);
+        Assert.Equal("update Example.Browser", _stage.Did[^1]);
         Assert.Equal("2.0", hole.Row("Fixed in")!.Value);
         Assert.Contains(hole.Groups.SelectMany(g => g.Visible), r => r.Title == "Used in attacks: CVE-2026-0003");
         Assert.Contains(hole.Groups.SelectMany(g => g.Visible), r => r.Title == "Hole numbers: CVE-2026-0002");

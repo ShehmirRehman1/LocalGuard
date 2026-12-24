@@ -23,7 +23,7 @@ public sealed partial class AppsPages
         return new Page
         {
             Kind = PageKind.Hub, Title = TabNames.DeveloperTools, Groups = groups,
-            Lead = _shell.Lead(_apps.Scan is null ? "Scan the PC to see what is installed." : $"{here.Count} of {_apps.Managers.Count} known package managers are here.")
+            Lead = _shell.Lead(_apps.Scan is null ? "Scan the PC to see what is installed." : here.Count == 0 ? "No package manager is here." : $"{Words.Count(here.Count, "package manager")} on this PC.")
         };
     }
 

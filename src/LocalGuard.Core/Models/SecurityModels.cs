@@ -185,6 +185,7 @@ public sealed class ClosedHoleGroup
     {
         HoleOutcome.AppRemoved => $"Version {FromVersion} is no longer on this PC",
         HoleOutcome.ListCorrected => $"Nothing changed on this PC. The security list no longer counts this for version {FromVersion}",
+        _ when FromVersion.Length == 0 || ToVersion.Length == 0 => "A newer version is here now",
         _ => $"Version {FromVersion} is now {ToVersion}"
     };
 }

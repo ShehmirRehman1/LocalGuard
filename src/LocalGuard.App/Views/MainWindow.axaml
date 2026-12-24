@@ -107,6 +107,7 @@
       </Border>
     </Panel>
 
+    <views:MessageStack x:Name="Messages" Margin="302,0,30,30" />
     <views:QuestionSheet x:Name="Question" />
   </Panel>
 

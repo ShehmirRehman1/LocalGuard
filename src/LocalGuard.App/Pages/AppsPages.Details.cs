@@ -60,7 +60,7 @@ public sealed partial class AppsPages
         {
             Kind = PageKind.One, Icon = PageIcon.Leftovers, Groups = groups,
             Title = left.Found.Count > 0 ? $"{Words.Count(left.Found.Count, "thing")} left behind" : left.SetAside.Count > 0 ? $"{Words.Count(left.SetAside.Count, "leftover")} moved aside" : "Nothing left behind",
-            Lead = _shell.Lead(left.Found.Count > 0 ? "Nothing is deleted yet. You can put everything back." : "LocalGuard looks for leftovers each time you uninstall an app here."),
+            Lead = _shell.Lead(left.Found.Count > 0 ? "Nothing is deleted yet. You can put everything back." : "LocalGuard looks after every uninstall."),
             Buttons = _shell.Buttons(left.ChosenCount > 0 ? new PageButton($"{ButtonNames.MoveTickedAside} ({left.ChosenCount})", left.MoveAsideAsync) : null)
         };
     }

@@ -403,6 +403,20 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="BoxShadow" Value="0 32 90 0 #C0000000" />
   </Style>
+  <Style Selector="Button.lg-message">
+    <Setter Property="Background" Value="{DynamicResource LgBgSheet}" />
+    <Setter Property="CornerRadius" Value="22" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LgSeparator}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="24,16" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" BoxShadow="0 14 40 0 #90000000">
+          <ContentPresenter Margin="{TemplateBinding Padding}" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
   <Style Selector="ListBox.lg-results">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Padding" Value="0" />

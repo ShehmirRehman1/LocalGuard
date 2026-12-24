@@ -67,7 +67,7 @@ public sealed partial class PcPages
         if (_path.CanClean) groups.Add(new Group("Cleaning removes", _path.Preview.RemovedEntries.Select((e, i) => new TextRow($"{i}", e))) { Sign = Tone.Wait, Most = 6 });
         groups.AddGroup("Not there any more", Diagnostics.MissingPathDirectories.Select((d, i) => new TextRow($"{i}", d)), most: 4);
         groups.AddGroup("There more than once", Diagnostics.DuplicatePathEntries.Select((d, i) => new Row($"{i}", d.Directory) { Value = $"{d.Count} times" }), most: 4);
-        groups.AddGroup("Commands that exist more than once", Diagnostics.CommandShadows.SelectMany((c, i) => new Row[] { new($"{i}", c.Command) { Value = Words.Count(c.ShadowedPaths.Count, "other") }, new TextRow($"{i}w", $"Windows runs {c.WinningPath}, not {string.Join(" or ", c.ShadowedPaths)}") }), most: 6, footer: "Normal when you installed a tool twice on purpose.");
+        groups.AddGroup("Commands that exist more than once", Diagnostics.CommandShadows.Select((c, i) => new TextRow($"{i}", $"{c.Command}: Windows runs {c.WinningPath}, not {string.Join(" or ", c.ShadowedPaths)}")), most: 6, footer: "Normal when you installed a tool twice on purpose.");
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_pc.Scan, "Diagnostics.DuplicatePathEntries", "No doubled or missing folder.")]));
         return new Page
         {
@@ -83,10 +83,11 @@ public sealed partial class PcPages
     private Page RestorePoints()
     {
         var points = Points() ?? [];
-        List<Group> groups = [new Group(string.Empty, [PageParts.Fact("Goes back", "Windows and settings"), PageParts.Fact("Stays as it is", "Your own files"), new TextRow("state", _pc.Scan?.RecoveryInfo.SystemRestoreSummary ?? "Not looked yet.")])];
+        List<Group> groups = [new Group(string.Empty, [PageParts.Fact("Goes back", "Windows and settings"), PageParts.Fact("Stays as it is", "Your own files"), .. _pc.Scan is { } scan ? [new TextRow("state", scan.RecoveryInfo.SystemRestoreSummary)] : Array.Empty<Row>()])];
         groups.Add(points.Count > 0
-            ? new Group("Saved restore points", points.Select(p => new Row($"{p.SequenceNumber}", p.Description.Length > 0 ? p.Description : p.Type) { Value = p.CreationTimeUtc is { } made ? PageParts.Ago(made) : Unknown })) { Most = 5, Footer = "To go back, open System Restore in Windows: press the Windows key and type rstrui." }
+            ? new Group("Saved restore points", points.Select(p => new Row($"{p.SequenceNumber}", p.Description.Length > 0 ? p.Description : p.Type) { Value = p.CreationTimeUtc is { } made ? PageParts.Ago(made) : Unknown })) { Most = 5 }
             : new Group("Saved restore points", [PageParts.Empty(_pc.Scan, "RecoveryInfo.RestorePoints", "There is none yet.")]));
+        if (points.Count > 0) groups.Add(new Group(string.Empty, [new Row("back", ButtonNames.GoBackToRestorePoint) { Outside = () => _shell.OpenWindows(WindowsPages.SystemRestore) }]));
         return new Page
         {
             Kind = PageKind.One, Icon = PageIcon.Restore, Groups = groups, Lead = _shell.Lead(string.Empty),

@@ -153,7 +153,7 @@ public sealed partial class UpdatesPages
         }), footer: "Apps that stay at a version or never update get no security fixes either.");
         return new Page
         {
-            Kind = PageKind.One, Icon = PageIcon.List, Groups = groups, Lead = _updates.Rules.Count == 0 ? "Every app gets its updates." : "They get fewer updates, or none.",
+            Kind = PageKind.One, Icon = PageIcon.List, Groups = groups, Lead = _updates.Rules.Count == 0 ? "Every app gets its updates." : "Fewer updates, or none.",
             Title = _updates.Rules.Count == 0 ? "No app has a rule" : Words.Count(_updates.Rules.Count, "app has a rule", "apps have a rule"),
             Buttons = [new PageButton(ButtonNames.AddRule, () => _shell.OpenPage(AppGuide.PathTo("PinVersion")), ButtonRole.Second)]
         };

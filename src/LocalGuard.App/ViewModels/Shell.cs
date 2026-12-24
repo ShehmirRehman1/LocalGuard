@@ -1,4 +1,5 @@
 using LocalGuard.App.Pages;
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
 
 namespace LocalGuard.App.ViewModels;
@@ -39,6 +40,9 @@ public sealed record Shell
     public Func<bool> ShowsTechnicalDetails { get; init; } = () => true;
     public Action HistoryChanged { get; init; } = () => { };
     public Action<string> OpenPage { get; init; } = _ => { };
+
+    /// <summary>Opens a page of Windows, such as the startup apps. Says so when that is not possible.</summary>
+    public Action<WindowsPage> OpenWindows { get; init; } = _ => { };
 }
 
 /// <summary>What the window for choosing a file shows.</summary>
