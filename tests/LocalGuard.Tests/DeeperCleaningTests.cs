@@ -57,6 +57,51 @@ public sealed class DeeperCleaningTests : IDisposable
     }
 
     [Fact]
+    public async Task BrowserCleaning_AlsoDeletesPackageCopiesAndOldReports()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        const string edge = "local/Microsoft/Edge/User Data";
+        string[] gone = [Put($"{edge}/component_crx_cache", "a.crx"), Put($"{edge}/extensions_crx_cache", "b.crx"), Put($"{edge}/Crashpad/reports", "c.dmp"), Put($"{edge}/BrowserMetrics", "d.pma")];
+        string[] kept = [Put($"{edge}/Crashpad", "settings.dat"), Put($"{edge}/Default/Extensions/abc/1.0", "manifest.json")];
+
+        Assert.True((await CleanAsync("browser-cache-edge")).IsComplete);
+
+        Assert.All(gone, f => Assert.False(File.Exists(f), f));
+        Assert.All(kept, f => Assert.True(File.Exists(f), f));
+    }
+
+    [Fact]
+    public async Task EditorCleaning_DeletesOldInstallersOfExtensions_ButNoSettingsAndNoUnsavedFiles()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        const string code = "roaming/Code";
+        string[] gone = [Put($"{code}/Cache/Cache_Data", "f_1"), Put($"{code}/Code Cache/js", "a_0"), Put($"{code}/CachedData/abc", "x.code"), Put($"{code}/CachedExtensionVSIXs", "maker.extension-1.0")];
+        string[] kept = [Put(code, "Local State"), Put($"{code}/User", "settings.json"), Put($"{code}/Backups/1/file", "unsaved"), Put($"{code}/User/History/1", "old.txt")];
+
+        Assert.True((await CleanAsync("app-cache-code")).IsComplete);
+
+        Assert.All(gone, f => Assert.False(File.Exists(f), f));
+        Assert.All(kept, f => Assert.True(File.Exists(f), f));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // a running build would lose files that it has just listed as present
+    public async Task GradleCleaning_IsNeverTickedByItself_AndWaitsForJavaPrograms(bool isRunning)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var cache = Put("profile/.gradle/caches/modules-2/files-2.1/org.example", "a.jar");
+        string[] kept = [Put("profile/.gradle", "gradle.properties"), Put("profile/.gradle/wrapper/dists/gradle-9", "gradle.bat")];
+
+        Assert.Equal(!isRunning, (await CleanAsync("gradle-cache", isRunning)).IsComplete);
+
+        Assert.Equal(isRunning, File.Exists(cache));
+        Assert.All(kept, f => Assert.True(File.Exists(f), f));
+        Assert.False(Find("gradle-cache").IsChosen);
+        Assert.Contains("java", Find("gradle-cache").Programs);
+    }
+
+    [Fact]
     public async Task FirefoxCleaning_KeepsTheProfile()
     {
         if (!OperatingSystem.IsWindows()) return;

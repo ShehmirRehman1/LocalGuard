@@ -47,7 +47,15 @@ public static class CachePlaces
     private const string AppNote = "Pictures and pages in the app load a little slower the first time. You stay signed in. Close the app first.";
 
     private static readonly string[] ProfileCaches = ["Cache", "Code Cache", "GPUCache", "DawnGraphiteCache", "DawnWebGPUCache"];
-    private static readonly string[] SharedCaches = ["ShaderCache", "GrShaderCache", "GraphiteDawnCache"];
+    private static readonly string[] SharedCaches =
+    [
+        "ShaderCache", "GrShaderCache", "GraphiteDawnCache",
+        "component_crx_cache", "extensions_crx_cache", // package copies that only make the next update of a part smaller
+        "BrowserMetrics", Path.Combine("Crashpad", "reports")
+    ];
+
+    /// <summary>Only in editors such as VS Code: prepared program parts, and installers of extensions that are long installed.</summary>
+    private static readonly string[] EditorCaches = ["CachedData", "CachedExtensionVSIXs"];
 
     public static List<CachePlace> FindForThisUser() => Find(UserFolders.OfThisUser());
 
@@ -82,6 +90,12 @@ public static class CachePlaces
         yield return Cargo(profile);
         yield return new("go-build-cache", "Go build cache", Path.Combine(local, "go-build")) { IsChosen = false };
         yield return new("go-module-cache", "Go module downloads", Path.Combine(profile, "go", "pkg", "mod")) { IsChosen = false, Tool = new("go", ["clean", "-modcache"], IsOnlyWay: true), Note = "Go projects download their parts again when they are built next." };
+        yield return new("gradle-cache", "Gradle downloads and build cache", Path.Combine(profile, ".gradle", "caches"))
+        {
+            IsChosen = false,
+            Programs = ["java", "javaw", "studio64", "idea64"],
+            Note = "For Android and Java projects. The next build downloads its parts again, which needs the internet and can take long. Close Android Studio and other Java programs first."
+        };
         yield return new("scoop-cache", "Scoop download cache", Path.Combine(profile, "scoop", "cache"));
         yield return new("bun-cache", "Bun package cache", Path.Combine(profile, ".bun", "install", "cache"));
         yield return new("deno-cache", "Deno package cache", Path.Combine(local, "deno"))
@@ -141,7 +155,7 @@ public static class CachePlaces
         from app in FoldersIn(roaming)
         where Directory.Exists(Path.Combine(app, "Cache")) && Directory.Exists(Path.Combine(app, "Code Cache")) && File.Exists(Path.Combine(app, "Local State"))
         let name = Path.GetFileName(app)
-        select new CachePlace($"app-cache-{name.ToLowerInvariant()}", $"{name}: saved copies of online content", app) { IsChosen = false, Note = AppNote, Folders = ChromiumCaches(app) };
+        select new CachePlace($"app-cache-{name.ToLowerInvariant()}", $"{name}: saved copies of online content", app) { IsChosen = false, Note = AppNote, Folders = [.. ChromiumCaches(app), .. Existing(EditorCaches.Select(c => Path.Combine(app, c)))] };
 
     private static List<string> ChromiumCaches(string root)
     {
