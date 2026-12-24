@@ -90,7 +90,7 @@ public sealed partial class AppsPages : IPageSource
         return new Page
         {
             Kind = PageKind.Hub, Title = _apps.Scan is null ? "Not looked yet" : Words.Count(apps, "app"), Search = _apps.Scan is null ? null : _search, Groups = groups,
-            Lead = _shell.Lead(_apps.Scan is null ? "Scan the PC to see what is installed." : WhyUnknown("SoftwareInventory.Applications") is { } why ? $"The list may not be complete. {why}" : string.Empty),
+            Lead = _shell.Lead(_apps.Scan is null ? string.Empty : WhyUnknown("SoftwareInventory.Applications") is { } why ? $"The list may not be complete. {why}" : string.Empty),
             Buttons = _apps.Scan is null ? _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Rescan)) : _shell.Buttons()
         };
     }
@@ -165,11 +165,13 @@ public sealed partial class AppsPages : IPageSource
         Value = ReadyFor(app) is { } waiting ? waiting.Update.AvailableVersion : app.App.Version
     };
 
+    public IEnumerable<Thing> Things => _apps.Apps.Select(a => new Thing(a.App.Name, "App", One + a.Key, PageIcon.Apps, () => PictureOf(a)));
+
     private Avalonia.Media.IImage PictureOf(InstalledApp app) => _pictures.For(app.App.Name, app.Id);
 
     private Page AppPage(string key)
     {
-        if (_apps.Find(key) is not { } app) return PageParts.Gone("It is no longer installed", "The last scan did not find this app any more.");
+        if (_apps.Find(key) is not { } app) return PageParts.Gone("It is no longer installed");
         var waiting = ReadyFor(app);
         var offered = _updates.Find(key)?.Update.AvailableVersion;
         var isBusy = _apps.Doing.TryGetValue(key, out var doing) || _updates.Doing.TryGetValue(key, out doing);
@@ -192,7 +194,7 @@ public sealed partial class AppsPages : IPageSource
             Groups =
             [
                 new Group(string.Empty, facts),
-                new Group(string.Empty, [_updatesPages.RuleRow(app.App.Name, app.App.Source, app.Id, app.App.Version, offered)]) { Footer = "An app that stays at a version or never updates gets no security fixes either." },
+                new Group(string.Empty, [_updatesPages.RuleRow(app.App.Name, app.App.Source, app.Id, app.App.Version, offered)]),
                 new Group("More", more)
             ]
         };

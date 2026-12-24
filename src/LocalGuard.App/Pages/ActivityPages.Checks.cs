@@ -19,13 +19,13 @@ public sealed partial class ActivityPages
 
     private Page ChecksPage()
     {
-        if (Coverage.Checks.Count == 0) return PageParts.Gone("Nothing was checked yet", "After a scan, every check is listed here with its result.");
+        if (Coverage.Checks.Count == 0) return PageParts.Gone("Nothing was checked yet");
         var open = Coverage.Gaps.ToList();
         var waiting = open.Count(ScanCheckCatalog.WaitsForPermission);
         return new Page
         {
             Kind = PageKind.Hub, Title = open.Count == 0 ? $"All {Coverage.Expected} checks are done" : $"{Coverage.Answered} of {Coverage.Expected} checks done",
-            Lead = _shell.Lead(open.Count == 0 ? "Nothing was left open." : waiting == 0 ? $"{Words.Count(open.Count, "check")} could not be fully done." : waiting == 1 ? "One needs your permission." : $"{waiting} need your permission."),
+            Lead = _shell.Lead(open.Count == 0 ? string.Empty : waiting == 0 ? $"{Words.Count(open.Count, "check")} could not be fully done." : waiting == 1 ? "One needs your permission." : $"{waiting} need your permission."),
             Buttons = _shell.Buttons(waiting > 0 ? new PageButton(ButtonNames.ProbeFirmware, _checkAsAdministrator) : null), Search = _checkSearch, Groups = _checkSearch.IsEmpty ? CheckGroups(open) : FoundChecks()
         };
     }
@@ -65,10 +65,10 @@ public sealed partial class ActivityPages
     private Page AreaPage(string area)
     {
         var checks = Coverage.Checks.Where(c => c.IsAnswered && c.Area == area).ToList();
-        if (checks.Count == 0) return PageParts.Gone("Nothing here", "The last scan checked nothing of this kind.");
+        if (checks.Count == 0) return PageParts.Gone("Nothing here");
         return new Page
         {
-            Kind = PageKind.Hub, Title = area, Lead = $"{Words.Count(checks.Count, "check")} done.",
+            Kind = PageKind.Hub, Title = area,
             Groups = [new Group(string.Empty, checks.OrderBy(c => c.Outcome == CheckOutcome.Problem ? 0 : 1).ThenBy(c => c.Title, StringComparer.OrdinalIgnoreCase).Select(CheckRow)) { Most = 12 }]
         };
     }
@@ -76,18 +76,18 @@ public sealed partial class ActivityPages
     private Page LeftOutPage()
     {
         var left = Coverage.Checks.Where(IsLeftOut).ToList();
-        if (left.Count == 0) return PageParts.Gone("Nothing was left out", "The last scan made every check.");
+        if (left.Count == 0) return PageParts.Gone("Nothing was left out");
         // Many of them have the same reason, such as a package manager that is not installed
         return new Page
         {
-            Kind = PageKind.Hub, Title = "Left out", Lead = "These do not count as open.",
+            Kind = PageKind.Hub, Title = "Left out",
             Groups = [.. left.GroupBy(c => c.Reason, StringComparer.Ordinal).OrderByDescending(g => g.Count()).Select(g => new Group(g.Count() == 1 ? string.Empty : $"{g.Count()} for one reason", [new TextRow("why", g.Key.Length > 0 ? g.Key : "No reason was given."), .. g.Select(CheckRow)]) { Most = 4 })]
         };
     }
 
     private Page CheckPage(string id)
     {
-        if (Coverage.Checks.FirstOrDefault(c => c.Id == id) is not { } check) return PageParts.Gone("This check is no longer there", "The last scan did not make it.");
+        if (Coverage.Checks.FirstOrDefault(c => c.Id == id) is not { } check) return PageParts.Gone("This check is no longer there");
         List<Group> groups = [];
         groups.AddGroup("What was found", new[] { check.Reason }.Where(t => t.Length > 0).Select(t => new TextRow("reason", t)));
         if (!check.IsAnswered && check.HowToFix.Length > 0 && !ScanCheckCatalog.WaitsForPermission(check)) groups.Add(new Group("What helps", [new TextRow("fix", check.HowToFix)]));
@@ -108,7 +108,7 @@ public sealed partial class ActivityPages
 
     private Page ServersPage() => new()
     {
-        Kind = PageKind.One, Icon = PageIcon.Network, Title = ButtonNames.ContactedServers, Lead = "During the last scan.",
+        Kind = PageKind.One, Icon = PageIcon.Network, Title = ButtonNames.ContactedServers,
         Groups = [new Group(string.Empty, _activity.Scan is { } scan ? CoverageText.Contacts(scan).Select((text, i) => new TextRow($"{i}", text)) : [new TextRow("none", "Not looked yet.")])]
     };
 

@@ -81,7 +81,7 @@ public sealed partial class ActivityPages : IPageSource
         ]));
         return new Page
         {
-            Kind = PageKind.Hub, Title = ScreenNames.Activity, Lead = _shell.Lead(_activity.Scan is { } scan ? $"Last scan: {Lower(scan.TimestampUtc)}." : "Scan the PC. Then changes show up here."),
+            Kind = PageKind.Hub, Title = ScreenNames.Activity, Lead = _shell.Lead(_activity.Scan is { } scan ? $"Last scan: {Lower(scan.TimestampUtc)}." : string.Empty),
             Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Rescan)), Groups = groups
         };
     }
@@ -110,10 +110,10 @@ public sealed partial class ActivityPages : IPageSource
 
     private Page ChangesPage()
     {
-        if (_activity.Changes is not { } diff) return PageParts.Gone("Nothing to compare yet", "After the second scan, this page shows what is different.");
+        if (_activity.Changes is not { } diff) return PageParts.Gone("Nothing to compare yet");
         return new Page
         {
-            Kind = PageKind.Hub, Title = TabNames.Changes, Lead = $"Since the scan before: {Lower(diff.PreviousTimestampUtc)}.", Groups = LongChanges(diff)
+            Kind = PageKind.Hub, Title = TabNames.Changes, Lead = $"Since {Lower(diff.PreviousTimestampUtc)}.", Groups = LongChanges(diff)
         };
     }
 
@@ -134,10 +134,10 @@ public sealed partial class ActivityPages : IPageSource
 
     private Page ScansPage()
     {
-        if (_activity.Scans.Count == 0) return PageParts.Gone("No saved scan yet", "Every scan is saved here, to compare it later.");
+        if (_activity.Scans.Count == 0) return PageParts.Gone("No saved scan yet");
         return new Page
         {
-            Kind = PageKind.Hub, Title = TabNames.EarlierScans, Lead = _activity.Scans.Count == 1 ? "The next scan can be compared with this one." : string.Empty,
+            Kind = PageKind.Hub, Title = TabNames.EarlierScans,
             Groups =
             [
                 new Group(string.Empty, _activity.Scans.Select(s => new Row(s.Id, PageParts.At(s.TimestampUtc)) { Value = $"{s.Points} points", Path = s.Id == _activity.Scan?.Id ? null : OneScan + s.Id }))
@@ -150,7 +150,7 @@ public sealed partial class ActivityPages : IPageSource
 
     private Page ScanPage(string id)
     {
-        if (_activity.CompareWith(id) is not var (old, diff) || _activity.Scan is not { } latest) return PageParts.Gone("This scan is no longer there", "Old scans are deleted when there are newer ones.");
+        if (_activity.CompareWith(id) is not var (old, diff) || _activity.Scan is not { } latest) return PageParts.Gone("This scan is no longer there");
         var (then, now) = (_activity.Scans.FirstOrDefault(s => s.Id == id), _activity.Scans.FirstOrDefault(s => s.Id == latest.Id));
         List<Group> groups = [];
         if (then is not null && now is not null)
@@ -162,7 +162,7 @@ public sealed partial class ActivityPages : IPageSource
         }
 
         groups.AddRange(LongChanges(diff));
-        return new Page { Kind = PageKind.Hub, Title = PageParts.At(old.TimestampUtc), Lead = "Compared with now.", Groups = groups };
+        return new Page { Kind = PageKind.Hub, Title = $"Since {Lower(old.TimestampUtc)}", Groups = groups };
     }
 
     // ---- what LocalGuard did
@@ -193,7 +193,7 @@ public sealed partial class ActivityPages : IPageSource
 
     private Page ActionPage(string id)
     {
-        if (_activity.Actions.FirstOrDefault(a => $"{a.Id}" == id) is not { } action) return PageParts.Gone("This is no longer listed", "Only the newest actions are kept.");
+        if (_activity.Actions.FirstOrDefault(a => $"{a.Id}" == id) is not { } action) return PageParts.Gone("This is no longer listed");
         var result = ActionNames.ResultOf(action);
         List<Row> facts = [PageParts.Fact("When", PageParts.At(action.TimestampUtc))];
         if (action.Target.Length is > 0 and < 40) facts.Add(PageParts.Fact("What", action.Target));

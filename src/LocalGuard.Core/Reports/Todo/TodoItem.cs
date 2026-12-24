@@ -50,6 +50,9 @@ public sealed record TodoItem
 
     /// <summary>The button that does it in the end, when it is not the one at <see cref="Place"/>. Its permission and undo count.</summary>
     public GuideEntry? LastButton { get; init; }
+
+    /// <summary>The part of the app this belongs to, also when the clicks are somewhere else, such as in Windows.</summary>
+    public string? About { get; init; }
     public GuideEntry? MainButton => LastButton ?? Place?.Entry;
 
     /// <summary>The line to select on that page, or null when there is none to select.</summary>
@@ -58,9 +61,6 @@ public sealed record TodoItem
 
     /// <summary>The waiting updates that solve it. Empty when it is not about updates that LocalGuard can install.</summary>
     public IReadOnlyList<PendingUpdateItem> Updates { get; init; } = [];
-
-    /// <summary>The line has a box to tick.</summary>
-    public bool IsTicked { get; init; }
 }
 
 /// <param name="Items">Most urgent first.</param>

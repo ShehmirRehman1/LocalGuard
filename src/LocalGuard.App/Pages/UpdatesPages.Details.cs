@@ -15,13 +15,13 @@ public sealed partial class UpdatesPages
 
     private Page AppPage(string key)
     {
-        if (_updates.Find(key) is not { } item) return PageParts.Gone("Nothing waits any more", "The last look found no newer version for this app.");
+        if (_updates.Find(key) is not { } item) return PageParts.Gone("Nothing waits any more");
         var update = item.Update;
         var hole = _updates.HoleOf(update);
         List<Group> groups =
         [
             new Group(string.Empty, FactsOf(update)),
-            new Group(string.Empty, [RuleRow(update.Name, update.Source, update.Id, update.CurrentVersion, update.AvailableVersion)]) { Footer = "An app that stays at a version or never updates gets no security fixes either." }
+            new Group(string.Empty, [RuleRow(update.Name, update.Source, update.Id, update.CurrentVersion, update.AvailableVersion)])
         ];
         if (update.HasNewerByFreshInstall) groups.Insert(1, new Group("Good to know", [new TextRow("newer", $"Version {update.FreshInstallVersion} exists too, but it cannot replace the installed one. To get it, uninstall the app first, then install it again.")]));
         groups.AddGroup("More", LinksOf(update));
@@ -45,7 +45,7 @@ public sealed partial class UpdatesPages
         yield return PageParts.Fact("Installed", update.CurrentVersion);
         yield return PageParts.Fact("New", update.IsPreRelease ? $"{update.AvailableVersion}, not finished yet" : update.AvailableVersion);
         yield return PageParts.Fact("Released", update.ReleasedUtc is { } day ? Details.Day(day) : "Its source does not say");
-        yield return PageParts.Fact("Comes from", update.Source);
+        yield return PageParts.Fact("Comes from", SourceNames.Title(update.Source));
         yield return PageParts.Fact("Asks for permission", update.RequiresElevation ? "Yes" : "No");
     }
 
@@ -83,7 +83,7 @@ public sealed partial class UpdatesPages
 
     private Page NewsPage(string key)
     {
-        if (_updates.Find(key)?.Update is not { } update) return PageParts.Gone("Nothing waits any more", "The last look found no newer version for this app.");
+        if (_updates.Find(key)?.Update is not { } update) return PageParts.Gone("Nothing waits any more");
         var news = _updates.NewsAbout(update);
         List<Group> groups = [];
         if (news?.Text is { } text) groups.Add(new Group("From its maker", text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select((line, i) => new TextRow($"{i}", line))) { Most = 12 });
@@ -105,7 +105,7 @@ public sealed partial class UpdatesPages
 
     private Page ResultPage(string number)
     {
-        if (!int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var index) || index >= _updates.LastResults.Count) return PageParts.Gone("Not here any more", "Newer updates have taken its place.");
+        if (!int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var index) || index >= _updates.LastResults.Count) return PageParts.Gone("Not here any more");
         var result = _updates.LastResults[index];
         var key = $"{result.Source}:{result.Id}";
         var canRetry = result.Outcome != "Succeeded" && _updates.Find(key) is not null;
@@ -119,7 +119,7 @@ public sealed partial class UpdatesPages
 
     private Page CrashPage(string number)
     {
-        if (!int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var index) || index >= Crashing.Count) return PageParts.Gone("No longer crashes", "The last scan found no more crashes of this app.");
+        if (!int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var index) || index >= Crashing.Count) return PageParts.Gone("No longer crashes");
         var app = Crashing[index];
         var record = _updates.History.FirstOrDefault(r => r.CanRollbackNow && r.PackageName.Equals(app.Name, StringComparison.OrdinalIgnoreCase) && r.NewVersion == app.NewVersion);
         return new Page
@@ -131,8 +131,8 @@ public sealed partial class UpdatesPages
                 new Group(string.Empty,
                 [
                     PageParts.Fact("Crashes since then", $"{app.Crashes}", Tone.Bad), PageParts.Fact("Last crash", Details.When(app.LastCrashUtc)), PageParts.Fact("Updated", Details.Day(app.UpdatedUtc)),
-                    PageParts.Fact("Version before", app.PreviousVersion), PageParts.Fact("Version now", app.NewVersion), PageParts.Fact("Comes from", app.Source)
-                ]) { Footer = "It did not crash in the two weeks before." }
+                    PageParts.Fact("Version before", app.PreviousVersion), PageParts.Fact("Version now", app.NewVersion), PageParts.Fact("Comes from", SourceNames.Title(app.Source))
+                ])
             ]
         };
     }
@@ -140,7 +140,7 @@ public sealed partial class UpdatesPages
     private Page HistoryPage() => new()
     {
         Kind = PageKind.Hub, Title = TabNames.InstalledLately,
-        Lead = _updates.History.Count == 0 ? "LocalGuard has not updated anything yet." : "Choose an app to go back to its old version.",
+        Lead = _updates.History.Count == 0 ? "LocalGuard has not updated anything yet." : string.Empty,
         Groups = [.. _updates.History.GroupBy(r => r.TimestampUtc.ToLocalTime().Date).Select(day => new Group(day.Key.ToString("MMMM d", CultureInfo.InvariantCulture), day.Select(HistoryRow)) { Most = 6 })]
     };
 
@@ -152,20 +152,20 @@ public sealed partial class UpdatesPages
 
     private Page BackPage(string id)
     {
-        if (_updates.History.FirstOrDefault(r => $"{r.Id}" == id) is not { } record) return PageParts.Gone("Not here any more", "Only the last 30 updates are kept.");
+        if (_updates.History.FirstOrDefault(r => $"{r.Id}" == id) is not { } record) return PageParts.Gone("Not here any more");
         List<Group> groups =
         [
             new Group(string.Empty,
             [
                 PageParts.Fact("Before", record.PreviousVersion.Length > 0 ? record.PreviousVersion : "Unknown"), PageParts.Fact("After", record.NewVersion),
-                PageParts.Fact("Updated", Details.When(record.TimestampUtc)), PageParts.Fact("Comes from", record.Source), PageParts.Fact("Name at its source", record.PackageId)
+                PageParts.Fact("Updated", Details.When(record.TimestampUtc)), PageParts.Fact("Comes from", SourceNames.Title(record.Source)), PageParts.Fact("Name at its source", record.PackageId)
             ])
         ];
         if (record.Notes.Length > 0) groups.Add(new Group("Notes", [new TextRow("notes", record.Notes)]));
         return new Page
         {
             Kind = PageKind.One, Picture = _pictures.For(record.PackageName, record.PackageId), Title = record.PackageName, Groups = groups,
-            Lead = record.RolledBack ? $"Version {record.PreviousVersion} was put back." : record.CanRollbackNow ? "The old version misses the security fixes of the new one." : "Its old version is not known, so it cannot come back.",
+            Lead = record.RolledBack ? $"Version {record.PreviousVersion} was put back." : record.CanRollbackNow ? string.Empty : "Its old version is not known, so it cannot come back.",
             Buttons = _shell.Buttons(record.CanRollbackNow ? new PageButton(ButtonNames.GoBack, () => _updates.GoBackAsync(record)) : null)
         };
     }

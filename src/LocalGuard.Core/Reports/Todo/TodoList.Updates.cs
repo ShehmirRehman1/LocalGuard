@@ -48,7 +48,7 @@ public static partial class TodoList
                 {
                     Id = $"holes.{group.Key.Urgency}", Title = $"Update {names.Count} apps",
                     Why = $"The new versions close known security holes in {string.Join(", ", names)}.",
-                    Steps = StepsTo(All, null, "Select"), Place = All, RowName = null, RowDetail = null, Updates = [.. group.SelectMany(i => i.Updates)]
+                    Steps = StepsTo(All, null), Place = All, RowName = null, RowDetail = null, Updates = [.. group.SelectMany(i => i.Updates)]
                 };
             }
         }
@@ -61,7 +61,7 @@ public static partial class TodoList
             var isAttacked = hole.ExploitedCveIds.Count > 0;
             var item = new TodoItem
             {
-                Id = $"advisory.{hole.AdvisoryId}.{name}",
+                Id = $"advisory.{hole.AdvisoryId}.{name}", About = ScreenNames.Security,
                 Urgency = UrgencyOf(hole),
                 Icon = TodoIcon.Update, Title = $"Update {name}",
                 Reason = isAttacked ? "Attackers use a hole in it" : hole.CveIds.Count == 1 ? "It has a known security hole" : "It has known security holes",
@@ -74,7 +74,7 @@ public static partial class TodoList
                 return item with
                 {
                     Title = "Install the Windows updates", Place = GuidePlace.To(AppGuide.Get("InstallWindowsUpdates")), RowName = null,
-                    Steps = StepsTo(GuidePlace.To(AppGuide.Get("InstallWindowsUpdates")), null, "Select"), Note = "Windows may ask for a restart afterwards."
+                    Steps = StepsTo(GuidePlace.To(AppGuide.Get("InstallWindowsUpdates")), null), Note = "Windows may ask for a restart afterwards."
                 };
             }
 
@@ -85,7 +85,7 @@ public static partial class TodoList
                     Icon = TodoIcon.Remove, Title = $"Replace {name}", Reason = "It gets no more security fixes",
                     Why = twins.Count == 1 ? hole.Summary : $"{hole.Summary} The same is true for {string.Join(", ", twins.Skip(1).Select(t => t.ProductName))}.",
                     Place = GuidePlace.To(AppGuide.Get("Uninstall")), RowDetail = hole.InstalledVersion, Note = hole.Remediation,
-                    Steps = [.. StepsTo(GuidePlace.To(AppGuide.Get("Uninstall")), name, "Select")]
+                    Steps = [.. StepsTo(GuidePlace.To(AppGuide.Get("Uninstall")), name)]
                 };
             }
 
@@ -99,13 +99,13 @@ public static partial class TodoList
             if (scan.Updates.FromMakers.Exists(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
             {
                 var maker = AppGuide.Get("UpdateFromMaker");
-                return item with { Place = GuidePlace.To(maker), Steps = StepsTo(GuidePlace.To(maker), name, "Find"), Note = $"Follow the window of the installer. {maker.Undo}" };
+                return item with { Place = GuidePlace.To(maker), Steps = StepsTo(GuidePlace.To(maker), name), Note = $"Follow the window of the installer. {maker.Undo}" };
             }
 
             // Without a look at the internet nobody knows yet whether there is an update
             return scan.Updates.OnlineChecksPerformed
                 ? item with { Steps = [$"If {name} has a menu, look there for updates, often under Help.", "Otherwise get the newest version from its maker's own web page.", $"Click {ButtonNames.ScanPc} in LocalGuard to check."], Note = hole.Remediation, RowName = null }
-                : item with { Place = GuidePlace.To(AppGuide.Get("LookForUpdates")), LastButton = AppGuide.Get("UpdateThis"), Steps = [.. StepsTo(GuidePlace.To(AppGuide.Get("LookForUpdates")), null, "Select"), $"Click {ButtonNames.Update} beside {name}."], Note = hole.Remediation, RowName = null };
+                : item with { Place = GuidePlace.To(AppGuide.Get("LookForUpdates")), LastButton = AppGuide.Get("UpdateThis"), Steps = [.. StepsTo(GuidePlace.To(AppGuide.Get("LookForUpdates")), null), $"Click {ButtonNames.Update} beside {name}."], Note = hole.Remediation, RowName = null };
         }
 
         private TodoItem WithUpdate(TodoItem item, PendingUpdateItem update)
@@ -114,11 +114,11 @@ public static partial class TodoList
             var decision = plan?.Items.Find(i => i.Update.Id == update.Id && i.Update.Source == update.Source);
             if (decision is null or { Disposition: PlanItemDisposition.WillUpdate })
             {
-                return row with { Place = PlaceOf(update), Steps = StepsTo(PlaceOf(update), update.Name, "Select"), Updates = [update] };
+                return row with { Place = PlaceOf(update), Steps = StepsTo(PlaceOf(update), update.Name), Updates = [update] };
             }
 
             var entry = decision.Disposition == PlanItemDisposition.NeedsFreshInstall ? GuidePlace.To(AppGuide.Get("Uninstall")) : PlaceOf(update);
-            return row with { Place = entry, Steps = StepsTo(entry, update.Name, "Select"), Note = $"Why LocalGuard does not install it by itself: {decision.Reason}" };
+            return row with { Place = entry, Steps = StepsTo(entry, update.Name), Note = $"Why LocalGuard does not install it by itself: {decision.Reason}" };
         }
 
         public IEnumerable<TodoItem> Others()
@@ -133,7 +133,7 @@ public static partial class TodoList
                 Title = $"Install {ready.Count} {(_mentioned.Count > 0 ? "more " : string.Empty)}update{(ready.Count == 1 ? string.Empty : "s")}",
                 Reason = "New versions fix errors and holes",
                 Why = $"Waiting: {string.Join(", ", ready.Take(10).Select(u => u.Name))}{(ready.Count > 10 ? $" and {ready.Count - 10} more" : string.Empty)}.",
-                Steps = StepsTo(All, null, "Select"),
+                Steps = StepsTo(All, null),
                 Note = held.Count == 0 ? "Files and settings stay as they are." : $"{held.Count} more {(held.Count == 1 ? "is" : "are")} held back. The page of each one says why.",
                 Place = All, Updates = ready
             };

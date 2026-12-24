@@ -37,8 +37,7 @@ internal static class TodoTexts
         },
         ["firewall"] = new(TodoIcon.Shield, "Turn on Windows Firewall", "Strangers in a network could get in"),
         ["uac"] = new(TodoIcon.Shield, "Let Windows ask before big changes", "Programs can change Windows without asking",
-            ["Click Start, type UAC and open Change User Account Control settings.", "Move the slider to the second mark from the top.", "Click OK."],
-            "Windows then asks before a program changes the whole PC.")
+            ["Click Start, type UAC and open Change User Account Control settings.", "Move the slider to the second mark from the top.", "Click OK."])
         {
             InWindows = new(WindowsPages.AskBeforeChanges, ["Move the slider to the second mark from the top.", "Click OK."])
         },
@@ -68,8 +67,7 @@ internal static class TodoTexts
         ["lsa.protection"] = new(TodoIcon.Shield, "Guard your sign-in secrets", "Harmful programs could read them"),
         ["network.smbv1"] = new(TodoIcon.Shield, "Turn off old file sharing", "Ransomware has used it to spread"),
         ["windowsupdate.health"] = new(TodoIcon.Update, "Get Windows updates going again", "Windows is not getting its fixes",
-            [InWindowsSettings, "Choose Windows Update.", "Click Resume updates or Check for updates."],
-            "On a work PC, ask who looks after it.")
+            [InWindowsSettings, "Choose Windows Update.", "Click Resume updates or Check for updates."])
         {
             InWindows = new(WindowsPages.WindowsUpdate, ["Click Resume updates or Check for updates."])
         },
@@ -102,19 +100,19 @@ internal static class TodoTexts
     private static readonly (string Kind, Text Text)[] Findings =
     [
         ("security.startup.unusual", new(TodoIcon.Look, "Check what starts from an unusual place", "Malware likes these places", Note: "If you do not know one, scan for malware under Security.", LastStep: "Check that you know each program.")),
-        ("security.startup.unsigned", new(TodoIcon.Look, "Check what starts with Windows", "Nobody vouches for some programs", Note: "Many small tools have no signature. It only matters if you do not know the program.", LastStep: "Check that you know each program.")),
-        ("security.services.unsigned", new(TodoIcon.Look, "Check services in the background", "Nobody vouches for some of them", Note: "Many small tools have no signature. It only matters if you do not know the program.", LastStep: "Check that you know each service.")),
+        ("security.startup.unsigned", new(TodoIcon.Look, "Check what starts with Windows", "Nobody vouches for some programs", LastStep: "Check that you know each program.")),
+        ("security.services.unsigned", new(TodoIcon.Look, "Check services in the background", "Nobody vouches for some of them", LastStep: "Check that you know each service.")),
         ("security.extensions.outside-store", new(TodoIcon.Look, "Check your browser extensions", "Some are not from a store", Note: "Remove what you do not know on the Extensions page of the browser.", LastStep: "Check that you know each extension.")),
         ("hardware.disk.critical", new(TodoIcon.Drive, "Back up your files now", "A drive may be failing",
-            ["Copy important files to another drive or to the cloud.", "Have the drive replaced."], "Do this before anything else. Updates and repairs also strain the drive.")),
+            ["Copy important files to another drive or to the cloud.", "Have the drive replaced."])),
         ("hardware.disk.trend", new(TodoIcon.Drive, "Back up your files", "A drive is getting worse", ["Copy important files to another drive or to the cloud.", "Plan to replace the drive."])),
-        ("hardware.disk.wear", new(TodoIcon.Drive, "Keep an eye on a drive", "It is worn or too warm", Note: "Have a copy of your important files. For heat, clean the fans and keep the air slots free.", LastStep: "Look at the wear and the temperature.")),
-        ("hardware.disk.low-space", new(TodoIcon.Drive, "Free up space", "A drive is nearly full", Note: "Sign-ins, saved passwords and documents are not touched. Big files, on the same page, shows what else is big.")),
+        ("hardware.disk.wear", new(TodoIcon.Drive, "Keep an eye on a drive", "It is worn or too warm", Note: "For heat, clean the fans and keep the air slots free.", LastStep: "Look at the wear and the temperature.")),
+        ("hardware.disk.low-space", new(TodoIcon.Drive, "Free up space", "A drive is nearly full")),
         ("hardware.reliability.unexpected-shutdowns", new(TodoIcon.Look, "Find out why the PC turns off", "It stopped without shutting down", Note: "Often the reason is heat, the power supply or a graphics driver.", LastStep: "Compare the dates with what you did then.")),
         ("hardware.reliability.crashes", new(TodoIcon.Look, "Look at a program that crashes", "It stopped several times this week", Note: "Update that program, or uninstall it and install it again.", LastStep: "See which program it is.")),
         ("diagnostics.path.shadowing", new(TodoIcon.Look, "Check commands that exist twice", "An old copy may be the one that runs", Note: "Remove the copy you do not use under Apps.", LastStep: "See which commands exist twice.")),
         ("diagnostics.env.", new(TodoIcon.Look, "Check settings that block the internet", "Updates of some tools may fail", Note: "Leave them if you or your company set them on purpose.", LastStep: "See which settings they are.")),
-        ("os.pending-reboot", new(TodoIcon.Restart, "Restart the PC", "Updates wait for it", Note: "Save your open work first. Start, Power, Restart does the same.")),
+        ("os.pending-reboot", new(TodoIcon.Restart, "Restart the PC", "Updates wait for it", Note: "Save your open work first.")),
         ("os.lifecycle.eol", new(TodoIcon.Update, "Move to a newer Windows", "This one gets no more fixes",
             ["Back up your important files.", InWindowsSettings, "Choose Windows Update and install the newer version it offers."], "If it offers none, this PC may be too old for it. Ask somebody with experience.")
         {

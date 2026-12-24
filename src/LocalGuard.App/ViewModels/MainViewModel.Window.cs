@@ -22,7 +22,7 @@ public sealed partial class MenuEntry(GuideScreen screen, LucideIconKind icon, I
     public LucideIconKind Icon => icon;
     public IRelayCommand Open => open;
     public bool HasCount => Count > 0;
-    public string Spoken => Count switch { 0 => Name, 1 => $"{Name}, 1 problem", _ => $"{Name}, {Count} problems" };
+    public string Spoken => Count == 0 ? Name : $"{Name}, {Words.Count(Count, Name == ScreenNames.Updates ? "update" : "problem")}";
 }
 
 /// <summary>The side menu, the search and which page is open.</summary>
@@ -81,8 +81,8 @@ public sealed partial class MainViewModel
     {
         foreach (var entry in Menu)
         {
-            var problems = Home.Problems.Where(p => p.Place?.Screen == entry.Name).ToList();
-            entry.Count = problems.Count;
+            var problems = Home.Problems.Where(p => HomePages.IsAbout(p, entry.Name)).ToList();
+            entry.Count = entry.Name == ScreenNames.Updates ? Updates.Ready().Count : problems.Count; // the number in the title of that page
             entry.IsUrgent = problems.Exists(p => p.Urgency == TodoUrgency.FixNow);
         }
     }
@@ -171,9 +171,10 @@ public sealed partial class MainViewModel
 
     partial void OnSearchTextChanged(string value) => FindResults();
 
-    private void FindResults()
+    /// <param name="selected">Stays selected when it is still there.</param>
+    private void FindResults(string? selected = null)
     {
-        ViewModelHelpers.ReplaceCollection(SearchResults, SearchIndex.Find(SearchText ?? string.Empty, Home.Problems, OpenPath, () => _ = RunQuickLocalScanAsync()));
-        SelectedResult = SearchResults.FirstOrDefault();
+        ViewModelHelpers.ReplaceCollection(SearchResults, SearchIndex.Find(SearchText ?? string.Empty, Home.Problems, Pages.Things, OpenPath, () => _ = RunQuickLocalScanAsync()));
+        SelectedResult = SearchResults.FirstOrDefault(r => r.Title == selected) ?? SearchResults.FirstOrDefault();
     }
 }

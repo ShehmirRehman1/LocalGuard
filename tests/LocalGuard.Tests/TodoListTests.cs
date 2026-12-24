@@ -51,7 +51,7 @@ public sealed partial class TodoListTests
 
         var item = Assert.Single(TodoList.Build(scan, null).Items);
 
-        Assert.Equal(["Open Updates.", "Choose Apps.", "Select Papyrus.", "Click Update."], item.Steps);
+        Assert.Equal(["Open Updates.", "Choose Apps.", "Click Update beside Papyrus."], item.Steps);
         Assert.Equal("updates/apps", item.Place?.Path);
         Assert.Equal(("Papyrus", "1.0 → 2.0"), (item.RowName, item.RowDetail));
     }
@@ -141,7 +141,7 @@ public sealed partial class TodoListTests
         var items = TodoList.Build(scan, null).Items;
 
         Assert.Equal(["Turn on Windows Firewall", "Let Windows ask before big changes"], items.Select(i => i.Title));
-        Assert.Equal(["Open Security.", "Choose Windows protection.", "Select Windows Firewall.", "Click Turn On."], items[0].Steps);
+        Assert.Equal(["Open Security.", "Choose Windows protection.", "Click Turn On beside Windows Firewall."], items[0].Steps);
         Assert.Null(items[1].Place);
         Assert.True(items[1].Steps.Count >= 3);
     }

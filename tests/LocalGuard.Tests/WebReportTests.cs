@@ -91,7 +91,9 @@ public sealed partial class WebReportTests
     [Fact]
     public void Picture_HasTheNamesAndOrderOfTheApp()
     {
-        var data = Data(Page(Scan()));
+        var page = Page(Scan());
+        if (Environment.GetEnvironmentVariable("LOCALGUARD_PICTURES") is { Length: > 0 } folder) File.WriteAllText(Path.Combine(folder, "report.html"), page);
+        var data = Data(page);
         var menu = data["menu"]!.AsArray().Select(n => n!.ToString()).ToList();
         Assert.Equal(AppGuide.Screens.Take(menu.Count).Select(s => s.Name), menu);
 
@@ -117,9 +119,9 @@ public sealed partial class WebReportTests
         foreach (var entry in AppGuide.Entries.Where(e => e.Screen is not (ScreenNames.SideMenu or ScreenNames.Home or ScreenNames.Activity or ScreenNames.Settings)))
         {
             var scene = WebReport.Draw(new TodoItem { Id = "x", Urgency = TodoUrgency.FixNow, Icon = TodoIcon.Look, Title = "x", Reason = "x", Why = "x", Steps = [], Place = GuidePlace.To(entry), RowName = "row" })!;
-            var numbers = new[] { 1, scene.TabAt, scene.RowAt, scene.TopAt, scene.MenuAt, scene.ButtonAt }.OfType<int>().Order().ToList();
+            var numbers = new[] { 1, scene.TabAt, scene.RowAt, scene.ButtonAt }.OfType<int>().Order().ToList();
             Assert.Equal(Enumerable.Range(1, numbers.Count), numbers);
-            Assert.Contains(entry.Button, new[] { scene.Top, scene.Menu, scene.Button });
+            Assert.Equal(entry.Button, scene.Button);
         }
     }
 
@@ -130,6 +132,6 @@ public sealed partial class WebReportTests
     private static partial Regex Loads();
 
     // ${o.title} or ${v.name} without E( around it
-    [GeneratedRegex(@"\$\{(o|v)\.(title|reason|why|note|name|detail|tab|screen|top|menu|button|id)\}", RegexOptions.ExplicitCapture, 1000)]
+    [GeneratedRegex(@"\$\{(o|v)\.(title|reason|why|note|name|detail|tab|screen|button|id)\}", RegexOptions.ExplicitCapture, 1000)]
     private static partial Regex Inserted();
 }

@@ -22,7 +22,7 @@ public sealed partial class SecurityPages
 
         List<Row> list = [new("list", "List of known holes") { Icon = PageIcon.List, Value = coverage is null ? "Not here yet" : PageParts.Ago(coverage.ListGeneratedUtc), Tone = coverage?.IsOutdated(DateTimeOffset.UtcNow) == true ? Tone.Wait : Tone.Quiet, Button = _shell.RowButton(ButtonNames.UpdateSecurityList, _security.UpdateHoleListAsync) }];
         list.Add(new Row("packages", "Developer packages") { Icon = PageIcon.Terminal, Button = _shell.RowButton(ButtonNames.CheckPackagesOnline, _security.CheckPackagesOnlineAsync) });
-        groups.Add(new Group("Compared with", list) { Footer = "Checking packages sends their names and versions to osv.dev." });
+        groups.Add(new Group("Compared with", list) { Footer = "Check Online sends package names to osv.dev." });
 
         if (coverage is not null)
         {
@@ -40,7 +40,7 @@ public sealed partial class SecurityPages
         {
             Kind = PageKind.Hub, Groups = groups, Buttons = _shell.Buttons(),
             Title = holes.Count > 0 ? $"{Words.Count(holes.Count, "app")} with known holes" : coverage is not null && IsReliable(coverage) ? "No known hole" : "Not checked yet",
-            Lead = _shell.Lead(attacked > 0 ? "Attackers already use some of them." : holes.Count > 0 ? "Updates close most of them."
+            Lead = _shell.Lead(attacked > 0 ? "Attackers already use some of them." : holes.Count > 0 ? string.Empty
                 : coverage is null ? "The list of known holes is not on this PC yet." : coverage.IsOutdated(DateTimeOffset.UtcNow) ? "The list is over a week old, so newer holes are missing." : $"In the {Words.Count(coverage.AppsChecked, "app")} that could be checked.")
         };
     }
@@ -82,7 +82,7 @@ public sealed partial class SecurityPages
         List<Group> groups = [];
         groups.AddGroup("Not in the list", coverage.AppsWithoutData.Order(StringComparer.CurrentCultureIgnoreCase).Select((a, i) => new Row($"{i}", a) { Picture = _pictures.For(a, a) }), most: 8, detail: $"{coverage.AppsWithoutData.Count}");
         groups.AddGroup("Their version could not be read", coverage.AppsWithUnreadableVersion.Order(StringComparer.CurrentCultureIgnoreCase).Select((a, i) => new Row($"{i}", a) { Picture = _pictures.For(a, a) }), most: 8);
-        return new Page { Kind = PageKind.Hub, Title = "Could not be checked", Lead = "Nobody can say whether these are safe. Keep them updated.", Groups = groups };
+        return new Page { Kind = PageKind.Hub, Title = "Could not be checked", Groups = groups };
     }
 
     private Page ClosedHoles()
@@ -90,7 +90,7 @@ public sealed partial class SecurityPages
         var closed = Now.ClosedHoles;
         return new Page
         {
-            Kind = PageKind.Hub, Title = closed.Count > 0 ? $"{Words.Count(closed.Sum(h => h.CveIds.Count), "hole")} gone" : "Nothing yet", Lead = "In the last year on this PC.",
+            Kind = PageKind.Hub, Title = closed.Count > 0 ? $"{Words.Count(closed.Sum(h => h.CveIds.Count), "hole")} gone" : "Nothing yet",
             Groups = [closed.Count > 0
                 ? new Group(string.Empty, closed.Select((h, i) => new Row($"{i}", h.ProductName) { Picture = _pictures.For(h.ProductName, h.ProductName), Value = $"{Words.Count(h.CveIds.Count, "hole")}, {PageParts.Ago(h.ClosedUtc)}", Path = $"{Closed}{i}" })) { Most = 10 }
                 : new Group(string.Empty, [PageParts.Empty(_security.Scan, "SecurityPosture.ClosedHoles", "When an update closes a known hole, it is listed here.")])]

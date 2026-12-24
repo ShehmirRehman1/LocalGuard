@@ -27,12 +27,12 @@ public sealed partial class ActivityPages
         var folder = new Group(string.Empty, [new Row("folder", ButtonNames.SavedReports) { Icon = PageIcon.Folder, Outside = _reports.OpenFolder }]);
         if (!_reports.CanSave)
         {
-            return new Page { Kind = PageKind.One, Icon = PageIcon.Assistant, Title = "No report yet", Lead = _shell.Lead("Scan the PC first."), Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Rescan)), Groups = [folder] };
+            return new Page { Kind = PageKind.One, Icon = PageIcon.Assistant, Title = "No report yet", Lead = _shell.Lead(string.Empty), Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Rescan)), Groups = [folder] };
         }
 
         return new Page
         {
-            Kind = PageKind.One, Icon = PageIcon.Assistant, Title = "Ask an AI about this PC", Lead = "Copy the report and paste it into your AI.", Buttons = [new PageButton(ButtonNames.CopyReport, _reports.CopyAsync)],
+            Kind = PageKind.One, Icon = PageIcon.Assistant, Title = "Ask an AI about this PC", Buttons = [new PageButton(ButtonNames.CopyReport, _reports.CopyAsync)],
             Groups =
             [
                 new Group("Save a report", Kinds.Select(k => new Row($"{k.Kind}", k.Name)
@@ -41,7 +41,7 @@ public sealed partial class ActivityPages
                     Button = _reports.Saving is null ? new RowButton(ButtonNames.SaveReport, () => _reports.SaveAsync(k.Kind)) : null
                 }))
                 {
-                    Most = 3, Footer = _reports.HidesPersonalDetails ? "Your name is hidden. LocalGuard sends nothing." : "Reports contain your name and this PC's name. LocalGuard sends nothing."
+                    Most = 3, Footer = _reports.HidesPersonalDetails ? string.Empty : "Reports contain your name and this PC's name."
                 },
                 folder
             ]
@@ -70,7 +70,7 @@ public sealed partial class ActivityPages
         var found = lines.Select((line, i) => (Line: line, Id: lines.Count - i)).Where(l => (!_log.OnlyProblems || l.Line.IsProblem) && _logSearch.Finds(l.Line.Message, l.Line.Component, l.Line.Detail)).ToList();
         groups.Add(new Group(string.Empty, found.Count > 0 ? found.Take(MostLinesShown).Select(l => LineRow(l.Line, l.Id)) : [new TextRow("none", read is null ? "Reading…" : lines.Count == 0 ? "The log is empty." : "No line matches.")])
         {
-            Most = 20, Footer = found.Count > MostLinesShown ? $"The newest {MostLinesShown} of {found.Count}. The search looks through all of them." : string.Empty
+            Most = 20, Footer = found.Count > MostLinesShown ? $"The newest {MostLinesShown} of {found.Count}." : string.Empty
         });
         if (_log.Folder is { } folder) groups.Add(new Group(string.Empty, [_shell.Folder("folder", ButtonNames.LogFolder, folder)]));
 
@@ -78,7 +78,7 @@ public sealed partial class ActivityPages
         return new Page
         {
             Kind = PageKind.Hub, Title = TabNames.Log, Search = _logSearch, Groups = groups,
-            Lead = read is null ? "Reading…" : lines.Count == 0 ? string.Empty : problems == 0 ? $"No warnings in the newest {Words.Count(lines.Count, "line")}." : $"{Words.Count(problems, "warning")} in the newest {lines.Count} lines.",
+            Lead = read is null ? "Reading…" : problems == 0 ? string.Empty : $"{Words.Count(problems, "warning")} in the newest {lines.Count} lines.",
             Buttons = [new PageButton(ButtonNames.ReadLogAgain, _log.ReadAsync, ButtonRole.Second), new PageButton(_log.OnlyProblems ? ButtonNames.ShowAll : ButtonNames.OnlyProblems, () => _log.ShowOnlyProblems(!_log.OnlyProblems), ButtonRole.Second)]
         };
     }
@@ -92,7 +92,7 @@ public sealed partial class ActivityPages
     private Page LinePage(string id)
     {
         var lines = _log.Lines ?? [];
-        if (!int.TryParse(id, CultureInfo.InvariantCulture, out var number) || number < 1 || number > lines.Count) return PageParts.Gone("This line is no longer there", "The log was read again.");
+        if (!int.TryParse(id, CultureInfo.InvariantCulture, out var number) || number < 1 || number > lines.Count) return PageParts.Gone("This line is no longer there");
         var line = lines[^number];
         List<Group> groups = [new Group("What it says", [new TextRow("message", line.Message)])];
         if (line.Detail.Length > 0) groups.Add(new Group("Details", [new TextRow("detail", line.Detail)]));

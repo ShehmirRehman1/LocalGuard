@@ -22,7 +22,7 @@ public sealed partial class PcPages
         return new Page
         {
             Kind = PageKind.One, Icon = PageIcon.Repair, Title = TabNames.WindowsFiles,
-            Lead = _shell.Lead(last is null ? "LocalGuard has not checked them yet." : last.Summary.Length > 0 ? $"{PageParts.Ago(last.When)}: {last.Summary}" : $"Last checked {PageParts.Ago(last.When).ToLowerInvariant()}."),
+            Lead = _shell.Lead(last is null ? "Not checked yet." : last.Summary.Length > 0 ? $"{PageParts.Ago(last.When)}: {last.Summary}" : $"Last checked {PageParts.Ago(last.When).ToLowerInvariant()}."),
             Buttons = _shell.Buttons(),
             Groups =
             [
@@ -48,7 +48,7 @@ public sealed partial class PcPages
             if (run.Output.Length > 0) groups.Add(new Group("What Windows said", [new TextRow("output", run.Output)]));
         }
 
-        return new Page { Kind = PageKind.One, Icon = PageIcon.Repair, Title = tool.Name, Lead = _shell.Lead(AppGuide.Find(tool.Action)!.Purpose), Groups = groups, Buttons = _shell.Buttons(new PageButton(ButtonNames.StartTool, () => _pc.RunToolAsync(tool.Action, tool.Name))) };
+        return new Page { Kind = PageKind.One, Icon = PageIcon.Repair, Title = tool.Name, Lead = _shell.Lead($"Takes {tool.Takes.ToLowerInvariant()}."), Groups = groups, Buttons = _shell.Buttons(new PageButton(ButtonNames.StartTool, () => _pc.RunToolAsync(tool.Action, tool.Name))) };
     }
 
     // ---- PATH
@@ -67,7 +67,7 @@ public sealed partial class PcPages
         if (_path.CanClean) groups.Add(new Group("Cleaning removes", _path.Preview.RemovedEntries.Select((e, i) => new TextRow($"{i}", e))) { Sign = Tone.Wait, Most = 6 });
         groups.AddGroup("Not there any more", Diagnostics.MissingPathDirectories.Select((d, i) => new TextRow($"{i}", d)), most: 4);
         groups.AddGroup("There more than once", Diagnostics.DuplicatePathEntries.Select((d, i) => new Row($"{i}", d.Directory) { Value = $"{d.Count} times" }), most: 4);
-        groups.AddGroup("Commands that exist more than once", Diagnostics.CommandShadows.Select((c, i) => new TextRow($"{i}", $"{c.Command}: Windows runs {c.WinningPath}, not {string.Join(" or ", c.ShadowedPaths)}")), most: 6, footer: "Normal when you installed a tool twice on purpose.");
+        groups.AddGroup("Commands that exist more than once", Diagnostics.CommandShadows.Select((c, i) => new TextRow($"{i}", $"{c.Command}: Windows runs {c.WinningPath}, not {string.Join(" or ", c.ShadowedPaths)}")), most: 6);
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_pc.Scan, "Diagnostics.DuplicatePathEntries", "No doubled or missing folder.")]));
         return new Page
         {
@@ -105,14 +105,14 @@ public sealed partial class PcPages
         groups.Add(new Group("From another PC", [new Row("open", "List from a file") { Icon = PageIcon.Folder, Button = _shell.RowButton(ButtonNames.OpenFile, _lists.OpenFileAsync) }]));
         return new Page
         {
-            Kind = PageKind.One, Icon = PageIcon.List, Title = TabNames.SetupLists, Groups = groups, Lead = _shell.Lead(_pc.Scan is null ? "Scan the PC first, then save its list." : "Take the list to a new PC and install them there."),
+            Kind = PageKind.One, Icon = PageIcon.List, Title = TabNames.SetupLists, Groups = groups, Lead = _shell.Lead("For setting up a new PC."),
             Buttons = _pc.Scan is null ? [] : _shell.Buttons(new PageButton(ButtonNames.SaveListOfThisPc, _lists.Save), new PageButton(ButtonNames.SaveToFile, _lists.SaveAsFileAsync, ButtonRole.Second))
         };
     }
 
     private Page ListPage(string id)
     {
-        if (_lists.Lists.FirstOrDefault(l => l.Id == id) is not { } list) return PageParts.Gone("The list is gone", "It was deleted.");
+        if (_lists.Lists.FirstOrDefault(l => l.Id == id) is not { } list) return PageParts.Gone("The list is gone");
         var delete = new PageButton(ButtonNames.DeleteList, () => _lists.DeleteAsync(id), ButtonRole.Second);
         if (_lists.Compare(list) is not { } report) return new Page { Kind = PageKind.One, Icon = PageIcon.List, Title = list.Name, Lead = _pc.Scan is null ? "Scan the PC first to compare it." : "This list cannot be read.", Buttons = _shell.Buttons(delete) };
 
@@ -125,13 +125,13 @@ public sealed partial class PcPages
         {
             Picture = _pictures.For(a.Name, a.Id), Value = SourceNames.Title(a.Source), Button = a.CanAutoInstall ? _shell.RowButton(ButtonNames.InstallOne, () => _lists.InstallAsync([a])) : null
         }), most: 8, detail: $"{missing.Count}");
-        groups.AddGroup("Get these from their makers", report.MissingManualApps.Select((a, i) => new Row($"{i}", a.Name) { Value = string.Join(", ", new[] { a.Publisher, a.Version }.Where(t => t.Length > 0)) }), most: 5, footer: "No source can install them.");
+        groups.AddGroup("Get these from their makers", report.MissingManualApps.Select((a, i) => new Row($"{i}", a.Name) { Value = string.Join(", ", new[] { a.Publisher, a.Version }.Where(t => t.Length > 0)) }), most: 5);
         groups.AddGroup("Other version here", report.VersionDrifts.Select(d => new Row($"{d.Source}:{d.Id}", d.Name) { Value = $"{d.BaselineVersion} in the list, {d.CurrentVersion} here" }), most: 4);
         groups.AddGroup("Only on this PC", report.ExtraPackages.DistinctBy(KeyOf, StringComparer.OrdinalIgnoreCase).Select(a => new Row(KeyOf(a), a.Name) { Value = a.Version }), most: 4);
         groups.Add(new Group(string.Empty, [PageParts.Fact("The same on both", Words.Count(report.MatchingCount, "app")), PageParts.Fact("Saved", Converters.Details.When(list.CreatedUtc)), PageParts.Fact("Made on", Known(list.Platform))]));
         return new Page
         {
-            Kind = PageKind.Hub, Groups = groups, Title = missing.Count == 0 ? "Nothing is missing here" : $"{Words.Count(missing.Count, "app")} missing here", Lead = _shell.Lead($"Compared with the list \"{list.Name}\"."),
+            Kind = PageKind.Hub, Groups = groups, Title = missing.Count == 0 ? "Nothing is missing here" : $"{Words.Count(missing.Count, "app")} missing here", Lead = _shell.Lead(list.Name),
             Buttons = _shell.Buttons(delete, canInstall.Count > 0 ? new PageButton(ButtonNames.InstallAllOfList, () => _lists.InstallAsync(canInstall)) : null)
         };
     }

@@ -13,7 +13,15 @@ public interface IPageSource
     /// <summary>Null when the page belongs to another part.</summary>
     /// <param name="path">Such as "updates" or "updates/rules".</param>
     Page? Build(string path);
+
+    /// <summary>What the last scan found here and what has a page of its own, for the search.</summary>
+    IEnumerable<Thing> Things => [];
 }
+
+/// <summary>Something of this PC that a person can look for by its name.</summary>
+/// <param name="Where">What it is, such as "App".</param>
+/// <param name="Picture">Its own picture. Read only when it is shown.</param>
+public sealed record Thing(string Name, string Where, string Path, PageIcon Icon, Func<Avalonia.Media.IImage>? Picture = null);
 
 /// <summary>Which page is open, and the way back.</summary>
 public sealed partial class PageNavigator : ObservableObject
@@ -31,6 +39,8 @@ public sealed partial class PageNavigator : ObservableObject
         _sources = sources;
         foreach (var source in sources) source.Changed += (_, _) => Refresh();
     }
+
+    public IEnumerable<Thing> Things => _sources.SelectMany(s => s.Things);
 
     public string Path => _stops.Count == 0 ? string.Empty : _stops[^1].Path;
 

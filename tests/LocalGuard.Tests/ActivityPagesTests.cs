@@ -186,7 +186,7 @@ public sealed class ActivityPagesTests : IDisposable
     [Fact]
     public async Task EveryReport_IsSaved_Opened_AndWrittenDown()
     {
-        Assert.Equal("Scan the PC first.", _stage.At("activity/reports").Lead);
+        Assert.Equal(string.Empty, _stage.At("activity/reports").Lead);
         Fill(_stage);
         foreach (var kind in Enum.GetValues<ReportKind>()) await _stage.Reports.SaveAsync(kind);
 

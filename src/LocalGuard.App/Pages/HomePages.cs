@@ -81,8 +81,11 @@ public sealed class HomePages(HomeActions actions) : IPageSource
         _ => null
     };
 
-    /// <summary>The open problems of one part of the app, for the top of its first page.</summary>
-    public IEnumerable<Row> ProblemsOf(string screen) => Problems.Where(p => p.Place?.Screen == screen).Select(p => new Row(p.Id, p.Title) { Icon = IconOf(p), Path = PathOf(p) });
+    /// <summary>The open problems of one part of the app, for the top of its first page. They look the same as on Home.</summary>
+    public IReadOnlyList<Group> ProblemsOf(string screen) => ProblemGroups([.. Problems.Where(p => IsAbout(p, screen))]);
+
+    /// <summary>A hole belongs to Security and also to Updates when an update closes it.</summary>
+    public static bool IsAbout(TodoItem problem, string screen) => problem.About == screen || problem.Place?.Screen == screen;
 
     public static string PathOf(TodoItem item) => Problem + item.Id;
 
@@ -100,9 +103,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
 
     private Page Home()
     {
-        List<Group> groups = [];
-        AddProblems(groups, "Fix now", TodoUrgency.FixNow, Tone.Bad);
-        AddProblems(groups, "Can wait", TodoUrgency.FixSoon, Tone.Wait);
+        List<Group> groups = [.. ProblemGroups(Problems)];
         if (LocalGuardRows() is { Count: > 0 } own) groups.Add(new Group("LocalGuard", own));
         if (Problems.Count == 0 && _scan is { } scan) groups.Add(new Group(string.Empty, FactsOf(scan)));
 
@@ -145,10 +146,12 @@ public sealed class HomePages(HomeActions actions) : IPageSource
         var n => $"{n} things are not known yet"
     };
 
-    private void AddProblems(List<Group> groups, string heading, TodoUrgency urgency, Tone sign)
+    private List<Group> ProblemGroups(IReadOnlyList<TodoItem> problems)
     {
-        var rows = Problems.Where(p => p.Urgency == urgency).Select(RowOf).ToList();
-        if (rows.Count > 0) groups.Add(new Group(heading, rows) { Sign = sign, Most = urgency == TodoUrgency.FixNow ? 0 : 4 });
+        List<Group> groups = [];
+        groups.AddGroup("Fix now", problems.Where(p => p.Urgency == TodoUrgency.FixNow).Select(RowOf), Tone.Bad);
+        groups.AddGroup("Can wait", problems.Where(p => p.Urgency == TodoUrgency.FixSoon).Select(RowOf), Tone.Wait, most: 4);
+        return groups;
     }
 
     // Only what is urgent has its button right here. One more button on every row would hide which one matters
@@ -181,10 +184,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
         {
             groups.Add(trends.Indicators.Count == 0
                 ? new Group("Compared with earlier scans", [new TextRow("none", trends.Summary)])
-                : new Group("Compared with earlier scans", trends.Indicators.Select(t => new TextRow(t.Metric, $"{t.Metric}: {t.Direction}. {t.Detail}") { Tone = ToneOf(t.Status) }))
-                {
-                    Footer = $"{trends.Summary} From {trends.SnapshotsAnalyzed} scans."
-                });
+                : new Group("Compared with earlier scans", trends.Indicators.Select(t => new TextRow(t.Metric, $"{t.Metric}: {t.Direction}. {t.Detail}") { Tone = ToneOf(t.Status) })) { Detail = $"{trends.SnapshotsAnalyzed} scans" });
         }
 
         if (_scan is { } scan)
@@ -193,7 +193,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
             groups.Add(new Group(string.Empty, [new Row("checks", ButtonNames.SeeEveryCheck) { Icon = PageIcon.Checks, Value = $"{scan.Coverage.Answered} of {scan.Coverage.Expected} done", Path = ActivityPages.ChecksPath }]));
         }
 
-        return new Page { Kind = PageKind.Hub, Title = "More about this PC", Lead = _scan is null ? string.Empty : $"{_scan.Coverage.Answered} of {_scan.Coverage.Expected} checks count for the score.", Groups = groups };
+        return new Page { Kind = PageKind.Hub, Title = "More about this PC", Groups = groups };
     }
 
     private static IEnumerable<Row> StateOf(DeviceScanSnapshot scan)
@@ -213,7 +213,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
     };
 
     // A problem that is solved while its page is open
-    private static Page Solved() => new() { Kind = PageKind.One, Icon = PageIcon.Protected, Title = "This is solved", Lead = "The last scan did not find it any more." };
+    private static Page Solved() => new() { Kind = PageKind.One, Icon = PageIcon.Protected, Title = "This is solved" };
 
     private Page ProblemPage(string id)
     {
@@ -223,7 +223,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
         if (id == "coverage.gaps") groups.Add(new Group("Not known yet", _scan!.Coverage.Gaps.Select(g => new TextRow(g.Id, $"{g.Title}: {g.Reason}"))) { Most = 5 });
         var steps = item.InWindows?.Steps ?? item.Steps;
         if (fix is null && steps.Count > 0) groups.Add(new Group("What to do", steps.Select((step, i) => new TextRow($"{i}", step, i + 1))));
-        if (item.Note.Length > 0) groups.Add(new Group("Good to know", [new TextRow("note", item.Note)]));
+        if (fix is null && item.Note.Length > 0) groups.Add(new Group("Good to know", [new TextRow("note", item.Note)]));
         if (_scan?.Findings.Find(f => f.RuleId == id) is { } finding)
         {
             groups.AddGroup("Details", [PageParts.HowBad(finding.Severity), PageParts.Fact("Kind", finding.Category), .. finding.TechnicalDetails.Length > 0 ? [new TextRow("details", finding.TechnicalDetails)] : Array.Empty<Row>()]);
@@ -258,7 +258,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
 
     private Page WarningPage() => new()
     {
-        Kind = PageKind.One, Icon = PageIcon.Warning, Title = "Saved scans were lost", Lead = StorageWarning.Length > 0 ? StorageWarning : "This message was closed.",
+        Kind = PageKind.One, Icon = PageIcon.Warning, Title = "Saved scans were lost", Lead = StorageWarning,
         Buttons = StorageWarning.Length > 0 ? [new PageButton("Dismiss", actions.ForgetWarning)] : []
     };
 

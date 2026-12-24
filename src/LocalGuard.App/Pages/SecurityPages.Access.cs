@@ -17,7 +17,7 @@ public sealed partial class SecurityPages
         var services = Now.ThirdPartyServices.Index().Where(s => _startSearch.Finds(s.Item.DisplayName, s.Item.Publisher ?? string.Empty, s.Item.ImagePath)).ToList();
         var tasks = Now.ScheduledTasks.Index().Where(t => _startSearch.Finds(t.Item.TaskName, t.Item.Action, t.Item.Author)).ToList();
         List<Group> groups = [];
-        groups.AddGroup("In an unusual place", apps.Where(a => a.Item.IsUnusual).Select(AppRow), Tone.Wait, most: 6, footer: "Normal PCs have nothing here.");
+        groups.AddGroup("In an unusual place", apps.Where(a => a.Item.IsUnusual).Select(AppRow), Tone.Wait, most: 6);
         groups.AddGroup("Apps", apps.Where(a => !a.Item.IsUnusual).Select(AppRow), most: 5);
         groups.AddGroup("Services", services.Select(s => new Row($"{s.Index}", s.Item.DisplayName) { Picture = _pictures.For(s.Item.DisplayName, s.Item.ServiceName), Value = Signed(s.Item.IsAuthenticodeSigned), Tone = SignedTone(s.Item.IsAuthenticodeSigned), Path = $"{Service}{s.Index}" }), most: 5);
         groups.AddGroup("Planned tasks", tasks.Select(t => new Row($"{t.Index}", t.Item.TaskName) { Picture = _pictures.For(t.Item.TaskName, t.Item.TaskName), Value = Signed(t.Item.IsAuthenticodeSigned), Tone = SignedTone(t.Item.IsAuthenticodeSigned), Path = $"{PlannedTask}{t.Index}" }), most: 5);
@@ -27,7 +27,7 @@ public sealed partial class SecurityPages
         return new Page
         {
             Kind = PageKind.Hub, Title = all > 0 ? $"{Words.Count(all, "program")} {(all == 1 ? "starts" : "start")} by themselves" : TabNames.StartsWithWindows, Search = all > 0 ? _startSearch : null, Groups = groups,
-            Lead = unsigned > 0 ? $"{unsigned} without a signature of the maker." : "Parts of Windows itself are left out."
+            Lead = unsigned > 0 ? $"{unsigned} without a signature of the maker." : string.Empty
         };
     }
 
@@ -42,18 +42,18 @@ public sealed partial class SecurityPages
         List<Group> groups = [];
         if (app.IsUnusual) groups.Add(new Group("Unusual place", [new TextRow("why", app.WhyUnusual)]) { Sign = Tone.Wait });
         groups.Add(new Group(string.Empty, [PageParts.Fact("Made by", app.Publisher is { Length: > 0 } maker ? maker : NotKnown), PageParts.Fact("Signature", Signed(app.IsAuthenticodeSigned), SignedTone(app.IsAuthenticodeSigned)), PageParts.Fact("Starts from", app.Location), FolderOf(app.Command)]));
-        groups.Add(new Group("To switch it off", [new TextRow("off", "Turn it off in the list that Windows opens. If it is not there, look in the settings of the app itself.")]));
+        groups.Add(new Group("To switch it off", [new TextRow("off", "Turn it off in the list that Windows opens, or in the app itself.")]));
         List<Row> technical = [new TextRow("command", app.Command)];
         if (app.ResolvedTargetPath is { Length: > 0 } file && !app.Command.Contains(file, StringComparison.OrdinalIgnoreCase)) technical.Add(new TextRow("file", $"Starts {file}"));
         groups.AddTechnical(_shell, technical);
-        return new Page { Kind = PageKind.One, Picture = _pictures.For(app.Name, app.Name), Icon = PageIcon.Startup, Title = app.Name, Lead = _shell.Lead("Starts when you sign in."), Groups = groups, Buttons = _shell.Buttons(OpenWindows(WindowsPages.StartupApps)) };
+        return new Page { Kind = PageKind.One, Picture = _pictures.For(app.Name, app.Name), Icon = PageIcon.Startup, Title = app.Name, Lead = _shell.Lead(string.Empty), Groups = groups, Buttons = _shell.Buttons(OpenWindows(WindowsPages.StartupApps)) };
     }
 
     private Page ServicePage(ServiceSecurityEntry service)
     {
-        List<Group> groups = [new Group(string.Empty, [PageParts.Fact("Made by", service.Publisher is { Length: > 0 } maker ? maker : NotKnown), PageParts.Fact("Signature", Signed(service.IsAuthenticodeSigned), SignedTone(service.IsAuthenticodeSigned)), PageParts.Fact("Starts", service.StartType), FolderOf(service.ImagePath)]) { Footer = "Uninstalling its app removes it." }];
+        List<Group> groups = [new Group(string.Empty, [PageParts.Fact("Made by", service.Publisher is { Length: > 0 } maker ? maker : NotKnown), PageParts.Fact("Signature", Signed(service.IsAuthenticodeSigned), SignedTone(service.IsAuthenticodeSigned)), PageParts.Fact("Starts", service.StartType), FolderOf(service.ImagePath)])];
         groups.AddTechnical(_shell, [new TextRow("name", $"Name of the service: {service.ServiceName}"), new TextRow("file", service.ImagePath)]);
-        return new Page { Kind = PageKind.One, Picture = _pictures.For(service.DisplayName, service.ServiceName), Icon = PageIcon.Startup, Title = service.DisplayName, Lead = "Runs in the background, also when nobody is signed in.", Groups = groups };
+        return new Page { Kind = PageKind.One, Picture = _pictures.For(service.DisplayName, service.ServiceName), Icon = PageIcon.Startup, Title = service.DisplayName, Groups = groups };
     }
 
     private Page TaskPage(ScheduledTaskEntry task)
@@ -68,7 +68,7 @@ public sealed partial class SecurityPages
             new Group("To switch it off", [new TextRow("off", $"In the Task Scheduler of Windows, find {task.Path}, right-click it and choose Disable.")])
         ];
         groups.AddTechnical(_shell, [new TextRow("action", task.Action)]);
-        return new Page { Kind = PageKind.One, Picture = _pictures.For(task.TaskName, task.TaskName), Icon = PageIcon.Time, Title = task.TaskName, Lead = _shell.Lead("Windows starts it at fixed times or events."), Groups = groups, Buttons = _shell.Buttons(OpenWindows(WindowsPages.TaskScheduler)) };
+        return new Page { Kind = PageKind.One, Picture = _pictures.For(task.TaskName, task.TaskName), Icon = PageIcon.Time, Title = task.TaskName, Lead = _shell.Lead(string.Empty), Groups = groups, Buttons = _shell.Buttons(OpenWindows(WindowsPages.TaskScheduler)) };
     }
 
     // ---- network
@@ -78,10 +78,10 @@ public sealed partial class SecurityPages
         var all = Now.NetworkListeners.Index().OrderBy(l => l.Item.ProcessName, StringComparer.OrdinalIgnoreCase).ThenBy(l => l.Item.Port).ToList();
         var outside = all.Where(l => l.Item.IsExposedExternally).ToList();
         List<Group> groups = [];
-        groups.AddGroup("From your network", outside.Select(PortRow), most: 6, footer: "Windows Firewall may still keep others out.");
+        groups.AddGroup("From your network", outside.Select(PortRow), most: 6);
         groups.AddGroup("Only from this PC", all.Where(l => !l.Item.IsExposedExternally).Select(PortRow), most: 4);
         if (all.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_security.Scan, "SecurityPosture.NetworkListeners", "No program waits for connections.")]));
-        groups.Add(new Group("Changed web addresses", Now.CustomHostsEntries.Count > 0 ? Now.CustomHostsEntries.Select((h, i) => new TextRow($"{i}", h)) : [PageParts.Empty(_security.Scan, "SecurityPosture.CustomHostsEntries", "None.")]) { Most = 5, Footer = "Some ad blockers and developer tools add these." });
+        groups.Add(new Group("Changed web addresses", Now.CustomHostsEntries.Count > 0 ? Now.CustomHostsEntries.Select((h, i) => new TextRow($"{i}", h)) : [PageParts.Empty(_security.Scan, "SecurityPosture.CustomHostsEntries", "None.")]) { Most = 5 });
         var programs = outside.Select(l => l.Item.ProcessName).Distinct(StringComparer.OrdinalIgnoreCase).Count();
         return new Page
         {
@@ -95,7 +95,7 @@ public sealed partial class SecurityPages
     private static Page PortPage(NetworkListenerEntry listener) => new()
     {
         Kind = PageKind.One, Icon = PageIcon.Network, Title = listener.ProcessName.Length > 0 ? listener.ProcessName : "Unknown program", Lead = listener.IsExposedExternally ? "Other devices in your network can try to connect to it." : "Only programs on this PC can connect to it.",
-        Groups = [new Group(string.Empty, [PageParts.Fact("Port", $"{listener.Port}"), PageParts.Fact("Protocol", listener.Protocol), PageParts.Fact("Address", listener.LocalAddress), PageParts.Fact("Process number", $"{listener.ProcessId}")]) { Footer = "Not yours? Scan for malware." }]
+        Groups = [new Group(string.Empty, [PageParts.Fact("Port", $"{listener.Port}"), PageParts.Fact("Protocol", listener.Protocol), PageParts.Fact("Address", listener.LocalAddress), PageParts.Fact("Process number", $"{listener.ProcessId}")])]
     };
 
     // ---- browser add-ons and driver files
@@ -104,10 +104,10 @@ public sealed partial class SecurityPages
     {
         var all = Now.BrowserExtensions.Index().OrderBy(e => e.Item.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         List<Group> groups = [];
-        groups.AddGroup("Not from a store", all.Where(e => e.Item.IsOutsideStore).Select(AddOnRow), Tone.Wait, footer: "Check that you know them.");
+        groups.AddGroup("Not from a store", all.Where(e => e.Item.IsOutsideStore).Select(AddOnRow), Tone.Wait);
         foreach (var browser in all.Where(e => !e.Item.IsOutsideStore).GroupBy(e => e.Item.Browser, StringComparer.OrdinalIgnoreCase)) groups.AddGroup(browser.Key, browser.Select(AddOnRow), most: 6);
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_security.Scan, "SecurityPosture.BrowserExtensions", "No browser has one.")]));
-        return new Page { Kind = PageKind.Hub, Title = all.Count > 0 ? Words.Count(all.Count, "browser add-on") : TabNames.BrowserAddOns, Lead = "To remove one, open the menu of the browser and choose Extensions.", Groups = groups };
+        return new Page { Kind = PageKind.Hub, Title = all.Count > 0 ? Words.Count(all.Count, "browser add-on") : TabNames.BrowserAddOns, Groups = groups };
     }
 
     private static Row AddOnRow((int Index, BrowserExtension Item) addOn) => new($"{addOn.Index}", addOn.Item.Name) { Value = addOn.Item.IsOn switch { true => "On", false => "Off", null => NotKnown }, Path = $"{AddOn}{addOn.Index}" };
@@ -119,6 +119,7 @@ public sealed partial class SecurityPages
             addOn.Abilities.Count > 0 ? new Group("It may", addOn.Abilities.Select((a, i) => new TextRow($"{i}", Capital(a)))) : new Group("It may", [new TextRow("little", "Nothing far-reaching.")]),
             new Group(string.Empty, [PageParts.Fact("Browser", addOn.Browser), PageParts.Fact("Profile", addOn.Profile.Length > 0 ? addOn.Profile : NotKnown), PageParts.Fact("Version", addOn.Version.Length > 0 ? addOn.Version : NotKnown), PageParts.Fact("Now", Capital(addOn.DescribeState()))])
         ];
+        groups.Add(new Group("To remove it", [new TextRow("remove", $"In the menu of {addOn.Browser}, choose Extensions.")]));
         groups.AddTechnical(_shell, [new TextRow("id", addOn.Id)]);
         return new Page { Kind = PageKind.One, Icon = PageIcon.Web, Title = addOn.Name, Lead = $"{Capital(addOn.DescribeOrigin())}.", Groups = groups };
     }
@@ -133,7 +134,7 @@ public sealed partial class SecurityPages
         groups.AddGroup("Running", found.Where(d => d.Item.IsRunning).Select(DriverFileRow), most: 6, detail: $"{found.Count(d => d.Item.IsRunning)}");
         groups.AddGroup("Not running", found.Where(d => !d.Item.IsRunning).Select(DriverFileRow), most: 4, detail: $"{found.Count(d => !d.Item.IsRunning)}");
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [all.Count > 0 ? new TextRow("nothing", "No driver file has this name.") : PageParts.Empty(_security.Scan, "SecurityPosture.KernelDrivers", "Windows lists none.")]));
-        return new Page { Kind = PageKind.Hub, Title = all.Count > 0 ? Words.Count(all.Count, "driver file") : TabNames.DriverFiles, Lead = "Compared with drivers that attackers use.", Search = all.Count > 0 ? _driverSearch : null, Groups = groups };
+        return new Page { Kind = PageKind.Hub, Title = all.Count > 0 ? Words.Count(all.Count, "driver file") : TabNames.DriverFiles, Search = all.Count > 0 ? _driverSearch : null, Groups = groups };
     }
 
     private static Row DriverFileRow((int Index, KernelDriverFile Item) driver) => new($"{driver.Index}", Path.GetFileName(driver.Item.Path)) { Path = $"{DriverFile}{driver.Index}" };

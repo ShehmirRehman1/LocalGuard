@@ -147,10 +147,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             new ActivityPages(Activity, Reports, new LogViewModel(logger), _shell, Security.CheckAsAdministratorAsync),
             new SettingsPages(Settings, OwnUpdate, _shell, () => (Schedule.SavedUpdate is not null, Updates.Rules.Count))
         ]);
-        pictures.Changed += (_, _) => Pages.Refresh();
+        pictures.Changed += (_, _) =>
+        {
+            Pages.Refresh();
+            if (IsSearchOpen) FindResults(SelectedResult?.Title);
+        };
         Pages.PropertyChanged += OnPageOpened;
         Home.Opened = Pages.Open;
         Home.Changed += (_, _) => ShowCounts();
+        _updatesPages.Changed += (_, _) => ShowCounts();
         Pages.OpenRoot(HomePages.Root);
 
         ShowWork();

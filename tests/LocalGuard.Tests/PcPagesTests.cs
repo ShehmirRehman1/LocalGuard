@@ -86,7 +86,7 @@ public sealed class PcPagesTests : IDisposable
     {
         _stage.Show(Scan(_stage.Dir));
         Assert.Equal("Not checked yet", _stage.At("pc").Row(TabNames.WindowsFiles)!.Value);
-        Assert.Equal("LocalGuard has not checked them yet.", _stage.At("pc/windows").Lead);
+        Assert.Equal("Not checked yet.", _stage.At("pc/windows").Lead);
     }
 
     [Fact]
@@ -210,7 +210,7 @@ public sealed class PcPagesTests : IDisposable
         scan.HardwareInfo.Battery = null;
         _stage.Show(scan);
         Assert.Null(_stage.At("pc").Row(TabNames.Battery));
-        Assert.Equal("This PC runs from the socket.", _stage.At("pc/battery").Lead);
+        Assert.Equal(string.Empty, _stage.At("pc/battery").Lead);
 
         scan.Coverage = Unread("hardware.battery");
         _stage.Show(scan);

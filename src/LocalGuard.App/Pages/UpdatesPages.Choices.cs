@@ -35,7 +35,7 @@ public sealed partial class UpdatesPages
             "Look for updates in the menu of the app, often under Help.");
         groups.AddGroup("Up to date, but not updated by LocalGuard", unwatched.Where(a => a.Reason == UncoveredReason.UpToDate).Select(ExplainedRow), most: 3);
         groups.AddGroup("Not watched", unwatched.Where(a => a.Reason is not (UncoveredReason.UpToDate or UncoveredReason.NewerExists)).Select(ExplainedRow), most: 3,
-            footer: "No source knows them. Look for updates inside these apps.");
+            footer: "Look for updates inside these apps.");
 
         return new Page
         {
@@ -46,10 +46,10 @@ public sealed partial class UpdatesPages
 
     private Page MakerPage(string name)
     {
-        if (_updates.Scan?.Updates.FromMakers.Find(m => m.Name == name) is not { } update) return PageParts.Gone("Nothing waits any more", "The last look found no newer version for this app.");
+        if (_updates.Scan?.Updates.FromMakers.Find(m => m.Name == name) is not { } update) return PageParts.Gone("Nothing waits any more");
         return new Page
         {
-            Kind = PageKind.One, Picture = _pictures.For(name, null), Title = name, Lead = "Its maker offers a newer version. No package manager here has it yet.",
+            Kind = PageKind.One, Picture = _pictures.For(name, null), Title = name, Lead = "Its maker offers a newer version.",
             Buttons = _shell.Buttons(new PageButton(ButtonNames.UpdateFromMaker, () => _updates.UpdateFromMakerAsync(update))),
             Groups =
             [
@@ -79,13 +79,13 @@ public sealed partial class UpdatesPages
     {
         List<Group> groups = [];
         groups.Add(new Group("Scan", RunRows(false, _schedule.Scan)));
-        groups.Add(new Group("Update", RunRows(true, _schedule.Update)) { Footer = "They wait while the PC runs on battery." });
+        groups.Add(new Group("Update", RunRows(true, _schedule.Update)));
         groups.Add(new Group(string.Empty, [new Row("options", TabNames.UpdateOptions) { Path = "updates/options" }]));
         return new Page
         {
             Kind = PageKind.One, Icon = PageIcon.Time, Groups = groups,
             Title = !_schedule.IsKnown ? "Unknown" : _schedule.SavedUpdate is not null ? "LocalGuard updates by itself" : _schedule.SavedScan is not null ? "LocalGuard scans by itself" : "Nothing runs by itself",
-            Lead = _shell.Lead(!_schedule.IsKnown ? "Windows did not say what is planned. Saving works all the same."
+            Lead = _shell.Lead(!_schedule.IsKnown ? "Windows did not say what is planned."
                 : string.Join(" ", new[] { _schedule.SavedScan, _schedule.SavedUpdate }.OfType<PlannedRun>().Select(r => $"{r.Describe()}."))),
             Buttons = _shell.Buttons(_schedule.HasChanges ? new PageButton(ButtonNames.SavePlan, _schedule.SaveAsync) : null)
         };
@@ -133,7 +133,7 @@ public sealed partial class UpdatesPages
         List<Group> groups = [];
         groups.AddGroup("On this PC", here.Select(SwitchOf), most: 10);
         groups.AddGroup(here.Count > 0 ? "Not found here" : string.Empty, _sources.Except(here).Select(SwitchOf), most: here.Count > 0 ? 3 : 0);
-        return new Page { Kind = PageKind.Hub, Title = TabNames.UpdateSources, Lead = "Updates come only from the ones that are on.", Groups = groups };
+        return new Page { Kind = PageKind.Hub, Title = TabNames.UpdateSources, Groups = groups };
 
         SwitchRow SwitchOf(UpdateSource source) => new(source.Id, source.Name, !leftOut.Contains(source.Id, StringComparer.OrdinalIgnoreCase), on => _updates.UseSource(source.Id, on));
     }
@@ -150,10 +150,10 @@ public sealed partial class UpdatesPages
                 _updates.SetRule(rule.Source, rule.Id, UpdateRule.AsUsual, string.Empty, null);
                 return Task.CompletedTask;
             })
-        }), footer: "Apps that stay at a version or never update get no security fixes either.");
+        }));
         return new Page
         {
-            Kind = PageKind.One, Icon = PageIcon.List, Groups = groups, Lead = _updates.Rules.Count == 0 ? "Every app gets its updates." : "Fewer updates, or none.",
+            Kind = PageKind.One, Icon = PageIcon.List, Groups = groups,
             Title = _updates.Rules.Count == 0 ? "No app has a rule" : Words.Count(_updates.Rules.Count, "app has a rule", "apps have a rule"),
             Buttons = [new PageButton(ButtonNames.AddRule, () => _shell.OpenPage(AppGuide.PathTo("PinVersion")), ButtonRole.Second)]
         };

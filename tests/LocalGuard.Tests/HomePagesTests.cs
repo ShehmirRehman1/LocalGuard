@@ -84,6 +84,20 @@ public sealed class HomePagesTests
     }
 
     [Fact]
+    public void OtherParts_ShowTheirProblems_AsHomeDoes()
+    {
+        var scan = Troubled();
+        scan.SecurityPosture.AdvisoryMatches = [new VulnerabilityAdvisoryMatch { AdvisoryId = "CVE-2026-1", ProductName = "Papyrus", PackageId = "papyrus", Confidence = AdvisoryConfidence.High, Severity = FindingSeverity.Critical, Summary = "A hole.", ExploitedCveIds = ["CVE-2026-1"] }];
+        _home.Show(scan, null);
+
+        var security = _home.ProblemsOf(ScreenNames.Security);
+        Assert.Equal([("Fix now", Tone.Bad), ("Can wait", Tone.Wait)], security.Select(g => (g.Heading, g.Sign)));
+        Assert.Equal(["Update Papyrus", "Turn on Windows Firewall"], security[0].Visible.Select(r => r.Title)); // the update is on another page, but a hole belongs here too
+        Assert.Equal("Turn On", security[0].Visible.Last().Button?.Text);
+        Assert.DoesNotContain(_home.ProblemsOf(ScreenNames.Updates).SelectMany(g => g.Visible), r => r.Title.Contains("Firewall", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task OnlyAnUrgentRow_HasItsButton_AndItFixesThatOne()
     {
         _home.Show(Troubled(), null);

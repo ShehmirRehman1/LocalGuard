@@ -36,8 +36,15 @@ public sealed class MainWindowTests : IDisposable
     {
         Main.Home.Show(HomePagesTests.Troubled(), null);
         var security = Main.Menu.Single(m => m.Name == ScreenNames.Security);
-        Assert.Equal((1, true, "Security, 1 problem"), (security.Count, security.IsUrgent, security.Spoken));
+        Assert.Equal((2, true, "Security, 2 problems"), (security.Count, security.IsUrgent, security.Spoken));
         Assert.Equal(0, Main.Menu.Single(m => m.Name == ScreenNames.Home).Count);
+
+        var busy = UpdatesPagesTests.Busy(_env.Db);
+        Main.Home.Show(busy, null);
+        Main.Updates.UpdateFromSnapshot(busy); // after Home, as in a real scan
+        var updates = Main.Menu.Single(m => m.Name == ScreenNames.Updates);
+        Assert.Equal(Main.Updates.Ready().Count, updates.Count); // the same number as in the title of its page
+        Assert.Equal($"Updates, {updates.Count} updates", updates.Spoken);
     }
 
     [Fact]

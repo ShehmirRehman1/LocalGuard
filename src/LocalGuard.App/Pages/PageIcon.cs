@@ -37,6 +37,7 @@ public enum PageIcon
     Network,
     Startup,
     Apps,
+    Store,
     Film,
     Sound,
     Archive,

@@ -59,6 +59,7 @@ A job on GitHub renews the signed list every day. The app downloads it and check
 
 | Feature | State |
 | :--- | :--- |
+| *Fix All* on Home: installs what is safe to install and turns on missing protections, after one question that names each step | Tested |
 | Check every source for updates, only when asked | Tested |
 | Choose what to update, preview without changes, cancel midway | Tested |
 | Skip one version, pin a version, or exclude a package | Tested |
@@ -88,6 +89,14 @@ Release dates come from each package source, so a publisher could state a wrong 
 | Go back to the previous version, for 17 of 26 Windows sources, and check that it is really back | Proven live with all 17 |
 | Undo history | Tested |
 | Restore the user PATH from its automatic backup | Tested |
+
+## Find your way
+
+| Feature | State |
+| :--- | :--- |
+| Search every page, app, problem and setting from anywhere (Ctrl+K) | Tested |
+| Open the right page of Windows for what only Windows can change | Tested. The addresses were compared with those inside Windows 11 |
+| Use everything with the keyboard, with names for screen readers | Tested |
 
 ## Clean and repair
 

@@ -4,7 +4,7 @@
 
 **Privacy-first Windows maintenance & safe patching. Restore points, package-overlap detection, and redacted AI-ready briefs. Zero telemetry.**
 
-A calm, macOS-inspired dark desktop app built for both everyday users and developers who want full visibility and safe control over their Windows PC without bloatware, subscriptions, or cloud tracking.
+A calm, dark desktop app for everyday users and developers who want full visibility and safe control over their Windows PC without bloatware, subscriptions, or cloud tracking.
 
 <p>
   <a href="https://github.com/ShehmirRehman1/LocalGuard/actions/workflows/ci.yml"><img src="https://github.com/ShehmirRehman1/LocalGuard/actions/workflows/ci.yml/badge.svg" alt="CI Status" /></a>
@@ -27,7 +27,7 @@ A calm, macOS-inspired dark desktop app built for both everyday users and develo
 
 <br />
 
-<img src="docs/assets/screenshots/home.png" alt="LocalGuard Home Dashboard" width="900" />
+<img src="docs/assets/screenshots/home.png" alt="LocalGuard Home" width="900" />
 
 </div>
 
@@ -52,7 +52,7 @@ No `.NET` runtime or command-line setup required — both downloads on the **[Re
 
 ### Your First 60 Seconds
 1. **Launch LocalGuard** — it runs as a standard user and stays completely offline until you ask it to check updates.
-2. **Click `Scan This PC` (or press `F5`)** — inspect security posture, duplicate installs, caches, PATH conflicts, storage, and startup items in seconds.
+2. **Click `Scan PC` (or press `F5`)** — inspect security posture, duplicate installs, caches, PATH conflicts, storage, and startup items in seconds.
 3. **Review and act with confidence** — every action explains *what will change*, *what stays untouched*, *permission & time*, and *how to undo* before anything runs.
 
 ---
@@ -62,38 +62,38 @@ No `.NET` runtime or command-line setup required — both downloads on the **[Re
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/assets/screenshots/security.png" alt="Security Posture" />
-      <br /><strong>Security Posture & Threat Review</strong><br />
-      <sub>Plain-English controls, vulnerability checks, ASR rules & startup audit</sub>
+      <img src="docs/assets/screenshots/updates.png" alt="Updates" />
+      <br /><strong>Updates</strong><br />
+      <sub>Grouped by where they come from</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/assets/screenshots/duplicates.png" alt="Duplicate Software Detection" />
-      <br /><strong>Cross-Manager Duplicate Resolver</strong><br />
-      <sub>Spot conflicting installs across WinGet, Chocolatey, npm & more with <em>Keep (newest)</em></sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center">
-      <img src="docs/assets/screenshots/system-repair.png" alt="System Repair" />
-      <br /><strong>Guided System Repair</strong><br />
-      <sub>SFC, DISM & TRIM organized clearly with duration estimates and Admin badges</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="docs/assets/screenshots/hardware.png" alt="Hardware & Storage" />
-      <br /><strong>Hardware, Storage & Drivers</strong><br />
-      <sub>CPU load, memory usage, drive capacity bars, thermals & driver backups</sub>
+      <img src="docs/assets/screenshots/security.png" alt="Security" />
+      <br /><strong>Security</strong><br />
+      <sub>What is wrong, what is on, and what could be better</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/assets/screenshots/confirm-dialog.png" alt="Structured Confirmation Dialog" />
-      <br /><strong>Transparent Confirmation Dialogs</strong><br />
-      <sub>Know what changes, what stays untouched & undo options before approving UAC</sub>
+      <img src="docs/assets/screenshots/apps.png" alt="Apps" />
+      <br /><strong>Apps</strong><br />
+      <sub>One list, whatever installed them</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/assets/screenshots/command-palette.png" alt="Command Palette" />
-      <br /><strong>Keyboard Command Palette (<code>Ctrl+K</code>)</strong><br />
-      <sub>Jump anywhere or trigger quick local checks instantly without leaving the keyboard</sub>
+      <img src="docs/assets/screenshots/storage.png" alt="Storage" />
+      <br /><strong>Storage</strong><br />
+      <sub>Sizes first, then cleaning</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/assets/screenshots/question.png" alt="Before every change" />
+      <br /><strong>Before every change</strong><br />
+      <sub>What changes, what stays, and how to go back</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/assets/screenshots/search.png" alt="Search (<code>Ctrl+K</code>)" />
+      <br /><strong>Search (<code>Ctrl+K</code>)</strong><br />
+      <sub>Every page, app and setting</sub>
     </td>
   </tr>
 </table>
@@ -106,15 +106,14 @@ Full list, including what is not yet proven on a real machine: **[docs/FEATURES.
 
 | Section | What It Does |
 | :--- | :--- |
-| **Home** | Honest health overview, pending restart alerts, live KPI strip, and actionable issue inspector that jumps straight to the fix. |
-| **Updates** | Offline-by-default update checks across installed managers, selective checkboxes (`Update Selected (N)`), cancellable batch updates, Dry-Run Pipeline, and unified **Rules** (skipped, pinned & excluded). |
-| **Security** | Windows Defender, Firewall, SmartScreen, BitLocker, UAC & Core Isolation checks with inline `Check with Admin` on unknown items, local vulnerability matching, Exploit Protection / ASR rules, and searchable Startup / Services / Tasks / Listening Ports. |
-| **Applications** | Unified inventory with click-to-inspect details, active-first package manager health, duplicate installation detection, and **WSL & AI** CLI/workspace monitoring. |
-| **Hardware** | CPU load, RAM breakdown, drive capacity bars, optional elevated SMART & thermal probe, connected-first network adapters, driver backups, and reliability events. |
-| **Cleanup & Repair** | Reactive **Cache Cleanup** with live MB totals and optional single-UAC Windows Temp/DISM cleanup, safe **User PATH** cleanup with automatic backup & restore, and **System Repair** (SFC, DISM, TRIM) with live status/output. |
-| **Recovery** | Windows System Restore points, scheduled background tasks (clearly separated from in-app tray refresh), setup lists that install your apps on a new PC, and rollback history. |
-| **Activity** | Changes since last scan, local audit trail, clickable scan history snapshots with comparison, and canonical **Copy AI Brief** / HTML / JSON exports (privacy-scrubbed by default). |
-| **Settings** | Default update policy, scan retention, tray behavior, privacy scrubbing toggle, technical-details default, update exclusions picker, opt-in **About & App Updates** (with SHA-256 verification), and local data folder access. |
+| **Home** | A score, what to fix now and what can wait. *Fix All* does what it safely can, after one question. |
+| **Updates** | New versions from every package manager, Windows Update and app makers, grouped by where they come from. Choose, wait, skip or go back to the old version. |
+| **Security** | Known holes in your apps and in Windows, 33 protection checks with fix and undo, 18 extra protections, and lists of what starts with Windows, listens on the network, or sits in your browsers. |
+| **Apps** | Every installed app in one list. Uninstall one or several, find leftovers and copies, and look after developer and AI tools. |
+| **Storage** | What fills the drive, cleaning with sizes first, the Recycle Bin, and the biggest files. |
+| **This PC** | Drives, battery, crashes, repair of Windows files, PATH, restore points, driver copies, and a list of your apps for a new PC. |
+| **Activity** | What changed, what LocalGuard did, every check with its reason, the log, and reports for people, AI and support. |
+| **Settings** | Few and plain: privacy, background checks, own updates, and your data. |
 
 ---
 

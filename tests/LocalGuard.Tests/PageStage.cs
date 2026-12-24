@@ -48,6 +48,7 @@ internal sealed class PageStage : IDisposable
     public StoragePages StoragePages { get; }
     public PcPages PcPages { get; }
     public List<Row> Problems { get; } = [];
+    private List<Group> Trouble => Problems.Count == 0 ? [] : [new Group("Can wait", Problems) { Sign = Tone.Wait }];
     public SecurityViewModel Security { get; }
     public SecurityPages SecurityPages { get; }
 
@@ -97,9 +98,9 @@ internal sealed class PageStage : IDisposable
         Lists = new AppListsViewModel(Db, new SetupInstaller((batch, _, _) => { Batches.Add(batch); return Task.FromResult(new BrokerBatchResult { FailedCount = batch.Steps.Count, FailureReason = "The source did not answer." }); },
             (file, arguments, _, _) => { Did.Add($"{file} {string.Join(' ', arguments)}"); return Task.FromResult(new ProcessRunResult(false, 1, string.Empty, "No such app.", false)); }, () => { }), Shell);
         StoragePages = new StoragePages(Storage, Finder, Shell);
-        PcPages = new PcPages(Pc, PathFolders, Lists, pictures, Shell, _ => Problems);
+        PcPages = new PcPages(Pc, PathFolders, Lists, pictures, Shell, _ => Trouble);
         Security = new SecurityViewModel(new LocalAdvisoryService(Dir), Db, Shell, (action, target, previous, _) => { Changes.Add((action, target, previous)); return Task.FromResult(ChangeWorks); });
-        SecurityPages = new SecurityPages(Security, pictures, Shell, _ => Problems, updates => { Did.Add($"update {string.Join(",", updates.Select(u => u.Id))}"); return Task.CompletedTask; });
+        SecurityPages = new SecurityPages(Security, pictures, Shell, _ => Trouble, updates => { Did.Add($"update {string.Join(",", updates.Select(u => u.Id))}"); return Task.CompletedTask; });
         Logger = new RotatingFileLogger(Path.Combine(Dir, "logs"));
         Activity = new ActivityViewModel(Db);
         Log = new LogViewModel(Logger);

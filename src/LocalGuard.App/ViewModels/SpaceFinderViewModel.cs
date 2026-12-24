@@ -19,7 +19,7 @@ public sealed class SpaceFinderViewModel
     public IReadOnlyList<SearchPlace> Places => _places;
     public SearchPlace Place { get; private set; }
     public bool IsSearching { get; private set; }
-    public string Summary { get; private set; } = "Only names and sizes are read. Nothing is changed.";
+    public string Summary { get; private set; } = string.Empty;
 
     /// <summary>Null before the first search.</summary>
     public SpaceReport? Found { get; private set; }

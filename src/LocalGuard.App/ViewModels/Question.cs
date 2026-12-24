@@ -62,7 +62,7 @@ public sealed record Question
         Stays = "All other settings, your files and your apps.",
         Permission = "Windows asks once. Takes some seconds.",
         WindowsAsks = AdminPrompt.ForHelper(),
-        Undo = isUndo ? "Turn it on again at any time." : "Undo, on the page of this setting, puts the old value back.",
+        Undo = isUndo ? "Turn it on again at any time." : "Click Undo on the page of this setting.",
         Verb = isUndo ? ButtonNames.Undo : ButtonNames.TurnOn
     };
 

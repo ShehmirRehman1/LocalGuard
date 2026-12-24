@@ -48,18 +48,18 @@ public static partial class TodoList
             var setting = ProtectionCatalog.Find(check.ProtectionId);
             return new TodoItem
             {
-                Id = $"security.{check.Id}",
+                Id = $"security.{check.Id}", About = ScreenNames.Security,
                 Urgency = check.Status == HealthStatus.Critical ? TodoUrgency.FixNow : TodoUrgency.FixSoon,
                 Icon = text?.Icon ?? TodoIcon.Shield,
                 Title = text?.Title ?? $"Fix: {check.Title}",
                 Reason = text?.Reason ?? "A protection of Windows is off",
                 Why = check.PlainSummary,
-                Steps = isFixable ? StepsTo(place, check.Title, "Select")
+                Steps = isFixable ? StepsTo(place, check.Title)
                     : text?.Steps is { } steps ? steps
-                    : [.. StepsTo(place, check.Title, "Select"), check.RecommendedActionText ?? "Read what it says there."],
+                    : [.. StepsTo(place, check.Title), check.RecommendedActionText ?? "Read what it says there."],
                 Note = !isFixable ? text?.Note ?? string.Empty
                     : setting is not null ? $"{setting.WhatChanges} {setting.MayBreak} Undo is in the same place."
-                    : $"{(check.SuggestedBrokerAction is { } action ? AppGuide.WhatHappens(action) : null)} Undo: {place.Entry!.Undo}".Trim(),
+                    : $"{(check.SuggestedBrokerAction is { } action ? AppGuide.WhatHappens(action) : null)} To go back: {place.Entry!.Undo}".Trim(),
                 Place = isFixable || text?.Steps is null ? place : null,
                 InWindows = isFixable ? null : text?.InWindows,
                 RowName = check.Title
@@ -72,18 +72,19 @@ public static partial class TodoList
         .Select(finding =>
         {
             var text = TodoTexts.ForFinding(finding.RuleId);
-            var place = text?.Steps is null ? FindingPlaces.For(finding, scan.SecurityPosture) : null;
+            var topic = FindingPlaces.For(finding, scan.SecurityPosture);
+            var place = text?.Steps is null ? topic : null;
             return new TodoItem
             {
-                Id = finding.RuleId,
+                Id = finding.RuleId, About = topic is { AppScreen: not null } ? topic.Screen : ScreenNames.ThisPc,
                 Urgency = finding.Severity >= FindingSeverity.High && !IsOnlyAWarning(finding) ? TodoUrgency.FixNow : TodoUrgency.FixSoon,
                 Icon = text?.Icon ?? TodoIcon.Look,
                 Title = text?.Title ?? finding.Title,
                 Reason = text?.Reason ?? FirstSentence(finding.PlainSummary),
                 Why = finding.PlainSummary,
                 Steps = text?.Steps is { } steps ? steps
-                    : place?.Entry is not null ? StepsTo(place, null, "Select")
-                    : [.. StepsTo(place, null, "Select"), text?.LastStep is { Length: > 0 } last ? last : finding.Recommendation],
+                    : place?.Entry is not null ? StepsTo(place, null)
+                    : [.. StepsTo(place, null), text?.LastStep is { Length: > 0 } last ? last : finding.Recommendation],
                 Note = text?.Note is { Length: > 0 } note ? note : place?.Entry is null ? string.Empty : finding.Recommendation,
                 Place = place?.AppScreen is null ? null : place,
                 InWindows = text?.InWindows
@@ -112,7 +113,7 @@ public static partial class TodoList
                 Id = "updates.unknown", Urgency = TodoUrgency.NotChecked, Icon = TodoIcon.Update, Title = "Look for updates",
                 Reason = updates.OnlineChecksPerformed ? "Some sources gave no answer" : "This scan did not use the internet",
                 Why = updates.OnlineChecksPerformed ? $"No answer from {string.Join(", ", updates.FailedChecks)}, so waiting updates there are unknown." : "Updates close security holes. LocalGuard has not looked for any yet.",
-                Steps = StepsTo(place, null, "Select"), Note = "This only looks. It installs nothing.", Place = place
+                Steps = StepsTo(place, null), Note = "This only looks. It installs nothing.", Place = place
             };
         }
 
@@ -139,7 +140,7 @@ public static partial class TodoList
             Title = gaps.Count == 1 ? "1 thing is unknown" : $"{gaps.Count} things are unknown",
             Reason = forAdmins.Count > 0 ? "Windows asks for permission first" : "They could not be read",
             Why = $"Not or only partly checked: {string.Join(", ", gaps.Select(g => g.Title))}.",
-            Steps = forAdmins.Count > 0 ? [.. StepsTo(probe, null, "Select"), "Click Yes when Windows asks for permission."] : [$"Click {ButtonNames.ScanPc} in LocalGuard to try again."],
+            Steps = forAdmins.Count > 0 ? [.. StepsTo(probe, null), "Click Yes when Windows asks for permission."] : [$"Click {ButtonNames.ScanPc} in LocalGuard to try again."],
             Note = string.Join(" ", others),
             Place = forAdmins.Count > 0 ? probe : GuidePlace.To(AppGuide.Get("ScanPc"))
         };
@@ -152,7 +153,7 @@ public static partial class TodoList
         if (newer.Count == 0) yield break;
         yield return new TodoItem
         {
-            Id = "updates.by-hand", Urgency = TodoUrgency.FixSoon, Icon = TodoIcon.Update,
+            Id = "updates.by-hand", About = ScreenNames.Updates, Urgency = TodoUrgency.FixSoon, Icon = TodoIcon.Update,
             Title = newer.Count == 1 ? $"Update {newer[0].Name} yourself" : $"Update {newer.Count} apps yourself",
             Reason = "LocalGuard cannot do it", Why = $"Newer versions exist: {string.Join(", ", newer.Select(a => $"{a.Name} {a.Version} → {a.OfferedVersion}"))}.",
             Steps = ["Open the app and look for updates in its menu, often under Help.", "If there are none, get the newest version from its maker's own web page.", $"Click {ButtonNames.ScanPc} in LocalGuard to check."],
@@ -161,14 +162,14 @@ public static partial class TodoList
     }
 
     /// <summary>The clicks from the side menu to the button.</summary>
-    private static List<string> StepsTo(GuidePlace? place, string? row, string verb)
+    private static List<string> StepsTo(GuidePlace? place, string? row)
     {
         if (place?.AppScreen is not { } screen) return [];
         var steps = new List<string> { $"Open {screen.Name}." };
         if (place.Tab is not null) steps.Add($"Choose {place.Tab}.");
-        if (row is not null) steps.Add($"{verb} {row}.");
-        if (place.Entry is { IsInMenu: true }) steps.Add("Click ⋯ at the top.");
-        if (place.Entry is { } entry) steps.Add($"Click {entry.Button.TrimEnd('…')}.");
+        if (row is not null && place.Entry is { IsBehindTheRow: false } beside) return [.. steps, $"Click {beside.Button} beside {row}."];
+        if (row is not null) steps.Add($"Open {row}.");
+        if (place.Entry is { } entry) steps.Add($"Click {entry.Button}.");
         return steps;
     }
 

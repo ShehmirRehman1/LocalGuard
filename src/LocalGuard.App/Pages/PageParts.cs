@@ -91,5 +91,5 @@ internal static class PageParts
     };
 
     /// <summary>For something that was solved or removed while its page was open.</summary>
-    public static Page Gone(string title, string lead) => new() { Kind = PageKind.One, Icon = PageIcon.Protected, Title = title, Lead = lead };
+    public static Page Gone(string title) => new() { Kind = PageKind.One, Icon = PageIcon.Protected, Title = title };
 }

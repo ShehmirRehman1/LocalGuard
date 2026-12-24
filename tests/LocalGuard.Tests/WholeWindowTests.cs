@@ -184,6 +184,33 @@ public sealed class WholeWindowTests
         Assert.Equal(path, env.Main.Pages.Path);
     });
 
+#if DEBUG
+    /// <summary>The pictures of the README. They show the made-up PC only.</summary>
+    [Fact]
+    public Task TheShowcase_IsDrawn() => Opened((window, env, settle) =>
+    {
+        env.Main.LoadSyntheticDemoSnapshot();
+        foreach (var name in new[] { "home", "updates", "security", "apps", "storage", "pc", "activity", "settings" })
+        {
+            env.Main.Navigate(name, null);
+            settle();
+            Picture(window, "r-" + name);
+            Assert.DoesNotContain(Seen<TextBlock>(window), t => t.Text == "Not looked yet.");
+        }
+
+        env.Main.Navigate("home", null);
+        _ = env.Main.Ask!(LocalGuard.App.ViewModels.Question.For(LocalGuard.Core.Models.BrokerActionId.EnableFirewallAllProfiles, null, "x"));
+        settle();
+        Picture(window, "r-question");
+        window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        settle();
+        env.Main.OpenSearchCommand.Execute(null);
+        env.Main.SearchText = "quill";
+        settle();
+        Picture(window, "r-search");
+    });
+#endif
+
     internal static IEnumerable<T> Seen<T>(Window window) where T : Control => window.GetVisualDescendants().OfType<T>().Where(c => c.IsEffectivelyVisible);
 
     internal static void Picture(Window window, string name)

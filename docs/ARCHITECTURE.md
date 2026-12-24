@@ -37,7 +37,7 @@
 
 ### One update engine
 
-Every update path (*Update Selected*, *Update This Package*, Pipeline, CLI, scheduled runs) goes through `LocalGuard.Platform/Execution`:
+Every update path (*Update All*, *Update Selected*, one app, CLI, scheduled runs) goes through `LocalGuard.Platform/Execution`:
 
 - `UpdateBatchRunner` puts a restore point first in the single elevated batch, runs the approved items, and keeps finished results when the run is canceled.
 - `UpdateVerifier` reads the installed version again, decides whether each update is confirmed, and saves rollback records.

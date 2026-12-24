@@ -58,10 +58,9 @@ internal static class AiGuide
 
     private static string Describe(GuideEntry entry)
     {
-        var place = entry.IsInMenu ? " (in a menu)" : entry.IsInHeader ? " (at the top)" : string.Empty;
         var effect = entry.Effect switch { GuideEffect.LooksOnly => string.Empty, GuideEffect.Deletes => " Deletes something.", _ => " Changes something." };
         var permission = entry.Admin switch { GuideAdmin.Yes => " Windows asks for permission.", GuideAdmin.Maybe => " Windows may ask for permission.", _ => string.Empty };
-        return $"{entry.Button}{place}: {entry.Purpose}{effect}{permission}{(entry.Undo is null ? string.Empty : $" To go back: {entry.Undo}")}";
+        return $"{entry.Button}: {entry.Purpose}{effect}{permission}{(entry.Undo is null ? string.Empty : $" To go back: {entry.Undo}")}";
     }
 
     /// <param name="most">How many of each kind are named, or null for all.</param>

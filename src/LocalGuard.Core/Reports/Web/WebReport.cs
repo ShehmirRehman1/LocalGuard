@@ -24,7 +24,9 @@ public static class WebReport
     };
 
     /// <summary>The small drawing of the app. The numbers say which step happens where.</summary>
-    public sealed record Scene(string Screen, string? Tab, int? TabAt, string? Name, string? Detail, bool Tick, int? RowAt, string? Top, int? TopAt, string? Menu, int? MenuAt, string? Button, int? ButtonAt);
+    /// <param name="Tab">The page that the row with this name opens on <paramref name="Screen"/>.</param>
+    /// <param name="Button">In the row when there is one, or else beside the title.</param>
+    public sealed record Scene(string Screen, string? Tab, int? TabAt, string? Name, string? Detail, int? RowAt, string? Button, int? ButtonAt);
 
     public static string Build(ReportData data)
     {
@@ -53,17 +55,11 @@ public static class WebReport
     public static Scene? Draw(TodoItem item)
     {
         if (item.Place?.AppScreen is not { } screen) return null;
-        var (step, entry) = (1, item.Place.Entry);
-        var isOnOtherTab = item.Place.Tab is not null;
-        int? tabAt = isOnOtherTab ? ++step : null;
-        int? rowAt = item.RowName is null ? null : ++step;
-        int? menuButtonAt = entry is { IsInMenu: true } ? ++step : null;
-        int? entryAt = entry is null ? null : step + 1;
-        var (isMenu, isTop) = (entry is { IsInMenu: true }, entry is { IsInHeader: true, IsInMenu: false });
-        return new Scene(screen.Name, isOnOtherTab ? item.Place.Tab : null, tabAt, item.RowName, item.RowDetail, item.IsTicked, rowAt,
-            isMenu ? "⋯" : isTop ? entry!.Button : null, isMenu ? menuButtonAt : isTop ? entryAt : null,
-            isMenu ? entry!.Button : null, isMenu ? entryAt : null,
-            isMenu || isTop ? null : entry?.Button, isMenu || isTop ? null : entryAt);
+        var step = 1;
+        int? tabAt = item.Place.Tab is null ? null : ++step;
+        int? rowAt = item.RowName is null || item.Place.Entry is { IsBehindTheRow: false } ? null : ++step;
+        int? buttonAt = item.Place.Entry is null ? null : step + 1;
+        return new Scene(screen.Name, item.Place.Tab, tabAt, item.RowName, item.RowDetail, rowAt, item.Place.Entry?.Button, buttonAt);
     }
 
     // What is not on the page is said here, so that a short page does not look like a complete one

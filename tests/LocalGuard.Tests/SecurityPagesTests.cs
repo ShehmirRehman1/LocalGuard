@@ -82,7 +82,7 @@ public sealed class SecurityPagesTests : IDisposable
     [Fact]
     public void BeforeAnyScan_NothingIsCalledSafe()
     {
-        Assert.Equal("Scan the PC to see how it is protected.", _stage.At("security").Lead);
+        Assert.Equal("Not looked yet.", _stage.At("security").Lead);
         Assert.Equal("Not checked yet", _stage.At("security/holes").Title);
         Assert.NotEqual(PageIcon.Protected, _stage.At("security/antivirus").Icon);
     }

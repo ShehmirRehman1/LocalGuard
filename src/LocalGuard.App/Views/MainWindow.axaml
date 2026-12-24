@@ -94,7 +94,7 @@
               <DataTemplate x:DataType="p:SearchResult">
                 <Button Classes="lg-hit" AutomationProperties.Name="{Binding Title}" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenResultCommand}" CommandParameter="{Binding}">
                   <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="18" Margin="14,0" Height="58" HorizontalAlignment="Stretch">
-                    <Image Width="40" Height="40" Source="{Binding Icon, Converter={x:Static conv:PictureConverter.Instance}}" />
+                    <Image Width="40" Height="40" Source="{Binding ., Converter={x:Static conv:PictureConverter.Instance}}" />
                     <TextBlock Grid.Column="1" Classes="lg-type-row" Text="{Binding Title}" />
                     <TextBlock Grid.Column="2" Classes="lg-type-value" Text="{Binding Where}" />
                   </Grid>

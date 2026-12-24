@@ -47,7 +47,7 @@ public sealed class AiGuideTests
         Assert.Equal(ButtonNames.Update, first["button"]!.ToString());
         Assert.NotEmpty(first["why"]!.ToString());
         Assert.Contains("Installed lately", first["undo"]!.ToString(), StringComparison.Ordinal);
-        Assert.Equal(4, first["steps"]!.AsArray().Count);
+        Assert.Equal(3, first["steps"]!.AsArray().Count);
     }
 
     [Fact]

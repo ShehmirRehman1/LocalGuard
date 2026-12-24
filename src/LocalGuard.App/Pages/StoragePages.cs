@@ -47,7 +47,7 @@ public sealed class StoragePages : IPageSource
 
     private Page Hub()
     {
-        if (_storage.Scan is not { } scan) return new Page { Kind = PageKind.Hub, Title = "Not looked yet", Lead = _shell.Lead("Scan the PC to see what can go."), Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Rescan)) };
+        if (_storage.Scan is not { } scan) return new Page { Kind = PageKind.Hub, Title = "Not looked yet", Lead = _shell.Lead(string.Empty), Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Rescan)) };
 
         var cleanable = _storage.Cleanable.ToList();
         var canGo = cleanable.Sum(p => p.SizeMb ?? 0);
@@ -71,10 +71,7 @@ public sealed class StoragePages : IPageSource
         if (cleanable.Count > 0) groups.Add(new Group($"{SizeText.OfMb(canGo)} can go", cleanable.OrderByDescending(p => p.IsSelectedForCleanup).ThenByDescending(p => p.SizeMb ?? 0).Select(TickOf)) { Sign = canGo > MbPerGb ? Tone.Wait : Tone.Quiet, Most = 6 });
         else groups.Add(new Group(string.Empty, [PageParts.Empty(scan, "Diagnostics.CacheFootprints", "No temporary files worth cleaning.")]));
 
-        groups.Add(new Group("Files of Windows", StorageViewModel.WindowsParts.Select(p => new TickRow(p.Id, p.Name, _storage.IsChosen(p.Id), on => _storage.Choose(p.Id, on))))
-        {
-            Footer = "Their size is only known afterwards."
-        });
+        groups.Add(new Group("Files of Windows", StorageViewModel.WindowsParts.Select(p => new TickRow(p.Id, p.Name, _storage.IsChosen(p.Id), on => _storage.Choose(p.Id, on)))));
         if (scan.Diagnostics.PreviousWindowsUtc is { } old) groups.Add(new Group(string.Empty, [new Row("old", "Previous Windows") { Icon = PageIcon.Windows, Value = $"From {PageParts.Ago(old)}", Path = OldWindows }]));
         groups.Add(new Group(string.Empty,
         [
@@ -110,8 +107,8 @@ public sealed class StoragePages : IPageSource
     {
         List<Group> groups = [];
         groups.AddGroup("Cleaned", _storage.Places.Where(p => p is { IsSafeCache: true, IsSelectedForCleanup: true }).Select(RowOf), most: 8);
-        groups.AddGroup("Left alone", _storage.Places.Where(p => p is { IsSafeCache: true, IsSelectedForCleanup: false }).Select(RowOf), most: 8, footer: "Cleaning these has a downside.");
-        groups.AddGroup("Never cleaned", _storage.Places.Where(p => !p.IsSafeCache).Select(RowOf), footer: "Something may need these files.");
+        groups.AddGroup("Left alone", _storage.Places.Where(p => p is { IsSafeCache: true, IsSelectedForCleanup: false }).Select(RowOf), most: 8);
+        groups.AddGroup("Never cleaned", _storage.Places.Where(p => !p.IsSafeCache).Select(RowOf));
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_storage.Scan, "Diagnostics.CacheFootprints", "Nothing was found that could be cleaned.")]));
         return new Page { Kind = PageKind.Hub, Title = TabNames.WhatIsCleaned, Lead = "Sign-ins, passwords and documents are never touched.", Groups = groups };
     }
@@ -120,17 +117,18 @@ public sealed class StoragePages : IPageSource
 
     private Page PlacePage(string id)
     {
-        if (_storage.Places.FirstOrDefault(p => p.CategoryId == id) is not { } place) return PageParts.Gone("It is no longer there", "The last scan did not find this place any more.");
+        if (_storage.Places.FirstOrDefault(p => p.CategoryId == id) is not { } place) return PageParts.Gone("It is no longer there");
         List<Group> groups = [];
-        if (place.IsSafeCache) groups.Add(new Group(string.Empty, [new SwitchRow("clean", SettingNames.CleanThisPlace, place.IsSelectedForCleanup, on => _storage.Choose(id, on))]) { Footer = "Also when cleaning after updates is on." });
+        if (place.IsSafeCache) groups.Add(new Group(string.Empty, [new SwitchRow("clean", SettingNames.CleanThisPlace, place.IsSelectedForCleanup, on => _storage.Choose(id, on))]));
         if (place.Note.Length > 0) groups.Add(new Group("Good to know", [new TextRow("note", place.Note)]));
+        if (place.RiskLevel is not (SafetyClassification.Routine or SafetyClassification.ReadOnly)) groups.Add(new Group(string.Empty, [PageParts.Fact("Safe to clean", "Not always", Tone.Wait)]));
         List<Row> where = [new TextRow("path", place.Path)];
         if (Directory.Exists(place.Path)) where.Add(_shell.Folder("folder", ButtonNames.OpenInstallFolder, place.Path));
         groups.Add(new Group("Where it is", where));
         return new Page
         {
             Kind = PageKind.One, Icon = PageIcon.Folder, Title = place.Category, Groups = groups,
-            Lead = SizeOf(place) + (place.RiskLevel is SafetyClassification.Routine or SafetyClassification.ReadOnly ? "." : ". Something may need these files.")
+            Lead = $"{SizeOf(place)}."
         };
     }
 
@@ -179,7 +177,7 @@ public sealed class StoragePages : IPageSource
         {
             Kind = PageKind.One, Icon = PageIcon.Trash,
             Title = contents is null ? TabNames.RecycleBin : isFull ? $"{SizeText.OfMb(contents.SizeMb)} in the Recycle Bin" : "The Recycle Bin is empty",
-            Lead = _shell.Lead(contents is null ? _storage.Scan is null ? "Not looked yet." : "Windows did not say what is in it." : isFull ? "Look inside first. Some files may be yours." : string.Empty),
+            Lead = _shell.Lead(contents is null ? _storage.Scan is null ? "Not looked yet." : "Windows did not say what is in it." : string.Empty),
             Buttons = _shell.Buttons(isFull ? new PageButton(ButtonNames.EmptyRecycleBin, _storage.EmptyRecycleBinAsync, ButtonRole.Danger) : null, new PageButton(ButtonNames.LookInside, _storage.OpenRecycleBin, ButtonRole.Second)),
             Groups = isFull ? [new Group(string.Empty, [PageParts.Fact("Inside", contents!.CountText)])] : []
         };
@@ -197,11 +195,11 @@ public sealed class StoragePages : IPageSource
     }
 
     private Page PreviousWindows() => _storage.Scan?.Diagnostics.PreviousWindowsUtc is not { } old
-        ? PageParts.Gone("The previous Windows is gone", "There is nothing left to delete.")
+        ? PageParts.Gone("The previous Windows is gone")
         : new Page
         {
             Kind = PageKind.One, Icon = PageIcon.Windows, Title = "Previous Windows", Lead = _shell.Lead($"Kept since the big update of {PageParts.Ago(old)}. Often 10 to 30 GB."),
             Buttons = _shell.Buttons(new PageButton(ButtonNames.RemoveOldWindows, _storage.DeletePreviousWindowsAsync, ButtonRole.Danger)),
-            Groups = [new Group(string.Empty, [new TextRow("a", "After this you cannot go back to it."), new TextRow("b", "Windows deletes it by itself some time after a big update."), new TextRow("c", "Files that were not carried over are deleted too, so look first whether you miss any.")])]
+            Groups = [new Group(string.Empty, [new TextRow("a", "After this you cannot go back to it."), new TextRow("b", "Files that were not carried over are deleted too.")])]
         };
 }

@@ -22,11 +22,11 @@ public sealed partial class PcPages : IPageSource
     private readonly AppListsViewModel _lists;
     private readonly AppPictures _pictures;
     private readonly Shell _shell;
-    private readonly Func<string, IEnumerable<Row>> _problems;
+    private readonly Func<string, IReadOnlyList<Group>> _problems;
     private readonly SearchField _driverSearch;
 
     /// <param name="problems">The open problems of a part of the app, as on Home.</param>
-    public PcPages(PcViewModel pc, PathViewModel path, AppListsViewModel lists, AppPictures pictures, Shell shell, Func<string, IEnumerable<Row>> problems)
+    public PcPages(PcViewModel pc, PathViewModel path, AppListsViewModel lists, AppPictures pictures, Shell shell, Func<string, IReadOnlyList<Group>> problems)
     {
         (_pc, _path, _lists, _pictures, _shell, _problems) = (pc, path, lists, pictures, shell, problems);
         _driverSearch = new SearchField("Search drivers", Tell);
@@ -68,16 +68,15 @@ public sealed partial class PcPages : IPageSource
 
     /// <summary>The page of one entry of a list. A new scan can have fewer.</summary>
     private static Page At<T>(IReadOnlyList<T> all, string number, Func<T, Page> describe) =>
-        int.TryParse(number, out var i) && i >= 0 && i < all.Count ? describe(all[i]) : PageParts.Gone("It is no longer there", "The last scan did not find it any more.");
+        int.TryParse(number, out var i) && i >= 0 && i < all.Count ? describe(all[i]) : PageParts.Gone("It is no longer there");
 
     private string? WhyUnknown(string fact) => _pc.Scan is null ? "The PC was not scanned yet." : _pc.Scan.Coverage.WhyUnknown(fact);
 
     private Page Hub()
     {
-        if (_pc.Scan is not { } scan) return new Page { Kind = PageKind.Hub, Title = ScreenNames.ThisPc, Lead = _shell.Lead("Scan the PC to see how it is doing."), Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Rescan)), Groups = [new Group(string.Empty, [ListsRow()])] };
+        if (_pc.Scan is not { } scan) return new Page { Kind = PageKind.Hub, Title = ScreenNames.ThisPc, Lead = _shell.Lead("Not looked yet."), Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Rescan)), Groups = [new Group(string.Empty, [ListsRow()])] };
 
-        List<Group> groups = [];
-        groups.AddGroup("Worth a look", _problems(ScreenNames.ThisPc), Tone.Wait, most: 4);
+        List<Group> groups = [.. _problems(ScreenNames.ThisPc)];
         List<Row> health =
         [
             new Row("drives", TabNames.Drives) { Icon = PageIcon.Drive, Value = DrivesText(), Tone = ToneOfDrives(), Path = "pc/drives" },
@@ -126,7 +125,7 @@ public sealed partial class PcPages : IPageSource
         return new Page
         {
             Kind = PageKind.Hub, Title = TabNames.Drives, Groups = groups,
-            Lead = _shell.Lead(Hardware.PrivilegedProbeTimestampUtc is { } read ? $"Fully read {PageParts.Ago(read).ToLowerInvariant()}." : "Some values need a permission."),
+            Lead = _shell.Lead(Hardware.PrivilegedProbeTimestampUtc is { } read ? $"Fully read {PageParts.Ago(read).ToLowerInvariant()}." : string.Empty),
             Buttons = _shell.Buttons(new PageButton(ButtonNames.ProbeFirmware, _pc.CheckAsAdministratorAsync, ButtonRole.Second))
         };
     }
@@ -143,9 +142,9 @@ public sealed partial class PcPages : IPageSource
             PageParts.Fact("Errors when reading", drive.ReadErrorsUncorrected is { } reads ? $"{reads:N0}" : wasRead ? "Not reported" : NotRead), PageParts.Fact("Errors when writing", drive.WriteErrorsUncorrected is { } writes ? $"{writes:N0}" : wasRead ? "Not reported" : NotRead)
         ];
         if (drive.SparePercent is { } spare) facts.Add(PageParts.Fact("Spare room left", $"{spare}%"));
-        List<Group> groups = [new Group(string.Empty, facts) { Footer = drive.HealthReadUtc is { } read ? DateTimeOffset.UtcNow - read < TimeSpan.FromDays(1) ? string.Empty : $"Read {PageParts.Ago(read).ToLowerInvariant()}." : $"{ButtonNames.ProbeFirmware} may show wear and errors." }];
+        List<Group> groups = [new Group(string.Empty, facts) { Footer = drive.HealthReadUtc is { } read ? DateTimeOffset.UtcNow - read < TimeSpan.FromDays(1) ? string.Empty : $"Read {PageParts.Ago(read).ToLowerInvariant()}." : string.Empty }];
         groups.Add(Hardware.DriveTrends.Find(t => t.Name == drive.Name) is { } trend
-            ? new Group("Over time", [new TextRow("head", trend.Headline) { Tone = PageParts.ToneOf(trend.Status) }, new TextRow("more", trend.Details)]) { Footer = $"From {Words.Count(trend.ReadingCount, "day")} since {PageParts.Ago(trend.SinceUtc)}." }
+            ? new Group("Over time", [new TextRow("head", trend.Headline) { Tone = PageParts.ToneOf(trend.Status) }, new TextRow("more", trend.Details)]) { Detail = $"{Words.Count(trend.ReadingCount, "day")} since {PageParts.Ago(trend.SinceUtc)}" }
             : new Group("Over time", [new TextRow("none", "No history yet.")]));
         return new Page
         {
@@ -159,7 +158,7 @@ public sealed partial class PcPages : IPageSource
 
     private Page Battery()
     {
-        if (Hardware.Battery is not { IsPresent: true } battery) return new Page { Kind = PageKind.One, Icon = PageIcon.Health, Title = "No battery", Lead = WhyUnknown("HardwareInfo.Battery") is { } why ? $"This could not be checked. {why}" : "This PC runs from the socket." };
+        if (Hardware.Battery is not { IsPresent: true } battery) return new Page { Kind = PageKind.One, Icon = PageIcon.Health, Title = "No battery", Lead = WhyUnknown("HardwareInfo.Battery") is { } why ? $"This could not be checked. {why}" : string.Empty };
         return new Page
         {
             Kind = PageKind.One, Icon = PageIcon.Health, Title = battery.WearPercent is { } wear ? $"The battery holds {100 - wear:0}%" : TabNames.Battery,

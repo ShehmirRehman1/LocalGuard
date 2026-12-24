@@ -22,11 +22,8 @@ public enum GuideAdmin
 /// <param name="Undo">How to go back, or that there is no way back. Null when nothing changes.</param>
 public sealed record GuideEntry(string Id, string Screen, string? Tab, string Button, string Purpose, GuideEffect Effect = GuideEffect.LooksOnly, GuideAdmin Admin = GuideAdmin.No, string? Undo = null)
 {
-    /// <summary>On top of the page, so it is there on more than one tab.</summary>
-    public bool IsInHeader { get; init; }
-
-    /// <summary>In the menu of a button, so it takes one click more.</summary>
-    public bool IsInMenu { get; init; }
+    /// <summary>The row has to be opened first. Other buttons are right beside it.</summary>
+    public bool IsBehindTheRow { get; init; }
 
     /// <summary>What the administrator helper does for this button.</summary>
     public IReadOnlyList<BrokerActionId> Actions { get; init; } = [];

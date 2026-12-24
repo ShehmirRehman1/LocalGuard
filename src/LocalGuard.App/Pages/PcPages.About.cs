@@ -78,7 +78,7 @@ public sealed partial class PcPages
         {
             groups.AddGroup("Saved copies", _pc.DriverCopies.Select(c => new Row(c.Id, PageParts.Ago(c.CreatedUtc)) { Icon = PageIcon.Archive, Value = c.DriverCount is { } count ? Words.Count(count, "driver") : "Not counted", Path = Copy + c.Id }), most: 3);
             groups.AddGroup("Not signed", found.Where(d => d.Item.IsSigned == false).Select(DriverRow), Tone.Wait, most: 5);
-            groups.AddGroup("Older than 3 years, not from Microsoft", found.Where(d => d.Item is { IsAgingThirdPartyDriver: true, IsSigned: not false }).Select(DriverRow), most: 5, footer: "Old is fine as long as the device works.");
+            groups.AddGroup("Older than 3 years, not from Microsoft", found.Where(d => d.Item is { IsAgingThirdPartyDriver: true, IsSigned: not false }).Select(DriverRow), most: 5);
             found.RemoveAll(d => d.Item.IsAgingThirdPartyDriver || d.Item.IsSigned == false);
         }
 
@@ -112,7 +112,7 @@ public sealed partial class PcPages
 
     private Page CopyPage(string id)
     {
-        if (_pc.DriverCopies.FirstOrDefault(c => c.Id == id) is not { } copy) return PageParts.Gone("It is no longer there", "This copy is not in the list any more.");
+        if (_pc.DriverCopies.FirstOrDefault(c => c.Id == id) is not { } copy) return PageParts.Gone("It is no longer there");
         List<Group> groups = [];
         if (copy.Notes.Length > 0) groups.Add(new Group(string.Empty, [new TextRow("note", copy.Notes)]));
         groups.Add(new Group("Where it is", Directory.Exists(copy.BackupPath) ? [new TextRow("path", copy.BackupPath), _shell.Folder("folder", ButtonNames.OpenInstallFolder, copy.BackupPath)] : [new TextRow("gone", $"The folder {copy.BackupPath} is no longer there.")]));

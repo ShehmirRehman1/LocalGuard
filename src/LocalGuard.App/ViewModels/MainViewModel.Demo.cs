@@ -6,194 +6,114 @@ namespace LocalGuard.App.ViewModels;
 
 public sealed partial class MainViewModel
 {
-    /// <summary>
-    /// Populates the UI with a 100% fictional, in-memory snapshot for privacy-safe showcase screenshots.
-    /// Never reads host hardware or writes to the local SQLite database.
-    /// </summary>
+    /// <summary>Shows a made-up PC, for pictures of the app. Reads nothing from this PC and saves nothing.</summary>
     public void LoadSyntheticDemoSnapshot()
     {
-        var pythonWinGet = new InstalledApplication { Name = "Python 3.13", PackageId = "Python.Python.3.13", Version = "3.13.3", Source = "WinGet", CanonicalId = "python", Publisher = "Python Software Foundation" };
-        var pythonChoco = new InstalledApplication { Name = "python3", PackageId = "python3", Version = "3.13.1", Source = "Chocolatey", CanonicalId = "python", Publisher = "Python Software Foundation" };
-        var nodeWinGet = new InstalledApplication { Name = "Node.js", PackageId = "OpenJS.NodeJS.LTS", Version = "22.14.0", Source = "WinGet", CanonicalId = "nodejs", Publisher = "Node.js Foundation" };
-        var nodeChoco = new InstalledApplication { Name = "nodejs-lts", PackageId = "nodejs-lts", Version = "22.12.0", Source = "Chocolatey", CanonicalId = "nodejs", Publisher = "Node.js Foundation" };
-
-        var demo = new DeviceScanSnapshot
+        var calendar = DemoApp("Quill Calendar", "4.2.0", "WinGet");
+        var calendarAgain = DemoApp("Quill Calendar", "4.0.1", "Chocolatey");
+        ApplySnapshot(new DeviceScanSnapshot
         {
-            TimestampUtc = DateTimeOffset.UtcNow,
-            MachineName = "DEMO-PC",
-            UserName = "user",
-            OsPlatform = "Windows",
-            DurationMs = 4200,
-            OverallStatus = HealthStatus.AttentionRequired,
+            TimestampUtc = DateTimeOffset.UtcNow, MachineName = "DEMO-PC", UserName = "user", OsPlatform = "Windows", DurationMs = 4200, OverallStatus = HealthStatus.Critical,
             Coverage = new ScanCoverage
             {
-                Checks = [.. new[] { "os.identity", "os.uptime", "hardware.memory", "hardware.drives", "hardware.graphics", "security.firewall", "security.startup", "security.tasks", "software.ai-tools", "software.duplicates", "recovery.schedule" }
-                    .Select(id => ScanCheckCatalog.Find(id)!)
-                    .Select(c => new CheckRecord { Id = c.Id, Title = c.Title, Area = c.Area, Limit = c.Limit, Outcome = CheckOutcome.Ok })]
+                Checks = [.. new[] { "os.identity", "os.uptime", "hardware.memory", "hardware.drives", "hardware.graphics", "security.firewall", "security.startup", "security.tasks", "software.ai-tools", "software.duplicates", "recovery.schedule" }.Select(id => ScanCheckCatalog.Find(id)!).Select(c => new CheckRecord { Id = c.Id, Title = c.Title, Area = c.Area, Limit = c.Limit, Outcome = CheckOutcome.Ok })]
             },
-            OsInfo = new OsInfo
-            {
-                Platform = "Windows",
-                Edition = "Windows 11 Pro",
-                Version = "24H2",
-                Build = "26100",
-                Uptime = TimeSpan.FromHours(3) + TimeSpan.FromMinutes(42),
-                PendingReboot = false,
-                LifecycleStatus = OsLifecycleStatus.Supported
-            },
-            HardwareInfo = new HardwareInfo
-            {
-                Manufacturer = "ExampleCorp",
-                Model = "Desktop Workstation",
-                Motherboard = "Standard ATX System Board",
-                BiosVendor = "ExampleCorp",
-                BiosVersion = "1.20",
-                BiosReleaseDate = "2025-06-15",
-                CpuName = "8-Core Desktop Processor",
-                LogicalCores = 16,
-                CpuUtilizationPercent = 14,
-                TotalMemoryGb = 32.0,
-                AvailableMemoryGb = 20.6,
-                MemoryUtilizationPercent = 36,
-                Disks =
-                [
-                    new DiskHealthInfo
-                    {
-                        Name = "NVMe System SSD 1TB",
-                        MediaType = "SSD",
-                        BusType = "NVMe",
-                        HealthStatusText = "Healthy",
-                        Status = HealthStatus.Healthy,
-                        TotalSizeGb = 931.5,
-                        WearPercent = 3,
-                        TemperatureCelsius = 41
-                    },
-                    new DiskHealthInfo
-                    {
-                        Name = "Volume C:",
-                        MediaType = "NTFS",
-                        IsLogicalVolume = true,
-                        HealthStatusText = "Healthy",
-                        Status = HealthStatus.Healthy,
-                        TotalSizeGb = 930.4,
-                        FreeSpaceGb = 612.4
-                    }
-                ],
-                ThermalReadings =
-                [
-                    new ThermalReading { Sensor = "NVMe System SSD 1TB", Celsius = 41.5 }
-                ]
-            },
+            OsInfo = new OsInfo { Platform = "Windows", Edition = "Windows 11 Pro", Version = "24H2", Build = "26100", Uptime = new TimeSpan(3, 42, 0), LifecycleStatus = OsLifecycleStatus.Supported },
+            HardwareInfo = DemoHardware(),
             SecurityPosture = new SecurityPosture
             {
                 Checks =
                 [
-                    new SecurityCheckResult { Id = "av", Title = "Antivirus", Status = HealthStatus.Healthy, PlainSummary = "Microsoft Defender real-time protection is active and definitions are current." },
-                    new SecurityCheckResult { Id = "pua", Title = "Locked antivirus settings", Status = HealthStatus.AttentionRequired, PlainSummary = "PUA Protection is set to Audit-Only mode (logs unwanted apps without blocking).", SuggestedBrokerAction = BrokerActionId.EnableDefenderPuaProtection, RecommendedActionText = "Enable PUA Protection" },
-                    new SecurityCheckResult { Id = "fw", Title = "Windows Firewall", Status = HealthStatus.Healthy, PlainSummary = "Windows Firewall is enabled across Domain, Private, and Public profiles." },
-                    new SecurityCheckResult { Id = "uac", Title = "Question before big changes (UAC)", Status = HealthStatus.Healthy, PlainSummary = "User Account Control is active and prompts before elevation." },
-                    new SecurityCheckResult { Id = "smartscreen", Title = "Unknown app warning (SmartScreen)", Status = HealthStatus.Healthy, PlainSummary = "SmartScreen protection is active for downloaded apps and files." },
-                    new SecurityCheckResult { Id = "secureboot", Title = "Secure start (Secure Boot)", Status = HealthStatus.Healthy, PlainSummary = "Secure Boot is enabled to verify trusted boot components." },
-                    new SecurityCheckResult { Id = "tpm", Title = "Security chip (TPM)", Status = HealthStatus.Unknown, PlainSummary = "TPM driver is registered; detailed TPM state requires administrator permissions." },
-                    new SecurityCheckResult { Id = "bitlocker", Title = "Drive encryption (BitLocker)", Status = HealthStatus.Healthy, PlainSummary = "BitLocker drive encryption is active on the Windows system drive." },
-                    new SecurityCheckResult { Id = "hvci", Title = "Protected memory (Core Isolation)", Status = HealthStatus.Healthy, PlainSummary = "Memory Integrity (HVCI) is enabled to protect core Windows processes." },
-                    new SecurityCheckResult { Id = "lsa", Title = "Protected sign-in secrets (LSA)", Status = HealthStatus.Healthy, PlainSummary = "Local Security Authority Protected Process Light is enabled." },
-                    new SecurityCheckResult { Id = "smbv1", Title = "Legacy File Sharing (SMBv1)", Status = HealthStatus.Healthy, PlainSummary = "SMBv1 legacy protocol is disabled." },
-                    new SecurityCheckResult { Id = "rdp", Title = "Remote control (Remote Desktop)", Status = HealthStatus.Healthy, PlainSummary = "Remote Desktop is turned off." },
-                    new SecurityCheckResult { Id = "guest", Title = "Guest Account Status", Status = HealthStatus.Healthy, PlainSummary = "Built-in Guest account is disabled." },
-                    new SecurityCheckResult { Id = "updates", Title = "Automatic Security Updates", Status = HealthStatus.Healthy, PlainSummary = "Windows Update service is active and configured." }
+                    DemoCheck("firewall", "Windows Firewall", "It is off for public networks.", HealthStatus.Critical, BrokerActionId.EnableFirewallAllProfiles),
+                    DemoCheck("defender.pua", "Unwanted app blocking", "Unwanted apps are only written down.", HealthStatus.AttentionRequired, BrokerActionId.EnableDefenderPuaProtection),
+                    DemoCheck("smartscreen", "Unknown app warning (SmartScreen)", "It is on."),
+                    DemoCheck("uac", "Question before big changes (UAC)", "It is on."),
+                    DemoCheck("secureboot", "Secure start (Secure Boot)", "It is on."),
+                    DemoCheck("tpm", "Security chip (TPM)", "It is ready."),
+                    DemoCheck("bitlocker", "Drive encryption (BitLocker)", "Drive C is encrypted."),
+                    DemoCheck("hvci", "Protected memory (Core Isolation)", "It is on."),
+                    DemoCheck("lsa.protection", "Protected sign-in secrets (LSA)", "They are protected."),
+                    DemoCheck("rdp", "Remote control (Remote Desktop)", "It is off.")
+                ],
+                ExtraProtections = [.. LocalGuard.Core.Security.ProtectionCatalog.All.Where(p => p.IsExtra).Select((p, i) => new ExtraProtection { Id = p.Id, IsOn = i % 3 != 0, CurrentValue = 0 })],
+                StartupEntries = [new StartupEntry { Name = "Harbor Mail" }, new StartupEntry { Name = "Orchard Music" }, new StartupEntry { Name = "Tidepool Backup" }],
+                AdvisoryMatches =
+                [
+                    new VulnerabilityAdvisoryMatch
+                    {
+                        AdvisoryId = "CVE-2026-0001", ProductName = "Papyrus Reader", InstalledVersion = "11.2", PackageId = "Papyrus Reader", Confidence = AdvisoryConfidence.High, Severity = FindingSeverity.Critical,
+                        Summary = "A prepared document could take over the PC.", CveIds = ["CVE-2026-0001", "CVE-2026-0002"], ExploitedCveIds = ["CVE-2026-0001"], FixedInVersion = "11.4", FixState = HoleFixState.UpdateClosesIt,
+                        FoundUtc = DateTimeOffset.UtcNow.AddDays(-1)
+                    }
                 ],
                 ClosedHoles =
                 [
                     new ClosedHoleGroup
                     {
-                        ProductName = "Example Browser", FromVersion = "141.0", ToVersion = "143.0", Outcome = HoleOutcome.VersionChanged,
-                        FoundUtc = DateTimeOffset.UtcNow.AddDays(-9), ClosedUtc = DateTimeOffset.UtcNow.AddDays(-2),
-                        CveIds = ["CVE-2026-0001", "CVE-2026-0002", "CVE-2026-0003"], ExploitedCveIds = ["CVE-2026-0001"]
+                        ProductName = "Comet Browser", FromVersion = "141.0", ToVersion = "143.0", Outcome = HoleOutcome.VersionChanged, FoundUtc = DateTimeOffset.UtcNow.AddDays(-9), ClosedUtc = DateTimeOffset.UtcNow.AddDays(-2),
+                        CveIds = ["CVE-2026-0003", "CVE-2026-0004"]
                     }
                 ]
             },
             SoftwareInventory = new SoftwareInventory
             {
-                DetectedManagers = ["WinGet", "Chocolatey", "npm", "pip"],
+                DetectedManagers = ["WinGet", "Chocolatey", "npm"],
                 Applications =
                 [
-                    pythonWinGet,
-                    pythonChoco,
-                    nodeWinGet,
-                    nodeChoco,
-                    new InstalledApplication { Name = "Git", PackageId = "Git.Git", Version = "2.49.0", Source = "WinGet", CanonicalId = "git", Publisher = "The Git Development Community" },
-                    new InstalledApplication { Name = "Visual Studio Code", PackageId = "Microsoft.VisualStudioCode", Version = "1.99.2", Source = "WinGet", CanonicalId = "vscode", Publisher = "Microsoft Corporation" },
-                    new InstalledApplication { Name = "7-Zip", PackageId = "7zip.7zip", Version = "24.09", Source = "WinGet", CanonicalId = "7zip", Publisher = "Igor Pavlov" },
-                    new InstalledApplication { Name = "PowerShell 7", PackageId = "Microsoft.PowerShell", Version = "7.5.1", Source = "WinGet", CanonicalId = "powershell", Publisher = "Microsoft Corporation" },
-                    new InstalledApplication { Name = "Docker Desktop", PackageId = "Docker.DockerDesktop", Version = "4.40.0", Source = "WinGet", CanonicalId = "docker", Publisher = "Docker Inc." }
+                    calendar, calendarAgain, DemoApp("Papyrus Reader", "11.2", "WinGet"), DemoApp("Comet Browser", "143.0", "WinGet"), DemoApp("Harbor Mail", "7.1", "WinGet"), DemoApp("Lumen Photos", "3.8", "MicrosoftStore"),
+                    DemoApp("Orchard Music", "12.0", "MicrosoftStore"), DemoApp("Slate Notes", "2.6", "WinGet"), DemoApp("Tidepool Backup", "5.3", "Windows Registry"), DemoApp("Wren Video", "9.9", "WinGet")
                 ],
-                Overlaps =
+                Overlaps = [new SoftwareOverlap { CanonicalId = "quill calendar", DisplayName = "Quill Calendar", Installations = [calendar, calendarAgain], Explanation = "It is installed twice.", Recommendation = "Keep the newer copy." }]
+            },
+            RecoveryInfo = new RecoveryInfo
+            {
+                SystemRestoreEnabled = true, PlannedRuns = [new PlannedRun(true, DayOfWeek.Sunday, "10:00")],
+                RestorePoints = [new RestorePointInfo { SequenceNumber = 1, Description = "Before 4 updates", CreationTimeUtc = DateTimeOffset.UtcNow.AddDays(-2) }]
+            },
+            Updates = new UpdateSummary
+            {
+                OnlineChecksPerformed = true,
+                PendingUpdates =
                 [
-                    new SoftwareOverlap
-                    {
-                        CanonicalId = "python",
-                        DisplayName = "Python",
-                        Installations = [pythonWinGet, pythonChoco],
-                        Explanation = "Python is tracked by multiple package managers (WinGet, Chocolatey). Updating via both can cause version mismatches or file conflicts.",
-                        Recommendation = "Keep WinGet as your primary manager and pin or remove the Chocolatey copy."
-                    },
-                    new SoftwareOverlap
-                    {
-                        CanonicalId = "nodejs",
-                        DisplayName = "Node.js",
-                        Installations = [nodeWinGet, nodeChoco],
-                        Explanation = "Node.js is tracked by multiple package managers (WinGet, Chocolatey). Updating via both can cause PATH conflicts.",
-                        Recommendation = "Keep WinGet as your primary manager and pin or remove the Chocolatey copy."
-                    }
+                    DemoUpdate("Papyrus Reader", "11.2", "11.4", "WinGet"), DemoUpdate("Harbor Mail", "7.1", "7.2", "WinGet"), DemoUpdate("Slate Notes", "2.6", "2.7", "WinGet"), DemoUpdate("Wren Video", "9.9", "10.0", "WinGet"),
+                    DemoUpdate("Lumen Photos", "3.8", "3.9", "MicrosoftStore"), DemoUpdate("typescript", "5.8.2", "5.9.0", "npm")
                 ]
             },
             Diagnostics = new DiagnosticsReport
             {
                 CacheFootprints =
                 [
-                    new CacheFootprintItem { CategoryId = "npm-cache", Category = "npm download cache", Path = "%LOCALAPPDATA%\\npm-cache", SizeMb = 185, IsSafeCache = true, IsSelectedForCleanup = true },
-                    new CacheFootprintItem { CategoryId = "pip-cache", Category = "Python pip cache", Path = "%LOCALAPPDATA%\\pip\\Cache", SizeMb = 135, IsSafeCache = true, IsSelectedForCleanup = true }
-                ],
-                CommandShadows =
-                [
-                    new CommandShadow { Command = "python", WinningPath = "Python313\\python.exe", ShadowedPaths = ["Tools\\python\\python.exe"] },
-                    new CommandShadow { Command = "node", WinningPath = "nodejs\\node.exe", ShadowedPaths = ["Tools\\node\\node.exe"] }
+                    DemoCache("browser", "Web browsers", 1840), DemoCache("temp", "Old temporary files", 960), DemoCache("app-caches", "Apps", 720), DemoCache("npm-cache", "npm downloads", 410), DemoCache("graphics", "Prepared graphics of games", 350)
                 ]
             },
             Findings =
             [
                 new DiagnosticFinding
                 {
-                    RuleId = "software.overlap.python",
-                    Severity = FindingSeverity.High,
-                    Category = "Applications",
-                    Title = "Multiple managers or conflicting installs for Python",
-                    PlainSummary = "Python is tracked by multiple package managers (WinGet, Chocolatey). Updating via both can cause version mismatches or file conflicts.",
-                    Recommendation = "Choose one primary manager (for example, WinGet) and pin or remove the duplicate entry in the other manager."
-                },
-                new DiagnosticFinding
-                {
-                    RuleId = "software.overlap.nodejs",
-                    Severity = FindingSeverity.High,
-                    Category = "Applications",
-                    Title = "Multiple managers or conflicting installs for Node.js",
-                    PlainSummary = "Node.js is tracked by multiple package managers (WinGet, Chocolatey). Updating via both can cause PATH conflicts.",
-                    Recommendation = "Choose one primary manager (for example, WinGet) and pin or remove the duplicate entry in the other manager."
-                },
-                new DiagnosticFinding
-                {
-                    RuleId = "diagnostics.path.shadowing",
-                    Severity = FindingSeverity.Medium,
-                    Category = "PATH",
-                    Title = "2 commands exist twice",
-                    PlainSummary = "Multiple copies of the same command exist in your PATH; whichever appears first wins and updates to the other may not take effect.",
-                    Recommendation = "Review shadowed commands under This PC → PATH."
+                    RuleId = "software.overlap.quill calendar", Severity = FindingSeverity.Medium, Category = "Apps", Title = "Quill Calendar is installed twice",
+                    PlainSummary = "WinGet and Chocolatey each installed one.", Recommendation = "Keep the newer copy."
                 }
             ]
-        };
-
-        ApplySnapshot(demo, null);
+        }, null);
     }
+
+    private static InstalledApplication DemoApp(string name, string version, string source) => new() { Name = name, PackageId = name, Version = version, Source = source, CanonicalId = name.ToLowerInvariant(), Publisher = "Example Ltd" };
+
+    private static PendingUpdateItem DemoUpdate(string name, string from, string to, string source) =>
+        new() { Name = name, Id = name, CurrentVersion = from, AvailableVersion = to, Source = source, ReleasedUtc = DateTimeOffset.UtcNow.AddDays(-12) };
+
+    private static SecurityCheckResult DemoCheck(string id, string title, string text, HealthStatus status = HealthStatus.Healthy, BrokerActionId? fix = null) => new() { Id = id, Title = title, PlainSummary = text, Status = status, SuggestedBrokerAction = fix };
+
+    private static CacheFootprintItem DemoCache(string id, string name, double size) => new() { CategoryId = id, Category = name, Exists = true, SizeMb = size, IsSafeCache = true };
+
+    private static HardwareInfo DemoHardware() => new()
+    {
+        Manufacturer = "Example Computers", Model = "Desk 16", CpuName = "8-Core Processor", LogicalCores = 16, CpuUtilizationPercent = 14, TotalMemoryGb = 32, AvailableMemoryGb = 20.6, MemoryUtilizationPercent = 36,
+        Disks =
+        [
+            new DiskHealthInfo { Name = "Example SSD", MediaType = "SSD", BusType = "NVMe", HealthStatusText = "Healthy", Status = HealthStatus.Healthy, TotalSizeGb = 931.5, WearPercent = 3, TemperatureCelsius = 41 },
+            new DiskHealthInfo { Name = "Volume C:", MediaType = "NTFS", IsLogicalVolume = true, HealthStatusText = "Healthy", Status = HealthStatus.Healthy, TotalSizeGb = 930.4, FreeSpaceGb = 612.4 }
+        ]
+    };
 }
 #endif

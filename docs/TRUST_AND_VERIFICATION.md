@@ -67,11 +67,9 @@ Continuous integration ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml
 | **UX Regression Suite (`UxRedesignRegressionTests`)** | Verifies honest pre-scan/offline states, `BrokerErrorTranslator` status classification & path stripping, reactive cache totals, selective update checkboxes, cross-tab pinning, and single-batch cleanup |
 | **Live Machine Smoke Test (`Category=Integration`)** | Isolated from CI runners; executed locally to confirm full end-to-end offline discovery on real hardware |
 
-### Live UI & Geometry Verification
-The Windows desktop build was verified via an automated DPI-aware screenshot and UIAutomation geometry sweep at **`1360×860`** and **`980×660`**:
-- **0 px horizontal header jump** across all 9 sections (`DistinctTitleXCount = 1`).
-- **0 overlapping sibling buttons** across all 19 audited views.
-- All README showcase screenshots are generated strictly from **100% synthetic in-memory data** (`LOCALGUARD_DEMO_SNAPSHOT=1` → `MainViewModel.LoadSyntheticDemoSnapshot()`), never from any personal computer.
+### How the Window Is Tested
+- Tests open the real window without a screen, walk through every page and compare what is on it with the scan.
+- All README pictures are drawn by `WholeWindowTests.TheShowcase_IsDrawn` from **100% synthetic in-memory data** (`MainViewModel.LoadSyntheticDemoSnapshot()`), never from a personal computer.
 
 ---
 
@@ -130,6 +128,7 @@ In addition:
 - **Uninstalling:** an app's own uninstaller is started by the normal app, never by the administrator helper, so Windows asks and names the maker. `ProgramCommand.cs` accepts only an existing local `.exe` that is not a script host, or an MSI product number. Leftovers are renamed, not deleted. The helper moves only a program's own folder in Program Files (`ProgramFolderRules.cs`), checks itself that no installed app or service points to it, and moves it through an open handle, so a folder swapped for a link is noticed (`CheckedFolderMove.cs`). It turns off a firewall rule only when the rule lets something through, its program is gone, and it is not one of Windows (`FirewallRules.cs`). The id of the rule is handed to Windows as a value and never as part of a script, ids with wildcards are refused, and the helper reads back whether it worked (`FirewallRuleActions.cs`).
 - **Browser extensions:** `BrowserExtensions.cs` opens the settings file of each browser profile, which also holds personal data, and takes only the extension records from it. Nothing else is kept, logged or shown. It never opens an extension folder on another computer.
 - **Setup lists:** an opened list can come from anyone. LocalGuard takes only source, name and version from it, and `WorkstationManifestService.Ids.cs` refuses every name that does not have the exact form of its source. The list of names is shown before anything is installed.
+- **Pages of Windows:** *Open in Windows* can open only the settings pages and system tools that are written down in `WindowsPages.cs`. No address is put together from data of the PC.
 - **Release notes** are text from the maker. They are shown as plain text without hidden characters, and only `https` pages can be opened.
 - **Without administrator rights:** Microsoft Store apps, apps that WinGet installed only for your account, and PowerShell modules in your own folder are changed by the normal app. The helper has no action for them. For PowerShell modules of the whole PC it loads modules only from protected folders of Windows and Program Files.
 - **Cleaning:** `CachePlaces.cs` is the complete list of folders LocalGuard may empty for you. `WindowsCleanup.cs` holds the few Windows folders the administrator helper may clean; a request cannot name a folder. `OldFileCleanup.cs` deletes each file through an open handle after checking its real place.

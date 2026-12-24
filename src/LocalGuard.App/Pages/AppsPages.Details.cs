@@ -22,13 +22,13 @@ public sealed partial class AppsPages
         return new Page
         {
             Kind = PageKind.Hub, Title = TabNames.Duplicates, Groups = groups,
-            Lead = _shell.Lead(groups.Count > 0 ? "Two copies of an app can overwrite each other's updates." : WhyUnknown("SoftwareInventory.Overlaps") is { } why ? $"This could not be fully checked. {why}" : "No app is installed more than once.")
+            Lead = _shell.Lead(groups.Count > 0 ? string.Empty : WhyUnknown("SoftwareInventory.Overlaps") is { } why ? $"This could not be fully checked. {why}" : "No app is installed more than once.")
         };
     }
 
     private Page CopiesPage(string id)
     {
-        if (Inventory.Overlaps.Find(o => o.CanonicalId == id) is not { } overlap) return PageParts.Gone("Only one copy is left", "The last scan did not find a second one any more.");
+        if (Inventory.Overlaps.Find(o => o.CanonicalId == id) is not { } overlap) return PageParts.Gone("Only one copy is left");
         var keep = AppsViewModel.CopyToKeep(overlap);
         var rows = overlap.Installations.Select((copy, i) =>
         {
@@ -40,9 +40,9 @@ public sealed partial class AppsPages
                 Button = isKept || app is null || !_apps.CanUninstall(app) ? null : _shell.RowButton(ButtonNames.Uninstall, () => _apps.UninstallAsync(app.Key))
             };
         });
-        List<Group> groups = [new Group("Copies", rows) { Footer = "To keep both, open one of them and let it stay at its version." }];
+        List<Group> groups = [new Group("Copies", rows)];
         groups.AddGroup("Why", new[] { overlap.Explanation, overlap.Recommendation }.Where(t => t.Length > 0).Distinct(StringComparer.Ordinal).Select((t, i) => new TextRow($"{i}", t)));
-        return new Page { Kind = PageKind.One, Picture = _pictures.For(overlap.DisplayName, null), Title = overlap.DisplayName, Lead = _shell.Lead(overlap.IsConflict ? "Two copies get in each other's way." : "It is listed more than once."), Buttons = _shell.Buttons(), Groups = groups };
+        return new Page { Kind = PageKind.One, Picture = _pictures.For(overlap.DisplayName, null), Title = overlap.DisplayName, Lead = _shell.Lead(string.Empty), Buttons = _shell.Buttons(), Groups = groups };
     }
 
     private Page LeftoversPage()
@@ -51,23 +51,23 @@ public sealed partial class AppsPages
         var canChange = _shell.Work() is null;
         List<Group> groups = [];
         groups.AddGroup($"Left by {left.From}", left.Found.Select(f => new TickRow(f.Path, $"{LeftoversViewModel.Describe(f.Kind)}, {LeftoversViewModel.Name(f.Kind, f.Shown)}", left.IsChosen(f), on => { if (canChange) left.Choose(f, on); }) { Value = LeftoversViewModel.SizeOf(f.Kind, f.SizeBytes) }),
-            Tone.Wait, footer: "Settings are not ticked. They can hold saved games or your own files.");
+            Tone.Wait, footer: "Settings can hold saved games.");
         groups.AddGroup("Moved aside", left.SetAside.OrderByDescending(s => s.Info.SetAsideUtc).Select(s => new Row(s.Id, s.Info.AppName)
         {
             Picture = _pictures.For(s.Info.AppName, null), Value = LeftoversViewModel.Describe(s.Info.Kind), Path = Aside + s.Id
-        }), most: 6, footer: "These still take space.");
+        }), most: 6);
         return new Page
         {
             Kind = PageKind.One, Icon = PageIcon.Leftovers, Groups = groups,
             Title = left.Found.Count > 0 ? $"{Words.Count(left.Found.Count, "thing")} left behind" : left.SetAside.Count > 0 ? $"{Words.Count(left.SetAside.Count, "leftover")} moved aside" : "Nothing left behind",
-            Lead = _shell.Lead(left.Found.Count > 0 ? "Nothing is deleted yet. You can put everything back." : "LocalGuard looks after every uninstall."),
+            Lead = _shell.Lead(left.Found.Count > 0 ? "Nothing is deleted yet." : string.Empty),
             Buttons = _shell.Buttons(left.ChosenCount > 0 ? new PageButton($"{ButtonNames.MoveTickedAside} ({left.ChosenCount})", left.MoveAsideAsync) : null)
         };
     }
 
     private Page AsidePage(string id)
     {
-        if (_apps.Leftovers.SetAside.FirstOrDefault(s => s.Id == id) is not { } item) return PageParts.Gone("It is no longer here", "It was put back or deleted.");
+        if (_apps.Leftovers.SetAside.FirstOrDefault(s => s.Id == id) is not { } item) return PageParts.Gone("It is no longer here");
         var info = item.Info;
         var size = LeftoversViewModel.SizeOf(info.Kind, info.SizeBytes);
         List<Row> facts = [PageParts.Fact(info.Kind == LeftoverKind.FirewallRule ? "Turned off" : "Moved aside", Details.When(info.SetAsideUtc))];

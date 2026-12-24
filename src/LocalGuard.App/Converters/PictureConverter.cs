@@ -17,6 +17,8 @@ public sealed class PictureConverter : IValueConverter
         Page { Picture: { } picture } => picture,
         Page { Icon: { } icon } => Find($"LgIcon{icon}"),
         Row { Icon: { } icon } => Find($"LgIcon{icon}"),
+        SearchResult { Picture: { } picture } => picture,
+        SearchResult { Icon: var icon } => Find($"LgIcon{icon}"),
         PageIcon icon => Find($"LgIcon{icon}"),
         Tone and not Tone.Quiet => Find($"LgSign{value}"),
         _ => null

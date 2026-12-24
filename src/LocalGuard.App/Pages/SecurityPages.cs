@@ -26,14 +26,14 @@ public sealed partial class SecurityPages : IPageSource
     private readonly SecurityViewModel _security;
     private readonly AppPictures _pictures;
     private readonly Shell _shell;
-    private readonly Func<string, IEnumerable<Row>> _problems;
+    private readonly Func<string, IReadOnlyList<Group>> _problems;
     private readonly Func<IReadOnlyList<PendingUpdateItem>, Task> _update;
     private readonly SearchField _startSearch;
     private readonly SearchField _driverSearch;
 
     /// <param name="problems">The open problems of a part of the app, as on Home.</param>
     /// <param name="update">Installs updates, after a question.</param>
-    public SecurityPages(SecurityViewModel security, AppPictures pictures, Shell shell, Func<string, IEnumerable<Row>> problems, Func<IReadOnlyList<PendingUpdateItem>, Task> update)
+    public SecurityPages(SecurityViewModel security, AppPictures pictures, Shell shell, Func<string, IReadOnlyList<Group>> problems, Func<IReadOnlyList<PendingUpdateItem>, Task> update)
     {
         (_security, _pictures, _shell, _problems, _update) = (security, pictures, shell, problems, update);
         _startSearch = new SearchField("Search what starts", Tell);
@@ -44,6 +44,9 @@ public sealed partial class SecurityPages : IPageSource
     public event EventHandler? Changed;
 
     private SecurityPosture Now => _security.Posture;
+
+    public IEnumerable<Thing> Things => Now.Checks.Select(c => new Thing(c.Title, ScreenNames.Security, Check + c.Id, PageIcon.Shield))
+        .Concat(ProtectionCatalog.All.Where(p => p.IsExtra).Select(p => new Thing(p.Title, TabNames.ExtraProtection, Extra + p.Id, PageIcon.Protected)));
 
     public Page? Build(string path) => path switch
     {
@@ -78,7 +81,7 @@ public sealed partial class SecurityPages : IPageSource
 
     /// <summary>The page of one entry of a list. A new scan can have fewer.</summary>
     private static Page At<T>(List<T> all, string number, Func<T, Page> describe) =>
-        int.TryParse(number, out var i) && i >= 0 && i < all.Count ? describe(all[i]) : PageParts.Gone("It is no longer there", "The last scan did not find it any more.");
+        int.TryParse(number, out var i) && i >= 0 && i < all.Count ? describe(all[i]) : PageParts.Gone("It is no longer there");
 
     private string Counted(string fact, int count, string none) => count > 0 ? $"{count}" : _security.Scan!.Coverage.WhyUnknown(fact) is null ? none : NotKnown;
 
@@ -88,18 +91,17 @@ public sealed partial class SecurityPages : IPageSource
 
     private Page Hub()
     {
-        if (_security.Scan is not { } scan) return new Page { Kind = PageKind.Hub, Title = ScreenNames.Security, Lead = _shell.Lead("Scan the PC to see how it is protected."), Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Rescan)) };
+        if (_security.Scan is not { } scan) return new Page { Kind = PageKind.Hub, Title = ScreenNames.Security, Lead = _shell.Lead("Not looked yet."), Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Rescan)) };
 
-        var problems = _problems(ScreenNames.Security).ToList();
+        List<Group> groups = [.. _problems(ScreenNames.Security)];
+        var problems = groups.Sum(g => g.Count);
         var unknown = Now.Checks.Count(c => c.Status == HealthStatus.Unknown);
-        List<Group> groups = [];
-        groups.AddGroup("Worth a look", problems, Tone.Wait, most: 4);
         groups.Add(new Group("Protection",
         [
             new Row("antivirus", TabNames.Antivirus) { Icon = PageIcon.Shield, Value = StateOf(AntivirusChecks()), Tone = ToneOf(AntivirusChecks()), Path = "security/antivirus" },
             new Row("windows", TabNames.WindowsProtection) { Icon = PageIcon.Windows, Value = StateOf(WindowsChecks()), Tone = ToneOf(WindowsChecks()), Path = "security/windows" },
             new Row("extra", TabNames.ExtraProtection) { Icon = PageIcon.Protected, Value = Now.ExtraProtections.Count > 0 ? $"{Now.ExtraProtections.Count(e => e.IsOn == true)} of {Now.ExtraProtections.Count} on" : NotKnown, Path = "security/extra" },
-            new Row("holes", TabNames.KnownHoles) { Icon = PageIcon.Danger, Value = HolesInShort(), Tone = Now.AdvisoryMatches.Count > 0 ? Tone.Wait : Tone.Quiet, Path = "security/holes" }
+            new Row("holes", TabNames.KnownHoles) { Icon = PageIcon.Danger, Value = HolesInShort(), Tone = Now.AdvisoryMatches.Exists(h => TodoList.UrgencyOf(h) == TodoUrgency.FixNow) ? Tone.Bad : Now.AdvisoryMatches.Count > 0 ? Tone.Wait : Tone.Quiet, Path = "security/holes" }
         ]));
         var starting = Now.StartupEntries.Count + Now.ThirdPartyServices.Count + Now.ScheduledTasks.Count;
         groups.Add(new Group("Access",
@@ -112,7 +114,7 @@ public sealed partial class SecurityPages : IPageSource
         return new Page
         {
             Kind = PageKind.Hub, Title = ScreenNames.Security, Groups = groups,
-            Lead = _shell.Lead(problems.Count > 0 ? $"{Words.Count(problems.Count, "thing")} to look at." : unknown > 0 || scan.Coverage.Checks.Count == 0 ? "Not everything could be checked." : "Nothing needs you."),
+            Lead = _shell.Lead(problems > 0 ? $"{Words.Count(problems, "thing")} to look at." : unknown > 0 || scan.Coverage.Checks.Count == 0 ? "Not everything could be checked." : string.Empty),
             Buttons = _shell.Buttons(unknown > 0 ? new PageButton(ButtonNames.ProbeFirmware, _security.CheckAsAdministratorAsync, ButtonRole.Second) : null)
         };
     }
@@ -152,7 +154,7 @@ public sealed partial class SecurityPages : IPageSource
         var checks = WindowsChecks();
         List<Group> groups = [];
         groups.AddGroup("Needs a look", checks.Where(c => c.Status is HealthStatus.Critical or HealthStatus.AttentionRequired).OrderByDescending(c => c.Status == HealthStatus.Critical).Select(CheckRow), Tone.Wait, most: 8);
-        groups.AddGroup("Not known", checks.Where(c => c.Status == HealthStatus.Unknown).Select(CheckRow), footer: "Windows shows some settings only to administrators.");
+        groups.AddGroup("Not known", checks.Where(c => c.Status == HealthStatus.Unknown).Select(CheckRow));
         groups.AddGroup("Fine", checks.Where(c => c.Status == HealthStatus.Healthy).Select(CheckRow), Tone.Good, most: 6);
         var isUnknown = checks.Exists(c => c.Status == HealthStatus.Unknown);
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [new TextRow("none", "Not looked yet.")]));
@@ -179,13 +181,11 @@ public sealed partial class SecurityPages : IPageSource
 
     private Page CheckPage(string id)
     {
-        if (Now.Checks.Find(c => c.Id == id) is not { } check) return PageParts.Gone("It is no longer there", "The last scan did not look at this setting.");
-        var setting = ProtectionCatalog.Find(check.ProtectionId);
+        if (Now.Checks.Find(c => c.Id == id) is not { } check) return PageParts.Gone("It is no longer there");
         List<Group> groups = [];
         var help = check.SuggestedBrokerAction is null && check.Status is HealthStatus.Critical or HealthStatus.AttentionRequired ? TodoList.HelpFor(check) : null;
         if (help is not null) groups.Add(new Group("What to do", help.Steps.Select((step, i) => new TextRow($"{i}", step, help.Steps.Count > 1 ? i + 1 : null))));
         else if (check.SuggestedBrokerAction is null && check.RecommendedActionText is { Length: > 0 } advice) groups.Add(new Group("What to do", [new TextRow("do", advice)]));
-        if (setting is not null) groups.Add(new Group("Good to know", [new TextRow("may", setting.MayBreak)]));
         List<Row> technical = check.TechnicalDetails.Length > 0 ? [new TextRow("details", check.TechnicalDetails)] : [];
         if (id == "exploit.protection" && Now.ExploitProtectionSummary != check.PlainSummary) technical.Add(new TextRow("switches", Now.ExploitProtectionSummary)); // what the administrator check read
         groups.AddTechnical(_shell, technical);
@@ -209,14 +209,14 @@ public sealed partial class SecurityPages : IPageSource
     private Page ExtraProtection()
     {
         List<Group> groups = [];
-        groups.AddGroup("Off", Extras().Where(e => e.State.IsOn == false).Select(e => ExtraRow(e.State, e.Setting)), most: 8, footer: "If a trusted app stops working, undo the newest one.");
+        groups.AddGroup("Off", Extras().Where(e => e.State.IsOn == false).Select(e => ExtraRow(e.State, e.Setting)), most: 8);
         groups.AddGroup("On", Extras().Where(e => e.State.IsOn == true).Select(e => ExtraRow(e.State, e.Setting)), Tone.Good, most: 6);
-        groups.AddGroup("Not known", Extras().Where(e => e.State.IsOn is null).Select(e => ExtraRow(e.State, e.Setting)), footer: "Microsoft Defender did not answer.");
-        groups.Add(new Group("Not sure?", [new Row("audit", ButtonNames.EnableAuditRules) { Icon = PageIcon.List, Button = _shell.RowButton(ButtonNames.TurnOn, _security.OnlyWriteDownAsync) }]) { Footer = "Eight rules that block nothing and only write down risky behavior." });
+        groups.AddGroup("Not known", Extras().Where(e => e.State.IsOn is null).Select(e => ExtraRow(e.State, e.Setting)));
+        groups.Add(new Group("Not sure?", [new Row("audit", ButtonNames.EnableAuditRules) { Icon = PageIcon.List, Button = _shell.RowButton(ButtonNames.TurnOn, _security.OnlyWriteDownAsync) }]));
         groups.Add(Now.AsrRules.Count > 0
             ? new Group("Attack rules of Defender", Now.AsrRules.Select((r, i) => new Row($"{i}", r.RuleName) { Value = ModeOf(r), Path = $"{Rule}{i}" })) { Most = 5 }
             : new Group("Attack rules of Defender", [PageParts.Empty(_security.Scan, "SecurityPosture.AsrRules", "None is set.")]));
-        return new Page { Kind = PageKind.Hub, Title = TabNames.ExtraProtection, Lead = _shell.Lead("Windows leaves these off, because each can get in the way."), Groups = groups, Buttons = _shell.Buttons() };
+        return new Page { Kind = PageKind.Hub, Title = TabNames.ExtraProtection, Lead = _shell.Lead($"{Extras().Count(e => e.State.IsOn == true)} of {Extras().Count()} are on."), Groups = groups, Buttons = _shell.Buttons() };
     }
 
     private Row ExtraRow(ExtraProtection state, ProtectionSetting setting) => new(state.Id, setting.Title)
@@ -227,7 +227,7 @@ public sealed partial class SecurityPages : IPageSource
 
     private Page ExtraPage(string id)
     {
-        if (Extras().FirstOrDefault(e => e.State.Id == id) is not { Setting: not null } extra) return PageParts.Gone("It is no longer there", "The last scan did not look at this protection.");
+        if (Extras().FirstOrDefault(e => e.State.Id == id) is not { Setting: not null } extra) return PageParts.Gone("It is no longer there");
         var (state, setting) = extra;
         return new Page
         {

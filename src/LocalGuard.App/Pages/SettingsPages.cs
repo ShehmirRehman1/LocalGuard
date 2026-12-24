@@ -123,7 +123,7 @@ public sealed class SettingsPages : IPageSource
         {
             Kind = PageKind.One, Icon = PageIcon.Key, Title = "Enter your license key", Lead = problem.Length > 0 ? problem : string.Empty,
             Buttons = license.LicenseId is null ? [] : [new PageButton(ButtonNames.RemoveLicense, _settings.RemoveLicense, ButtonRole.Second)],
-            Groups = [new Group(string.Empty, [new InputRow("key", "License key", _settings.LicenseKey, text => _settings.LicenseKey = text, new RowButton(ButtonNames.ActivateLicense, () => { _settings.ActivateLicense(); return Task.CompletedTask; }))]) { Footer = "Without a key, LocalGuard is free and can do the same." }]
+            Groups = [new Group(string.Empty, [new InputRow("key", "License key", _settings.LicenseKey, text => _settings.LicenseKey = text, new RowButton(ButtonNames.ActivateLicense, () => { _settings.ActivateLicense(); return Task.CompletedTask; }))]) { Footer = "LocalGuard works the same without one." }]
         };
     }
 }

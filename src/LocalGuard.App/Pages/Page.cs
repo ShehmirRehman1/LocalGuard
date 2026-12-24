@@ -70,6 +70,7 @@ public sealed partial class Group : ObservableObject
     }
 
     public string Heading { get; }
+    public int Count => _rows.Count;
     public bool HasHeading => Heading.Length > 0;
 
     /// <summary>The small sign before the heading. Quiet shows none.</summary>

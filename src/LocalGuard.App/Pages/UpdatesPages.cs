@@ -129,6 +129,7 @@ public sealed partial class UpdatesPages : IPageSource
     {
         "windows" => PageIcon.Windows,
         "drivers" => PageIcon.Computer,
+        "store" => PageIcon.Store,
         "developers" => PageIcon.Terminal,
         _ => PageIcon.Apps
     };
@@ -146,7 +147,7 @@ public sealed partial class UpdatesPages : IPageSource
         groups.AddGroup(string.Empty, isChoosing ? choosable.Select(TickOf) : ready.Select(RowOf), most: 12);
         if (!isChoosing)
         {
-            groups.AddGroup("Optional", optional.Select(RowOf), most: 6, footer: "A working driver rarely needs a new one.");
+            groups.AddGroup("Optional", optional.Select(RowOf), most: 6);
             groups.AddGroup("Held back", held.Select(HeldRow), most: 6);
             if (group == UpdateGroup.Windows) groups.Add(WindowsItself());
         }
@@ -166,7 +167,7 @@ public sealed partial class UpdatesPages : IPageSource
     [
         new Row("all", "All Windows updates") { Icon = PageIcon.Windows, Button = _shell.RowButton(ButtonNames.InstallWindowsUpdates, _updates.InstallWindowsUpdatesAsync) },
         new Row("linux", "Linux part of Windows") { Icon = PageIcon.Terminal, Button = _shell.RowButton(ButtonNames.UpdateWslKernel, _updates.UpdateLinuxPartAsync) }
-    ]) { Footer = "A restart may be needed afterwards." };
+    ]);
 
     private void Choose(string? group)
     {

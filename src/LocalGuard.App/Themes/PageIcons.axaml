@@ -582,6 +582,22 @@
     </DrawingGroup>
   </DrawingImage>
 
+  <DrawingImage x:Key="LgIconStore">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#5cc8ff" Offset="0" /><GradientStop Color="#227FE1" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#fff" Geometry="M18 25h28a2 2 0 0 1 2 2v17a6 6 0 0 1-6 6H22a6 6 0 0 1-6-6V27a2 2 0 0 1 2-2z" />
+        <GeometryDrawing Geometry="M25 30v-9a7 7 0 0 1 14 0v9">
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="3.6" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
   <DrawingImage x:Key="LgIconApps">
     <DrawingGroup>
       <DrawingGroup.Children>
