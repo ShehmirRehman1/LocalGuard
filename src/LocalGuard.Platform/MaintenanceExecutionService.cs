@@ -158,7 +158,7 @@ public sealed class MaintenanceExecutionService
             return NotRun(item, "Blocked", blocked);
         }
 
-        var planItem = new MaintenancePlanItem { Order = 1, Update = item, Reason = "The person chose this update" };
+        var planItem = new MaintenancePlanItem { Order = 1, Update = item, Reason = "Chosen in LocalGuard" };
         var batch = await _runner.RunAsync([planItem], ShouldCreateRestorePoint(safeguards), null, null, ct, safeguards.CloseOpenApps).ConfigureAwait(false);
         await _aftercare.RunAsync(batch.Items, safeguards.OpenToTest, safeguards.GoBackWhenBroken, mayAskForAdmin: true).ConfigureAwait(false);
 
@@ -169,7 +169,7 @@ public sealed class MaintenanceExecutionService
             Source = "MaintenanceExecution",
             Action = $"Upgrade_{adapter.Id}",
             Target = SecretRedactor.Redact(item.Id),
-            Reason = $"The person chose this update ({item.CurrentVersion} → {item.AvailableVersion})",
+            Reason = $"Chosen in LocalGuard",
             PrivilegeLevel = item.SuggestedBrokerAction.HasValue ? "Elevated" : "StandardUser",
             Result = result.Outcome.ToString(),
             VerificationStatus = result.Outcome == UpdateOutcome.Succeeded
@@ -231,7 +231,7 @@ public sealed class MaintenanceExecutionService
             Source = "MaintenanceExecution",
             Action = "ApplyUpdatePlan",
             Target = plan.ApprovedCount == 1 ? "1 update" : $"{plan.ApprovedCount} updates",
-            Reason = $"The person started the updates. Chosen: {plan.Choices}.",
+            Reason = $"Started in LocalGuard. Chosen: {plan.Choices}.",
             PrivilegeLevel = "MixedStandardAndBroker",
             Result = Describe(report),
             VerificationStatus = status,
@@ -297,7 +297,7 @@ public sealed class MaintenanceExecutionService
             Source = "MaintenanceExecution",
             Action = $"Uninstall_{adapter.Id}",
             Target = SecretRedactor.Redact(packageId),
-            Reason = "The person chose to uninstall it",
+            Reason = "Chosen in LocalGuard",
             PrivilegeLevel = res.UsedAdmin ? "Elevated" : "StandardUser",
             Result = res.Succeeded ? "Succeeded" : "Failed",
             VerificationStatus = res.Succeeded ? "Completed" : "Failed",

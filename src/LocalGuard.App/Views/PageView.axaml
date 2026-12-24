@@ -21,6 +21,24 @@
         </Panel>
       </Grid>
     </DataTemplate>
+
+    <!-- The score of Home with its state and its buttons -->
+    <DataTemplate x:Key="ScoreBlock" DataType="p:Page">
+      <StackPanel VerticalAlignment="Center">
+        <Panel Width="264" Height="264" Margin="0,0,0,40" HorizontalAlignment="Center" AutomationProperties.Name="{Binding Score.Text, StringFormat='{}{0} of 100 points'}">
+          <Ellipse Stroke="{DynamicResource LgSeparator}" StrokeThickness="15" />
+          <Arc StartAngle="-90" SweepAngle="{Binding Score.Angle}" StrokeThickness="15" StrokeLineCap="Round" Classes="lg-ring" Classes.bad="{Binding Score.Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Bad}}" Classes.wait="{Binding Score.Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Wait}}" Classes.good="{Binding Score.Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Good}}" />
+          <TextBlock Classes="lg-type-score" Text="{Binding Score.Text}" />
+        </Panel>
+        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center"><TextBlock Classes="lg-type-state" Text="{Binding Title}" /></Viewbox>
+        <TextBlock Classes="lg-type-lead" Text="{Binding Lead}" TextAlignment="Center" Margin="0,10,0,0" IsVisible="{Binding HasLead}" />
+        <ItemsControl ItemsSource="{Binding Buttons}" IsVisible="{Binding HasButtons}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,34,0,0">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="14" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          </ItemsControl>
+        <Button Classes="lg-quiet" HorizontalAlignment="Center" Margin="0,24,0,0" IsVisible="{Binding Hint, Converter={x:Static ObjectConverters.IsNotNull}}"
+                Content="{Binding Hint.Title}" Command="{Binding $parent[views:PageView].((p:PageNavigator)DataContext).OpenRowCommand}" CommandParameter="{Binding Hint}" />
+      </StackPanel>
+    </DataTemplate>
   </UserControl.Resources>
 
   <UserControl.DataTemplates>
@@ -155,39 +173,13 @@
                   </ItemsControl>
           </StackPanel>
           <Panel IsVisible="{Binding IsCalm}" Margin="0,0,0,48">
-              <StackPanel VerticalAlignment="Center">
-                <Panel Width="264" Height="264" Margin="0,0,0,40" HorizontalAlignment="Center" AutomationProperties.Name="{Binding Score.Text, StringFormat='{}{0} of 100 points'}">
-                  <Ellipse Stroke="{DynamicResource LgSeparator}" StrokeThickness="15" />
-                  <Arc StartAngle="-90" SweepAngle="{Binding Score.Angle}" StrokeThickness="15" StrokeLineCap="Round" Classes="lg-ring" Classes.bad="{Binding Score.Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Bad}}" Classes.wait="{Binding Score.Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Wait}}" Classes.good="{Binding Score.Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Good}}" />
-                  <TextBlock Classes="lg-type-score" Text="{Binding Score.Text}" />
-                </Panel>
-                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center"><TextBlock Classes="lg-type-state" Text="{Binding Title}" /></Viewbox>
-                <TextBlock Classes="lg-type-lead" Text="{Binding Lead}" TextAlignment="Center" Margin="0,10,0,0" IsVisible="{Binding HasLead}" />
-                <ItemsControl ItemsSource="{Binding Buttons}" IsVisible="{Binding HasButtons}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,34,0,0">
-                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="14" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                  </ItemsControl>
-                <Button Classes="lg-quiet" HorizontalAlignment="Center" Margin="0,24,0,0" IsVisible="{Binding Hint, Converter={x:Static ObjectConverters.IsNotNull}}"
-                        Content="{Binding Hint.Title}" Command="{Binding $parent[views:PageView].((p:PageNavigator)DataContext).OpenRowCommand}" CommandParameter="{Binding Hint}" />
-              </StackPanel>
+            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ScoreBlock}" Focusable="False" VerticalAlignment="Center" />
           </Panel>
           <ItemsControl ItemsSource="{Binding Groups}" Margin="0,0,0,48" />
         </StackPanel>
         <!-- Home with problems -->
         <Grid Classes="lg-page-home" ColumnDefinitions="340,*" ColumnSpacing="68" IsVisible="{Binding IsSplit}">
-              <StackPanel VerticalAlignment="Center">
-                <Panel Width="264" Height="264" Margin="0,0,0,40" HorizontalAlignment="Center" AutomationProperties.Name="{Binding Score.Text, StringFormat='{}{0} of 100 points'}">
-                  <Ellipse Stroke="{DynamicResource LgSeparator}" StrokeThickness="15" />
-                  <Arc StartAngle="-90" SweepAngle="{Binding Score.Angle}" StrokeThickness="15" StrokeLineCap="Round" Classes="lg-ring" Classes.bad="{Binding Score.Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Bad}}" Classes.wait="{Binding Score.Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Wait}}" Classes.good="{Binding Score.Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Good}}" />
-                  <TextBlock Classes="lg-type-score" Text="{Binding Score.Text}" />
-                </Panel>
-                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center"><TextBlock Classes="lg-type-state" Text="{Binding Title}" /></Viewbox>
-                <TextBlock Classes="lg-type-lead" Text="{Binding Lead}" TextAlignment="Center" Margin="0,10,0,0" IsVisible="{Binding HasLead}" />
-                <ItemsControl ItemsSource="{Binding Buttons}" IsVisible="{Binding HasButtons}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,34,0,0">
-                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="14" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                  </ItemsControl>
-                <Button Classes="lg-quiet" HorizontalAlignment="Center" Margin="0,24,0,0" IsVisible="{Binding Hint, Converter={x:Static ObjectConverters.IsNotNull}}"
-                        Content="{Binding Hint.Title}" Command="{Binding $parent[views:PageView].((p:PageNavigator)DataContext).OpenRowCommand}" CommandParameter="{Binding Hint}" />
-              </StackPanel>
+            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ScoreBlock}" Focusable="False" VerticalAlignment="Center" />
           <ItemsControl Grid.Column="1" ItemsSource="{Binding Groups}" VerticalAlignment="Center" />
         </Grid>
       </Panel>

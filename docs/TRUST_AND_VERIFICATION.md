@@ -61,10 +61,11 @@ Continuous integration ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml
 | **Broker & IPC Security** | Strict `BrokerActionId` allowlist, pipe-name regex validation (`LocalGuard.Broker.<32hex>` / macOS `lgb.<16hex>`), path traversal & symlink/reparse-point blocking, authenticated named-pipe handshake, rogue-PID rejection, single-UAC batching, exact Windows Update and driver targeting by GUID (`WindowsDriverInstall` accepts nothing but one update GUID), protection changes limited to the settings and values in `ProtectionCatalog.cs` (`ProtectionTurnOn`, `ProtectionUndo`), `winget.exe` resolution limited to `Program Files\WindowsApps`, Chocolatey only from a folder that belongs to the administrators, and child processes without .NET code-loading variables and with PowerShell modules only from administrator folders (`ElevatedProcess.cs`) |
 | **Core Security & Logic** | `SecretRedactor` (tokens, private keys, credentials), the single SQLite schema, `VersionStabilityFilter`, offline ECDSA P-256 signature verification, CSV/HTML XSS neutralization, and snapshot diffing |
 | **Update Trust** | Restore point and low-disk checks on every update path, installed-version verification, cancel-safe history, and failed checks never shown as "up to date" |
-| **Platform & Adapters** | Safe cache cleanup (max-age & symlink blocking), `PathRepairService` safety (preserving env vars, UNC, and unmounted drives), and strict argument validation across all 32 package manager adapters |
-| **UI Security & Fail-Closed Confirmation** | `MainViewModel.ConfirmActionAsync` fails closed when unavailable, read-only action allowlist, atomic busy-gate locking, and command-injection blocking in manifest recovery |
-| **Design-System Guardrails (`DesignSystemAuditTests`)** | Enforces zero hardcoded `#hex` colors in Views, zero scattered `Color.Parse` outside `ThemeBrushCache`, zero raw UTC timestamps or `ms` durations, and zero duplicated global chrome triggers |
-| **UX Regression Suite (`UxRedesignRegressionTests`)** | Verifies honest pre-scan/offline states, `BrokerErrorTranslator` status classification & path stripping, reactive cache totals, selective update checkboxes, cross-tab pinning, and single-batch cleanup |
+| **Platform & Adapters** | Safe cache cleanup (max-age & symlink blocking), `PathRepairService` safety (preserving env vars, UNC, and unmounted drives), and strict argument validation across all 33 package manager adapters |
+| **UI Security & Fail-Closed Confirmation** | Without a window that can ask, every change is refused. Only actions that change nothing run without a question, one change runs at a time, and a list of apps can never carry commands |
+| **Design-System Guardrails (`DesignSystemAuditTests`, `ContrastTests`)** | No loose colours, font sizes, corner sizes or raw times in a view, no unused styles, and text that is readable on its surface |
+| **Pages (`*PagesTests`, `PageViewTests`, `WholeWindowTests`)** | What each page says for a given scan, that unknown is said as unknown, every button, the keyboard, names for screen readers, and Back |
+| **Documents (`DocumentsTests`)** | Versions, colours, file names, counts and button names in these documents match the code |
 | **Live Machine Smoke Test (`Category=Integration`)** | Isolated from CI runners; executed locally to confirm full end-to-end offline discovery on real hardware |
 
 ### How the Window Is Tested
@@ -100,7 +101,7 @@ For notifications LocalGuard registers its name with Windows for this account on
 
 | Domain | Source File | Trigger & Data Sent |
 | :--- | :--- | :--- |
-| `github.com` / `release-assets.githubusercontent.com` | `HoleFeedStore.cs` | *Update Security List*, or an online check when the saved list is about a day old — anonymous HTTPS GET of `hole-feed.lghf` from this repository (16 MB cap, ECDSA P-256 signature checked before the content is read) |
+| `github.com` / `release-assets.githubusercontent.com` | `HoleFeedStore.cs` | *Update List*, or an online check when the saved list is about a day old — anonymous HTTPS GET of `hole-feed.lghf` from this repository (16 MB cap, ECDSA P-256 signature checked before the content is read) |
 | `api.osv.dev` | `LocalAdvisoryService.cs` | Opt-in OSV.dev advisory lookup — package name + version only (zero machine/user IDs) |
 | `pypi.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public package metadata and release date GET (`User-Agent: LocalGuard/0.7.0`, 30s timeout, 8 MB cap) |
 | `crates.io` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public crate metadata and release date GET |

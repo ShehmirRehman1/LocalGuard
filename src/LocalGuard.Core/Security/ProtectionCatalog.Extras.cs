@@ -21,7 +21,7 @@ public static partial class ProtectionCatalog
             OnText = "Unknown programs cannot change files in Documents, Pictures and similar folders.",
             OffText = "Any program you run can change or lock your documents and pictures.",
             WhatChanges = "Only trusted programs may change files in Documents, Pictures, Videos, Music and Desktop.",
-            MayBreak = "Games and lesser-known apps may fail to save until you allow them in Windows Security > Ransomware protection."
+            MayBreak = "Games and lesser-known apps may fail to save until you allow them in Windows Security → Ransomware protection."
         },
         new()
         {

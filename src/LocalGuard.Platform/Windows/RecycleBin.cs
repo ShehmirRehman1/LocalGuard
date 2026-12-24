@@ -88,7 +88,7 @@ public sealed class RecycleBinCleaner(LocalGuardDb db, IRecycleBin bin, ILocalGu
             Source = "RecycleBin",
             Action = "EmptyRecycleBin",
             Target = "Recycle Bin",
-            Reason = "User requested to empty the Recycle Bin",
+            Reason = "Chosen in LocalGuard",
             PrivilegeLevel = "StandardUser",
             Result = summary,
             VerificationStatus = status,

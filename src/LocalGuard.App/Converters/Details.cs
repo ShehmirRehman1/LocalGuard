@@ -6,27 +6,35 @@ namespace LocalGuard.App.Converters;
 /// <summary>Times and abilities, worded the same on every page.</summary>
 public static class Details
 {
+    private const string DayAndMonth = "MMM d";
+    private const string FullDay = "MMM d, yyyy";
+
+    /// <summary>"Today, 20:14". Months are in the language of this app, the clock is the one of this PC.</summary>
     public static string When(DateTimeOffset time)
     {
-        var local = time.ToLocalTime();
-        var clock = local.ToString("h:mm tt", CultureInfo.CurrentCulture);
-        return (DateTime.Now.Date - local.Date).Days switch { 0 => $"Today, {clock}", 1 => $"Yesterday, {clock}", _ => $"{local.ToString("MMM d", CultureInfo.CurrentCulture)}, {clock}" };
+        var local = time.LocalDateTime;
+        var day = (DateTime.Now.Date - local.Date).Days switch { 0 => "Today", 1 => "Yesterday", _ => NameOf(local) };
+        return $"{day}, {Clock(local)}";
     }
 
     /// <summary>A time that is still to come.</summary>
     public static string Next(DateTime time)
     {
-        var clock = time.ToString("h:mm tt", CultureInfo.CurrentCulture);
-        return (time.Date - DateTime.Now.Date).Days switch { 0 => $"Today, {clock}", 1 => $"Tomorrow, {clock}", _ => $"{time.ToString("MMM d", CultureInfo.CurrentCulture)}, {clock}" };
+        var day = (time.Date - DateTime.Now.Date).Days switch { 0 => "Today", 1 => "Tomorrow", _ => NameOf(time) };
+        return $"{day}, {Clock(time)}";
     }
 
-    public static string Day(DateTimeOffset time) => time.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.CurrentCulture);
+    public static string Clock(DateTime time) => time.ToString("t", CultureInfo.CurrentCulture);
+
+    private static string NameOf(DateTime day) => day.ToString(day.Year == DateTime.Now.Year ? DayAndMonth : FullDay, CultureInfo.InvariantCulture);
+
+    public static string Day(DateTimeOffset time) => time.LocalDateTime.ToString(FullDay, CultureInfo.InvariantCulture);
 
     /// <summary>A date that was read as 2026-12-24. Everything else stays as it is.</summary>
     public static string Day(string date) =>
-        DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day.ToString("MMM d, yyyy", CultureInfo.CurrentCulture) : date;
+        DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day.ToString(FullDay, CultureInfo.InvariantCulture) : date;
 
-    public static string WhenExactly(DateTimeOffset time) => time.ToLocalTime().ToString("MMM d, h:mm:ss tt", CultureInfo.CurrentCulture);
+    public static string WhenExactly(DateTimeOffset time) => $"{time.LocalDateTime.ToString(DayAndMonth, CultureInfo.InvariantCulture)}, {time.LocalDateTime.ToString("T", CultureInfo.CurrentCulture)}";
 
     public static string Took(long milliseconds) => milliseconds < 1000 ? "under 1 second" : $"{(milliseconds / 1000.0).ToString("0.#", CultureInfo.CurrentCulture)} seconds";
 

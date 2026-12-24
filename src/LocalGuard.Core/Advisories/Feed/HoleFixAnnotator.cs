@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
 
 namespace LocalGuard.Core.Advisories.Feed;
@@ -33,7 +34,7 @@ public static class HoleFixAnnotator
                 };
             if (update is { NeedsFreshInstall: true }) advice += " It needs a fresh install: uninstall the app first, then install it again.";
             else if (match.FixState == HoleFixState.UpdateIsNotEnough && update?.FreshInstallVersion is { } newer && HoleMatcher.CountHoles(product, newer) == 0) advice += $" A fresh install of {newer} closes all of them.";
-            match.Remediation = maker is null ? advice : $"{advice} Only its maker offers it so far: see Updates, Newer at the maker.";
+            match.Remediation = maker is null ? advice : $"{advice} Only its maker offers it so far: see {ScreenNames.Updates}, {TabNames.NeedYou}.";
         }
     }
 }

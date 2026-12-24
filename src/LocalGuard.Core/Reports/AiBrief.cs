@@ -71,11 +71,11 @@ public static class AiBrief
         if (data.Actions.Count > MostChanges) yield return $"{data.Actions.Count - MostChanges} of {data.Actions.Count} changes made with LocalGuard";
         (int Count, string Name)[] lists =
         [
-            (scan.SoftwareInventory.Apps().Count, "installed apps"), (scan.SecurityPosture.StartupEntries.Count, "programs that start with the PC"),
+            (scan.SoftwareInventory.Apps().Count, "installed apps"), (scan.SecurityPosture.StartupEntries.Count, "startup entries"),
             (scan.SecurityPosture.BrowserExtensions.Count, "browser extensions"), (scan.SecurityPosture.ThirdPartyServices.Count, "services"),
             (scan.SecurityPosture.NetworkListeners.Count, "programs waiting for network connections"), (scan.Network.Doors?.Count ?? 0, "open doors in the firewall"), (scan.Network.Devices?.Count ?? 0, "devices in the network"), (scan.SecurityPosture.ScheduledTasks.Count, "scheduled tasks"),
             (scan.HardwareInfo.Drivers.Count, "device drivers"), (scan.SecurityPosture.KernelDrivers.Count, "driver files"), (scan.HardwareInfo.RecentCrashes.Count, "crashes")
         ];
-        foreach (var (count, name) in lists.Where(l => l.Count > 0)) yield return $"The list of {name} ({count})";
+        foreach (var (count, name) in lists.Where(l => l.Count > 0)) yield return $"The list of {name} ({count}{(name == "startup entries" ? ShortReport.SwitchedOff(scan, ", ") : string.Empty)})";
     }
 }

@@ -14,7 +14,8 @@ Calm, dark and in one column. A person sees what is wrong, why, and one button t
 - **Few words.** The name of a thing on the left, one short fact on the right, no second line below it. Each fact once per page. The reason and the steps are on the page behind the row.
 - **Only facts below a title or a box.** A sentence that is the same on every PC helps nobody. It stays only when it warns before a loss.
 - **Honest.** "All good" and 100 points only when every check gave an answer. Unknown is said as unknown.
-- **Always dark.** No light theme, no glow, no colour without a meaning. Every state also has its own sign, for people who do not tell red from green.
+- **Always dark.** No light theme, no glow, no colour without a meaning. Every state also has its own sign, for people who do not tell red from green: a circle with "!" for *fix now*, a triangle for *worth a look*, a clock for *can wait*, a tick for *done*.
+- **Readable.** Text has at least 4.5 times the brightness of what is behind it, small or large, also on coloured buttons.
 - **Everything has a name** for screen readers and works with the keyboard. Ctrl+K searches, Esc goes back, F5 scans.
 
 ## 2. Tokens (`src/LocalGuard.App/Themes/Tokens.axaml`)
@@ -28,8 +29,8 @@ Calm, dark and in one column. A person sees what is wrong, why, and one button t
 | Surface | `LgBgSheet` | `#202024` | Search and questions |
 | Line | `LgSeparator` | white, 7 % | Between rows |
 | Text | `LgTextPrimary` / `LgTextSecondary` / `LgTextFaint` | `#F5F5F7` / `#9D9DA6` / `#777780` | Names / facts / arrows |
-| Button | `LgMain` / `LgFill` / `LgDelete` | `#F5F5F7` / white, 9 % / `#E5483F` | Main / second / deleting |
-| State | `LgDanger` / `LgWarning` / `LgSuccess` | `#FF6961` / `#F5B546` / `#34C759` | Fix now / can wait / done |
+| Button | `LgMain` / `LgFill` / `LgDelete` | `#F5F5F7` / white, 9 % / `#CF3830` | Main / second / deleting |
+| State | `LgDanger` / `LgWarning` / `LgSuccess` | `#FF6961` / `#F5B546` / `#34C759` | Fix now / can wait or worth a look / done |
 | Focus | `LgFocus` | `#4C9BFF` | Ring around the control the keyboard is on |
 | Type | `LgTypeState` / `One` / `Hub` / `Heading` / `Lead` / `Text` / `Small` | 48 / 40 / 34 / 22 / 21 / 18 / 16 | State of the PC / page about one thing / list page / name of a group / line below a title / rows / small notes |
 | Size | `LgBarHeight` / `LgRowHeight` / `LgRowHeightBig` / `LgRowIcon` / `LgPageIcon` | 84 / 68 / 78 / 44 / 116 | Row of the way back, rows and pictures |
@@ -40,6 +41,8 @@ Styles are in `Themes/Pages.axaml`, the pictures in `Themes/PageIcons.axaml` (na
 ## 3. What the tests check
 
 - `DesignSystemAuditTests`: no colours, font sizes, corner sizes or fixed button sizes in a view, no raw times.
+- `ContrastTests`: text is readable on every surface it stands on.
+- `DocumentsTests`: the colours in this table are the real ones.
 - `PageModelTests` and `PageViewTests`: the rules of a page, every picture, names for screen readers, keyboard, long names, scrolling and Back.
 - `NeedlessTextTests`: a sentence that is always the same needs a written reason.
 - `AppGuideTests`: every button in the reports' guide is really there, and every button of the app is in the guide.

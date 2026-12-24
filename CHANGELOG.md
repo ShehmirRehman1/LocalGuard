@@ -98,6 +98,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Database upgrade steps:** there is one schema. A file with another layout, or a damaged one, is deleted and a new one is started. No copy is kept.
 
 ### Fixed
+- **Undo says only what is true:** turning on the firewall, the blocking of unwanted apps and the protection of sign-ins promised an *Undo* button that does not exist. The question now names the place in Windows that switches it off again, also in *Fix All*.
+- **`--only` with a misspelled name** updated nothing and reported success. Now it is an error that names the word.
+- **Unknown free space is said** before updates, instead of quietly skipping the check of the space.
+- **The short reports and the AI brief** say when a part of the scan was switched off.
+- **Easier to see:** white text on red buttons was too faint, and the place you type in had no visible frame. Signs have one meaning each: a triangle for *worth a look*, a clock only for *can wait*.
+- **One style for times, sizes and ways through Windows** on all pages, reports and questions.
+- **Search finds words with a hyphen** when they are typed without one.
+- **Linux updates are offered only** when a Linux system is on the PC.
+- **The documents name the real versions, colours and buttons.** A test now compares them with the code.
 - **One thing at a time:** the Scan buttons on the pages could start while an update or a cleaning was running. Now only one thing runs, and a click in between says what is still going on. Quitting in the middle asks first.
 - **A page stays about its own entry:** pages of doors, drives, holes, drivers and other lists were found by their number, so after a new scan an open page could show another entry, with a button that acted on it.
 - **A lost answer is not a "no":** when the administrator helper ends without an answer, LocalGuard says that it does not know, and keeps the old value of a protection so it can still be put back.

@@ -52,6 +52,23 @@ public sealed class BrokenUpdateInPipelineTests : IDisposable
         Assert.Contains(said, e => e.Level == "Error" && e.Message.Contains("acme.exe is damaged", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(500, false)]
+    public async Task Unknown_free_space_is_a_warning_and_the_log_speaks_plainly(double driveGb, bool warns)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var orchestrator = new DeviceScanOrchestrator(new Hardware(driveGb), new Security(), new Software(this), new Updates(), new Diagnostics(), new Recovery(), new LocalAdvisoryService(Path.Combine(_dir, "kev.json")), _db);
+        var engine = new ChronologicalPipelineEngine(orchestrator, new Helper(this), new PackageAdapterRegistry([new Manager(this)], NullLocalGuardLogger.Instance), _db, NullLocalGuardLogger.Instance);
+        var said = new List<string>();
+
+        var result = await engine.RunAsync(new PipelineOptions { DryRun = true }, onStageChanged: s => said.Add(s.Summary), onLog: e => said.Add(e.Message), cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.True(result.SafetyGuardPassed);
+        Assert.Equal(warns, result.SafetyWarnings.Exists(w => w.Contains("could not be read", StringComparison.Ordinal)));
+        foreach (var word in new[] { "correlat", "posture", "defer", "execut", "smoke", "pipeline", " ms.", "OS=", "approved", "discover" }) Assert.DoesNotContain(said, s => s.Contains(word, StringComparison.OrdinalIgnoreCase));
+    }
+
     private void Update()
     {
         _version = "2.0";
@@ -102,9 +119,9 @@ public sealed class BrokenUpdateInPipelineTests : IDisposable
         });
     }
 
-    private sealed class Hardware : IOsAndHardwareProvider
+    private sealed class Hardware(double driveGb = 500) : IOsAndHardwareProvider
     {
-        public Task<(OsInfo Os, HardwareInfo Hardware)> CollectAsync(CancellationToken cancellationToken) => Task.FromResult((new OsInfo { Platform = "Windows" }, new HardwareInfo { Disks = [new DiskHealthInfo { Name = "Volume C:", TotalSizeGb = 500, FreeSpaceGb = 120 }] }));
+        public Task<(OsInfo Os, HardwareInfo Hardware)> CollectAsync(CancellationToken cancellationToken) => Task.FromResult((new OsInfo { Platform = "Windows" }, new HardwareInfo { Disks = [new DiskHealthInfo { Name = "Volume C:", IsLogicalVolume = true, TotalSizeGb = driveGb, FreeSpaceGb = driveGb > 0 ? 120 : 0 }] }));
     }
 
     private sealed class Security : ISecurityPostureProvider

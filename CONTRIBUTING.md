@@ -39,7 +39,7 @@ Please read [docs/ENGINEERING_RULES.md](docs/ENGINEERING_RULES.md) and [docs/DES
 
 - [ ] Solution builds cleanly with **0 warnings / 0 errors**.
 - [ ] All hermetic tests pass (`dotnet test --filter "Category!=Integration"`).
-- [ ] UI changes follow `Themes/Tokens.axaml` and work cleanly at both `1360×860` and `980×660`.
+- [ ] UI changes follow `Themes/Tokens.axaml` and work cleanly at both `1440×900` and the smallest size, `1100×680`.
 - [ ] Screenshots attached for visible UI changes (scrubbed of personal paths/usernames).
 - [ ] Plain-English user-facing copy — avoid raw developer jargon or internal identifiers.
 

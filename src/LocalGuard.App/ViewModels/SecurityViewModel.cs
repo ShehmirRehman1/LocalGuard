@@ -67,13 +67,13 @@ public sealed class SecurityViewModel(LocalAdvisoryService advisories, LocalGuar
         if ((await change(BrokerActionId.ProtectionUndo, id, previous, $"Undo: {setting.Title}")).Succeeded) db.RemoveProtectionUndo(id);
     });
 
-    public Task UpdateHoleListAsync() => LookUpAsync("RefreshSecurityList", "The person updated the list of known holes", "Downloading the list of known holes…", async () =>
+    public Task UpdateHoleListAsync() => LookUpAsync("RefreshSecurityList", "Asked for in LocalGuard", "Downloading the list of known holes…", async () =>
     {
         var (isDone, message) = await advisories.HoleFeed.RefreshAsync();
         return (isDone, message);
     });
 
-    public Task CheckPackagesOnlineAsync() => LookUpAsync("RefreshOsv", "The person checked developer packages online", "Asking osv.dev about developer packages…", async () =>
+    public Task CheckPackagesOnlineAsync() => LookUpAsync("RefreshOsv", "Asked for in LocalGuard", "Asking osv.dev about developer packages…", async () =>
     {
         if (Scan is null) return (false, "Scan the PC first, so that LocalGuard knows the packages.");
         var (isDone, _, message) = await advisories.RefreshOsvAdvisoriesAsync(Scan.SoftwareInventory);

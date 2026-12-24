@@ -26,7 +26,7 @@ public static class SearchIndex
 
     public static IEnumerable<SearchResult> Find(string text, IEnumerable<TodoItem> problems, IEnumerable<Thing> things, Action<string> open, Action scan)
     {
-        var words = text.Trim();
+        var words = Plain(text.Trim());
         var places = AppGuide.Screens.Select(s => new SearchResult(IconOf(s.Name), s.Name, string.Empty, () => open(PathOf(s, null))))
             .Concat(AppGuide.Screens.SelectMany(s => s.Tabs.Select(t => new SearchResult(IconOf(s.Name), t.Name, s.Name, () => open(PathOf(s, t.Name))))))
             .Concat(AppGuide.Entries.Where(e => e.Button != ButtonNames.SearchEverything).Select(e => new SearchResult(IconOf(e.Screen), e.Button, e.Place, e.Button == ButtonNames.ScanPc ? scan : () => open(AppGuide.PathTo(e.Id)), e.Purpose)));
@@ -45,11 +45,14 @@ public static class SearchIndex
 
     /// <summary>0 is best. Null does not fit at all.</summary>
     private static int? RankOf(string name, string about, string words) =>
-        name.StartsWith(words, StringComparison.OrdinalIgnoreCase) ? 0
-        : name.Contains($" {words}", StringComparison.OrdinalIgnoreCase) ? 1
-        : name.Contains(words, StringComparison.OrdinalIgnoreCase) ? 2
-        : words.Length >= LongEnoughForExplanations && about.Contains(words, StringComparison.OrdinalIgnoreCase) ? 3
+        Plain(name) is var plain && plain.StartsWith(words, StringComparison.OrdinalIgnoreCase) ? 0
+        : plain.Contains($" {words}", StringComparison.OrdinalIgnoreCase) ? 1
+        : plain.Contains(words, StringComparison.OrdinalIgnoreCase) ? 2
+        : words.Length >= LongEnoughForExplanations && Plain(about).Contains(words, StringComparison.OrdinalIgnoreCase) ? 3
         : null;
+
+    /// <summary>Many people leave the hyphen of "Wi-Fi" or "add-on" out.</summary>
+    private static string Plain(string text) => text.Replace("-", string.Empty, StringComparison.Ordinal);
 
     private static string PathOf(GuideScreen screen, string? tab) => screen.Tabs.FirstOrDefault(t => t.Name == tab) is { } found ? $"{screen.Key}/{found.Key}" : screen.Key;
 
@@ -58,6 +61,7 @@ public static class SearchIndex
         ScreenNames.Home => PageIcon.Checks,
         ScreenNames.Updates => PageIcon.Update,
         ScreenNames.Security => PageIcon.Shield,
+        ScreenNames.Network => PageIcon.Network,
         ScreenNames.Apps => PageIcon.Apps,
         ScreenNames.Storage => PageIcon.Drive,
         ScreenNames.ThisPc => PageIcon.Computer,

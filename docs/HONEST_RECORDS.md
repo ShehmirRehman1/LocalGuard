@@ -56,7 +56,7 @@ Recorded: app start and stop, each scan and check, each command, each network re
 
 ## 5. One privacy filter
 
-Reports can only be made from `ReportData`, and creating one runs `PrivacyScrubber` over everything. It hides user names, the device name, network addresses, hardware addresses, Windows account numbers, e-mail addresses and secrets, and the report says how many places were hidden. With *Anonymize AI Briefs & Reports* switched off only secrets are hidden, and the report says that too. The log on the PC keeps names and folders; they are hidden when it goes into a support bundle.
+Reports can only be made from `ReportData`, and creating one runs `PrivacyScrubber` over everything. It hides user names, the device name, network addresses, hardware addresses, Windows account numbers, e-mail addresses and secrets, and the report says how many places were hidden. With *Hide my name in reports* switched off only secrets are hidden, and the report says that too. The log on the PC keeps names and folders; they are hidden when it goes into a support bundle.
 
 ## 6. Tests that enforce this
 

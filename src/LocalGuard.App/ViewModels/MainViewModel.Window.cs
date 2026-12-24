@@ -142,7 +142,7 @@ public sealed partial class MainViewModel
         { TotalDays: < 1 } age => $"Checked {(int)age.TotalHours} hours ago",
         { TotalDays: < 2 } => "Checked 1 day ago",
         { TotalDays: < 30 } age => $"Checked {(int)age.TotalDays} days ago",
-        _ => $"Checked on {time:MMMM d, yyyy}"
+        _ => $"Checked on {Converters.Details.Day(time)}"
     };
 
     [RelayCommand]

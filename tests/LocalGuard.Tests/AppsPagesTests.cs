@@ -113,7 +113,7 @@ public sealed class AppsPagesTests : IDisposable
         var hub = _stage.At("apps");
 
         Assert.Equal("16 apps", hub.Title); // the npm package is not an app
-        Assert.Equal(["Git is installed twice", "Apps that no source updates"], hub.Groups[0].Visible.Select(r => r.Title));
+        Assert.Equal(["Git is installed twice"], hub.Groups[0].Visible.Select(r => r.Title));
         Assert.Equal(("2 package managers", "1", "2"), (hub.Row(TabNames.DeveloperTools)!.Value, hub.Row(TabNames.AiTools)!.Value, hub.Row(TabNames.Duplicates)!.Value));
     }
 

@@ -36,7 +36,7 @@ public static class AntivirusExclusions
                     : $"Microsoft Defender ignores {Words.Count(total, "place")}, but no typical hiding place. Check that you know what is there.",
             TechnicalDetails = total == 0 ? "No exclusions" : string.Join("; ", paths.Concat(processes).Concat(extensions)),
             RecommendedActionText = risky.Count > 0
-                ? "Remove what you did not add yourself: Windows Security > Virus & threat protection > Manage settings > Exclusions."
+                ? "Remove what you did not add yourself: Windows Security → Virus & threat protection → Manage settings → Exclusions."
                 : null
         };
     }

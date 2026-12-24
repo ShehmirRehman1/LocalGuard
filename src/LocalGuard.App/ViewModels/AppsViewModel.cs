@@ -130,7 +130,7 @@ public sealed partial class AppsViewModel
             var (succeeded, message) = AiWorkspaceAdapter.ToggleMcpServer(server);
             _db.AppendAudit(new AuditRecord
             {
-                Source = "AiWorkspace", Action = turnOff ? "DisableMcpServer" : "EnableMcpServer", Target = $"{server.Name} ({server.SourceConfig})", Reason = "The user switched a server for AI tools",
+                Source = "AiWorkspace", Action = turnOff ? "DisableMcpServer" : "EnableMcpServer", Target = $"{server.Name} ({server.SourceConfig})", Reason = "Chosen in LocalGuard",
                 PrivilegeLevel = "StandardUser", Result = succeeded ? "Succeeded" : "Failed", VerificationStatus = succeeded ? "Verified" : "Failed", Details = message
             });
             _shell.HistoryChanged();

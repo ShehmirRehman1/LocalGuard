@@ -51,6 +51,7 @@ public sealed class PageModelTests
         Page Home(Tone sign) => new() { Kind = PageKind.Home, Title = "x", Groups = [new Group("x", [Line("a")]) { Sign = sign }] };
         Assert.True(Home(Tone.Quiet).IsCalm);
         Assert.False(Home(Tone.Wait).IsCalm);
+        Assert.False(Home(Tone.Later).IsCalm);
         Assert.False(Home(Tone.Bad).IsCalm);
     }
 

@@ -1,4 +1,5 @@
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Security;
 
 namespace LocalGuard.Core.Guide;
 
@@ -87,6 +88,15 @@ public static partial class AppGuide
     public static GuideEntry? Find(BrokerActionId? action) => action is { } wanted ? ByAction.GetValueOrDefault(wanted) : null;
 
     public static GuideEntry Get(string id) => Entries.First(e => e.Id == id);
+
+    /// <summary>How to take a change of the administrator helper back. Null when there is no way worth naming.</summary>
+    public static string? UndoOf(BrokerActionId action) => action switch
+    {
+        BrokerActionId.EnableFirewallAllProfiles => "Windows Security → Firewall & network protection switches the firewall off again.",
+        BrokerActionId.EnableDefenderPuaProtection => "Windows Security → App & browser control → Reputation-based protection switches the blocking of unwanted apps off again.",
+        BrokerActionId.EnableLsaRunAsPpl => LsaProtection.UndoNote(Environment.OSVersion.Version.Build),
+        _ => Find(action)?.Undo
+    };
 
     /// <summary>What exactly happens. One button can start different things, so this can say more than the button's own text.</summary>
     public static string? WhatHappens(BrokerActionId action) => action switch

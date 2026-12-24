@@ -138,7 +138,7 @@ public sealed partial class SecurityPages : IPageSource
         var main = checks.Find(c => c.Id is "defender.realtime" or "av.registered" or "av.unknown");
         List<Group> groups = [];
         groups.AddGroup(string.Empty, checks.Where(c => c != main).Select(CheckRow), most: 6);
-        groups.Add(new Group(string.Empty, [new Row("list", "List of known malware") { Icon = PageIcon.List, Value = _security.LastDefenderUpdate is { Succeeded: true } run ? $"Updated here {PageParts.Ago(run.When).ToLowerInvariant()}" : string.Empty, Button = _shell.RowButton(ButtonNames.UpdateDefender, _security.UpdateDefenderAsync) }]));
+        groups.Add(new Group(string.Empty, [new Row("list", "List of known malware") { Value = _security.LastDefenderUpdate is { Succeeded: true } run ? $"Updated here {PageParts.Ago(run.When).ToLowerInvariant()}" : string.Empty, Button = _shell.RowButton(ButtonNames.UpdateDefender, _security.UpdateDefenderAsync) }]));
         if (_security.LastMalwareScan is { } last) groups.Add(new Group("Last scan from here", [PageParts.Fact("When", Converters.Details.When(last.When)), new TextRow("said", last.Summary.Length > 0 ? last.Summary : last.Succeeded ? "It finished." : "It did not finish.")]) { Sign = last.Succeeded ? Tone.Good : Tone.Wait });
         if (main is { TechnicalDetails.Length: > 0 }) groups.AddTechnical(_shell, [new TextRow("details", main.TechnicalDetails)]);
         return new Page
@@ -213,7 +213,7 @@ public sealed partial class SecurityPages : IPageSource
         groups.AddGroup("Off", Extras().Where(e => e.State.IsOn == false).Select(e => ExtraRow(e.State, e.Setting)), most: 8);
         groups.AddGroup("On", Extras().Where(e => e.State.IsOn == true).Select(e => ExtraRow(e.State, e.Setting)), Tone.Good, most: 6);
         groups.AddGroup("Not known", Extras().Where(e => e.State.IsOn is null).Select(e => ExtraRow(e.State, e.Setting)));
-        groups.Add(new Group("Not sure?", [new Row("audit", ButtonNames.EnableAuditRules) { Icon = PageIcon.List, Button = _shell.RowButton(ButtonNames.TurnOn, _security.OnlyWriteDownAsync) }]));
+        groups.Add(new Group("Not sure?", [new Row("audit", ButtonNames.EnableAuditRules) { Button = _shell.RowButton(ButtonNames.TurnOn, _security.OnlyWriteDownAsync) }]));
         groups.Add(Now.AsrRules.Count > 0
             ? new Group("Attack rules of Defender", AttackRules.Select(r => new Row(r.Key, r.Item.RuleName) { Value = ModeOf(r.Item), Path = Rule + r.Key })) { Most = 5 }
             : new Group("Attack rules of Defender", [PageParts.Empty(_security.Scan, "SecurityPosture.AsrRules", "None is set.")]));

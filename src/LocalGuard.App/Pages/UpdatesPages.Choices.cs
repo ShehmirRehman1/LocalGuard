@@ -28,11 +28,11 @@ public sealed partial class UpdatesPages
         groups.AddGroup("From their makers", (_updates.Scan?.Updates.FromMakers ?? []).OrderBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase).Select(m => new Row($"maker.{m.Name}", m.Name)
         {
             Picture = _pictures.For(m.Name, null), Value = m.NewVersion, Path = Maker + m.Name, Button = _shell.RowButton(ButtonNames.UpdateFromMaker, () => _updates.UpdateFromMakerAsync(m))
-        }), Tone.Wait);
+        }));
         groups.AddGroup("Failed", stuck.Where(i => i.Disposition == PlanItemDisposition.KeepsFailing).Select(i => HeldRow(i, ButtonNames.TryAgain)), Tone.Wait);
-        groups.AddGroup("Uninstall and install again", stuck.Where(i => i.Disposition == PlanItemDisposition.NeedsFreshInstall).Select(HeldRow), Tone.Wait);
+        groups.AddGroup("Uninstall and install again", stuck.Where(i => i.Disposition == PlanItemDisposition.NeedsFreshInstall).Select(HeldRow));
         var byHand = unwatched.Where(a => a.Reason == UncoveredReason.NewerExists).ToList();
-        groups.AddGroup("Update them yourself", byHand.Select(UncoveredRow), Tone.Wait, 6,
+        groups.AddGroup("Update them yourself", byHand.Select(UncoveredRow), most: 6, footer:
             "Look for updates in the menu of the app, often under Help.");
         groups.AddGroup("Not watched", unwatched.Where(a => a.Reason is not (UncoveredReason.UpToDate or UncoveredReason.NewerExists)).Select(UncoveredRow), most: 5);
         groups.AddGroup("Up to date, but they update themselves", unwatched.Where(a => a.Reason == UncoveredReason.UpToDate).Select(UncoveredRow), most: 5);
@@ -56,7 +56,7 @@ public sealed partial class UpdatesPages
                 new Group(string.Empty,
                 [
                     PageParts.Fact("Installed", update.InstalledVersion), PageParts.Fact("New", update.NewVersion), PageParts.Fact("Maker", update.Publisher), PageParts.Fact("Comes from", update.Server),
-                    PageParts.Fact("Known since", update.FirstSeen.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture))
+                    PageParts.Fact("Known since", Details.Day(new DateTimeOffset(update.FirstSeen.ToDateTime(TimeOnly.MinValue))))
                 ]),
                 new Group(string.Empty, [_shell.Web("page", ButtonNames.OpenMakersPage, update.Page)])
             ]
@@ -157,7 +157,7 @@ public sealed partial class UpdatesPages
         }));
         return new Page
         {
-            Kind = PageKind.One, Icon = PageIcon.List, Groups = groups,
+            Kind = PageKind.Hub, Groups = groups,
             Title = _updates.Rules.Count == 0 ? "No app has a rule" : Words.Count(_updates.Rules.Count, "app has a rule", "apps have a rule"),
             Buttons = [new PageButton(ButtonNames.AddRule, () => _shell.OpenPage(AppGuide.PathTo("PinVersion")), ButtonRole.Second)]
         };

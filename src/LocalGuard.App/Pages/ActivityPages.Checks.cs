@@ -44,7 +44,7 @@ public sealed partial class ActivityPages
         groups.Add(new Group(string.Empty, more));
         if (_activity.Scan is { } scan)
         {
-            groups.AddGroup("This scan", [PageParts.Fact("Looked at", PageParts.At(scan.TimestampUtc)), PageParts.Fact("Took", Details.Took(scan.DurationMs)), PageParts.Fact("Ran as", scan.IsElevated ? "Administrator" : "Normal user")]);
+            groups.AddGroup("This scan", [PageParts.Fact("Looked at", Details.When(scan.TimestampUtc)), PageParts.Fact("Took", Details.Took(scan.DurationMs)), PageParts.Fact("Ran as", scan.IsElevated ? "Administrator" : "Normal user")]);
         }
 
         return groups;

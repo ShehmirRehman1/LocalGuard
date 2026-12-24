@@ -12,7 +12,7 @@ public static class SizeText
     public static string Of(double bytes)
     {
         var unit = 0;
-        while (bytes >= 1024 && unit < Units.Length - 1)
+        while (Math.Round(bytes) >= 1024 && unit < Units.Length - 1)
         {
             bytes /= 1024;
             unit++;

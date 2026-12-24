@@ -102,8 +102,8 @@ public sealed class ChronologicalPipelineEngine
         }
 
         // 1. DISCOVER
-        UpdateStage(PipelineStageId.Discover, PipelineStageStatus.Running, "Scanning OS, security posture, hardware, and installed packages...");
-        EmitLog(PipelineStageId.Discover, "Info", $"Starting real-time device discovery (OnlineChecks={options.IncludeOnlineChecks})...");
+        UpdateStage(PipelineStageId.Discover, PipelineStageStatus.Running, "Looking at this PC…");
+        EmitLog(PipelineStageId.Discover, "Info", options.IncludeOnlineChecks ? "Looking at this PC and asking for updates." : "Looking at this PC, without the internet.");
 
         DeviceScanSnapshot preScan;
         SnapshotDiff? preDiff;
@@ -119,7 +119,7 @@ public sealed class ChronologicalPipelineEngine
         {
             // Quiet: the run is recorded as stopped
             result.Cancelled = true;
-            UpdateStage(PipelineStageId.Discover, PipelineStageStatus.Cancelled, "Discovery cancelled.");
+            UpdateStage(PipelineStageId.Discover, PipelineStageStatus.Cancelled, "Stopped.");
             MarkRemainingCancelled(result.Stages, PipelineStageId.Discover, onStageChanged);
             result.CompletedUtc = DateTimeOffset.UtcNow;
             return result;
@@ -128,12 +128,11 @@ public sealed class ChronologicalPipelineEngine
         result.PreScanSnapshot = preScan;
         result.OverallStatus = preScan.OverallStatus;
         UpdateStage(PipelineStageId.Discover, PipelineStageStatus.Succeeded,
-            $"Discovered {preScan.SoftwareInventory.Apps().Count} apps, {preScan.SecurityPosture.Checks.Count} security checks in {preScan.DurationMs} ms.");
-        EmitLog(PipelineStageId.Discover, "Info",
-            $"Discovery complete: OS={preScan.OsInfo.Edition} {preScan.OsInfo.Version}, Apps={preScan.SoftwareInventory.Apps().Count}, Findings={preScan.Findings.Count}.");
+            $"{Words.Count(preScan.SoftwareInventory.Apps().Count, "app")} and {Words.Count(preScan.SecurityPosture.Checks.Count, "security setting")} looked at.");
+        EmitLog(PipelineStageId.Discover, "Info", $"{Words.Count(preScan.SoftwareInventory.Apps().Count, "app")} and {Words.Count(preScan.Findings.Count, "problem")} found.");
 
         // 2. CORRELATE
-        UpdateStage(PipelineStageId.Correlate, PipelineStageStatus.Running, "Correlating cross-manager overlaps, running locks, and advisories...");
+        UpdateStage(PipelineStageId.Correlate, PipelineStageStatus.Running, "Looking for doubles, open programs and known holes…");
         var overlaps = preScan.SoftwareInventory.Overlaps.Count;
         var locks = preScan.Diagnostics.RunningLockProcesses.Count;
         var advisories = preScan.SecurityPosture.AdvisoryMatches.Count;
@@ -146,18 +145,18 @@ public sealed class ChronologicalPipelineEngine
             $"Installed twice: {overlaps}. Open programs in the way: {locks}. Known holes: {advisories}.");
 
         // 3. PLAN
-        UpdateStage(PipelineStageId.Plan, PipelineStageStatus.Running, $"Building the update plan ({options.Choices})...");
+        UpdateStage(PipelineStageId.Plan, PipelineStageStatus.Running, "Choosing the updates…");
         var plan = UpdatePlanner.BuildPlan(preScan, options.Choices, options.ExcludedPackageIds, _db.GetPinnedPackages(), _db.GetSkippedVersions(), options.OnlySources, _db.GetUpdateHoldRules(), options.OnlySources.Count > 0 ? [] : _db.GetUpdateSourcesLeftOut());
         result.Plan = plan;
         UpdateStage(PipelineStageId.Plan, PipelineStageStatus.Succeeded,
-            $"Plan ready: {plan.ApprovedCount} approved, {plan.DeferredCount} deferred, {plan.SkippedCount} skipped.");
+            $"{Words.Count(plan.ApprovedCount, "update")} chosen, {plan.DeferredCount} waiting for an open program, {plan.SkippedCount} left out.");
         EmitLog(PipelineStageId.Plan, "Info",
-            $"Plan built ({plan.Choices}): {plan.ApprovedCount} will update, {plan.DeferredCount} deferred, {plan.SkippedCount} skipped.");
+            $"Chosen: {plan.Choices}. {Words.Count(plan.ApprovedCount, "update")} to install, {plan.DeferredCount} waiting for an open program, {plan.SkippedCount} left out.");
         result.SourcesWithoutAnswer = preScan.Coverage.UpdateSourcesWithoutAnswer(options.OnlySources);
         foreach (var source in result.SourcesWithoutAnswer) EmitLog(PipelineStageId.Plan, "Warn", $"{source.Title} could not be checked, so they are missing here. {source.Reason}");
 
         // 4. SAFEGUARD
-        UpdateStage(PipelineStageId.Safeguard, PipelineStageStatus.Running, "Running safety guards (disk space, pending reboot, process locks)...");
+        UpdateStage(PipelineStageId.Safeguard, PipelineStageStatus.Running, "Checking free space and waiting restarts…");
         var safetyBlocked = false;
 
         var primaryVol = preScan.HardwareInfo.Disks.FirstOrDefault(d =>
@@ -170,6 +169,13 @@ public sealed class ChronologicalPipelineEngine
             var msg = string.Create(CultureInfo.InvariantCulture, $"Nothing was updated: the system drive has only {primaryVol.FreeSpaceGb:F1} GB free, and updates need at least {options.MinFreeSystemDriveGb:F1} GB.");
             result.SafetyWarnings.Add(msg);
             EmitLog(PipelineStageId.Safeguard, "Error", msg);
+        }
+
+        if (primaryVol is null)
+        {
+            const string msg = "The free space on the system drive could not be read, so nobody knows whether the updates fit.";
+            result.SafetyWarnings.Add(msg);
+            EmitLog(PipelineStageId.Safeguard, "Warn", msg);
         }
 
         if (preScan.OsInfo.PendingReboot == true)
@@ -220,10 +226,10 @@ public sealed class ChronologicalPipelineEngine
 
         UpdateStage(PipelineStageId.Safeguard,
             result.SafetyWarnings.Count > 0 ? PipelineStageStatus.Warning : PipelineStageStatus.Succeeded,
-            result.SafetyWarnings.Count > 0 ? $"Safe to go on, with {Words.Count(result.SafetyWarnings.Count, "warning")}." : "All safety checks passed.");
+            result.SafetyWarnings.Count > 0 ? $"Safe to go on, with {Words.Count(result.SafetyWarnings.Count, "warning")}." : "The PC is ready.");
 
         // 5. EXECUTE
-        UpdateStage(PipelineStageId.Execute, PipelineStageStatus.Running, "Executing approved updates...");
+        UpdateStage(PipelineStageId.Execute, PipelineStageStatus.Running, "Installing the updates…");
         var approvedItems = plan.Items.Where(i => i.Disposition == PlanItemDisposition.WillUpdate).ToList();
         var createRestorePoint = options.CreateRestorePointBeforeChanges &&
                                  OperatingSystem.IsWindows() &&
@@ -242,21 +248,21 @@ public sealed class ChronologicalPipelineEngine
 
         if (result.Cancelled)
         {
-            UpdateStage(PipelineStageId.Execute, PipelineStageStatus.Cancelled, $"Cancelled ({succeededExec} completed, {failedExec} failed).");
+            UpdateStage(PipelineStageId.Execute, PipelineStageStatus.Cancelled, $"Stopped. {succeededExec} installed, {failedExec} failed.");
         }
         else if (approvedItems.Count == 0)
         {
-            UpdateStage(PipelineStageId.Execute, PipelineStageStatus.Succeeded, "No approved package updates needed execution.");
+            UpdateStage(PipelineStageId.Execute, PipelineStageStatus.Succeeded, "Nothing had to be installed.");
         }
         else
         {
             UpdateStage(PipelineStageId.Execute,
                 failedExec > 0 ? PipelineStageStatus.Warning : PipelineStageStatus.Succeeded,
-                $"{succeededExec} succeeded, {failedExec} failed.");
+                $"{succeededExec} installed, {failedExec} failed.");
         }
 
         // 6. VERIFY
-        UpdateStage(PipelineStageId.Verify, PipelineStageStatus.Running, "Running smoke tests and post-update device verification scan...");
+        UpdateStage(PipelineStageId.Verify, PipelineStageStatus.Running, "Looking whether the new versions are here and start…");
         DeviceScanSnapshot? postScan = null;
         try
         {
@@ -292,11 +298,10 @@ public sealed class ChronologicalPipelineEngine
             $"{Words.Count(verifiedCount, "update")} confirmed, {unverifiedCount} not confirmed.");
 
         // 7. REPORT
-        UpdateStage(PipelineStageId.Report, PipelineStageStatus.Running, "Saving chronological pipeline audit record...");
+        UpdateStage(PipelineStageId.Report, PipelineStageStatus.Running, "Writing down what was done…");
         result.CompletedUtc = DateTimeOffset.UtcNow;
         RecordPipelineAudit(result, UpdateVerifier.SummarizeStatus(batch));
-        UpdateStage(PipelineStageId.Report, PipelineStageStatus.Succeeded,
-            $"Completed in {(long)(result.CompletedUtc - result.StartedUtc).TotalMilliseconds} ms.");
+        UpdateStage(PipelineStageId.Report, PipelineStageStatus.Succeeded, "What was done is written down.");
 
         return result;
     }
@@ -329,7 +334,7 @@ public sealed class ChronologicalPipelineEngine
     }
 
     public Task<(bool Succeeded, string Message)> RollbackRecordAsync(PackageRollbackRecord record, CancellationToken ct = default) =>
-        _rollback.RunAsync(record, "The person chose the old version in the rollback history", ct);
+        _rollback.RunAsync(record, "Chosen in LocalGuard", ct);
 
     private void RecordPipelineAudit(PipelineRunResult result, string verificationStatus)
     {
@@ -366,7 +371,7 @@ public sealed class ChronologicalPipelineEngine
         foreach (var st in stages.Where(s => s.Stage > afterStage))
         {
             st.Status = PipelineStageStatus.Cancelled;
-            st.Summary = "Cancelled.";
+            st.Summary = "Stopped.";
             onStageChanged?.Invoke(st);
         }
     }

@@ -67,7 +67,7 @@ internal sealed record DefenderState(bool? IsOn, bool? IsWatching, int? AgeInDay
         if (defender?.IsOn == false || defender?.IsWatching == false)
         {
             return Result("defender.realtime", HealthStatus.Critical, "Microsoft Defender does not watch this PC, and no other antivirus is switched on.",
-                "Open Windows Security > Virus & threat protection and switch on real-time protection.");
+                "Open Windows Security → Virus & threat protection and switch on real-time protection.");
         }
 
         if (defender is not { IsOn: true, IsWatching: true })

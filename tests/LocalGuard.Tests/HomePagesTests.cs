@@ -91,7 +91,7 @@ public sealed class HomePagesTests
         _home.Show(scan, null);
 
         var security = _home.ProblemsOf(ScreenNames.Security);
-        Assert.Equal([("Fix now", Tone.Bad), ("Can wait", Tone.Wait)], security.Select(g => (g.Heading, g.Sign)));
+        Assert.Equal([("Fix now", Tone.Bad), ("Can wait", Tone.Later)], security.Select(g => (g.Heading, g.Sign)));
         Assert.Equal(["Update Papyrus", "Turn on Windows Firewall"], security[0].Visible.Select(r => r.Title)); // the update is on another page, but a hole belongs here too
         Assert.Equal("Turn On", security[0].Visible.Last().Button?.Text);
         Assert.DoesNotContain(_home.ProblemsOf(ScreenNames.Updates).SelectMany(g => g.Visible), r => r.Title.Contains("Firewall", StringComparison.Ordinal));

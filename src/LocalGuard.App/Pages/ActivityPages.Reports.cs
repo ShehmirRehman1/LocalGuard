@@ -85,7 +85,7 @@ public sealed partial class ActivityPages
 
     private static Row LineRow(LogLine line, int id) => new($"{id}", line.Message)
     {
-        Value = line.Time is { } time ? time.LocalDateTime.ToString(time.LocalDateTime.Date == DateTime.Now.Date ? "t" : "MMM d, t", CultureInfo.CurrentCulture) : "Unknown time",
+        Value = line.Time is { } time ? time.LocalDateTime.Date == DateTime.Now.Date ? Details.Clock(time.LocalDateTime) : Details.When(time) : "Unknown time",
         Tone = line.Level is LogLevel.Error or null ? Tone.Bad : line.IsProblem ? Tone.Wait : Tone.Quiet, Path = $"{OneLine}{id}"
     };
 

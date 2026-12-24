@@ -59,7 +59,7 @@ internal static class WindowsSecurityExtras
                 ? $"The built-in {string.Join(" and ", names)} account is switched on. Attackers try these names first."
                 : "The built-in Administrator and Guest accounts are switched off.";
             check.TechnicalDetails = $"Active built-in accounts: {(names.Count > 0 ? string.Join(", ", names) : "none")}";
-            check.RecommendedActionText = names.Count > 0 ? "If you do not use it, switch it off in Computer Management > Local Users and Groups. Make sure you have another administrator account first." : null;
+            check.RecommendedActionText = names.Count > 0 ? "If you do not use it, switch it off in Computer Management → Local Users and Groups. Make sure you have another administrator account first." : null;
         }
         catch (Exception ex) when (ex is ManagementException or COMException or UnauthorizedAccessException)
         {

@@ -170,7 +170,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 Status = HealthStatus.AttentionRequired,
                 PlainSummary = tamperProtected == false ? $"{unwanted} Tamper Protection is off too, so other programs can switch Microsoft Defender off." : unwanted,
                 TechnicalDetails = details,
-                RecommendedActionText = tamperProtected == false ? "Let Microsoft Defender block unwanted apps, and turn on Tamper Protection in Windows Security > Virus & threat protection." : "Let Microsoft Defender block unwanted apps.",
+                RecommendedActionText = tamperProtected == false ? "Let Microsoft Defender block unwanted apps, and turn on Tamper Protection in Windows Security → Virus & threat protection." : "Let Microsoft Defender block unwanted apps.",
                 SuggestedBrokerAction = BrokerActionId.EnableDefenderPuaProtection,
                 Safety = SafetyClassification.Elevated
             };
@@ -185,7 +185,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 Status = HealthStatus.AttentionRequired,
                 PlainSummary = "Tamper Protection is off, so other programs can switch Microsoft Defender off.",
                 TechnicalDetails = details,
-                RecommendedActionText = "Turn on Tamper Protection in Windows Security > Virus & threat protection."
+                RecommendedActionText = "Turn on Tamper Protection in Windows Security → Virus & threat protection."
             };
         }
 
@@ -364,7 +364,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                     ? "Windows does not warn before a harmful download is opened, because SmartScreen is off."
                     : "Windows warns before a harmful download is opened.",
                 TechnicalDetails = $"SmartScreenEnabled={val}; policy EnableSmartScreen={policyValue ?? "not set"}",
-                RecommendedActionText = disabled ? "Turn on SmartScreen in Windows Security > App & browser control." : null
+                RecommendedActionText = disabled ? "Turn on SmartScreen in Windows Security → App & browser control." : null
             };
         }
         catch (Exception ex) { return UnknownCheck("smartscreen", "Unknown app warning (SmartScreen)", ex.Message); }
@@ -568,7 +568,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                         ? "Memory integrity is switched on, but it does not run. A restart may be missing, or an old driver blocks it."
                         : "Memory integrity is off.",
                 TechnicalDetails = $"HypervisorEnforcedCodeIntegrity\\Enabled={val ?? "not set"}; running={isRunning?.ToString() ?? "no answer"}",
-                RecommendedActionText = isOn ? null : "Check Windows Security > Device security > Core isolation."
+                RecommendedActionText = isOn ? null : "Check Windows Security → Device security → Core isolation."
             };
         }
         catch (Exception ex) { return UnknownCheck("hvci", "Protected memory (Core Isolation)", ex.Message); }
@@ -685,7 +685,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                     Status = HealthStatus.AttentionRequired,
                     PlainSummary = $"Windows updates are paused until {expiryUtc.ToLocalTime():MMMM d, yyyy}.",
                     TechnicalDetails = $"wuauserv\\Start={startInt}; PauseUpdatesExpiryTime={pauseExpiry}",
-                    RecommendedActionText = "Open Windows Settings > Windows Update and choose Resume updates."
+                    RecommendedActionText = "Open Windows Settings → Windows Update and choose Resume updates."
                 };
             }
 

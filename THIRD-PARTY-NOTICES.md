@@ -11,14 +11,13 @@ Versions match [`Directory.Packages.props`](Directory.Packages.props).
 | Package | Version | License | Upstream Credit / Role |
 | :--- | :---: | :--- | :--- |
 | `.NET 10 Runtime & BCL` | `10.0` | MIT | Microsoft — Core runtime, cryptography, and cross-platform APIs |
-| `Avalonia` | `11.3.24` | MIT | AvaloniaUI — Cross-platform desktop UI framework |
-| `Avalonia.Desktop` | `11.3.24` | MIT | AvaloniaUI — Desktop windowing and platform backends |
-| `Avalonia.Fonts.Inter` | `11.3.24` | MIT / SIL OFL 1.1 | Rasmus Andersson / AvaloniaUI — Inter UI typeface |
-| `Semi.Avalonia` | `11.3.22` | MIT | Irihi Technology — Semi Design control styles and themes |
-| `Semi.Avalonia.DataGrid` | `11.3.13` | MIT | Irihi Technology — Styled data grid primitives |
-| `Irihi.Ursa` | `1.15.1` | MIT | Irihi Technology — Desktop chrome (`UrsaWindow`), notifications, and dialogs |
-| `Irihi.Ursa.Themes.Semi` | `1.15.1` | MIT | Irihi Technology — Semi theme integration for Ursa |
-| `Lucide.Avalonia` | `0.2.35` | ISC / MIT | Lucide Contributors — Crisp vector iconography |
+| `Avalonia` | `12.2.2` | MIT | AvaloniaUI — Cross-platform desktop UI framework |
+| `Avalonia.Desktop` | `12.2.2` | MIT | AvaloniaUI — Desktop windowing and platform backends |
+| `Avalonia.Fonts.Inter` | `12.2.2` | MIT / SIL OFL 1.1 | Rasmus Andersson / AvaloniaUI — Inter UI typeface |
+| `Semi.Avalonia` | `12.2.0` | MIT | Irihi Technology — Semi Design control styles and themes |
+| `Irihi.Ursa` | `2.3.2` | MIT | Irihi Technology — Desktop chrome (`UrsaWindow`), notifications, and dialogs |
+| `Irihi.Ursa.Themes.Semi` | `2.3.2` | MIT | Irihi Technology — Semi theme integration for Ursa |
+| `Lucide.Avalonia` | `0.2.36` | ISC / MIT | Lucide Contributors — Crisp vector iconography |
 | `CommunityToolkit.Mvvm` | `8.4.2` | MIT | .NET Foundation — Source-generated MVVM commands and observable properties |
 | `Microsoft.Data.Sqlite` | `10.0.16` | MIT | Microsoft — Local SQLite persistence |
 | `Microsoft.Extensions.DependencyInjection` | `10.0.16` | MIT | Microsoft — Dependency injection container |
@@ -32,12 +31,13 @@ These tools are **never bundled** into the LocalGuard runtime output (`PrivateAs
 
 | Tool / Package | Version | License | Role |
 | :--- | :---: | :--- | :--- |
-| `Meziantou.Analyzer` | `3.0.357` | MIT | Compile-time security, reliability, and style analysis |
+| `Meziantou.Analyzer` | `3.0.362` | MIT | Compile-time security, reliability, and style analysis |
 | `SonarAnalyzer.CSharp` | `10.38.0.16364` | LGPL-3.0 (build-time only) | Compile-time bug, vulnerability, and code-smell analysis |
 | `Microsoft.CodeAnalysis.BannedApiAnalyzers` | `5.6.0` | MIT | Blocks banned unsafe APIs listed in `BannedSymbols.txt` |
-| `Microsoft.NET.Test.Sdk` | `17.14.2` | MIT | Test host integration |
-| `xunit` | `2.9.3` | Apache-2.0 | Unit, security, and regression testing |
-| `xunit.runner.visualstudio` | `2.8.2` | Apache-2.0 | xUnit VSTest runner |
+| `Microsoft.NET.Test.Sdk` | `18.13.0` | MIT | Test host integration |
+| `Avalonia.Headless` | `12.2.2` | MIT | Opens the window without a screen in tests |
+| `xunit.v3.mtp-off` | `4.0.4` | Apache-2.0 | Unit, security, and regression testing |
+| `xunit.runner.visualstudio` | `4.0.2` | Apache-2.0 | xUnit VSTest runner |
 | `coverlet.collector` | `10.1.1` | MIT | Code coverage instrumentation |
 | `CycloneDX .NET Tool` | Restored via `dotnet-tools.json` | Apache-2.0 | Generates `bom.json` Software Bill of Materials |
 | `Inno Setup 6` | CI build tool | Inno Setup License | Compiles Windows `LocalGuard-Setup-*-win-x64.exe` installer |
@@ -84,7 +84,7 @@ LocalGuard performs **no** background telemetry. When a user explicitly refreshe
 
 ## Open-Source Inspirations & Acknowledgments
 
-LocalGuard is a clean, original C#/.NET implementation. We gratefully credit the open-source projects and utilities whose architecture and workflow ideas inspired parts of our design — **no code was copied from GPL/external projects**:
+LocalGuard is a clean, original C#/.NET implementation. We gratefully credit the open-source projects and utilities whose architecture and workflow ideas inspired parts of our design — **no code was copied from GPL projects**:
 
 - **[Topgrade](https://github.com/topgrade-rs/topgrade)** (`GPL-3.0`) — Inspired universal multi-ecosystem CLI upgrading, `--dry-run`, and exclusion concepts.
 - **[UniGetUI](https://github.com/Devolutions/UniGetUI)** (`MIT`) — Inspired structured `IPackageManager` abstractions, non-truncated WinGet metadata, and per-package rollback/skip workflows.

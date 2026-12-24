@@ -16,6 +16,18 @@
               IsFullScreenButtonVisible="False"
               Background="{DynamicResource LgBgCanvas}">
 
+  <u:UrsaWindow.Resources>
+    <DataTemplate x:Key="MenuEntry" x:DataType="vm:MenuEntry">
+      <Button Classes="lg-menu" Classes.active="{Binding IsActive}" Command="{Binding Open}" AutomationProperties.Name="{Binding Spoken}">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+          <LucideIcon Kind="{Binding Icon}" Size="22" StrokeWidth="1.8" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="2" Classes="lg-type-small" Classes.bad="{Binding IsUrgent}" Text="{Binding Count}" IsVisible="{Binding HasCount}" VerticalAlignment="Center" />
+        </Grid>
+      </Button>
+    </DataTemplate>
+  </u:UrsaWindow.Resources>
+
   <Panel>
     <Grid ColumnDefinitions="272,*" IsEnabled="{Binding !#Question.IsVisible}">
       <!-- Side menu -->
@@ -34,34 +46,10 @@
           </Button>
 
           <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
-            <ItemsControl ItemsSource="{Binding MenuTop}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:MenuEntry">
-                  <Button Classes="lg-menu" Classes.active="{Binding IsActive}" Command="{Binding Open}" AutomationProperties.Name="{Binding Spoken}">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                      <LucideIcon Kind="{Binding Icon}" Size="22" StrokeWidth="1.8" VerticalAlignment="Center" />
-                      <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" />
-                      <TextBlock Grid.Column="2" Classes="lg-type-small" Classes.bad="{Binding IsUrgent}" Text="{Binding Count}" IsVisible="{Binding HasCount}" VerticalAlignment="Center" />
-                    </Grid>
-                  </Button>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <ItemsControl ItemsSource="{Binding MenuTop}" ItemTemplate="{StaticResource MenuEntry}" />
           </ScrollViewer>
           <Panel Grid.Row="3">
-            <ItemsControl ItemsSource="{Binding MenuBottom}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:MenuEntry">
-                  <Button Classes="lg-menu" Classes.active="{Binding IsActive}" Command="{Binding Open}" AutomationProperties.Name="{Binding Spoken}">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                      <LucideIcon Kind="{Binding Icon}" Size="22" StrokeWidth="1.8" VerticalAlignment="Center" />
-                      <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" />
-                      <TextBlock Grid.Column="2" Classes="lg-type-small" Classes.bad="{Binding IsUrgent}" Text="{Binding Count}" IsVisible="{Binding HasCount}" VerticalAlignment="Center" />
-                    </Grid>
-                  </Button>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <ItemsControl ItemsSource="{Binding MenuBottom}" ItemTemplate="{StaticResource MenuEntry}" />
           </Panel>
         </Grid>
       </Border>

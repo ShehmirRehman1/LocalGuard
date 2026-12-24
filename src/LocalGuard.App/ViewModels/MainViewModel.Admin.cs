@@ -103,7 +103,7 @@ public sealed partial class MainViewModel
                 Permission = "No permission needed.", Undo = "An app with unsaved work can hold the restart up, and you can then cancel it.", Verb = ButtonNames.RestartPc
             })) return;
         var problem = RestartWindows();
-        _db.AppendAudit(new AuditRecord { Source = "Home", Action = "RestartPc", Target = "This PC", Reason = "The person clicked Restart", Result = problem is null ? "Succeeded" : "Failed", Details = problem ?? string.Empty });
+        _db.AppendAudit(new AuditRecord { Source = "Home", Action = "RestartPc", Target = "This PC", Reason = "Chosen in LocalGuard", Result = problem is null ? "Succeeded" : "Failed", Details = problem ?? string.Empty });
         Activity.ReloadHistory();
         if (problem is not null) NotifyToast($"The PC was not restarted: {problem}", ToastSeverity.Error);
     }

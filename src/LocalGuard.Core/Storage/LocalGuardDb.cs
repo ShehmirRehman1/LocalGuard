@@ -78,7 +78,7 @@ public sealed partial class LocalGuardDb
                 Source = "Storage",
                 Action = "RecoverCorruptDatabase",
                 Target = DbPath,
-                Reason = "Automatic startup integrity recovery",
+                Reason = "The saved history could not be used",
                 Result = "Recovered",
                 VerificationStatus = "Verified",
                 Details = recoveryWarning

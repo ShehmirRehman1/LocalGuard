@@ -717,7 +717,7 @@
     </DrawingGroup>
   </DrawingImage>
 
-  <!-- The signs before a heading: fix now, can wait, done. Each has its own shape, for people who do not tell red from green. -->
+  <!-- The signs before a heading: fix now, worth a look, can wait, done. Each has its own shape, for people who do not tell red from green. -->
   <DrawingImage x:Key="LgSignBad">
     <DrawingGroup>
       <DrawingGroup.Children>
@@ -731,13 +731,29 @@
     </DrawingGroup>
   </DrawingImage>
 
-  <DrawingImage x:Key="LgSignWait">
+  <DrawingImage x:Key="LgSignLater">
     <DrawingGroup>
       <DrawingGroup.Children>
         <GeometryDrawing Brush="#F5B546">
           <GeometryDrawing.Geometry><EllipseGeometry Rect="0,0,20,20" /></GeometryDrawing.Geometry>
         </GeometryDrawing>
         <GeometryDrawing Geometry="M10 5.4V10l3 1.9">
+          <GeometryDrawing.Pen><Pen Brush="#2F1D00" Thickness="2" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgSignWait">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing Brush="#00000000">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,20,20" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#F5B546" Geometry="M10 2.6 18.4 16.9H1.6Z">
+          <GeometryDrawing.Pen><Pen Brush="#F5B546" Thickness="2.4" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M10 7.6v4.2M10 15v.01">
           <GeometryDrawing.Pen><Pen Brush="#2F1D00" Thickness="2" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
         </GeometryDrawing>
       </DrawingGroup.Children>

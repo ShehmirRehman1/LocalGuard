@@ -64,10 +64,13 @@ public static class ShortReport
         sections.Add(new("About this report",
         [
             data.Privacy.Describe(),
-            $"This is the short report. Not in it: the list of {scan.SoftwareInventory.Apps().Count} apps, {hardware.Drivers.Count} device drivers, {scan.SecurityPosture.StartupEntries.Count} startup entries, {scan.SecurityPosture.BrowserExtensions.Count} browser extensions, {scan.SecurityPosture.ThirdPartyServices.Count} services, {scan.SecurityPosture.ScheduledTasks.Count} scheduled tasks and all technical details. The full report (JSON) has everything."
+            $"This is the short report. Not in it: the list of {scan.SoftwareInventory.Apps().Count} apps, {hardware.Drivers.Count} device drivers, {scan.SecurityPosture.StartupEntries.Count} startup entries{(SwitchedOff(scan, string.Empty) is { Length: > 0 } off ? $" ({off})" : string.Empty)}, {scan.SecurityPosture.BrowserExtensions.Count} browser extensions, {scan.SecurityPosture.ThirdPartyServices.Count} services, {scan.SecurityPosture.ScheduledTasks.Count} scheduled tasks and all technical details. The full report (JSON) has everything."
         ]));
         return sections;
     }
+
+    /// <summary>Programs that stay in the list although the user switched them off.</summary>
+    internal static string SwitchedOff(DeviceScanSnapshot scan, string before) => scan.SecurityPosture.StartupEntries.Count(e => e.IsSwitchedOff) is > 0 and var off ? $"{before}{off} of them switched off" : string.Empty;
 
     public static string ToPlainText(ReportData data)
     {

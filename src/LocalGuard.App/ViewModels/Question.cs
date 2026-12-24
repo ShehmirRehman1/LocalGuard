@@ -47,8 +47,7 @@ public sealed record Question
                 : "Your files, apps and saved passwords.",
             Permission = $"Windows asks once. Takes {TimeOf(action)}.",
             WindowsAsks = AdminPrompt.ForHelper(),
-            Undo = action == BrokerActionId.EnableLsaRunAsPpl ? LsaProtection.UndoNote(Environment.OSVersion.Version.Build)
-                : guide?.Undo ?? (looksOnly ? "Nothing to undo." : isUninstall ? "Install the app again to get it back." : $"{AppGuide.PlaceOf(ScreenNames.Activity, TabNames.DoneByLocalGuard)} lists it."),
+            Undo = AppGuide.UndoOf(action) ?? (looksOnly ? "Nothing to undo." : isUninstall ? "Install the app again to get it back." : $"{AppGuide.PlaceOf(ScreenNames.Activity, TabNames.DoneByLocalGuard)} lists it."),
             Verb = VerbOf(action, guide),
             IsDestructive = isUninstall || action is BrokerActionId.RemovePreviousWindows
         };

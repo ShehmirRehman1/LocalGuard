@@ -79,9 +79,6 @@ internal static class PageParts
         _ => time.LocalDateTime.ToString(time.LocalDateTime.Year == DateTime.Now.Year ? "MMMM d" : "MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)
     };
 
-    /// <summary>"Today, 20:14", as Windows writes times on this PC.</summary>
-    public static string At(DateTimeOffset time) => $"{Ago(time)}, {time.LocalDateTime.ToString("t", System.Globalization.CultureInfo.CurrentCulture)}";
-
     public static Tone ToneOf(HealthStatus status) => status switch
     {
         HealthStatus.Healthy => Tone.Good,

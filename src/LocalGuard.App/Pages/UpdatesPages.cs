@@ -72,7 +72,7 @@ public sealed partial class UpdatesPages : IPageSource
         groups.AddGroup("Crash since their update", Crashing.Select(c => new Row($"crash {c.Key}", c.Item.Name) { Picture = _pictures.For(c.Item.Name, null), Value = $"{Words.Count(c.Item.Crashes, "crash", "crashes")}", Path = Crash + c.Key }), Tone.Bad);
         groups.AddGroup("Fix now", urgent.Select(RowOf), Tone.Bad);
         var waiting = UpdateGroup.All.Where(g => In(g).Exists(i => UpdatesViewModel.IsReady(i) && !IsUrgent(i))).ToList();
-        groups.AddGroup("Can wait", waiting.Select(GroupRow), Tone.Wait);
+        groups.AddGroup("Can wait", waiting.Select(GroupRow), Tone.Later);
         groups.AddGroup(string.Empty, UpdateGroup.All.Where(IsShown).Except(waiting).Select(GroupRow));
         groups.Add(new Group(string.Empty,
         [
@@ -174,8 +174,11 @@ public sealed partial class UpdatesPages : IPageSource
     private Group WindowsItself(bool isDone) => new("Windows itself",
     [
         new Row("all", "All Windows updates") { Icon = PageIcon.Windows, Value = isDone ? "Up to date" : string.Empty, Button = isDone ? null : _shell.RowButton(ButtonNames.InstallWindowsUpdates, _updates.InstallWindowsUpdatesAsync) },
-        new Row("linux", "Linux part of Windows") { Icon = PageIcon.Terminal, Button = _shell.RowButton(ButtonNames.UpdateWslKernel, _updates.UpdateLinuxPartAsync) }
+        .. HasLinux ? [new Row("linux", "Linux part of Windows") { Icon = PageIcon.Terminal, Button = _shell.RowButton(ButtonNames.UpdateWslKernel, _updates.UpdateLinuxPartAsync) }] : Array.Empty<Row>()
     ]);
+
+    /// <summary>Also true when it could not be checked.</summary>
+    private bool HasLinux => _updates.Scan is not { } scan || scan.SoftwareInventory.WslDistros.Count > 0 || scan.Coverage.WhyUnknown("SoftwareInventory.WslDistros") is not null;
 
     private void Choose(string? group)
     {

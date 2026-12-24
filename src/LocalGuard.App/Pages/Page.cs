@@ -20,6 +20,11 @@ public enum Tone
 {
     Quiet,
     Good,
+
+    /// <summary>A clock beside a heading: there is time for it.</summary>
+    Later,
+
+    /// <summary>A triangle beside a heading: worth a look.</summary>
     Wait,
     Bad
 }

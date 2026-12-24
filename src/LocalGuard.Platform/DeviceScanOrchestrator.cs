@@ -91,7 +91,7 @@ public sealed class DeviceScanOrchestrator
         CancellationToken cancellationToken)
     {
         var sw = Stopwatch.StartNew();
-        onProgress?.Invoke("Checking system health, security & storage…");
+        onProgress?.Invoke("Looking at apps, security and storage…");
 
         var history = _db.GetRecentSnapshots(Math.Max(2, maxSnapshotsRetained));
         var previous = history.FirstOrDefault();
@@ -113,7 +113,7 @@ public sealed class DeviceScanOrchestrator
         var recovery = await recTask.ConfigureAwait(false);
         var network = await netTask.ConfigureAwait(false);
 
-        onProgress?.Invoke("Analyzing overlaps & security advisories…");
+        onProgress?.Invoke("Looking for apps that are here twice…");
         Checks.Run("software.duplicates", check =>
         {
             SameApp.Connect(software.Applications);
@@ -122,8 +122,8 @@ public sealed class DeviceScanOrchestrator
         });
 
         onProgress?.Invoke(includeOnlineChecks
-            ? "Checking online updates across installed managers…"
-            : "Finishing local health summary…");
+            ? "Asking for updates…"
+            : "Putting the result together…");
         var updatesTask = _updates.CheckUpdatesAsync(includeOnlineChecks, diagnostics.RunningLockProcesses, cancellationToken);
         var uncoveredTask = includeOnlineChecks ? _updates.FindUncoveredAsync(software.Applications, cancellationToken) : Task.FromResult(new List<UncoveredApp>());
         await Task.WhenAll(updatesTask, uncoveredTask).ConfigureAwait(false);
@@ -193,7 +193,7 @@ public sealed class DeviceScanOrchestrator
             Source = "Scanner",
             Action = includeOnlineChecks ? "DeviceScanOnline" : "DeviceScanOffline",
             Target = "This PC",
-            Reason = "User or automated device health scan",
+            Reason = "Started in LocalGuard or by the plan",
             PrivilegeLevel = snapshot.IsElevated ? "Elevated" : "StandardUser",
             Result = $"{snapshot.SoftwareInventory.Apps().Count} apps, {(snapshot.Findings.Count == 1 ? "1 problem" : $"{snapshot.Findings.Count} problems")}",
             VerificationStatus = snapshot.Coverage.IsComplete ? "Verified" : "Partial",

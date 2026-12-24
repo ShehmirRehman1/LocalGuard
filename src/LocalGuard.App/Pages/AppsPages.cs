@@ -78,7 +78,6 @@ public sealed partial class AppsPages : IPageSource
         {
             List<Row> notable = [.. Inventory.Overlaps.Where(o => o.IsConflict).Select(CopiesRow)];
             if (_apps.Leftovers.Found.Count > 0) notable.Add(new Row("left", $"Left by {_apps.Leftovers.From}") { Icon = PageIcon.Leftovers, Value = $"{_apps.Leftovers.Found.Count}", Path = LeftoversPath });
-            if (_updates.Scan?.Updates.Uncovered.Count is > 0 and var uncovered) notable.Add(new Row("eye", "Apps that no source updates") { Icon = PageIcon.Look, Value = $"{uncovered}", Path = "updates/you" });
             groups.AddGroup("Worth a look", notable, Tone.Wait, most: 4);
             groups.Add(new Group(string.Empty,
             [
@@ -86,12 +85,14 @@ public sealed partial class AppsPages : IPageSource
                 new Row("dev", TabNames.DeveloperTools) { Icon = PageIcon.Terminal, Value = _apps.Managers.Count(m => m.IsHere) is > 0 and var managers ? Words.Count(managers, "package manager") : "None", Path = "apps/dev" },
                 new Row("ai", TabNames.AiTools) { Icon = PageIcon.Assistant, Value = CountOr(Inventory.AiWorkspace.DetectedTools.Count, "SoftwareInventory.AiWorkspace"), Path = "apps/ai" }
             ]));
-            groups.Add(new Group(string.Empty,
+            List<Row> more =
             [
                 new Row("twice", TabNames.Duplicates) { Icon = PageIcon.Twice, Value = CountOr(Inventory.Overlaps.Count, "SoftwareInventory.Overlaps"), Path = "apps/twice" },
                 new Row("aside", TabNames.Leftovers) { Icon = PageIcon.Leftovers, Value = _apps.Leftovers.SetAside.Count > 0 ? $"{_apps.Leftovers.SetAside.Count} moved aside" : "None", Path = LeftoversPath },
                 new Row("lists", TabNames.SetupLists) { Icon = PageIcon.List, Path = AppGuide.PathTo("SaveListOfThisPc") }
-            ]));
+            ];
+            if (_updates.Scan?.Updates.Uncovered.Count is > 0 and var uncovered) more.Insert(0, new Row("eye", "Apps that no source updates") { Icon = PageIcon.Look, Value = $"{uncovered}", Path = "updates/you" });
+            groups.Add(new Group(string.Empty, more));
         }
 
         return new Page

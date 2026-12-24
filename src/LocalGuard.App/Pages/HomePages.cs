@@ -151,7 +151,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
     {
         List<Group> groups = [];
         groups.AddGroup("Fix now", problems.Where(p => p.Urgency == TodoUrgency.FixNow).Select(RowOf), Tone.Bad);
-        groups.AddGroup("Can wait", problems.Where(p => p.Urgency == TodoUrgency.FixSoon).Select(RowOf), Tone.Wait, most: most);
+        groups.AddGroup("Can wait", problems.Where(p => p.Urgency == TodoUrgency.FixSoon).Select(RowOf), Tone.Later, most: most);
         return groups;
     }
 

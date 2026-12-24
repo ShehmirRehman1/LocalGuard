@@ -24,7 +24,7 @@ public sealed class PageViewTests
     public Task EveryPicture_IsDrawn() => Shown(_ =>
     {
         Assert.All(Enum.GetValues<PageIcon>(), icon => Assert.IsType<DrawingImage>(Picture(icon)));
-        Assert.All([Tone.Good, Tone.Wait, Tone.Bad], tone => Assert.IsType<DrawingImage>(Picture(tone)));
+        Assert.Equal(4, new[] { Tone.Good, Tone.Later, Tone.Wait, Tone.Bad }.Select(tone => Assert.IsType<DrawingImage>(Picture(tone))).Distinct().Count()); // a clock says "later", which is wrong beside a warning
         Assert.Null(Picture(Tone.Quiet));
     });
 

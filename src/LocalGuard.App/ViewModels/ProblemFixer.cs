@@ -53,10 +53,10 @@ public sealed class ProblemFixer(UpdatesViewModel updates, SecurityViewModel sec
             WindowsAsks = isAdmin ? AdminPrompt.ForHelper() : null,
             Undo = string.Join(' ', new[]
             {
-                steps.Exists(s => s.Order.Action != BrokerActionId.TurnOffFirewallRule) ? "Each protection has Undo on its page." : null,
+                mayBreak.Count > 0 ? "Each protection has Undo on its page." : null,
                 hasDoors ? $"{AppGuide.PlaceOf(ScreenNames.Apps, TabNames.Leftovers)} opens a door again." : null,
                 waiting.Count > 0 ? $"{AppGuide.PlaceOf(ScreenNames.Updates, TabNames.InstalledLately)} puts an old version back where that is possible." : null
-            }.OfType<string>()),
+            }.Concat(steps.Where(s => s.Setting is null && s.Order.Action != BrokerActionId.TurnOffFirewallRule).Select(s => AppGuide.UndoOf(s.Order.Action)).Where(u => u?.StartsWith("Not needed", StringComparison.Ordinal) == false)).OfType<string>()),
             Verb = ButtonNames.FixAll
         };
     }

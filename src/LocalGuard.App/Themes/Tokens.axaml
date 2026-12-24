@@ -73,7 +73,8 @@
   <SolidColorBrush x:Key="LgTextFaint" Color="#777780" />
   <SolidColorBrush x:Key="LgMain" Color="#F5F5F7" />
   <SolidColorBrush x:Key="LgOnMain" Color="#111114" />
-  <SolidColorBrush x:Key="LgDelete" Color="#E5483F" />
+  <SolidColorBrush x:Key="LgDelete" Color="#CF3830" />
+  <SolidColorBrush x:Key="LgDeleteHover" Color="#B92C25" />
   <SolidColorBrush x:Key="LgFocus" Color="#4C9BFF" />
   <SolidColorBrush x:Key="LgBgSheet" Color="#202024" />
   <SolidColorBrush x:Key="LgLetterTile" Color="#3A3A41" />

@@ -165,6 +165,9 @@
     <Setter Property="Background" Value="{DynamicResource LgDelete}" />
     <Setter Property="Foreground" Value="{DynamicResource LgTextPrimary}" />
   </Style>
+  <Style Selector="Button.lg-pill.danger:pointerover">
+    <Setter Property="Background" Value="{DynamicResource LgDeleteHover}" />
+  </Style>
   <Style Selector="Button.lg-row-button">
     <Setter Property="Background" Value="{DynamicResource LgFill}" />
     <Setter Property="Foreground" Value="{DynamicResource LgTextPrimary}" />
@@ -558,6 +561,12 @@
   <Style Selector="TextBox.lg-row-input /template/ Border#PART_ContentPresenterBorder, TextBox.lg-row-input:pointerover /template/ Border#PART_ContentPresenterBorder">
     <Setter Property="Background" Value="{DynamicResource LgBgInput}" />
     <Setter Property="BorderThickness" Value="0" />
+  </Style>
+
+  <!-- Where typing goes -->
+  <Style Selector="TextBox.lg-page-search:focus /template/ Border#PART_ContentPresenterBorder, TextBox.lg-row-input:focus /template/ Border#PART_ContentPresenterBorder">
+    <Setter Property="BorderBrush" Value="{DynamicResource LgFocus}" />
+    <Setter Property="BorderThickness" Value="2" />
   </Style>
 
   <!-- The legend of a bar -->

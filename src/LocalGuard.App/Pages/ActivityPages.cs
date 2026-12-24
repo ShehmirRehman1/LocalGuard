@@ -1,3 +1,4 @@
+using LocalGuard.App.Converters;
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
@@ -147,7 +148,7 @@ public sealed partial class ActivityPages : IPageSource
             Kind = PageKind.Hub, Title = TabNames.EarlierScans,
             Groups =
             [
-                new Group(string.Empty, _activity.Scans.Select(s => new Row(s.Id, PageParts.At(s.TimestampUtc)) { Value = $"{s.Points} points", Path = s.Id == _activity.Scan?.Id ? null : OneScan + s.Id }))
+                new Group(string.Empty, _activity.Scans.Select(s => new Row(s.Id, Details.When(s.TimestampUtc)) { Value = $"{s.Points} points", Path = s.Id == _activity.Scan?.Id ? null : OneScan + s.Id }))
                 {
                     Most = 8
                 }
@@ -194,7 +195,7 @@ public sealed partial class ActivityPages : IPageSource
 
     private static Row ActionRow(AuditRecord action, bool withDay) => new($"{action.Id}", ActionNames.Of(action.Action))
     {
-        Value = !ActionNames.Worked(action) ? ActionNames.ResultOf(action) : withDay ? PageParts.Ago(action.TimestampUtc) : action.TimestampUtc.LocalDateTime.ToString("t", System.Globalization.CultureInfo.CurrentCulture),
+        Value = !ActionNames.Worked(action) ? ActionNames.ResultOf(action) : withDay ? PageParts.Ago(action.TimestampUtc) : Details.Clock(action.TimestampUtc.LocalDateTime),
         Tone = ActionNames.Worked(action) ? Tone.Quiet : Tone.Wait, Path = $"{OneAction}{action.Id}"
     };
 
@@ -202,7 +203,7 @@ public sealed partial class ActivityPages : IPageSource
     {
         if (_activity.Actions.FirstOrDefault(a => $"{a.Id}" == id) is not { } action) return PageParts.Gone("This is no longer listed");
         var result = ActionNames.ResultOf(action);
-        List<Row> facts = [PageParts.Fact("When", PageParts.At(action.TimestampUtc))];
+        List<Row> facts = [PageParts.Fact("When", Details.When(action.TimestampUtc))];
         if (action.Target.Length is > 0 and < 40) facts.Add(PageParts.Fact("What", action.Target));
         facts.Add(PageParts.Fact("Permission", ActionNames.PermissionOf(action)));
         if (ActionNames.ProofOf(action) is { Length: > 0 } proof) facts.Add(PageParts.Fact("Checked afterwards", proof));
@@ -215,5 +216,5 @@ public sealed partial class ActivityPages : IPageSource
     }
 
     /// <summary>In the middle of a sentence.</summary>
-    private static string Lower(DateTimeOffset time) => PageParts.At(time) is var at && (at.StartsWith("Today", StringComparison.Ordinal) || at.StartsWith("Yesterday", StringComparison.Ordinal)) ? at.ToLowerInvariant()[..1] + at[1..] : at;
+    private static string Lower(DateTimeOffset time) => Details.When(time) is var at && (at.StartsWith("Today", StringComparison.Ordinal) || at.StartsWith("Yesterday", StringComparison.Ordinal)) ? at.ToLowerInvariant()[..1] + at[1..] : at;
 }

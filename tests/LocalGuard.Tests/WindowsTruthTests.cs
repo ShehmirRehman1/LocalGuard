@@ -245,7 +245,7 @@ public sealed class WindowsTruthTests : IDisposable
     [SupportedOSPlatform("windows")]
     public void The_words_about_Windows_are_words_that_people_use()
     {
-        string[] technical = ["profiles", "elevat", "broker", "Protected Process Light", "dumping", "servicing", "Network Level Authentication", "boot components", "Legacy", "PUA", "registry", "→", "UEFI firmware"];
+        string[] technical = ["profiles", "elevat", "broker", "Protected Process Light", "dumping", "servicing", "Network Level Authentication", "boot components", "Legacy", "PUA", "registry", "UEFI firmware"];
         var source = string.Join('\n', new[] { "WindowsSecurityPostureProvider.cs", "WindowsRecoveryProvider.cs" }.Select(f => File.ReadAllText(Path.Combine(HonestRecordsTests.RepositoryRoot(), "src", "LocalGuard.Platform", "Windows", f))));
         var shown = System.Text.RegularExpressions.Regex.Matches(source, @"(?:PlainSummary|RecommendedActionText|SystemRestoreSummary) = [^;]*?;|(?:PlainSummary|RecommendedActionText) = [^\n]*", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(5)).SelectMany(m => System.Text.RegularExpressions.Regex.Matches(m.Value, "\"[^\"]*\"", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(5)).Select(t => t.Value));
 

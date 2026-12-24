@@ -9,6 +9,6 @@ public static class LsaProtection
     public static int ValueFor(int windowsBuild) => windowsBuild >= FirstBuildWithoutFirmwareLock ? 2 : 1;
 
     public static string UndoNote(int windowsBuild) => windowsBuild >= FirstBuildWithoutFirmwareLock
-        ? "Reversible in Windows Security > Device security > Core isolation. A change takes effect after a restart."
+        ? "Reversible in Windows Security → Device security → Core isolation. A change takes effect after a restart."
         : "Hard to undo: this version of Windows also stores it in the PC's firmware, and only a special tool from Microsoft removes it there.";
 }

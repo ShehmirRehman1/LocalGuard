@@ -49,7 +49,7 @@ public sealed class AppListsViewModel(LocalGuardDb db, SetupInstaller installer,
         var list = WorkstationManifestService.CreateFromSnapshot(Scan);
         var id = $"baseline-{DateTime.UtcNow:yyyyMMddHHmmss}";
         db.SaveManifestBaseline(id, "This PC", Scan.OsInfo.Platform, WorkstationManifestService.SerializeManifest(list));
-        Record("SaveManifestBaseline", id, "The person saved the list of apps on this PC", $"Saved {list.Packages.Count} apps");
+        Record("SaveManifestBaseline", id, "Chosen in LocalGuard", $"Saved {list.Packages.Count} apps");
         Reload();
         shell.Notify($"Saved a list of {Words.Count(list.Packages.Count, "app")}.", ToastSeverity.Success);
     }
@@ -77,7 +77,7 @@ public sealed class AppListsViewModel(LocalGuardDb db, SetupInstaller installer,
         // Stored the way LocalGuard understood it, so nothing else in the file is kept
         var id = $"imported-{DateTime.UtcNow:yyyyMMddHHmmss}";
         db.SaveManifestBaseline(id, name, list.Platform, WorkstationManifestService.SerializeManifest(list));
-        Record("ImportManifestJson", name, "The person opened a list of apps", $"{list.Packages.Count} apps in the list");
+        Record("ImportManifestJson", name, "Chosen in LocalGuard", $"{list.Packages.Count} apps in the list");
         Reload();
         shell.OpenPage(PcPages.ListPath + id);
     }
@@ -92,7 +92,7 @@ public sealed class AppListsViewModel(LocalGuardDb db, SetupInstaller installer,
         });
         if (!isYes) return;
         db.DeleteManifestBaseline(id);
-        Record("DeleteManifestBaseline", id, "The person deleted a list of apps", "Deleted");
+        Record("DeleteManifestBaseline", id, "Chosen in LocalGuard", "Deleted");
         Reload();
         shell.Notify($"The list \"{list.Name}\" was deleted.", ToastSeverity.Success);
     }

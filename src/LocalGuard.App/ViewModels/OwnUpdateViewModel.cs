@@ -44,7 +44,7 @@ public sealed class OwnUpdateViewModel(LocalGuardDb db, AppUpdateService service
                 Source = "AppUpdates",
                 Action = "CheckForAppUpdates",
                 Target = result.LatestVersion ?? AppVersionInfo.CurrentVersion,
-                Reason = isQuiet ? "Every online scan looks for a newer LocalGuard" : "The person looked for a newer LocalGuard",
+                Reason = isQuiet ? "Every online scan looks for a newer LocalGuard" : "Asked for in LocalGuard",
                 Result = result.ErrorMessage is not null ? "Failed" : result.IsUpdateAvailable ? "UpdateAvailable" : "UpToDate",
                 Details = result.StatusMessage
             });
@@ -122,7 +122,7 @@ public sealed class OwnUpdateViewModel(LocalGuardDb db, AppUpdateService service
             Source = "AppUpdates",
             Action = "LaunchVerifiedInstaller",
             Target = release.InstallerFileName ?? string.Empty,
-            Reason = $"The person agreed to LocalGuard {release.LatestVersion}",
+            Reason = $"Agreed to LocalGuard {release.LatestVersion}",
             Result = "Succeeded",
             Details = $"SHA-256 verified: {download.ActualSha256}"
         });

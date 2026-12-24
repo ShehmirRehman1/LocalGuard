@@ -170,7 +170,7 @@ public sealed class NetworkViewModel(LocalGuardDb db, Shell shell, NetworkTools 
         foreach (var wifi in wifis)
         {
             var problem = tools.ForgetWifi(wifi.NetworkName);
-            db.AppendAudit(new AuditRecord { Source = "Network", Action = "ForgetWifi", Target = "A saved Wi-Fi", Reason = "The person clicked Forget", Result = problem is null ? "Succeeded" : "Failed", Details = problem ?? string.Empty });
+            db.AppendAudit(new AuditRecord { Source = "Network", Action = "ForgetWifi", Target = "A saved Wi-Fi", Reason = "Chosen in LocalGuard", Result = problem is null ? "Succeeded" : "Failed", Details = problem ?? string.Empty });
             if (problem is null) scan.Network.SavedWifis.Remove(wifi);
             else problems.Add(problem);
         }

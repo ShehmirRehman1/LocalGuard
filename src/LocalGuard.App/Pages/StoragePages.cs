@@ -68,7 +68,7 @@ public sealed class StoragePages : IPageSource
             ]));
         }
 
-        if (cleanable.Count > 0) groups.Add(new Group($"{SizeText.OfMb(canGo)} can go", cleanable.OrderByDescending(p => p.IsSelectedForCleanup).ThenByDescending(p => p.SizeMb ?? 0).Select(TickOf)) { Sign = canGo > MbPerGb ? Tone.Wait : Tone.Quiet, Most = 6 });
+        if (cleanable.Count > 0) groups.Add(new Group($"{SizeText.OfMb(canGo)} can go", cleanable.OrderByDescending(p => p.IsSelectedForCleanup).ThenByDescending(p => p.SizeMb ?? 0).Select(TickOf)) { Most = 6 });
         else groups.Add(new Group(string.Empty, [PageParts.Empty(scan, "Diagnostics.CacheFootprints", "No temporary files worth cleaning.")]));
 
         var isBinFull = scan.Diagnostics.RecycleBin is { SizeMb: > MbPerGb };

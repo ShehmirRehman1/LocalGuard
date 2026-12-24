@@ -40,7 +40,7 @@ public sealed partial class SecurityPages
 
     private Row AppRow((string Key, StartupEntry Item) app) => new(app.Key, app.Item.Name) { Picture = _pictures.For(app.Item.Name, app.Item.Name), Value = Signed(app.Item.IsAuthenticodeSigned), Tone = SignedTone(app.Item.IsAuthenticodeSigned), Path = StartApp + app.Key };
 
-    private Row FolderOf(string command) => new("folder", ButtonNames.OpenInstallFolder) { Icon = PageIcon.Folder, Outside = () => _security.OpenFolderOf(command) };
+    private Row FolderOf(string command) => new("folder", ButtonNames.OpenInstallFolder) { Outside = () => _security.OpenFolderOf(command) };
 
     private PageButton OpenWindows(WindowsPage page) => new(ButtonNames.OpenInWindows, () => _shell.OpenWindows(page));
 
@@ -78,7 +78,7 @@ public sealed partial class SecurityPages
                 PageParts.Fact("Next run", NextRunOf(task)), PageParts.Fact("State", task.State.Length > 0 ? task.State : NotKnown), PageParts.Fact("Made by", task.Author is "" or "N/A" ? NotKnown : task.Author[(task.Author.IndexOf('\\') + 1)..]),
                 PageParts.Fact("Signature", task.Publisher is { Length: > 0 } publisher ? publisher : Signed(task.IsAuthenticodeSigned), SignedTone(task.IsAuthenticodeSigned)), FolderOf(task.Action)
             ]),
-            ToSwitchOff($"Find {task.TaskName}{(task.Path.Trim('\\').Split('\\') is { Length: > 1 } folders ? $" in the folder {string.Join(" > ", folders[..^1])}" : string.Empty)}, right-click it and choose Disable.")
+            ToSwitchOff($"Find {task.TaskName}{(task.Path.Trim('\\').Split('\\') is { Length: > 1 } folders ? $" in the folder {string.Join(" → ", folders[..^1])}" : string.Empty)}, right-click it and choose Disable.")
         ];
         groups.AddTechnical(_shell, [new TextRow("action", task.Action)]);
         return new Page { Kind = PageKind.One, Picture = _pictures.For(task.TaskName, task.TaskName), Icon = PageIcon.Time, Title = task.TaskName, Lead = _shell.Lead(string.Empty), Groups = groups, Buttons = _shell.Buttons(OpenWindows(WindowsPages.TaskScheduler)) };

@@ -137,11 +137,11 @@ Every commit and release is backed by automated, publicly inspectable gates — 
 
 | Gate | Enforced By |
 | :--- | :--- |
-| **5-Minute Self-Audit Map** | **8** files hold the start of the administrator helper and all direct HTTP logic, and one folder holds everything the helper can do — exact paths and `git grep` commands in [TRUST_AND_VERIFICATION.md](docs/TRUST_AND_VERIFICATION.md#1-how-to-audit-localguard-in-5-minutes) |
+| **5-Minute Self-Audit Map** | **10** files hold the start of the administrator helper, its gate and all direct HTTP logic, and one folder holds everything the helper can do — exact paths and `git grep` commands in [TRUST_AND_VERIFICATION.md](docs/TRUST_AND_VERIFICATION.md#1-how-to-audit-localguard-in-5-minutes) |
 | **Zero-Warning SAST & Linters** | `.NET 10 Analyzers`, `Meziantou.Analyzer`, `SonarAnalyzer.CSharp`, `BannedApiAnalyzers` (`BannedSymbols.txt`), and 21 security error rules in `.editorconfig` |
 | **Cross-Platform CI & CodeQL** | GitHub Actions build + hermetic tests on `windows-latest`, `ubuntu-latest`, and `macos-latest`, plus automated **CodeQL** C# analysis (`v4`) |
 | **Supply-Chain Integrity** | Strict runtime package allowlist, zero analyzer leakage check, NuGet CVE scan, weekly **Dependabot**, CycloneDX SBOM (`bom.json`), SHA-256 `checksums.txt`, and GitHub Build Provenance attestation |
-| **UI & Design-System Guardrails** | `DesignSystemAuditTests` (zero hardcoded `#hex` / raw timestamps / duplicate chrome) and DPI-aware live layout checks (`1360×860` & `980×660`) |
+| **UI & Design-System Guardrails** | `DesignSystemAuditTests` (no loose colours, sizes or raw times in a view), `ContrastTests` (text is readable on its surface), and tests that open the real window without a screen |
 
 ---
 

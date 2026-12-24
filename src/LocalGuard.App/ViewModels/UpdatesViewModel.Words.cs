@@ -83,7 +83,7 @@ public sealed partial class UpdatesViewModel
         if (report.DeferredCount > 0) parts.Add($"{report.DeferredCount} paused");
         if (report.SkippedCount > 0) parts.Add($"{report.SkippedCount} not updated ({string.Join(", ", report.Items.Where(i => i.Outcome == "Skipped").Select(i => i.Name))})");
         if (report.LeftForLaterCount > 0) parts.Add($"{report.LeftForLaterCount} left for later");
-        var summary = $"Finished {report.CompletedUtc.ToLocalTime():MMM d, h:mm tt}: {string.Join(", ", parts)}.";
+        var summary = $"{Converters.Details.When(report.CompletedUtc)}: {string.Join(", ", parts)}.";
         return report.SafetyWarnings.Count > 0 ? $"{summary} {string.Join(" ", report.SafetyWarnings)}" : summary;
     }
 }

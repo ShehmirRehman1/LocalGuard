@@ -50,7 +50,7 @@ internal sealed class PageStage : IDisposable
     public StoragePages StoragePages { get; }
     public PcPages PcPages { get; }
     public List<Row> Problems { get; } = [];
-    private List<Group> Trouble => Problems.Count == 0 ? [] : [new Group("Can wait", Problems) { Sign = Tone.Wait }];
+    private List<Group> Trouble => Problems.Count == 0 ? [] : [new Group("Can wait", Problems) { Sign = Tone.Later }];
     public SecurityViewModel Security { get; }
     public SecurityPages SecurityPages { get; }
 

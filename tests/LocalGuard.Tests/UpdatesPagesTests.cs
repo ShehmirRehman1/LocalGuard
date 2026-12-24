@@ -34,6 +34,7 @@ public sealed class UpdatesPagesTests : IDisposable
         fresh.FreshInstallVersion = fresh.AvailableVersion;
         return new DeviceScanSnapshot
         {
+            SoftwareInventory = new SoftwareInventory { WslDistros = [new WslDistroInfo { Name = "Ubuntu" }] },
             Updates = new UpdateSummary
             {
                 OnlineChecksPerformed = true,
@@ -145,6 +146,7 @@ public sealed class UpdatesPagesTests : IDisposable
         Assert.Equal(["quiet"], _stage.Db.GetExcludedPackageIds());
         Assert.Empty(_stage.Db.GetSkippedVersions()); // one app has one rule
 
+        Assert.Equal(PageKind.Hub, _stage.At("updates/rules").Kind); // a list, not one thing
         _stage.At("updates/rules").Row("quiet")!.Button!.Command.Execute(null);
         Assert.Empty(_stage.Db.GetExcludedPackageIds());
         Assert.Equal("2.0", _stage.At("updates/apps").Row("Quiet")!.Value);
@@ -226,7 +228,7 @@ public sealed class UpdatesPagesTests : IDisposable
     [Fact]
     public async Task WindowsItself_CanAlwaysBeUpdated()
     {
-        _stage.Show(new DeviceScanSnapshot());
+        _stage.Show(new DeviceScanSnapshot { SoftwareInventory = new SoftwareInventory { WslDistros = [new WslDistroInfo { Name = "Ubuntu" }] } });
         var page = _stage.At("updates/windows");
         await page.Row("All Windows updates")!.Button!.Command.ExecuteAsync(null);
         await page.Row("Linux part of Windows")!.Button!.Command.ExecuteAsync(null);

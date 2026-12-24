@@ -153,7 +153,7 @@ public sealed class ReportsViewModel(LocalGuardDb db, ILocalGuardLogger logger, 
 
     private void Remember(string action, string target)
     {
-        db.AppendAudit(new AuditRecord { Source = "Reports", Action = action, Target = target, Reason = "The person asked for a report", Result = "Succeeded", VerificationStatus = "Verified" });
+        db.AppendAudit(new AuditRecord { Source = "Reports", Action = action, Target = target, Reason = "Asked for in LocalGuard", Result = "Succeeded", VerificationStatus = "Verified" });
         shell.HistoryChanged();
     }
 }

@@ -268,6 +268,13 @@ public static class UpdatePlanner
     private static bool IsFrom(InstalledApplication app, string manager) =>
         NormalizeSourcePrefix(app.Source).Equals(manager, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>What was asked for by name but does not exist, such as a typing mistake. Otherwise nothing would be updated, without a word.</summary>
+    public static List<string> UnknownSources(IEnumerable<string> asked, IEnumerable<string> known)
+    {
+        var names = new HashSet<string>(known, StringComparer.OrdinalIgnoreCase);
+        return [.. asked.Where(a => !names.Contains(NormalizeSourcePrefix(a)))];
+    }
+
     internal static string NormalizeSourcePrefix(string? source)
     {
         if (string.IsNullOrWhiteSpace(source)) return string.Empty;

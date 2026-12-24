@@ -82,25 +82,25 @@ internal static class Program
     private static void PrintUsage()
     {
         Console.WriteLine($"""
-            LocalGuard v{AppVersionInfo.CurrentVersion} — Device Freshness, Maintenance & Security
+            LocalGuard v{AppVersionInfo.CurrentVersion} — keeps this PC updated and safe
 
             Usage:
-              LocalGuard.App.exe                          Launch desktop GUI
-              LocalGuard.App.exe update [options]         Run 7-stage update pipeline (defaults to --dry-run unless --yes)
+              LocalGuard.App.exe                          Open the window
+              LocalGuard.App.exe update [options]         Look for updates. Installs them only with --yes
               LocalGuard.App.exe --headless-update [opts] Update without questions, with the choices saved in Settings
-              LocalGuard.App.exe --headless-scan [opts]   Run device health & security scan cleanly
+              LocalGuard.App.exe --headless-scan [opts]   Scan this PC and save reports
 
             Options:
-              --dry-run             Preview planned updates without making system changes
-              --yes, -y             Approve execution of planned updates
+              --dry-run             Only show what would be updated
+              --yes, -y             Install the updates
               --security-only       Install only security fixes in this run
               --previews            Also take preview versions in this run
-              --only <src1,src2>    Restrict update execution to specific ecosystems (e.g. WinGet,npm,pip)
-              --cleanup             Clean safe package caches after updates finish
-              --online              Enable online package update checks during --headless-scan
+              --only <src1,src2>    Only these sources, such as WinGet,npm,pip
+              --cleanup             Free up space after the updates
+              --online              Also look for updates during --headless-scan
               --scheduled           Run --headless-scan with the choices saved in LocalGuard, as the planned scan does
-              --notify              Dispatch local OS alert when findings or pending updates exist
-              --help, -h            Show this help message
+              --notify              Show a Windows message when something needs you
+              --help, -h            Show this help
             """);
     }
 
@@ -125,7 +125,7 @@ internal static class Program
         if (maintLock is null)
         {
             logger.Warn("CliUpdate", "Aborted CLI update because another LocalGuard maintenance operation holds the execution lock.");
-            await Console.Error.WriteLineAsync("Another LocalGuard maintenance operation is already running.").ConfigureAwait(false);
+            await Console.Error.WriteLineAsync("LocalGuard is already busy with something else. Try again later.").ConfigureAwait(false);
             return 3;
         }
 
@@ -155,10 +155,16 @@ internal static class Program
                 bundle.OsHardware, bundle.Security, bundle.Software,
                 bundle.Updates, bundle.Diagnostics, bundle.Recovery,
                 advisories, db, logger, network: PlatformServiceFactory.CreateNetworkProvider(logger));
+            if (UpdatePlanner.UnknownSources(cli.OnlySources, bundle.Registry.GetSupportedAdapters().SelectMany(a => new[] { a.Id, a.DisplayName })) is { Count: > 0 } unknown)
+            {
+                await Console.Error.WriteLineAsync($"Error: '--only' does not know {string.Join(", ", unknown)}. It knows {string.Join(", ", bundle.Registry.GetSupportedAdapters().Select(a => a.Id))}.").ConfigureAwait(false);
+                return 2;
+            }
+
             var pipeline = new ChronologicalPipelineEngine(orchestrator, bundle.Broker, bundle.Registry, db, logger);
 
             var choices = cli.ChoicesOver(db.GetUpdateChoices());
-            Console.WriteLine($"LocalGuard CLI update starting (Updates={choices}, DryRun={cli.DryRun}, Only={(cli.OnlySources.Count == 0 ? "All" : string.Join(",", cli.OnlySources))})...");
+            Console.WriteLine($"LocalGuard {(cli.DryRun ? "looks for updates. Nothing is installed" : "looks for updates and installs them")}. Chosen: {choices}. Sources: {(cli.OnlySources.Count == 0 ? "all" : string.Join(", ", cli.OnlySources))}.");
             var res = await pipeline.RunAsync(new PipelineOptions
             {
                 IncludeOnlineChecks = true,
@@ -195,19 +201,19 @@ internal static class Program
                 }
             }
 
-            Console.WriteLine($"LocalGuard CLI update finished: Cancelled={res.Cancelled}, SafetyPassed={res.SafetyGuardPassed}, Approved={res.Plan.ApprovedCount}, Verified={res.VerificationItems.Count(v => v.VersionVerified)}/{res.VerificationItems.Count}, Status={res.OverallStatus}");
+            Console.WriteLine($"{(res.Cancelled ? "Stopped" : !res.SafetyGuardPassed ? "Not started" : "Finished")}. Planned: {res.Plan.ApprovedCount}. Installed and confirmed: {res.VerificationItems.Count(v => v.VersionVerified)} of {res.VerificationItems.Count}.");
             return EvaluateCliUpdateExitCode(res);
         }
         catch (OperationCanceledException)
         {
             RunContext.Log.Info("CliUpdate", "Stopped by the user");
-            await Console.Error.WriteLineAsync("LocalGuard CLI update cancelled by user.").ConfigureAwait(false);
+            await Console.Error.WriteLineAsync("Stopped by you.").ConfigureAwait(false);
             return 130;
         }
         catch (Exception ex)
         {
             logger.Error("CliUpdate", "CLI update failed", ex);
-            await Console.Error.WriteLineAsync($"LocalGuard CLI update failed: {ex.Message}").ConfigureAwait(false);
+            await Console.Error.WriteLineAsync($"The update run failed: {ex.Message}").ConfigureAwait(false);
             return 1;
         }
         finally
@@ -240,7 +246,7 @@ internal static class Program
         if (maintLock is null)
         {
             logger.Warn("HeadlessScan", "Aborted headless scan because another LocalGuard maintenance operation holds the execution lock.");
-            await Console.Error.WriteLineAsync("Another LocalGuard maintenance operation is already running.").ConfigureAwait(false);
+            await Console.Error.WriteLineAsync("LocalGuard is already busy with something else. Try again later.").ConfigureAwait(false);
             return 3;
         }
 
@@ -266,7 +272,7 @@ internal static class Program
             var reportsDir = Path.Combine(LocalGuardDb.GetDefaultDataDirectory(), "reports");
             Directory.CreateDirectory(reportsDir);
 
-            var stamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
+            var stamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", System.Globalization.CultureInfo.InvariantCulture);
             var htmlPath = Path.Combine(reportsDir, $"localguard-headless-{stamp}.html");
             var jsonPath = Path.Combine(reportsDir, $"localguard-headless-{stamp}.json");
             var txtPath = Path.Combine(reportsDir, $"localguard-headless-{stamp}.txt");
@@ -290,7 +296,7 @@ internal static class Program
                         Source = "HeadlessNotify",
                         Action = "LocalNotification",
                         Target = snapshot.MachineName,
-                        Reason = "Scheduled headless scan detected actionable items",
+                        Reason = "The planned scan found something that needs you",
                         Result = notifSummary,
                         Details = $"{title} — {body}"
                     });
