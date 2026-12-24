@@ -167,6 +167,22 @@ public sealed class OpenAppsTests : IDisposable
         Assert.Equal("Failed", item.Outcome);
     }
 
+    /// <summary>The installer of Greenshot refuses while Greenshot runs, and Greenshot shows no window, only an icon next to the clock.</summary>
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task AFailedUpdate_SaysWhenTheAppWasStillRunning(bool isRunning, bool expected)
+    {
+        var apps = new FakeOpenApps(_events) { HasWindow = false };
+        if (isRunning) apps.Open["notes"] = false;
+
+        var item = Assert.Single((await Service(apps, fail: true).ExecutePlanAsync(Plan("notes"), safeguards: new UpdateSafeguards(CloseOpenApps: true))).Items);
+
+        Assert.Equal("Failed", item.Outcome);
+        Assert.Equal(expected, item.Details.Contains("notes was running during the update", StringComparison.Ordinal));
+        Assert.Equal(expected, item.Details.Contains("next to the clock", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task AnAppThatCannotBeOpenedAgain_IsReported()
     {
@@ -271,10 +287,11 @@ public sealed class OpenAppsTests : IDisposable
         private readonly HashSet<string> _reopened = new(StringComparer.Ordinal);
         public Dictionary<string, bool> Open { get; } = [];
         public bool CanReopen { get; init; } = true;
+        public bool HasWindow { get; init; } = true;
 
         public IReadOnlyList<OpenApp> Find(string folder) =>
             Open.ContainsKey(folder) || _reopened.Contains(folder)
-                ? [new OpenApp($"{folder}.exe", 1, _reopened.Contains(folder) ? DateTimeOffset.UtcNow.AddMinutes(1) : DateTimeOffset.UtcNow.AddHours(-1), HasWindow: true)]
+                ? [new OpenApp($"{folder}.exe", 1, _reopened.Contains(folder) ? DateTimeOffset.UtcNow.AddMinutes(1) : DateTimeOffset.UtcNow.AddHours(-1), HasWindow)]
                 : [];
 
         public Task<bool> CloseAsync(IReadOnlyList<OpenApp> apps, CancellationToken ct)

@@ -46,6 +46,7 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IO
 
             Evaluate(result, confirmed);
             CheckOldVersionStillRuns(result);
+            CheckWasRunning(result);
             RecordRollback(result);
             RememberOutcome(result);
         }
@@ -132,6 +133,14 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IO
         if (!openApps.Find(folder).Any(a => a.StartedUtc < result.BatchStartedUtc)) return;
         result.NeedsReopen = true;
         result.Details = $"{result.Details} The old version is still running. Close {result.Update.Name} and open it again to finish.".Trim();
+    }
+
+    /// <summary>Many installers refuse while their app runs, and only say "error". Some apps show no window, only an icon next to the clock.</summary>
+    private void CheckWasRunning(UpdateItemResult result)
+    {
+        if (result.Outcome != UpdateOutcome.Failed || result.Update.InstallFolder is not { } folder) return;
+        if (!openApps.Find(folder).Any(a => a.StartedUtc < result.BatchStartedUtc)) return;
+        result.Details = $"{result.Details} {result.Update.Name} was running during the update, and that can be the reason. Quit it, also as a small icon next to the clock, then update it again.".Trim();
     }
 
     /// <summary>Counts failed attempts, so that an update that never works is not retried forever.</summary>

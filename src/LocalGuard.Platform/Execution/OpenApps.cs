@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using LocalGuard.Core.Identity;
 using LocalGuard.Core.Logging;
+using LocalGuard.Platform.Windows;
 
 namespace LocalGuard.Platform.Execution;
 
@@ -21,7 +22,7 @@ public enum OpenOutcome
 
 public interface IOpenApps
 {
-    /// <summary>Programs that run from this folder. Programs of other accounts or with more rights are not visible, so they are missing.</summary>
+    /// <summary>Programs that run from this folder. Programs of other accounts are not visible, so they are missing.</summary>
     IReadOnlyList<OpenApp> Find(string folder);
 
     /// <summary>Asks the windows to close, like pressing X. Returns false when something is still running afterwards. Never ends a program by force.</summary>
@@ -50,14 +51,14 @@ public sealed class OpenApps(ILocalGuardLogger logger) : IOpenApps
             {
                 try
                 {
-                    if (process.Id != Environment.ProcessId && process.Id > 4 && process.MainModule?.FileName is { } file && InstallFolders.IsInside(file, folder))
+                    if (process.Id != Environment.ProcessId && process.Id > 4 && ProgramOfProcess.Find(process.Id) is { } file && InstallFolders.IsInside(file, folder))
                     {
                         found.Add(new OpenApp(file, process.Id, StartOf(process), process.MainWindowHandle != 0));
                     }
                 }
                 catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
                 {
-                    // Quiet: Windows hides programs of other accounts and of administrators, and some end while they are looked at
+                    // Quiet: some programs end while they are looked at
                 }
             }
         }
