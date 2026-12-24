@@ -25,12 +25,16 @@ public static partial class AppGuide
             new(TabNames.Rules, "rules", "Apps that skip a version, stay at one or never update."),
             new(TabNames.InstalledLately, "history", "What was updated here, with a way back to the old version.")
         ]),
-        new(ScreenNames.Security, "Security", "Protection settings of Windows, known security holes in installed apps, and what starts by itself.",
+        new(ScreenNames.Security, "security", "Protection of Windows, known security holes in installed apps, and what starts by itself.",
         [
-            new(TabNames.Posture, "Posture", "The protection settings of Windows, each with its state and, where possible, a fix."),
-            new(TabNames.Vulnerabilities, "Advisories", "Installed apps with known security holes, and versions that no longer get fixes."),
-            new(TabNames.ExploitProtection, "Asr", "Extra protections that Windows leaves off, each with what may stop working."),
-            new(TabNames.StartupAndNetwork, "Persistence", "What starts with Windows, browser extensions, services, open ports, tasks and driver files.")
+            new(TabNames.Antivirus, "antivirus", "Whether an antivirus watches this PC, and a scan for malware."),
+            new(TabNames.WindowsProtection, "windows", "The protection settings of Windows, each with its state and, where possible, a fix."),
+            new(TabNames.ExtraProtection, "extra", "Protections that Windows leaves off, each with what may stop working."),
+            new(TabNames.KnownHoles, "holes", "Installed apps with known security holes, and versions that no longer get fixes."),
+            new(TabNames.StartsWithWindows, "start", "Apps, services and planned tasks that start by themselves."),
+            new(TabNames.NetworkAccess, "network", "Programs that wait for connections, and changed web addresses."),
+            new(TabNames.BrowserAddOns, "addons", "Add-ons of the browsers, and what they may do."),
+            new(TabNames.DriverFiles, "drivers", "Files of device drivers, which have full control over Windows.")
         ]),
         new(ScreenNames.Apps, "apps", "Installed apps and packages of all sources, with a search.",
         [

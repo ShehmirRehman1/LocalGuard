@@ -8,8 +8,10 @@ namespace LocalGuard.Core.Guide;
 /// </summary>
 public static class FindingPlaces
 {
-    private static readonly GuidePlace Posture = new(ScreenNames.Security, TabNames.Posture);
-    private static readonly GuidePlace Startup = new(ScreenNames.Security, TabNames.StartupAndNetwork);
+    private static readonly GuidePlace Antivirus = new(ScreenNames.Security, TabNames.Antivirus);
+    private static readonly GuidePlace Windows = new(ScreenNames.Security, TabNames.WindowsProtection);
+    private static readonly GuidePlace Startup = new(ScreenNames.Security, TabNames.StartsWithWindows);
+    private static readonly GuidePlace Network = new(ScreenNames.Security, TabNames.NetworkAccess);
     private static readonly GuidePlace Drives = new(ScreenNames.ThisPc, TabNames.Drives);
     private static readonly GuidePlace Drivers = new(ScreenNames.ThisPc, TabNames.Drivers);
     private static readonly GuidePlace Path = new(ScreenNames.ThisPc, TabNames.PathFolders);
@@ -23,14 +25,16 @@ public static class FindingPlaces
     private static readonly (string Kind, GuidePlace Place)[] Places =
     [
         ("advisory.windows.", GuidePlace.To(AppGuide.Get("InstallWindowsUpdates"))),
-        ("advisory.NO-MORE-FIXES", new(ScreenNames.Security, TabNames.Vulnerabilities)),
+        ("advisory.NO-MORE-FIXES", new(ScreenNames.Security, TabNames.KnownHoles)),
         ("advisory.", Updates),
         ("security.startup.", Startup),
-        ("security.extensions.", Startup),
+        ("security.extensions.", new(ScreenNames.Security, TabNames.BrowserAddOns)),
         ("security.services.", Startup),
-        ("security.network.exposed-listeners", Startup),
-        ("security.hosts.", Startup),
-        ("security.", Posture),
+        ("security.network.exposed-listeners", Network),
+        ("security.hosts.", Network),
+        ("security.defender.", Antivirus),
+        ("security.av.", Antivirus),
+        ("security.", Windows),
         ("os.lifecycle.", WindowsUpdate),
         ("os.pending-reboot", Restart),
         ("hardware.disk.low-space.", GuidePlace.To(AppGuide.Get("CleanSelected"))),
@@ -53,7 +57,7 @@ public static class FindingPlaces
         ("decl.drivers.", Drivers),
         ("decl.os.long-uptime", Restart),
         ("decl.recovery.", GuidePlace.To(AppGuide.Get("CreateRestorePoint"))),
-        ("decl.security.", Startup)
+        ("decl.security.", Network)
     ];
 
     /// <summary>Null when there is nothing to do.</summary>
@@ -72,12 +76,17 @@ public static class FindingPlaces
     public static GuidePlace For(SecurityCheckResult check)
     {
         ArgumentNullException.ThrowIfNull(check);
-        // On the Posture tab every fix has the same button
-        return check.SuggestedBrokerAction is BrokerActionId.ProtectionTurnOn ? GuidePlace.To(AppGuide.Get("FixThisSetting"))
+        // A normal setting is on another page than the extra protections, though the same action turns both on
+        return check.SuggestedBrokerAction is BrokerActionId.ProtectionTurnOn ? GuidePlace.To(AppGuide.Get("TurnOnSetting"))
             : AppGuide.Find(check.SuggestedBrokerAction) is { } entry ? GuidePlace.To(entry)
             : check.Status == HealthStatus.Unknown ? GuidePlace.To(AppGuide.Get("CheckWithAdmin"))
-            : Posture;
+            : IsAboutAntivirus(check) ? Antivirus
+            : Windows;
     }
+
+    /// <summary>Whether a check is on the page of the antivirus.</summary>
+    public static bool IsAboutAntivirus(SecurityCheckResult check) =>
+        check.Id.StartsWith("defender.", StringComparison.Ordinal) || check.Id.StartsWith("av.", StringComparison.Ordinal) || Security.ProtectionCatalog.Find(check.ProtectionId) is { IsDefenderPreference: true };
 
     private static GuidePlace? Find(string ruleId) => Array.Find(Places, p => ruleId.StartsWith(p.Kind, StringComparison.Ordinal)).Place;
 }

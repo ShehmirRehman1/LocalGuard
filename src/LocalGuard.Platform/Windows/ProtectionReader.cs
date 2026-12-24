@@ -97,7 +97,7 @@ public sealed class ProtectionReader(IRegistryReader registry)
         return new SecurityCheckResult
         {
             Id = "signin.automatic",
-            Title = "Automatic Sign-in",
+            Title = "Automatic sign-in",
             Status = hasPassword ? HealthStatus.Critical : isAutomatic ? HealthStatus.AttentionRequired : HealthStatus.Healthy,
             PlainSummary = hasPassword
                 ? "Your sign-in password is saved in Windows settings where any program can read it."

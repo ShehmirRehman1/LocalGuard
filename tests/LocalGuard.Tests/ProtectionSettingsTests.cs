@@ -201,73 +201,13 @@ public sealed class ProtectionSettingsTests : IDisposable
         Assert.Null(_db.GetProtectionUndo("autoplay"));
     }
 
-    private (SecurityViewModel Page, List<(BrokerActionId Action, string? Target, string? Version)> Calls) Page(bool succeeds)
-    {
-        var calls = new List<(BrokerActionId, string?, string?)>();
-        var page = new SecurityViewModel(new LocalAdvisoryService(_dir), _db,
-            (action, target, version, _) => { calls.Add((action, target, version)); return Task.FromResult(succeeds); },
-            () => true, () => { }, _ => { }, () => { });
-        return (page, calls);
-    }
-
-    private static DeviceScanSnapshot Snapshot(int? value)
-    {
-        var registry = new FakeRegistry();
-        if (value is { } v) registry.Set(RegistryArea.Machine, Setting("autoplay").KeyPath, Setting("autoplay").ValueName, v);
-        return new DeviceScanSnapshot { SecurityPosture = Read(registry) };
-    }
-
-    [Fact]
-    public async Task TurningOn_RemembersTheOldValue_AndUndoPutsItBack()
-    {
-        var (page, calls) = Page(succeeds: true);
-        page.UpdateFromSnapshot(Snapshot(145));
-        var row = page.ExtraProtections.Single(r => r.State.Id == "autoplay");
-        Assert.True(row.CanTurnOn);
-        Assert.False(row.CanUndo);
-
-        await page.TurnOnProtectionCommand.ExecuteAsync(row);
-        page.UpdateFromSnapshot(Snapshot(255));
-        row = page.ExtraProtections.Single(r => r.State.Id == "autoplay");
-        Assert.False(row.CanTurnOn);
-        Assert.True(row.CanUndo);
-
-        await page.UndoProtectionCommand.ExecuteAsync(row);
-        Assert.Equal([(BrokerActionId.ProtectionTurnOn, "autoplay", null), (BrokerActionId.ProtectionUndo, "autoplay", "145")], calls);
-        Assert.Null(_db.GetProtectionUndo("autoplay"));
-    }
-
-    [Fact]
-    public async Task CancelledChange_LeavesNothingToUndo()
-    {
-        var (page, _) = Page(succeeds: false);
-        page.UpdateFromSnapshot(Snapshot(null));
-        await page.TurnOnProtectionCommand.ExecuteAsync(page.ExtraProtections.Single(r => r.State.Id == "autoplay"));
-        Assert.Null(_db.GetProtectionUndo("autoplay"));
-    }
-
-    [Fact]
-    public async Task FixedCheck_CanBeUndoneFromTheSamePlace()
-    {
-        var (page, calls) = Page(succeeds: true);
-        SecurityPosture Weak(int v) => Read(new FakeRegistry().Set(RegistryArea.Machine, WDigest, "UseLogonCredential", v));
-        page.UpdateFromSnapshot(new DeviceScanSnapshot { SecurityPosture = Weak(1) });
-        page.SelectedSecurityCheck = page.SecurityChecks.Single(c => c.ProtectionId == "plain-passwords");
-        await page.RunSecurityActionCommand.ExecuteAsync(page.SelectedSecurityCheck);
-        page.UpdateFromSnapshot(new DeviceScanSnapshot { SecurityPosture = Weak(0) });
-
-        Assert.True(page.SelectedCheckCanUndo);
-        await page.UndoSelectedCheckCommand.ExecuteAsync(null);
-        Assert.Equal((BrokerActionId.ProtectionUndo, "plain-passwords", "1"), calls[^1]);
-    }
-
     [Fact]
     public void HomePageFinding_LeadsToTheSecurityPage_SoTheOldValueIsRemembered()
     {
         var snapshot = new DeviceScanSnapshot { SecurityPosture = Read(new FakeRegistry().Set(RegistryArea.Machine, WDigest, "UseLogonCredential", 1)) };
         var finding = LocalGuard.Core.Rules.DiagnosticRuleEngine.Evaluate(snapshot).Findings.Single(f => f.RuleId == "security.protection.plain-passwords");
         Assert.Null(finding.SuggestedBrokerAction);
-        Assert.Equal("Security → Posture", LocalGuard.Core.Guide.FindingPlaces.For(finding, snapshot.SecurityPosture)?.Text);
+        Assert.Equal($"Security → {LocalGuard.Core.Guide.TabNames.WindowsProtection}", LocalGuard.Core.Guide.FindingPlaces.For(finding, snapshot.SecurityPosture)?.Text);
     }
 
     [Fact]

@@ -52,6 +52,12 @@ internal static class PageParts
         }
     };
 
+    /// <summary>At the end of a page, for those who want to know. Hidden when the settings say so.</summary>
+    public static void AddTechnical(this List<Group> groups, Shell shell, IEnumerable<Row> rows)
+    {
+        if (shell.ShowsTechnicalDetails()) groups.AddGroup("Technical details", rows);
+    }
+
     /// <summary>What an empty list says. "None" is only said when the check behind it finished.</summary>
     /// <param name="fact">The value of the scan, such as "HardwareInfo.Gpus".</param>
     public static TextRow Empty(DeviceScanSnapshot? scan, string fact, string text) =>

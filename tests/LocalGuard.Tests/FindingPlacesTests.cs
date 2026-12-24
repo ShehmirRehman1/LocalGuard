@@ -19,14 +19,17 @@ public sealed partial class FindingPlacesTests
 
     [Theory]
     [InlineData("advisory.CVE-2026-1.gimp", ScreenNames.Updates, null, ButtonNames.UpdateAll)]
-    [InlineData("advisory.NO-MORE-FIXES.net", ScreenNames.Security, TabNames.Vulnerabilities, null)]
+    [InlineData("advisory.NO-MORE-FIXES.net", ScreenNames.Security, TabNames.KnownHoles, null)]
     [InlineData("software.overlap.git", ScreenNames.Apps, TabNames.Duplicates, ButtonNames.Uninstall)]
     [InlineData("diagnostics.path.missing", ScreenNames.ThisPc, TabNames.PathFolders, ButtonNames.CleanPath)]
     [InlineData("diagnostics.path.shadowing", ScreenNames.ThisPc, TabNames.PathFolders, null)] // cleaning does not solve this
     [InlineData("maintenance.cache.large", ScreenNames.Storage, null, ButtonNames.CleanSelected)]
     [InlineData("updates.pending", ScreenNames.Updates, null, ButtonNames.UpdateAll)]
-    [InlineData("security.startup.unsigned", ScreenNames.Security, TabNames.StartupAndNetwork, null)]
-    [InlineData("security.uac", ScreenNames.Security, TabNames.Posture, null)]
+    [InlineData("security.startup.unsigned", ScreenNames.Security, TabNames.StartsWithWindows, null)]
+    [InlineData("security.defender.tamper", ScreenNames.Security, TabNames.Antivirus, null)]
+    [InlineData("security.hosts.custom", ScreenNames.Security, TabNames.NetworkAccess, null)]
+    [InlineData("security.extensions.outside-store", ScreenNames.Security, TabNames.BrowserAddOns, null)]
+    [InlineData("security.uac", ScreenNames.Security, TabNames.WindowsProtection, null)]
     [InlineData("reliability.after-update.git", ScreenNames.Updates, TabNames.InstalledLately, ButtonNames.GoBack)]
     public void AFinding_LeadsToTheRightPlace(string ruleId, string screen, string? tab, string? button)
     {
@@ -42,17 +45,17 @@ public sealed partial class FindingPlacesTests
         var passwords = new SecurityCheckResult { Id = "protection.plain-passwords", ProtectionId = "plain-passwords", SuggestedBrokerAction = BrokerActionId.ProtectionTurnOn };
         var posture = new SecurityPosture { Checks = [firewall, passwords] };
 
-        // A normal protection is on Posture, where the button has another name than on Exploit Protection
-        Assert.Equal(ButtonNames.FixThisSetting, FindingPlaces.For(firewall).Entry?.Button);
-        Assert.Equal((TabNames.Posture, ButtonNames.FixThisSetting), (FindingPlaces.For(passwords).Tab, FindingPlaces.For(passwords).Entry?.Button));
-        Assert.Equal(ButtonNames.FixThisSetting, FindingPlaces.For(new DiagnosticFinding { RuleId = "security.protection.plain-passwords" }, posture)?.Entry?.Button);
+        // A normal protection is not among the extra ones, though the same action turns both on
+        Assert.Equal(ButtonNames.TurnOn, FindingPlaces.For(firewall).Entry?.Button);
+        Assert.Equal((TabNames.WindowsProtection, ButtonNames.TurnOn), (FindingPlaces.For(passwords).Tab, FindingPlaces.For(passwords).Entry?.Button));
+        Assert.Equal(ButtonNames.TurnOn, FindingPlaces.For(new DiagnosticFinding { RuleId = "security.protection.plain-passwords" }, posture)?.Entry?.Button);
     }
 
     [Fact]
     public void WhatWindowsHides_LeadsToTheAdministratorCheck()
     {
         var hidden = new SecurityCheckResult { Id = "tpm", Status = HealthStatus.Unknown };
-        Assert.Equal(ButtonNames.CheckWithAdmin, FindingPlaces.For(hidden).Entry?.Button);
+        Assert.Equal(ButtonNames.ProbeFirmware, FindingPlaces.For(hidden).Entry?.Button);
     }
 
     [Fact]

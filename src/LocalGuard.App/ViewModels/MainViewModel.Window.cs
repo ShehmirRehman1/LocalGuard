@@ -52,7 +52,7 @@ public sealed partial class MainViewModel
     {
         HomePages.Root => LucideIconKind.House,
         UpdatesPages.Root => LucideIconKind.Download,
-        "Security" => LucideIconKind.Shield,
+        SecurityPages.Root => LucideIconKind.Shield,
         AppsPages.Root => LucideIconKind.LayoutGrid,
         StoragePages.Root => LucideIconKind.HardDrive,
         PcPages.Root => LucideIconKind.Laptop,
@@ -76,13 +76,12 @@ public sealed partial class MainViewModel
         if (path != root) Pages.Open(path);
     }
 
-    // The parts that still have a screen of their own, such as "Security/Posture"
+    // The parts that still have a screen of their own, such as "Activity/Log"
     private bool OpenOldScreen(string path)
     {
         var parts = path.Split('/', 2);
         IRelayCommand? open = parts[0] switch
         {
-            "Security" => Security.SelectSubViewCommand,
             "Activity" => Activity.SelectSubViewCommand,
             _ => null
         };
@@ -126,6 +125,8 @@ public sealed partial class MainViewModel
         Pages.Refresh();
     }
 
+    internal bool ShowsTechnicalDetails { get; private set; }
+
     private Shell CreateShell() => new()
     {
         Confirm = ConfirmActionSpecOrDefaultAsync,
@@ -141,6 +142,7 @@ public sealed partial class MainViewModel
         OpenFile = choice => Files?.OpenAsync(choice) ?? Task.FromResult<ChosenFile?>(null),
         SaveFile = (choice, content) => Files?.SaveAsync(choice, content) ?? Task.FromResult<string?>(null),
         RunManyAsAdmin = request => ExecuteBrokerBatchCoreAsync(request, null, CancellationToken.None),
+        ShowsTechnicalDetails = () => ShowsTechnicalDetails,
         HistoryChanged = () => Activity.ReloadHistoryAndAudit(),
         OpenPage = path => Pages.Open(path)
     };

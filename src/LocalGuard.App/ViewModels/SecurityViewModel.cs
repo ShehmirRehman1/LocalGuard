@@ -1,417 +1,159 @@
-using LocalGuard.Core.Logging;
-using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
+using LocalGuard.App.Pages;
 using LocalGuard.Core.Advisories;
-using LocalGuard.Core.Coverage;
+using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Security;
 using LocalGuard.Core.Storage;
 using LocalGuard.Platform.Windows;
 
 namespace LocalGuard.App.ViewModels;
 
-public sealed partial class SecurityViewModel : ObservableObject
+/// <summary>Protection of Windows, known holes and what starts by itself. It switches protections on and puts them back.</summary>
+/// <param name="change">Asks, runs one action of the administrator helper and scans again. The third value is what an undo puts back.</param>
+public sealed class SecurityViewModel(LocalAdvisoryService advisories, LocalGuardDb db, Shell shell, Func<BrokerActionId, string?, string?, string, Task<bool>> change)
 {
-    private readonly LocalAdvisoryService _advisories;
-    private readonly LocalGuardDb _db;
-    private readonly Func<BrokerActionId, string?, string?, string, Task<bool>> _runBroker;
-    private readonly Func<bool> _tryAcquireBusy;
-    private readonly Action _releaseBusy;
-    private readonly Action<string> _setShellStatus;
-    private readonly Action _onHistoryChanged;
+    private Dictionary<BrokerActionId, ToolRun> _runs = ToolRun.ReadAll(db);
 
-    private DeviceScanSnapshot? _snapshot;
+    public event EventHandler? Changed;
 
-    [ObservableProperty] private ScanCoverage _coverage = new();
-    [ObservableProperty] private bool _hasScanned;
-    [ObservableProperty] private string _advisoryCatalogText = "Apps not checked yet";
-    [ObservableProperty] private string _advisoriesEmptyTitle = "Not checked yet";
-    [ObservableProperty] private string _advisoriesEmptySubtitle = "Run a scan from the sidebar to compare your apps with known security holes.";
-    [ObservableProperty] private string _uncheckedAppsTitle = string.Empty;
-    [ObservableProperty] private string _uncheckedAppsText = string.Empty;
-    [ObservableProperty] private bool _hasUncheckedApps;
-    [ObservableProperty] private bool _isAdvisoryResultReliable;
-    [ObservableProperty] private string _exploitProtectionText = "Standard Windows exploit protection";
-    [ObservableProperty] private string _asrRulesSummaryText = "0 Attack Surface Reduction rules active";
-    [ObservableProperty] private string _securitySearchQuery = string.Empty;
-    [ObservableProperty] private string _searchPlaceholder = "Filter security checks…";
-    [ObservableProperty] private bool _hasSecuritySearchQuery;
-    [ObservableProperty] private bool _isTechnicalMode;
-    [ObservableProperty] private string _activeSubView = "Posture";
-    [ObservableProperty] private SecurityCheckResult? _selectedSecurityCheck;
-    [ObservableProperty] private bool _selectedCheckIsUnknown;
-    [ObservableProperty] private HealthStatus _overallSecurityStatus = HealthStatus.Unknown;
-    [ObservableProperty] private string _securityScoreDisplay = "—";
-    [ObservableProperty] private double _securityScoreSweepAngle;
-    [ObservableProperty] private string _postureEmptyTitle = "Not checked yet";
-    [ObservableProperty] private string _postureEmptySubtitle = "Run a local scan from the sidebar to check Firewall, SmartScreen, BitLocker, UAC, and more.";
+    public DeviceScanSnapshot? Scan { get; private set; }
+    public SecurityPosture Posture => Scan?.SecurityPosture ?? new SecurityPosture();
 
-    public ObservableCollection<SecurityCheckResult> SecurityChecks { get; } = [];
-    public ObservableCollection<SecurityCheckResult> FilteredSecurityChecks { get; } = [];
-    public ObservableCollection<VulnerabilityAdvisoryMatch> AdvisoryMatches { get; } = [];
-    public ObservableCollection<VulnerabilityAdvisoryMatch> FilteredAdvisoryMatches { get; } = [];
-    public ObservableCollection<ClosedHoleGroup> FilteredClosedHoles { get; } = [];
-    public ObservableCollection<AsrRuleStatus> AsrRules { get; } = [];
-    public ObservableCollection<AsrRuleStatus> FilteredAsrRules { get; } = [];
-    public ObservableCollection<StartupEntry> StartupEntries { get; } = [];
-    public ObservableCollection<StartupEntry> FilteredStartupEntries { get; } = [];
-    public ObservableCollection<BrowserExtension> FilteredExtensions { get; } = [];
-    public ObservableCollection<ServiceSecurityEntry> ThirdPartyServices { get; } = [];
-    public ObservableCollection<ServiceSecurityEntry> FilteredThirdPartyServices { get; } = [];
-    public ObservableCollection<ScheduledTaskEntry> ScheduledTasks { get; } = [];
-    public ObservableCollection<ScheduledTaskEntry> FilteredScheduledTasks { get; } = [];
-    public ObservableCollection<NetworkListenerEntry> NetworkListeners { get; } = [];
-    public ObservableCollection<NetworkListenerEntry> FilteredNetworkListeners { get; } = [];
-    public ObservableCollection<string> CustomHostsEntries { get; } = [];
-    public ObservableCollection<string> FilteredCustomHostsEntries { get; } = [];
-    public ObservableCollection<KernelDriverFile> FilteredDriverFiles { get; } = [];
+    /// <summary>The last malware scan that LocalGuard started.</summary>
+    public ToolRun? LastMalwareScan => _runs.GetValueOrDefault(BrokerActionId.DefenderQuickScan);
+    public ToolRun? LastDefenderUpdate => _runs.GetValueOrDefault(BrokerActionId.DefenderUpdateSignatures);
 
-    public SecurityViewModel(
-        LocalAdvisoryService advisories,
-        LocalGuardDb db,
-        Func<BrokerActionId, string?, string?, string, Task<bool>> runBroker,
-        Func<bool> tryAcquireBusy,
-        Action releaseBusy,
-        Action<string> setShellStatus,
-        Action onHistoryChanged)
+    public void UpdateFromSnapshot(DeviceScanSnapshot scan)
     {
-        _advisories = advisories;
-        _db = db;
-        _runBroker = runBroker;
-        _tryAcquireBusy = tryAcquireBusy;
-        _releaseBusy = releaseBusy;
-        _setShellStatus = setShellStatus;
-        _onHistoryChanged = onHistoryChanged;
+        Scan = scan;
+        Tell();
     }
 
-    partial void OnSelectedSecurityCheckChanged(SecurityCheckResult? value)
+    /// <summary>LocalGuard changed this and knows the old value.</summary>
+    public bool CanUndo(string? protection) => protection is not null && db.GetProtectionUndo(protection) is not null;
+
+    public Task FixAsync(SecurityCheckResult check)
     {
-        SelectedCheckIsUnknown = value is { Status: HealthStatus.Unknown };
-        UpdateSelectedCheckUndo();
+        ArgumentNullException.ThrowIfNull(check);
+        return check.SuggestedBrokerAction is not { } action ? Task.CompletedTask
+            : check.ProtectionId is { } protection ? TurnOnAsync(protection, check.CurrentValue)
+            : RunAsync(action, check.Title);
     }
 
-    partial void OnActiveSubViewChanged(string value)
+    public Task ScanForMalwareAsync() => RunAsync(BrokerActionId.DefenderQuickScan, "Scan for malware with Microsoft Defender");
+
+    public Task UpdateDefenderAsync() => RunAsync(BrokerActionId.DefenderUpdateSignatures, "Newest list of known malware for Microsoft Defender");
+
+    public Task CheckAsAdministratorAsync() => RunAsync(BrokerActionId.CollectPrivilegedHardwareProbe, "Read what Windows shows only to administrators");
+
+    public Task OnlyWriteDownAsync() => RunAsync(BrokerActionId.EnableCoreDefenderAsrAudit, "Attack rules of Defender that only write down");
+
+    public Task TurnOnAsync(string id, int? currentValue) => ChangeAsync(id, async setting =>
     {
-        SearchPlaceholder = value switch
-        {
-            "Advisories" => "Filter advisories or products…",
-            "Asr" => "Filter protection rules…",
-            "Persistence" => "Filter startup, extensions, ports…",
-            _ => "Filter security checks…"
-        };
-    }
+        // Saved before the change, so a crash in between can never lose the old value
+        db.SaveProtectionUndo(id, currentValue);
+        if (!await change(BrokerActionId.ProtectionTurnOn, id, null, $"Turn on: {setting.Title}")) db.RemoveProtectionUndo(id);
+    });
 
-    public void UpdateFromSnapshot(DeviceScanSnapshot snapshot)
+    public Task UndoAsync(string id) => ChangeAsync(id, async setting =>
     {
-        Coverage = snapshot.Coverage;
-        _snapshot = snapshot;
-        HasScanned = true;
-        UpdateAdvisoryTexts(snapshot.SecurityPosture);
-        ExploitProtectionText = string.IsNullOrWhiteSpace(snapshot.SecurityPosture.ExploitProtectionSummary)
-            ? "Exploit protection could not be read"
-            : snapshot.SecurityPosture.ExploitProtectionSummary;
-        AsrRulesSummaryText = snapshot.SecurityPosture.AsrRules.Count == 0
-            ? "No custom Attack Surface Reduction rules configured"
-            : $"{snapshot.SecurityPosture.AsrRules.Count} Attack Surface Reduction rule(s) configured";
+        if (db.GetProtectionUndo(id) is not { } previous) return;
+        if (await change(BrokerActionId.ProtectionUndo, id, previous, $"Undo: {setting.Title}")) db.RemoveProtectionUndo(id);
+    });
 
-        var total = snapshot.SecurityPosture.Checks.Count;
-        var healthy = snapshot.SecurityPosture.Checks.Count(c => c.Status == HealthStatus.Healthy);
-        OverallSecurityStatus = total == 0
-            ? HealthStatus.Unknown
-            : healthy == total
-                ? HealthStatus.Healthy
-                : snapshot.SecurityPosture.Checks.Any(c => c.Status == HealthStatus.Critical)
-                    ? HealthStatus.Critical
-                    : HealthStatus.AttentionRequired;
-        SecurityScoreDisplay = total > 0 ? $"{healthy}/{total}" : "—";
-        SecurityScoreSweepAngle = total > 0 ? (healthy / (double)total) * 360.0 : 0.0;
-
-        ViewModelHelpers.ReplaceCollection(SecurityChecks, snapshot.SecurityPosture.Checks);
-        ViewModelHelpers.ReplaceCollection(AdvisoryMatches, snapshot.SecurityPosture.AdvisoryMatches);
-        ViewModelHelpers.ReplaceCollection(AsrRules, snapshot.SecurityPosture.AsrRules);
-        ViewModelHelpers.ReplaceCollection(StartupEntries, snapshot.SecurityPosture.StartupEntries);
-        ViewModelHelpers.ReplaceCollection(ThirdPartyServices, snapshot.SecurityPosture.ThirdPartyServices);
-        ViewModelHelpers.ReplaceCollection(ScheduledTasks, snapshot.SecurityPosture.ScheduledTasks);
-        ViewModelHelpers.ReplaceCollection(NetworkListeners, snapshot.SecurityPosture.NetworkListeners);
-        ViewModelHelpers.ReplaceCollection(CustomHostsEntries, snapshot.SecurityPosture.CustomHostsEntries);
-        ApplySecurityFilter();
-        ShowProtections(snapshot.SecurityPosture);
-    }
-
-    /// <summary>Says how much was really checked, so an empty list is never read as "everything is safe".</summary>
-    private void UpdateAdvisoryTexts(SecurityPosture posture)
+    public Task UpdateHoleListAsync() => LookUpAsync("RefreshSecurityList", "The person updated the list of known holes", "Downloading the list of known holes…", async () =>
     {
-        var found = posture.AdvisoryMatches.Count == 1 ? "1 problem found" : $"{posture.AdvisoryMatches.Count} problems found";
-        if (posture.HoleCoverage is not { } coverage)
-        {
-            AdvisoryCatalogText = $"Apps not checked yet: the daily security list is not on this PC · {found}";
-            AdvisoriesEmptyTitle = "Your apps have not been checked yet";
-            AdvisoriesEmptySubtitle = "Choose Update Security List to download the daily list. The comparison happens on this PC, and nothing about your apps is sent.";
-            HasUncheckedApps = false;
-            IsAdvisoryResultReliable = false;
-            return;
-        }
+        var (isDone, message) = await advisories.HoleFeed.RefreshAsync();
+        return (isDone, message);
+    });
 
-        IsAdvisoryResultReliable = coverage.AppsChecked > 0 && !coverage.IsOutdated(DateTimeOffset.UtcNow);
-        if (coverage.IsOutdated(DateTimeOffset.UtcNow)) found += " · This list is over a week old, so newer holes are missing. Choose Update Security List";
-        var notChecked = coverage.AppsWithoutData.Concat(coverage.AppsWithUnreadableVersion).Order(StringComparer.CurrentCultureIgnoreCase).ToList();
-        var windows = coverage.Windows switch
-        {
-            WindowsPatchState.UpToDate => " · Windows patches: none missing",
-            WindowsPatchState.PatchesMissing => " · Windows patches: some missing",
-            WindowsPatchState.NotInList => " · Windows patches: could not be checked, this Windows build is not in the list",
-            _ => string.Empty
-        };
-        if (coverage.DriversChecked > 0) windows += $" · {coverage.DriversChecked} drivers checked";
-        AdvisoryCatalogText = $"{coverage.AppsChecked} of {coverage.AppsTotal} apps checked against the list from {coverage.ListGeneratedUtc.ToLocalTime():MMM d, h:mm tt}{windows} · {found}";
-        AdvisoriesEmptyTitle = coverage.AppsChecked == 1 ? "No known holes in the 1 app that could be checked" : $"No known holes in the {coverage.AppsChecked} apps that could be checked";
-        AdvisoriesEmptySubtitle = "The comparison happens on this PC, and nothing about your apps is sent. Check Packages Online sends only package names and versions.";
-        UncheckedAppsTitle = notChecked.Count == 1 ? "1 app could not be checked" : $"{notChecked.Count} apps could not be checked";
-        UncheckedAppsText = "The list has no records for these yet, so LocalGuard cannot say whether they are safe. Keep them updated.\n\n" + string.Join(", ", notChecked);
-        HasUncheckedApps = notChecked.Count > 0;
-    }
-
-    private void ReevaluateAdvisories(DeviceScanSnapshot snapshot)
+    public Task CheckPackagesOnlineAsync() => LookUpAsync("RefreshOsv", "The person checked developer packages online", "Asking osv.dev about developer packages…", async () =>
     {
-        _advisories.ApplyTo(snapshot.SecurityPosture, snapshot.SoftwareInventory, snapshot.OsInfo, snapshot.Updates);
-        _db.RecordHoles(snapshot.SecurityPosture, snapshot.Coverage, DateTimeOffset.UtcNow);
-        ViewModelHelpers.ReplaceCollection(AdvisoryMatches, snapshot.SecurityPosture.AdvisoryMatches);
-        UpdateAdvisoryTexts(snapshot.SecurityPosture);
-        ApplySecurityFilter();
-    }
+        if (Scan is null) return (false, "Scan the PC first, so that LocalGuard knows the packages.");
+        var (isDone, _, message) = await advisories.RefreshOsvAdvisoriesAsync(Scan.SoftwareInventory);
+        return (isDone, message);
+    });
 
-    partial void OnSecuritySearchQueryChanged(string value)
+    public void OpenFolderOf(string command)
     {
-        HasSecuritySearchQuery = !string.IsNullOrWhiteSpace(value);
-        ApplySecurityFilter();
-    }
-
-    [RelayCommand]
-    private void SelectSubView(string view) => ActiveSubView = view;
-
-    [RelayCommand]
-    private void ClearSecuritySearch() => SecuritySearchQuery = string.Empty;
-
-    [RelayCommand]
-    private void RevealCommandLocation(string? rawCommand)
-    {
-        if (string.IsNullOrWhiteSpace(rawCommand)) return;
-        var dir = Path.GetDirectoryName(FileOf(rawCommand));
-        if (dir?.StartsWith(@"\\", StringComparison.Ordinal) == true)
+        var folder = Path.GetDirectoryName(FileOf(command));
+        if (folder?.StartsWith(@"\\", StringComparison.Ordinal) == true)
         {
             // Only looking at such a folder would already sign in to the other computer
-            _setShellStatus($"This program is on another computer ({dir}), so LocalGuard does not open its folder.");
+            shell.Notify($"This program is on another computer ({folder}), so LocalGuard does not open its folder.", ToastSeverity.Warning);
             return;
         }
-        if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir))
-        {
-            _setShellStatus("Target folder does not exist on disk.");
-            return;
-        }
-        if (!ShellLauncher.OpenLocalPath(dir, dir, mustBeDirectory: true, out var error))
-        {
-            _setShellStatus($"Could not open folder: {error}");
-        }
+
+        if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) shell.Notify("Its folder is no longer there.", ToastSeverity.Warning);
+        else if (!ShellLauncher.OpenLocalPath(folder, folder, mustBeDirectory: true, out var error)) shell.Notify($"The folder could not be opened. {error}", ToastSeverity.Error);
     }
 
-    internal static string FileOf(string rawCommand) => OperatingSystem.IsWindows()
-        ? StartCommand.Program(rawCommand, Environment.SystemDirectory)
-        : rawCommand.Trim().Split(' ')[0].Trim('"');
+    internal static string FileOf(string command) => OperatingSystem.IsWindows() ? StartCommand.Program(command, Environment.SystemDirectory) : command.Trim().Split(' ')[0].Trim('"');
 
-    private void ApplySecurityFilter()
+    private async Task RunAsync(BrokerActionId action, string reason)
     {
-        var q = (SecuritySearchQuery ?? string.Empty).Trim();
-        var prevTitle = SelectedSecurityCheck?.Title;
-
-        ViewModelHelpers.ReplaceCollection(FilteredSecurityChecks, SecurityChecks.Where(c =>
-            string.IsNullOrEmpty(q) ||
-            c.Title.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            c.PlainSummary.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            c.TechnicalDetails.Contains(q, StringComparison.OrdinalIgnoreCase)));
-
-        SelectedSecurityCheck = !string.IsNullOrEmpty(prevTitle)
-            ? FilteredSecurityChecks.FirstOrDefault(c => c.Title.Equals(prevTitle, StringComparison.Ordinal)) ?? FilteredSecurityChecks.FirstOrDefault()
-            : FilteredSecurityChecks.FirstOrDefault();
-
-        if (!HasScanned)
-        {
-            PostureEmptyTitle = "Not checked yet";
-            PostureEmptySubtitle = "Run a local scan from the sidebar to check Firewall, SmartScreen, BitLocker, UAC, and more.";
-        }
-        else if (FilteredSecurityChecks.Count == 0 && !string.IsNullOrEmpty(q))
-        {
-            PostureEmptyTitle = $"No security checks match \"{q}\"";
-            PostureEmptySubtitle = "Clear the filter to see all security controls.";
-        }
-
-        ViewModelHelpers.ReplaceCollection(FilteredAdvisoryMatches, AdvisoryMatches.Where(a =>
-            string.IsNullOrEmpty(q) ||
-            a.AdvisoryId.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            a.ProductName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            a.Summary.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            a.CveIds.Any(id => id.Contains(q, StringComparison.OrdinalIgnoreCase))));
-
-        ViewModelHelpers.ReplaceCollection(FilteredClosedHoles, (_snapshot?.SecurityPosture.ClosedHoles ?? []).Where(h =>
-            string.IsNullOrEmpty(q) ||
-            h.ProductName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            h.CveIds.Any(id => id.Contains(q, StringComparison.OrdinalIgnoreCase))));
-
-        ViewModelHelpers.ReplaceCollection(FilteredAsrRules, AsrRules.Where(r =>
-            string.IsNullOrEmpty(q) ||
-            r.RuleName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            r.Mode.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            r.RuleId.Contains(q, StringComparison.OrdinalIgnoreCase)));
-
-        ViewModelHelpers.ReplaceCollection(FilteredStartupEntries, StartupEntries.Where(s =>
-            string.IsNullOrEmpty(q) ||
-            s.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            (s.Publisher?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false) ||
-            s.Location.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            s.Command.Contains(q, StringComparison.OrdinalIgnoreCase)).OrderByDescending(s => s.IsUnusual));
-
-        ViewModelHelpers.ReplaceCollection(FilteredExtensions, (_snapshot?.SecurityPosture.BrowserExtensions ?? []).Where(e =>
-            string.IsNullOrEmpty(q) ||
-            e.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            e.Browser.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            e.Id.Contains(q, StringComparison.OrdinalIgnoreCase)));
-
-        ViewModelHelpers.ReplaceCollection(FilteredThirdPartyServices, ThirdPartyServices.Where(s =>
-            string.IsNullOrEmpty(q) ||
-            s.DisplayName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            (s.Publisher?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false) ||
-            s.ImagePath.Contains(q, StringComparison.OrdinalIgnoreCase)));
-
-        ViewModelHelpers.ReplaceCollection(FilteredScheduledTasks, ScheduledTasks.Where(t =>
-            string.IsNullOrEmpty(q) ||
-            t.TaskName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            t.Action.Contains(q, StringComparison.OrdinalIgnoreCase)));
-
-        ViewModelHelpers.ReplaceCollection(FilteredNetworkListeners, NetworkListeners.Where(n =>
-            string.IsNullOrEmpty(q) ||
-            n.ProcessName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            n.LocalAddress.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            n.Port.ToString().Contains(q, StringComparison.OrdinalIgnoreCase)));
-
-        ViewModelHelpers.ReplaceCollection(FilteredCustomHostsEntries, CustomHostsEntries.Where(h =>
-            string.IsNullOrEmpty(q) || h.Contains(q, StringComparison.OrdinalIgnoreCase)));
-
-        ViewModelHelpers.ReplaceCollection(FilteredDriverFiles, (_snapshot?.SecurityPosture.KernelDrivers ?? [])
-            .Where(d => string.IsNullOrEmpty(q) || d.Path.Contains(q, StringComparison.OrdinalIgnoreCase))
-            .OrderByDescending(d => d.IsRunning).ThenBy(d => d.Path, StringComparer.OrdinalIgnoreCase));
-    }
-
-    [RelayCommand]
-    private async Task RefreshAdvisoriesAsync()
-    {
-        if (!_tryAcquireBusy()) return;
-        _setShellStatus("Downloading the security list...");
         try
         {
-            var (ok, msg) = await _advisories.HoleFeed.RefreshAsync();
-            _setShellStatus(msg);
-            _db.AppendAudit(new AuditRecord
-            {
-                Source = "Advisories",
-                Action = "RefreshSecurityList",
-                Target = "LocalAdvisoryCache",
-                Reason = "User updated the security list",
-                Result = ok ? "Updated" : "Failed",
-                Details = msg
-            });
-
-            if (ok && _snapshot is not null)
-            {
-                ReevaluateAdvisories(_snapshot);
-            }
-            _onHistoryChanged();
-        }
-        catch (Exception ex)
-        {
-            RunContext.Log.Error("Security", "The security list could not be refreshed", ex);
-            _setShellStatus($"Advisory refresh failed: {ex.Message}");
-        }
-        finally
-        {
-            _releaseBusy();
-        }
-    }
-
-    [RelayCommand]
-    private async Task RefreshOsvAdvisoriesAsync()
-    {
-        if (_snapshot is null)
-        {
-            _setShellStatus("Run a device scan first so packages are discovered.");
-            return;
-        }
-
-        if (!_tryAcquireBusy()) return;
-        _setShellStatus("Checking open-source package advisories...");
-        try
-        {
-            var (ok, count, msg) = await _advisories.RefreshOsvAdvisoriesAsync(_snapshot.SoftwareInventory);
-            _setShellStatus(msg);
-            _db.AppendAudit(new AuditRecord
-            {
-                Source = "Advisories",
-                Action = "RefreshOsv",
-                Target = "OsvLocalCache",
-                Reason = "User refreshed local OSV ecosystem advisories",
-                Result = ok ? $"{count} match(es)" : "Failed",
-                Details = msg
-            });
-
-            if (ok)
-            {
-                ReevaluateAdvisories(_snapshot);
-            }
-            _onHistoryChanged();
-        }
-        catch (Exception ex)
-        {
-            RunContext.Log.Error("Security", "osv.dev could not be asked", ex);
-            _setShellStatus($"OSV refresh failed: {ex.Message}");
-        }
-        finally
-        {
-            _releaseBusy();
-        }
-    }
-
-    [RelayCommand]
-    private async Task RunSecurityActionAsync(SecurityCheckResult? check)
-    {
-        if (check?.SuggestedBrokerAction is null) return;
-        if (check.ProtectionId is { } protection)
-        {
-            await TurnOnAsync(protection, check.CurrentValue);
-            return;
-        }
-
-        try
-        {
-            await _runBroker(check.SuggestedBrokerAction.Value, null, null, $"Security action: {check.Title}");
+            await change(action, null, null, reason);
         }
         catch (Exception ex)
         {
             RunContext.Log.Error("Security", "A security action failed", ex);
-            _setShellStatus($"Security action failed: {ex.Message}");
+            shell.Notify($"This did not work: {ex.Message}", ToastSeverity.Error);
         }
+
+        Tell();
     }
 
-    [RelayCommand]
-    private Task<bool> RunDefenderQuickScanAsync() =>
-        _runBroker(BrokerActionId.DefenderQuickScan, null, null, "User requested Microsoft Defender Malware Scan");
+    private async Task ChangeAsync(string id, Func<ProtectionSetting, Task> how)
+    {
+        if (ProtectionCatalog.Find(id) is not { } setting) return;
+        try
+        {
+            await how(setting);
+        }
+        catch (Exception ex)
+        {
+            RunContext.Log.Error("Security", "A protection could not be changed", ex);
+            shell.Notify($"The protection was not changed: {ex.Message}", ToastSeverity.Error);
+        }
 
-    [RelayCommand]
-    private Task<bool> RunDefenderUpdateSignaturesAsync() =>
-        _runBroker(BrokerActionId.DefenderUpdateSignatures, null, null, "Update Microsoft Defender security intelligence definitions");
+        Tell();
+    }
 
-    [RelayCommand]
-    private Task<bool> RunPrivilegedTpmProbeAsync() =>
-        _runBroker(BrokerActionId.CollectPrivilegedHardwareProbe, null, null, "Collect elevated TPM specs, Exploit Protection, and disk SMART");
+    private async Task LookUpAsync(string action, string reason, string doing, Func<Task<(bool IsDone, string Message)>> look)
+    {
+        if (!shell.TryBegin()) return;
+        shell.Say(doing);
+        try
+        {
+            var (isDone, message) = await look();
+            db.AppendAudit(new AuditRecord { Source = "Advisories", Action = action, Target = "Known holes", Reason = reason, Result = isDone ? "Succeeded" : "Failed", Details = message });
+            if (isDone && Scan is { } scan)
+            {
+                advisories.ApplyTo(scan.SecurityPosture, scan.SoftwareInventory, scan.OsInfo, scan.Updates);
+                db.RecordHoles(scan.SecurityPosture, scan.Coverage, DateTimeOffset.UtcNow);
+            }
 
-    [RelayCommand]
-    private Task<bool> EnableCoreAsrAuditAsync() =>
-        _runBroker(BrokerActionId.EnableCoreDefenderAsrAudit, null, null, "Enable 8 core Microsoft Defender Attack Surface Reduction rules in Audit mode");
+            shell.HistoryChanged();
+            shell.Notify(message, isDone ? ToastSeverity.Success : ToastSeverity.Error);
+        }
+        catch (Exception ex)
+        {
+            RunContext.Log.Error("Security", "The known holes could not be looked up", ex);
+            shell.Notify($"This did not work: {ex.Message}", ToastSeverity.Error);
+        }
+        finally
+        {
+            shell.End();
+        }
+
+        Tell();
+    }
+
+    private void Tell()
+    {
+        _runs = ToolRun.ReadAll(db);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
 }

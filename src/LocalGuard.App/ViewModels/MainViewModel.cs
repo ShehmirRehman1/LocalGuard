@@ -107,7 +107,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Scan = RunQuickLocalScanAsync,
             LookOnline = RunOnlineUpdateScanAsync,
             Stop = CancelCurrentOperation,
-            FixCheck = check => Security!.RunSecurityActionCommand.ExecuteAsync(check),
+            FixCheck = check => Security!.FixAsync(check),
             Run = ExecuteBrokerAndRescanAsync,
             UpdateLocalGuard = () => Settings!.DownloadAndInstallAppUpdateCommand.ExecuteAsync(null),
             ForgetWarning = DismissStorageWarning
@@ -125,11 +125,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Storage = new StorageViewModel(cacheCleaner, _db, _shell, recycleBin);
         Pc = new PcViewModel(_db, _shell);
         PathFolders = new PathViewModel(pathRepair, _shell);
+        Security = new SecurityViewModel(advisories, _db, _shell, ExecuteBrokerWithVersionAndRescanAsync);
         AppLists = new AppListsViewModel(_db, new SetupInstaller(ExecuteBrokerBatchCoreAsync, RunInstallerAsync, ProcessRunner.PickUpNewPathFolders), _shell);
         Pages = new PageNavigator(
         [
             Home, _updatesPages, new AppsPages(Apps, Updates, _updatesPages, pictures, _shell), new StoragePages(Storage, new SpaceFinderViewModel(), _shell),
-            new PcPages(Pc, PathFolders, AppLists, pictures, _shell, Home.ProblemsOf)
+            new SecurityPages(Security, pictures, _shell, Home.ProblemsOf), new PcPages(Pc, PathFolders, AppLists, pictures, _shell, Home.ProblemsOf)
         ]) { Elsewhere = OpenOldScreen };
         pictures.Changed += (_, _) => Pages.Refresh();
         Pages.PropertyChanged += OnPageOpened;
@@ -167,15 +168,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Settings.TryBegin = TryAcquireBusy;
         Settings.End = ReleaseBusy;
 
-        Security = new SecurityViewModel(
-            advisories,
-            _db,
-            ExecuteBrokerWithVersionAndRescanAsync,
-            TryAcquireBusy,
-            ReleaseBusy,
-            msg => SetStatusWithAutoToast(msg),
-            () => Activity.ReloadHistoryAndAudit());
-
         ShowWork();
         LoadPersistedState();
     }
@@ -208,14 +200,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Apps.StopUninstalling();
         AppLists.Stop();
         Updates.Cancel();
-    }
-
-    [RelayCommand]
-    private async Task CopyTextAsync(string? text)
-    {
-        if (string.IsNullOrWhiteSpace(text)) return;
-        var ok = await CopyTextSilentAsync(text);
-        NotifyToast(ok ? "Copied to clipboard." : "Could not access the clipboard.", ok ? ToastSeverity.Success : ToastSeverity.Error);
     }
 
     private static async Task<bool> CopyTextSilentAsync(string text)
@@ -457,7 +441,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void PropagateTechnicalMode(bool value)
     {
-        Security.IsTechnicalMode = value;
+        ShowsTechnicalDetails = value;
+        Pages.Refresh();
     }
 
     internal Task<bool> ConfirmActionOrDefaultAsync(string title, string target, SafetyClassification safety, string reason)

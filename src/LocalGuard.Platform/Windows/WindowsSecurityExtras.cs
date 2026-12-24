@@ -34,7 +34,7 @@ internal static class WindowsSecurityExtras
     /// <summary>Checks the two accounts every Windows has. Both are switched off on a normal PC.</summary>
     public static SecurityCheckResult CheckBuiltInAccounts(ILocalGuardLogger logger)
     {
-        var check = new SecurityCheckResult { Id = "accounts.builtin", Title = "Built-in Accounts" };
+        var check = new SecurityCheckResult { Id = "accounts.builtin", Title = "Built-in accounts" };
         try
         {
             var accounts = Query(@"\\.\root\CIMV2", "SELECT SID, Disabled FROM Win32_UserAccount WHERE LocalAccount = TRUE", "SID", "Disabled");

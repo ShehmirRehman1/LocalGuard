@@ -132,7 +132,7 @@ public static class ScanCheckCatalog
 
         new("security.holes.packages", "Known security holes in developer packages", SecurityArea)
         {
-            Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["SecurityPosture.AdvisoryMatches"], Rules = ["advisory.osv"], HowToFix = "Press Check Package Vulnerabilities on the Security page."
+            Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["SecurityPosture.AdvisoryMatches"], Rules = ["advisory.osv"], HowToFix = "Open Security, then Known holes, and click Check Online beside Developer packages."
         },
 
         new("software.windows-list", "Apps in the Windows list", Software) { Facts = ["SoftwareInventory.Applications"], Limit = "Entries that an installer marked as hidden parts of another app are counted but not listed." },

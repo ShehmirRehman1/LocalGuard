@@ -417,46 +417,6 @@ public sealed class HoleFeedTests : IDisposable
     }
 
     [Fact]
-    public async Task SecurityPage_SaysWhatWasNotChecked()
-    {
-        var db = new LocalGuard.Core.Storage.LocalGuardDb(Path.Combine(_dir, "test.db"));
-        db.Initialize();
-        var store = new HoleFeedStore(_dir, publicKeySpki: Spki);
-        var service = new LocalAdvisoryService(_dir, feedStore: store);
-        var page = new LocalGuard.App.ViewModels.SecurityViewModel(service, db, (_, _, _, _) => Task.FromResult(true), () => true, () => { }, _ => { }, () => { });
-        var snapshot = new DeviceScanSnapshot { SoftwareInventory = new SoftwareInventory { Applications = [App("7-Zip", "26.00", "7zip.7zip"), App("Spotify", "1.2", "Spotify.Spotify")] } };
-
-        service.ApplyTo(snapshot.SecurityPosture, snapshot.SoftwareInventory, snapshot.OsInfo, snapshot.Updates);
-        page.UpdateFromSnapshot(snapshot);
-        Assert.Contains("not checked yet", page.AdvisoryCatalogText, StringComparison.Ordinal);
-        Assert.False(page.IsAdvisoryResultReliable);
-
-        await Download(store, HoleFeedEnvelope.Pack(Feed(DateTimeOffset.UtcNow.AddHours(-1)), _key));
-        service.ApplyTo(snapshot.SecurityPosture, snapshot.SoftwareInventory, snapshot.OsInfo, snapshot.Updates);
-        page.UpdateFromSnapshot(snapshot);
-
-        Assert.StartsWith("1 of 2 apps checked", page.AdvisoryCatalogText, StringComparison.Ordinal);
-        Assert.Equal("No known holes in the 1 app that could be checked", page.AdvisoriesEmptyTitle);
-        Assert.True(page.IsAdvisoryResultReliable);
-        Assert.True(page.HasUncheckedApps);
-        Assert.Contains("Spotify", page.UncheckedAppsText, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void OldList_IsNeverShownAsAllClear()
-    {
-        var db = new LocalGuard.Core.Storage.LocalGuardDb(Path.Combine(_dir, "test.db"));
-        var page = new LocalGuard.App.ViewModels.SecurityViewModel(new LocalAdvisoryService(_dir), db, (_, _, _, _) => Task.FromResult(true), () => true, () => { }, _ => { }, () => { });
-        var snapshot = new DeviceScanSnapshot();
-        snapshot.SecurityPosture.HoleCoverage = new HoleCoverage { AppsTotal = 3, AppsChecked = 3, ListGeneratedUtc = DateTimeOffset.UtcNow.AddDays(-8) };
-
-        page.UpdateFromSnapshot(snapshot);
-
-        Assert.False(page.IsAdvisoryResultReliable);
-        Assert.Contains("over a week old", page.AdvisoryCatalogText, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void DatabaseIsKept_WhenTheAppStartsAgain()
     {
         var path = Path.Combine(_dir, "kept.db");

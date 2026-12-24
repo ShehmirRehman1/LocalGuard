@@ -88,18 +88,18 @@ public sealed partial class MainViewModel
             {
                 Checks =
                 [
-                    new SecurityCheckResult { Id = "av", Title = "Antivirus & Real-Time Protection", Status = HealthStatus.Healthy, PlainSummary = "Microsoft Defender real-time protection is active and definitions are current." },
-                    new SecurityCheckResult { Id = "pua", Title = "Defender Tamper & PUA Protection", Status = HealthStatus.AttentionRequired, PlainSummary = "PUA Protection is set to Audit-Only mode (logs unwanted apps without blocking).", SuggestedBrokerAction = BrokerActionId.EnableDefenderPuaProtection, RecommendedActionText = "Enable PUA Protection" },
+                    new SecurityCheckResult { Id = "av", Title = "Antivirus", Status = HealthStatus.Healthy, PlainSummary = "Microsoft Defender real-time protection is active and definitions are current." },
+                    new SecurityCheckResult { Id = "pua", Title = "Locked antivirus settings", Status = HealthStatus.AttentionRequired, PlainSummary = "PUA Protection is set to Audit-Only mode (logs unwanted apps without blocking).", SuggestedBrokerAction = BrokerActionId.EnableDefenderPuaProtection, RecommendedActionText = "Enable PUA Protection" },
                     new SecurityCheckResult { Id = "fw", Title = "Windows Firewall", Status = HealthStatus.Healthy, PlainSummary = "Windows Firewall is enabled across Domain, Private, and Public profiles." },
-                    new SecurityCheckResult { Id = "uac", Title = "User Account Control (UAC)", Status = HealthStatus.Healthy, PlainSummary = "User Account Control is active and prompts before elevation." },
-                    new SecurityCheckResult { Id = "smartscreen", Title = "Microsoft Defender SmartScreen", Status = HealthStatus.Healthy, PlainSummary = "SmartScreen protection is active for downloaded apps and files." },
-                    new SecurityCheckResult { Id = "secureboot", Title = "UEFI Secure Boot", Status = HealthStatus.Healthy, PlainSummary = "Secure Boot is enabled to verify trusted boot components." },
-                    new SecurityCheckResult { Id = "tpm", Title = "Trusted Platform Module (TPM)", Status = HealthStatus.Unknown, PlainSummary = "TPM driver is registered; detailed TPM state requires administrator permissions." },
-                    new SecurityCheckResult { Id = "bitlocker", Title = "Drive Encryption (BitLocker)", Status = HealthStatus.Healthy, PlainSummary = "BitLocker drive encryption is active on the Windows system drive." },
-                    new SecurityCheckResult { Id = "hvci", Title = "Core Isolation (Memory Integrity)", Status = HealthStatus.Healthy, PlainSummary = "Memory Integrity (HVCI) is enabled to protect core Windows processes." },
-                    new SecurityCheckResult { Id = "lsa", Title = "LSA Protection (RunAsPPL)", Status = HealthStatus.Healthy, PlainSummary = "Local Security Authority Protected Process Light is enabled." },
+                    new SecurityCheckResult { Id = "uac", Title = "Question before big changes (UAC)", Status = HealthStatus.Healthy, PlainSummary = "User Account Control is active and prompts before elevation." },
+                    new SecurityCheckResult { Id = "smartscreen", Title = "Warning about unknown programs (SmartScreen)", Status = HealthStatus.Healthy, PlainSummary = "SmartScreen protection is active for downloaded apps and files." },
+                    new SecurityCheckResult { Id = "secureboot", Title = "Secure start (Secure Boot)", Status = HealthStatus.Healthy, PlainSummary = "Secure Boot is enabled to verify trusted boot components." },
+                    new SecurityCheckResult { Id = "tpm", Title = "Security chip (TPM)", Status = HealthStatus.Unknown, PlainSummary = "TPM driver is registered; detailed TPM state requires administrator permissions." },
+                    new SecurityCheckResult { Id = "bitlocker", Title = "Drive encryption (BitLocker)", Status = HealthStatus.Healthy, PlainSummary = "BitLocker drive encryption is active on the Windows system drive." },
+                    new SecurityCheckResult { Id = "hvci", Title = "Protected memory (Core Isolation)", Status = HealthStatus.Healthy, PlainSummary = "Memory Integrity (HVCI) is enabled to protect core Windows processes." },
+                    new SecurityCheckResult { Id = "lsa", Title = "Protected sign-in secrets (LSA)", Status = HealthStatus.Healthy, PlainSummary = "Local Security Authority Protected Process Light is enabled." },
                     new SecurityCheckResult { Id = "smbv1", Title = "Legacy File Sharing (SMBv1)", Status = HealthStatus.Healthy, PlainSummary = "SMBv1 legacy protocol is disabled." },
-                    new SecurityCheckResult { Id = "rdp", Title = "Remote Desktop Exposure", Status = HealthStatus.Healthy, PlainSummary = "Remote Desktop is turned off." },
+                    new SecurityCheckResult { Id = "rdp", Title = "Remote control (Remote Desktop)", Status = HealthStatus.Healthy, PlainSummary = "Remote Desktop is turned off." },
                     new SecurityCheckResult { Id = "guest", Title = "Guest Account Status", Status = HealthStatus.Healthy, PlainSummary = "Built-in Guest account is disabled." },
                     new SecurityCheckResult { Id = "updates", Title = "Automatic Security Updates", Status = HealthStatus.Healthy, PlainSummary = "Windows Update service is active and configured." }
                 ],

@@ -13,7 +13,7 @@ public static partial class ProtectionCatalog
     [
         new()
         {
-            Id = "driver-blocklist", Title = "Blocking of Dangerous Drivers",
+            Id = "driver-blocklist", Title = "Blocking of dangerous drivers",
             KeyPath = @"SYSTEM\CurrentControlSet\Control\CI\Config", ValueName = "VulnerableDriverBlocklistEnable",
             OnValue = 1, MaxValue = 1, IsOnWhenNotSet = true,
             OnText = "Microsoft's list of dangerous drivers is not switched off.",
@@ -23,7 +23,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "plain-passwords", Title = "Passwords Kept Out of Memory",
+            Id = "plain-passwords", Title = "Passwords kept out of memory",
             KeyPath = @"SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest", ValueName = "UseLogonCredential",
             OnValue = 0, MaxValue = 1, IsOnWhenNotSet = true, StatusWhenOff = HealthStatus.Critical,
             OnText = "Windows does not keep your sign-in password readable in memory.",
@@ -33,7 +33,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "old-network-signin", Title = "Old Network Sign-in Methods",
+            Id = "old-network-signin", Title = "Old network sign-in methods",
             KeyPath = Lsa, ValueName = "LmCompatibilityLevel",
             OnValue = 5, OnFrom = 3, MaxValue = 5, IsOnWhenNotSet = true,
             OnText = "Windows does not send passwords with the old, easily cracked methods.",
@@ -43,7 +43,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "installer-elevation", Title = "Installers Cannot Take Over Windows",
+            Id = "installer-elevation", Title = "Installers cannot take over Windows",
             KeyPath = @"SOFTWARE\Policies\Microsoft\Windows\Installer", ValueName = "AlwaysInstallElevated",
             OnValue = 0, MaxValue = 1, IsOnWhenNotSet = true, WeakOnlyWithUserValue = true, StatusWhenOff = HealthStatus.Critical,
             OnText = "Installer files do not get administrator rights on their own.",
@@ -53,7 +53,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "remote-registry", Title = "Remote Registry Service",
+            Id = "remote-registry", Title = "Remote registry service",
             KeyPath = @"SYSTEM\CurrentControlSet\Services\RemoteRegistry", ValueName = "Start",
             OnValue = 4, OnFrom = 3, MaxValue = 4, IsOnWhenNotSet = true,
             OnText = "Other computers cannot change this PC's settings through the Remote Registry service.",
@@ -63,7 +63,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "printer-drivers", Title = "Printer Drivers Need Permission",
+            Id = "printer-drivers", Title = "Printer drivers need permission",
             KeyPath = @"SOFTWARE\Policies\Microsoft\Windows NT\Printers\PointAndPrint", ValueName = "RestrictDriverInstallationToAdministrators",
             OnValue = 1, MaxValue = 1, IsOnWhenNotSet = true,
             OnText = "Printer drivers can only be installed with administrator permission.",
@@ -73,7 +73,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "guest-shares", Title = "No Shared Folders Without Sign-in",
+            Id = "guest-shares", Title = "No shared folders without sign-in",
             KeyPath = @"SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters", ValueName = "AllowInsecureGuestAuth",
             OnValue = 0, MaxValue = 1, IsOnWhenNotSet = true,
             OnText = "Connecting to shared folders without a sign-in is not explicitly allowed.",
@@ -83,7 +83,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "secure-prompt", Title = "Permission Prompt on a Protected Screen",
+            Id = "secure-prompt", Title = "Permission prompt on a protected screen",
             KeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System", ValueName = "PromptOnSecureDesktop",
             OnValue = 1, MaxValue = 1, IsOnWhenNotSet = true,
             OnText = "Administrator prompts appear on a protected screen other programs cannot touch.",
@@ -93,7 +93,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "cloud-protection", Title = "Defender Cloud Check",
+            Id = "cloud-protection", Title = "Defender cloud check",
             ValueName = "MAPSReporting", OnValue = 2, OnFrom = 1, MaxValue = 2, IsOnWhenNotSet = false,
             OnText = "Microsoft Defender checks unknown files with Microsoft, which catches new malware sooner.",
             OffText = "Microsoft Defender does not check unknown files with Microsoft, so brand-new malware is found later.",
@@ -102,7 +102,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "automatic-updates", Title = "Automatic Windows Updates",
+            Id = "automatic-updates", Title = "Automatic Windows updates",
             KeyPath = @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", ValueName = "NoAutoUpdate",
             OnValue = 0, MaxValue = 1, IsOnWhenNotSet = true, StatusWhenOff = HealthStatus.Critical,
             OnText = "No setting stops Windows from getting its security updates by itself.",
@@ -112,7 +112,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "processor-holes", Title = "Protection Against Processor Holes",
+            Id = "processor-holes", Title = "Protection against processor holes",
             KeyPath = Session + @"\Memory Management", ValueName = "FeatureSettingsOverride", WeakOnlyWithValue = "FeatureSettingsOverrideMask",
             OnValue = 0, OnFrom = 4, MaxValue = 3, IsOnWhenNotSet = true,
             OnText = "Windows' protection against processor holes such as Spectre and Meltdown is not switched off.",
@@ -122,7 +122,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "old-password-copy", Title = "No Weak Copy of Your Password",
+            Id = "old-password-copy", Title = "No weak copy of your password",
             KeyPath = Lsa, ValueName = "NoLMHash",
             OnValue = 1, MaxValue = 1, IsOnWhenNotSet = true, StatusWhenOff = HealthStatus.Critical,
             OnText = "Windows does not store passwords in the old form that is cracked in seconds.",
@@ -132,7 +132,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "readable-network-password", Title = "Passwords Never Sent Readable",
+            Id = "readable-network-password", Title = "Passwords never sent readable",
             KeyPath = FileSharing, ValueName = "EnablePlainTextPassword",
             OnValue = 0, MaxValue = 1, IsOnWhenNotSet = true, StatusWhenOff = HealthStatus.Critical,
             OnText = "Windows never sends a readable password to a shared folder.",
@@ -142,7 +142,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "account-names", Title = "Account Names Hidden From Strangers",
+            Id = "account-names", Title = "Account names hidden from strangers",
             KeyPath = Lsa, ValueName = "RestrictAnonymousSAM",
             OnValue = 1, MaxValue = 1, IsOnWhenNotSet = true,
             OnText = "Nobody can ask this PC for its account names without signing in.",
@@ -152,7 +152,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "nameless-access", Title = "No Shares Without a Name",
+            Id = "nameless-access", Title = "No shares without a name",
             KeyPath = @"SYSTEM\CurrentControlSet\Services\LanManServer\Parameters", ValueName = "RestrictNullSessAccess",
             OnValue = 1, MaxValue = 1, IsOnWhenNotSet = true,
             OnText = "Other computers cannot reach the shares of this PC without a name.",
@@ -162,7 +162,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "crash-takeover", Title = "Protection Against Taken-Over Error Handling",
+            Id = "crash-takeover", Title = "Protection against taken-over error handling",
             KeyPath = Session + @"\kernel", ValueName = "DisableExceptionChainValidation",
             OnValue = 0, MaxValue = 1, IsOnWhenNotSet = true,
             OnText = "Attackers cannot misuse the error handling of older programs.",
@@ -172,7 +172,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "library-search", Title = "Safe Search for Program Parts",
+            Id = "library-search", Title = "Safe search for program parts",
             KeyPath = Session, ValueName = "SafeDllSearchMode",
             OnValue = 1, MaxValue = 1, IsOnWhenNotSet = true,
             OnText = "Programs look for their parts in Windows before they look in the current folder.",

@@ -24,7 +24,7 @@ public sealed partial class AppGuideTests
     private static readonly Dictionary<string, string> Views = new(StringComparer.Ordinal)
     {
         [ScreenNames.SideMenu] = "MainWindow",
-        [ScreenNames.Security] = "SecurityView", [ScreenNames.Activity] = "ActivityView", [ScreenNames.Settings] = "SettingsView"
+        [ScreenNames.Activity] = "ActivityView", [ScreenNames.Settings] = "SettingsView"
     };
 
     /// <summary>Buttons that only stop, close or confirm what is on the screen. A guide does not need them.</summary>
@@ -37,7 +37,8 @@ public sealed partial class AppGuideTests
         [ScreenNames.Updates] = WordsOf(UpdatesPagesTests.EveryPage()),
         [ScreenNames.Apps] = WordsOf(AppsPagesTests.EveryPage()),
         [ScreenNames.Storage] = WordsOf(StoragePagesTests.EveryPage()),
-        [ScreenNames.ThisPc] = WordsOf(PcPagesTests.EveryPage())
+        [ScreenNames.ThisPc] = WordsOf(PcPagesTests.EveryPage()),
+        [ScreenNames.Security] = WordsOf(SecurityPagesTests.EveryPage())
     };
 
     private static (HashSet<string> Buttons, HashSet<string> Rows) WordsOf(IEnumerable<Page> pages)
@@ -144,7 +145,7 @@ public sealed partial class AppGuideTests
     [Fact]
     public void ActionsOfTheAdministratorHelper_AreFound()
     {
-        Assert.Equal(ButtonNames.FixThisSetting, AppGuide.Find(BrokerActionId.EnableFirewallAllProfiles)?.Button);
+        Assert.Equal(ButtonNames.TurnOn, AppGuide.Find(BrokerActionId.EnableFirewallAllProfiles)?.Button);
         Assert.Equal(ButtonNames.CreateRestorePoint, AppGuide.Find(BrokerActionId.CreateRestorePoint)?.Button);
         Assert.Null(AppGuide.Find((BrokerActionId?)null));
     }

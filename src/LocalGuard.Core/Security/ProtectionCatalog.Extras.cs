@@ -7,7 +7,7 @@ public static partial class ProtectionCatalog
     [
         new()
         {
-            Id = "network-protection", Title = "Block Dangerous Websites in Every App", IsExtra = true,
+            Id = "network-protection", Title = "Block dangerous websites in every app", IsExtra = true,
             ValueName = "EnableNetworkProtection", OnValue = 1, MaxValue = 2, IsOnWhenNotSet = false,
             OnText = "Microsoft Defender blocks known dangerous addresses in every app.",
             OffText = "Only your browser warns about dangerous websites. Other apps can still connect to them.",
@@ -16,7 +16,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "folder-protection", Title = "Ransomware Protection for Your Folders", IsExtra = true,
+            Id = "folder-protection", Title = "Ransomware protection for your folders", IsExtra = true,
             ValueName = "EnableControlledFolderAccess", OnValue = 1, MaxValue = 4, IsOnWhenNotSet = false,
             OnText = "Unknown programs cannot change files in Documents, Pictures and similar folders.",
             OffText = "Any program you run can change or lock your documents and pictures.",
@@ -25,7 +25,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "autoplay", Title = "No AutoPlay for USB Sticks and Discs", IsExtra = true,
+            Id = "autoplay", Title = "No AutoPlay for USB sticks and discs", IsExtra = true,
             KeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer", ValueName = "NoDriveTypeAutoRun",
             OnValue = 255, MaxValue = 255, IsOnWhenNotSet = false,
             OnText = "Nothing opens by itself when you plug in a drive.",
@@ -35,7 +35,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "name-lookup", Title = "No Name Requests to Strangers on the Network", IsExtra = true,
+            Id = "name-lookup", Title = "No name requests to strangers on the network", IsExtra = true,
             KeyPath = @"SOFTWARE\Policies\Microsoft\Windows NT\DNSClient", ValueName = "EnableMulticast",
             OnValue = 0, MaxValue = 1, IsOnWhenNotSet = false,
             OnText = "Windows does not ask the whole network when it cannot find a name.",
@@ -45,7 +45,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "script-files", Title = "Script Files Do Not Run", IsExtra = true,
+            Id = "script-files", Title = "Script files do not run", IsExtra = true,
             KeyPath = @"SOFTWARE\Microsoft\Windows Script Host\Settings", ValueName = "Enabled",
             OnValue = 0, MaxValue = 1, IsOnWhenNotSet = false,
             OnText = "Double-clicking a .js or .vbs file no longer runs it.",
@@ -55,7 +55,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "remote-assistance", Title = "No Remote Assistance Invitations", IsExtra = true,
+            Id = "remote-assistance", Title = "No remote assistance invitations", IsExtra = true,
             KeyPath = @"SYSTEM\CurrentControlSet\Control\Remote Assistance", ValueName = "fAllowToGetHelp",
             OnValue = 0, MaxValue = 1, IsOnWhenNotSet = false,
             OnText = "Nobody can be invited to control this PC through Remote Assistance.",
@@ -65,7 +65,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "strict-cloud", Title = "Stricter Defender Cloud Check", IsExtra = true,
+            Id = "strict-cloud", Title = "Stricter Defender cloud check", IsExtra = true,
             ValueName = "CloudBlockLevel",
             OnValue = 2, OnFrom = 2, MaxValue = 6, IsOnWhenNotSet = false,
             OnText = "Microsoft Defender blocks unknown files when they only look dangerous.",
@@ -75,7 +75,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "lock-screen-messages", Title = "No Messages on the Lock Screen", IsExtra = true,
+            Id = "lock-screen-messages", Title = "No messages on the lock screen", IsExtra = true,
             KeyPath = @"SOFTWARE\Policies\Microsoft\Windows\System", ValueName = "DisableLockScreenAppNotifications",
             OnValue = 1, MaxValue = 1, IsOnWhenNotSet = false,
             OnText = "Messages and codes do not show up while the PC is locked.",
@@ -85,7 +85,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "open-hotspots", Title = "No Joining of Suggested Hotspots", IsExtra = true,
+            Id = "open-hotspots", Title = "No joining of suggested hotspots", IsExtra = true,
             KeyPath = @"SOFTWARE\Microsoft\wcmsvc\wifinetworkmanager\config", ValueName = "AutoConnectAllowedOEM",
             OnValue = 0, MaxValue = 1, IsOnWhenNotSet = false,
             OnText = "Windows does not join open Wi-Fi hotspots by itself.",
@@ -95,7 +95,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "printer-access", Title = "No Printer Access From Other Computers", IsExtra = true,
+            Id = "printer-access", Title = "No printer access from other computers", IsExtra = true,
             KeyPath = @"SOFTWARE\Policies\Microsoft\Windows NT\Printers", ValueName = "RegisterSpoolerRemoteRpcEndPoint",
             OnValue = 2, MaxValue = 2, IsOnWhenNotSet = false,
             OnText = "Other computers cannot reach the printing service of this PC.",
@@ -105,7 +105,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "rule-mail-programs", Title = "No Programs Straight From Email", IsExtra = true,
+            Id = "rule-mail-programs", Title = "No programs straight from email", IsExtra = true,
             ValueName = "AttackSurfaceReductionRules", AttackRule = "be9ba2d9-53ea-4cdc-84e5-9b1eeee46550",
             OnValue = 1, OnFrom = 6, MaxValue = 6, IsOnWhenNotSet = false,
             OnText = "Programs and scripts cannot be started straight from an email.",
@@ -115,7 +115,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "rule-office-programs", Title = "Office Files Cannot Start Programs", IsExtra = true,
+            Id = "rule-office-programs", Title = "Office files cannot start programs", IsExtra = true,
             ValueName = "AttackSurfaceReductionRules", AttackRule = "d4f940ab-401b-4efc-aadc-ad5f3c50688a",
             OnValue = 1, OnFrom = 6, MaxValue = 6, IsOnWhenNotSet = false,
             OnText = "A document cannot start other programs.",
@@ -125,7 +125,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "rule-script-downloads", Title = "Scripts Cannot Start Downloads", IsExtra = true,
+            Id = "rule-script-downloads", Title = "Scripts cannot start downloads", IsExtra = true,
             ValueName = "AttackSurfaceReductionRules", AttackRule = "d3e037e1-3eb8-44c8-a917-57927947596d",
             OnValue = 1, OnFrom = 6, MaxValue = 6, IsOnWhenNotSet = false,
             OnText = "A script file cannot start a program that it downloaded.",
@@ -135,7 +135,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "rule-hidden-scripts", Title = "Disguised Scripts Do Not Run", IsExtra = true,
+            Id = "rule-hidden-scripts", Title = "Disguised scripts do not run", IsExtra = true,
             ValueName = "AttackSurfaceReductionRules", AttackRule = "5beb7efe-fd9a-4556-801d-275e5ffc04cc",
             OnValue = 1, OnFrom = 6, MaxValue = 6, IsOnWhenNotSet = false,
             OnText = "Scripts that hide what they do are blocked.",
@@ -145,7 +145,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "rule-password-theft", Title = "Sign-in Secrets Cannot Be Read", IsExtra = true,
+            Id = "rule-password-theft", Title = "Sign-in secrets cannot be read", IsExtra = true,
             ValueName = "AttackSurfaceReductionRules", AttackRule = "9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2",
             OnValue = 1, OnFrom = 6, MaxValue = 6, IsOnWhenNotSet = false,
             OnText = "Programs cannot read sign-in secrets from the memory of Windows.",
@@ -155,7 +155,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "rule-weak-drivers", Title = "No New Drivers With Known Holes", IsExtra = true,
+            Id = "rule-weak-drivers", Title = "No new drivers with known holes", IsExtra = true,
             ValueName = "AttackSurfaceReductionRules", AttackRule = "56a863a9-875e-4185-98a7-b882c64b5ce5",
             OnValue = 1, OnFrom = 6, MaxValue = 6, IsOnWhenNotSet = false,
             OnText = "Programs cannot put drivers with known holes on this PC.",
@@ -165,7 +165,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "rule-usb-programs", Title = "No Unknown Programs From USB Sticks", IsExtra = true,
+            Id = "rule-usb-programs", Title = "No unknown programs from USB sticks", IsExtra = true,
             ValueName = "AttackSurfaceReductionRules", AttackRule = "b2b3f03d-6a65-4f7b-a9c7-1c7ef74a9ba4",
             OnValue = 1, OnFrom = 6, MaxValue = 6, IsOnWhenNotSet = false,
             OnText = "Unsigned and unknown programs do not start from USB sticks.",
@@ -175,7 +175,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "rule-ransomware", Title = "Extra Check for Ransomware", IsExtra = true,
+            Id = "rule-ransomware", Title = "Extra check for ransomware", IsExtra = true,
             ValueName = "AttackSurfaceReductionRules", AttackRule = "c1db55ab-c21a-4637-bb3f-a12568109d35",
             OnValue = 1, OnFrom = 6, MaxValue = 6, IsOnWhenNotSet = false,
             OnText = "Programs that look like ransomware are blocked until they are known to be good.",

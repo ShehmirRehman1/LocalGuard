@@ -36,15 +36,13 @@ public static class ButtonNames
     public const string CheckForUpdates = "Check for Updates";
 
     // Security
-    public const string MalwareScan = "Malware Scan";
-    public const string UpdateDefender = "Update Defender";
-    public const string CheckWithAdmin = "Check with Admin";
-    public const string FixThisSetting = "Fix This Setting";
-    public const string UndoThisChange = "Undo This Change";
-    public const string UpdateSecurityList = "Update Security List";
-    public const string CheckPackagesOnline = "Check Packages Online";
-    public const string EnableAuditRules = "Enable Audit Rules";
+    public const string MalwareScan = "Scan for Malware";
+    public const string UpdateDefender = "Update List";
+    public const string UpdateSecurityList = "Update List";
+    public const string CheckPackagesOnline = "Check Online";
+    public const string EnableAuditRules = "Only write down what would be blocked";
     public const string TurnOn = "Turn On";
+    public const string TurnOff = "Turn Off";
     public const string Undo = "Undo";
 
     // Apps

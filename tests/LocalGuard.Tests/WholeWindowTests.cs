@@ -99,6 +99,35 @@ public sealed class WholeWindowTests
     });
 
     [Theory]
+    [InlineData("security")]
+    [InlineData("security/antivirus")]
+    [InlineData("security/windows")]
+    [InlineData("security/check/protection.plain-passwords")]
+    [InlineData("security/extra")]
+    [InlineData("security/extra/folder-protection")]
+    [InlineData("security/holes")]
+    [InlineData("security/hole/1")]
+    [InlineData("security/unchecked")]
+    [InlineData("security/closed")]
+    [InlineData("security/start")]
+    [InlineData("security/start/app/1")]
+    [InlineData("security/start/service/0")]
+    [InlineData("security/start/task/0")]
+    [InlineData("security/network")]
+    [InlineData("security/addons")]
+    [InlineData("security/addon/0")]
+    [InlineData("security/drivers")]
+    public Task TheSecurityPages_AreDrawn(string path) => Opened((window, env, settle) =>
+    {
+        env.Db.SaveProtectionUndo("folder-protection", 0);
+        env.Main.Security.UpdateFromSnapshot(SecurityPagesTests.Scan());
+        env.Main.Navigate("security", path == "security" ? null : path["security/".Length..]);
+        settle();
+        Picture(window, "z-" + path.Replace('/', '-'));
+        Assert.Equal(path, env.Main.Pages.Path);
+    });
+
+    [Theory]
     [InlineData("apps")]
     [InlineData("apps/all")]
     [InlineData("apps/app/WinGet:Papyrus")]

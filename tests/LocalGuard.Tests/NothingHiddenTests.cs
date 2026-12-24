@@ -33,13 +33,12 @@ public sealed class NothingHiddenTests
     {
         ["DeviceScanSnapshot.Id"] = "Only names the scan in the database. The log page shows it with every line of that scan.",
         ["DeviceScanSnapshot.OsPlatform"] = "The Hardware page shows the edition and version instead.",
-        ["SecurityPosture.ExploitProtectionEnabled"] = "The Security page shows ExploitProtectionSummary, which says it in words.",
+        ["SecurityPosture.ExploitProtectionEnabled"] = "The page of this setting shows ExploitProtectionSummary, which says it in words.",
         ["DiagnosticFinding.Safety"] = "The confirmation window shows how safe the action itself is.",
         ["DiskHealthInfo.DriveKey"] = "Private fingerprint of the drive. It must never leave the database.",
         ["SecurityCheckResult.Safety"] = "The confirmation window shows how safe the action itself is.",
         ["ScheduledTaskEntry.ResolvedTargetPath"] = "Part of the command the Security page shows. Only used to check the signature.",
         ["VulnerabilityAdvisoryMatch.ListProductId"] = "Internal name in the security list.",
-        ["VulnerabilityAdvisoryMatch.IsWindowsItself"] = "The product name says it.",
         ["VulnerabilityAdvisoryMatch.FixState"] = "The Security page shows Remediation, which says it in words.",
         ["InstalledApplication.CanonicalId"] = "Internal name used to find duplicates.",
         ["CacheFootprintItem.Exists"] = "Folders that do not exist are not listed.",
@@ -68,16 +67,6 @@ public sealed class NothingHiddenTests
         Assert.True(values.Count > 200, $"Only {values.Count} values were found, so this test looks in the wrong place.");
         Assert.True(notRead.Count == 0, $"No rule turns these into a finding: {string.Join(", ", notRead)}");
         AssertSame(hidden, [.. ShownAsFinding, .. HiddenValues.Keys], "is collected, but no screen shows it");
-    }
-
-    [Fact]
-    public void Every_line_of_detail_is_on_a_page()
-    {
-        var pages = string.Concat(Directory.GetFiles(Path.Combine(RepositoryRoot(), "src", "LocalGuard.App", "Views"), "*.axaml").Select(File.ReadAllText));
-        var lines = typeof(Details).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => f.Name).ToList();
-
-        Assert.True(lines.Count > 10);
-        Assert.All(lines, line => Assert.Contains($"conv:Details.{line}}}", pages, StringComparison.Ordinal));
     }
 
     [Fact]

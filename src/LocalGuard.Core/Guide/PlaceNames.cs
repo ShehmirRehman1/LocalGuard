@@ -34,10 +34,14 @@ public static class TabNames
     public const string Rules = "Apps with a rule";
     public const string InstalledLately = "Installed lately";
 
-    public const string Posture = "Posture";
-    public const string Vulnerabilities = "Vulnerabilities";
-    public const string ExploitProtection = "Exploit Protection";
-    public const string StartupAndNetwork = "Startup & Network";
+    public const string Antivirus = "Antivirus";
+    public const string WindowsProtection = "Windows protection";
+    public const string ExtraProtection = "Extra protection";
+    public const string KnownHoles = "Known holes";
+    public const string StartsWithWindows = "Starts with Windows";
+    public const string NetworkAccess = "Reachable from your network";
+    public const string BrowserAddOns = "Browser add-ons";
+    public const string DriverFiles = "Driver files";
 
     public const string AllApps = "All apps";
     public const string DeveloperTools = "Developer tools";

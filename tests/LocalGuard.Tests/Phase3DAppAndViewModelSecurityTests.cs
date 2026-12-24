@@ -31,7 +31,7 @@ public sealed class Phase3DAppAndViewModelSecurityTests
 
         Assert.True(env.Main.Activity.Checks.HasChecks);
         Assert.NotEmpty(env.Main.Pc.Scan!.HardwareInfo.Disks);
-        Assert.NotEmpty(env.Main.Security.FilteredSecurityChecks);
+        Assert.NotEmpty(env.Main.Security.Posture.Checks);
     }
 #endif
 
@@ -308,7 +308,6 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         using var env = new AppTestEnv();
         await env.Main.RunQuickLocalScanCommand.ExecuteAsync(null);
 
-        env.Main.Security.SecuritySearchQuery = null!;
         env.Main.Activity.AuditSearchQuery = null!;
         env.Main.Settings.NewExcludePackageId = null!;
         env.Main.Settings.LicenseKeyInput = null!;

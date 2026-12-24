@@ -47,7 +47,7 @@
     <DataTemplate DataType="p:TextRow">
       <Grid Classes="lg-text-row" ColumnDefinitions="Auto,*">
         <TextBlock Classes="lg-type-value" Text="{Binding Number}" Width="28" Margin="12,0,0,0" IsVisible="{Binding HasNumber}" />
-        <TextBlock Grid.Column="1" Classes="lg-type-row" Text="{Binding Title}" Margin="12,14" />
+        <SelectableTextBlock Grid.Column="1" Classes="lg-type-row" Text="{Binding Title}" Margin="12,14" />
         <Border Grid.ColumnSpan="2" Classes="lg-line" />
       </Grid>
     </DataTemplate>

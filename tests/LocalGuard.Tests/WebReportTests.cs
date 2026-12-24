@@ -96,7 +96,7 @@ public sealed partial class WebReportTests
         Assert.Equal(AppGuide.Screens.Take(menu.Count).Select(s => s.Name), menu);
 
         var firewall = data["items"]!.AsArray().Single(i => i!["id"]!.ToString() == "security.firewall")!["scene"]!;
-        Assert.Equal((ScreenNames.Security, ButtonNames.FixThisSetting, "Windows Firewall"), (firewall["screen"]!.ToString(), firewall["button"]!.ToString(), firewall["name"]!.ToString()));
+        Assert.Equal((ScreenNames.Security, ButtonNames.TurnOn, "Windows Firewall"), (firewall["screen"]!.ToString(), firewall["button"]!.ToString(), firewall["name"]!.ToString()));
         Assert.Null(data["items"]!.AsArray().Single(i => i!["id"]!.ToString() == "security.uac")!["scene"]); // the clicks are in Windows
     }
 

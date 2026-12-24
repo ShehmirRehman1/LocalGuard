@@ -149,13 +149,12 @@ public sealed class ChecksAndLogPageTests
     [Fact]
     public void An_empty_list_says_none_only_when_the_check_finished()
     {
-        const string text = "HardwareInfo.RecentCrashes|No crashes.";
+        static string Say(ScanCoverage coverage) => LocalGuard.App.Pages.PageParts.Empty(new DeviceScanSnapshot { Coverage = coverage }, "HardwareInfo.RecentCrashes", "No crashes.").Title;
         static ScanCoverage Crashes(CheckOutcome outcome) => new() { Checks = [new CheckRecord { Id = "hardware.crashes", Title = "Crashes", Outcome = outcome, Reason = "Access denied." }] };
-        static T Say<T>(Avalonia.Data.Converters.IValueConverter line, ScanCoverage coverage, string parameter) => (T)line.Convert(coverage, typeof(T), parameter, CultureInfo.InvariantCulture)!;
 
-        Assert.Equal("Not checked yet.", Say<string>(Details.Empty, new ScanCoverage(), text));
-        Assert.Equal("No crashes.", Say<string>(Details.Empty, Crashes(CheckOutcome.Ok), text));
-        Assert.Contains("Access denied.", Say<string>(Details.Empty, Crashes(CheckOutcome.CouldNotCheck), text), StringComparison.Ordinal);
+        Assert.Equal("Not looked yet.", Say(new ScanCoverage()));
+        Assert.Equal("No crashes.", Say(Crashes(CheckOutcome.Ok)));
+        Assert.Contains("Access denied.", Say(Crashes(CheckOutcome.CouldNotCheck)), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -163,24 +162,12 @@ public sealed class ChecksAndLogPageTests
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(folder.FullName, "LocalGuard.sln"))) folder = folder.Parent!;
-        var facts = Directory.GetFiles(Path.Combine(folder.FullName, "src", "LocalGuard.App", "Views"), "*.axaml")
-            .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"Details\.Empty\}, ConverterParameter='?(?<fact>[A-Za-z.]+)", RegexOptions.None, TimeSpan.FromSeconds(5)))
-            .Concat(Directory.GetFiles(Path.Combine(folder.FullName, "src", "LocalGuard.App", "Pages"), "*.cs")
-                .SelectMany(f => Regex.Matches(File.ReadAllText(f), "\"(?<fact>(HardwareInfo|OsInfo|Diagnostics|SoftwareInventory|SecurityPosture|Updates|RecoveryInfo)\\.[A-Za-z.]+)\"", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(5))))
+        var facts = Directory.GetFiles(Path.Combine(folder.FullName, "src", "LocalGuard.App", "Pages"), "*.cs")
+            .SelectMany(f => Regex.Matches(File.ReadAllText(f), "\"(?<fact>(HardwareInfo|OsInfo|Diagnostics|SoftwareInventory|SecurityPosture|Updates|RecoveryInfo)\\.[A-Za-z.]+)\"", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(5)))
             .Select(m => m.Groups["fact"].Value)
             .ToList();
 
         Assert.True(facts.Count >= 12, $"Only {facts.Count} were found.");
         Assert.All(facts, fact => Assert.Contains(ScanCheckCatalog.All, c => ScanCheckCatalog.Covers(c.Id, fact)));
-    }
-
-    [Fact]
-    public void Holes_used_in_attacks_are_named_first()
-    {
-        var match = new VulnerabilityAdvisoryMatch { CveIds = ["CVE-2026-0001", "CVE-2026-0002"], ExploitedCveIds = ["CVE-2026-0002"], FixedInVersion = "2.0" };
-
-        Assert.Equal($"Used in attacks: CVE-2026-0002{Environment.NewLine}CVE-2026-0001", Text(Details.HoleNumbers, match));
-        Assert.Contains("1 used in attacks", Text(Details.HoleCount, match), StringComparison.Ordinal);
-        Assert.StartsWith("Fixed in version 2.0", Text(Details.Hole, match), StringComparison.Ordinal);
     }
 }

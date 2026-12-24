@@ -93,7 +93,7 @@ public static class PrivilegedProbeApplier
                 var existingTpm = snapshot.SecurityPosture.Checks.FirstOrDefault(c => c.Id == "tpm");
                 if (existingTpm is null || status != HealthStatus.Unknown)
                 {
-                    var tpmCheck = existingTpm ?? new SecurityCheckResult { Id = "tpm", Title = "Trusted Platform Module (TPM)" };
+                    var tpmCheck = existingTpm ?? new SecurityCheckResult { Id = "tpm", Title = "Security chip (TPM)" };
                     tpmCheck.Status = status;
                     tpmCheck.PlainSummary = status switch
                     {

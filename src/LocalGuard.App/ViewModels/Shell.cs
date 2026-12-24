@@ -34,6 +34,9 @@ public sealed record Shell
 
     /// <summary>Lets the person choose where to save. Returns the name of the file, or null when it was not saved.</summary>
     public Func<FileChoice, byte[], Task<string?>> SaveFile { get; init; } = (_, _) => Task.FromResult<string?>(null);
+
+    /// <summary>Whether the person wants to see hole numbers, registry values and the like.</summary>
+    public Func<bool> ShowsTechnicalDetails { get; init; } = () => true;
     public Action HistoryChanged { get; init; } = () => { };
     public Action<string> OpenPage { get; init; } = _ => { };
 }

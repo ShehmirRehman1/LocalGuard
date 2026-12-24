@@ -47,7 +47,7 @@ internal sealed record DefenderState(bool? IsOn, bool? IsWatching, int? AgeInDay
     // Defender's own number for "never"
     private const int NeverUpdated = 65535;
     private const int OldAfterDays = 3;
-    private const string Title = "Antivirus & Real-Time Protection";
+    private const string Title = "Antivirus";
 
     /// <summary>Another antivirus switches Defender off on purpose, so all products are looked at together.</summary>
     public static SecurityCheckResult Describe(IReadOnlyList<SecurityProduct>? products, DefenderState? defender)

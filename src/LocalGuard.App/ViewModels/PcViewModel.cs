@@ -1,19 +1,13 @@
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
-using LocalGuard.Platform;
 
 namespace LocalGuard.App.ViewModels;
-
-/// <summary>The last run of one of Windows' own tools.</summary>
-/// <param name="Summary">In one sentence. Empty when there was none.</param>
-/// <param name="Output">What Windows printed.</param>
-public sealed record ToolRun(DateTimeOffset When, bool Succeeded, string Summary, string Output);
 
 /// <summary>The PC itself: its health, Windows' own repair tools, restore points and copies of drivers.</summary>
 public sealed class PcViewModel(LocalGuardDb db, Shell shell)
 {
-    private Dictionary<BrokerActionId, ToolRun> _runs = ReadRuns(db);
+    private Dictionary<BrokerActionId, ToolRun> _runs = ToolRun.ReadAll(db);
 
     public event EventHandler? Changed;
 
@@ -28,7 +22,7 @@ public sealed class PcViewModel(LocalGuardDb db, Shell shell)
     public void UpdateFromSnapshot(DeviceScanSnapshot scan)
     {
         Scan = scan;
-        _runs = ReadRuns(db);
+        _runs = ToolRun.ReadAll(db);
         DriverCopies = db.GetDriverBackups(20);
         Tell();
     }
@@ -44,7 +38,7 @@ public sealed class PcViewModel(LocalGuardDb db, Shell shell)
         finally
         {
             Running = null;
-            _runs = ReadRuns(db);
+            _runs = ToolRun.ReadAll(db);
             Tell();
         }
     }
@@ -87,20 +81,6 @@ public sealed class PcViewModel(LocalGuardDb db, Shell shell)
     }
 
     private static string DriversFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "LocalGuard", "driver-backups");
-
-    // The record of what LocalGuard did is the only memory, so a page never says something else than the record
-    private static Dictionary<BrokerActionId, ToolRun> ReadRuns(LocalGuardDb db)
-    {
-        Dictionary<BrokerActionId, ToolRun> runs = [];
-        foreach (var record in db.GetLastOfEachAction(BrokerClient.PermissionRefused))
-        {
-            if (!Enum.TryParse<BrokerActionId>(record.Action, out var tool)) continue;
-            var parts = record.Details.Split('\n', 2);
-            runs[tool] = new ToolRun(record.TimestampUtc, record.Result == "Succeeded", parts[0].Trim(), parts.Length > 1 ? parts[1].Trim() : string.Empty);
-        }
-
-        return runs;
-    }
 
     private void Tell() => Changed?.Invoke(this, EventArgs.Empty);
 }

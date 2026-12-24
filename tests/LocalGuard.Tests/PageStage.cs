@@ -1,6 +1,7 @@
 using LocalGuard.App.Pages;
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Abstractions;
+using LocalGuard.Core.Advisories;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
@@ -45,6 +46,13 @@ internal sealed class PageStage : IDisposable
     public StoragePages StoragePages { get; }
     public PcPages PcPages { get; }
     public List<Row> Problems { get; } = [];
+    public SecurityViewModel Security { get; }
+    public SecurityPages SecurityPages { get; }
+
+    /// <summary>What the administrator helper was asked to change under Security. The third value is what an undo puts back.</summary>
+    public List<(BrokerActionId Action, string? Target, string? Previous)> Changes { get; } = [];
+    public bool ChangeWorks { get; set; } = true;
+    public bool ShowsTechnicalDetails { get; set; } = true;
 
     public PageStage(Func<LocalGuardDb, string, UninstallService>? uninstaller = null, params IPackageManagerAdapter[] managers)
     {
@@ -52,7 +60,7 @@ internal sealed class PageStage : IDisposable
         Db.SetUpdateWaitDays(0);
         Shell = new Shell
         {
-            Confirm = spec => { Asked = spec; return Task.FromResult(Agrees); }, LookOnline = () => Do("online"), Rescan = () => Do("scan"), Stop = () => Did.Add("stop"), Work = () => Work, OpenPage = path => Did.Add(path),
+            Confirm = spec => { Asked = spec; return Task.FromResult(Agrees); }, LookOnline = () => Do("online"), Rescan = () => Do("scan"), Stop = () => Did.Add("stop"), Work = () => Work, ShowsTechnicalDetails = () => ShowsTechnicalDetails, OpenPage = path => Did.Add(path),
             Notify = (text, _) => Did.Add(text), RunAsAdmin = (action, _, _) => { Did.Add($"{action}"); return Task.FromResult(new BrokerResult { Succeeded = true }); },
             RunManyAsAdmin = batch => { Batches.Add(batch); return Task.FromResult(new BrokerBatchResult { Succeeded = true, CompletedCount = batch.Steps.Count }); },
             OpenFile = _ => Task.FromResult(FileToOpen), SaveFile = (choice, content) => { Saved = content; return Task.FromResult<string?>($"{choice.Name}.{choice.Extension}"); }
@@ -75,6 +83,8 @@ internal sealed class PageStage : IDisposable
             (file, arguments, _, _) => { Did.Add($"{file} {string.Join(' ', arguments)}"); return Task.FromResult(new ProcessRunResult(false, 1, string.Empty, "No such app.", false)); }, () => { }), Shell);
         StoragePages = new StoragePages(Storage, Finder, Shell);
         PcPages = new PcPages(Pc, PathFolders, Lists, pictures, Shell, _ => Problems);
+        Security = new SecurityViewModel(new LocalAdvisoryService(Dir), Db, Shell, (action, target, previous, _) => { Changes.Add((action, target, previous)); return Task.FromResult(ChangeWorks); });
+        SecurityPages = new SecurityPages(Security, pictures, Shell, _ => Problems);
     }
 
     private Task Do(string what)
@@ -92,9 +102,10 @@ internal sealed class PageStage : IDisposable
         PathFolders.Read();
         Lists.UpdateFromSnapshot(scan);
         Pc.UpdateFromSnapshot(scan);
+        Security.UpdateFromSnapshot(scan);
     }
 
-    public Page At(string path) => new IPageSource[] { UpdatesPages, AppsPages, StoragePages, PcPages }.Select(s => s.Build(path)).First(p => p is not null)!;
+    public Page At(string path) => new IPageSource[] { UpdatesPages, AppsPages, StoragePages, PcPages, SecurityPages }.Select(s => s.Build(path)).First(p => p is not null)!;
 
     public void Dispose()
     {

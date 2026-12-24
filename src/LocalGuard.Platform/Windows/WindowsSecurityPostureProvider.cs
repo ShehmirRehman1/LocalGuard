@@ -151,7 +151,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
         catch (Exception ex)
         {
             _logger.Warn("WindowsSecurity", "Defender PUA/Tamper WMI check failed", ex);
-            return UnknownCheck("defender.hardening", "Defender Tamper & PUA Protection", "Microsoft Defender did not answer.");
+            return UnknownCheck("defender.hardening", "Locked antivirus settings", "Microsoft Defender did not answer.");
         }
 
         var details = $"IsTamperProtected={tamperProtected?.ToString() ?? "Unknown"}; BehaviorMonitor={behaviorMonitor?.ToString() ?? "Unknown"}; PUAProtection={puaProtection?.ToString() ?? "Unknown"}";
@@ -161,7 +161,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             return new SecurityCheckResult
             {
                 Id = "defender.pua",
-                Title = "Defender Tamper & PUA Protection",
+                Title = "Locked antivirus settings",
                 Status = HealthStatus.AttentionRequired,
                 PlainSummary = "Microsoft Defender does not block unwanted apps, such as those that show ads.",
                 TechnicalDetails = details,
@@ -176,7 +176,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             return new SecurityCheckResult
             {
                 Id = "defender.pua",
-                Title = "Defender Tamper & PUA Protection",
+                Title = "Locked antivirus settings",
                 Status = HealthStatus.AttentionRequired,
                 PlainSummary = "Microsoft Defender only writes down unwanted apps and does not block them.",
                 TechnicalDetails = details,
@@ -191,7 +191,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             return new SecurityCheckResult
             {
                 Id = "defender.tamper",
-                Title = "Defender Tamper & PUA Protection",
+                Title = "Locked antivirus settings",
                 Status = HealthStatus.AttentionRequired,
                 PlainSummary = "Tamper Protection is off, so other programs can switch Microsoft Defender off.",
                 TechnicalDetails = details,
@@ -201,13 +201,13 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
 
         if (tamperProtected is null || puaProtection is null)
         {
-            return UnknownCheck("defender.hardening", "Defender Tamper & PUA Protection", "Microsoft Defender did not say whether both protections are on.", details);
+            return UnknownCheck("defender.hardening", "Locked antivirus settings", "Microsoft Defender did not say whether both protections are on.", details);
         }
 
         return new SecurityCheckResult
         {
             Id = "defender.hardening",
-            Title = "Defender Tamper & PUA Protection",
+            Title = "Locked antivirus settings",
             Status = HealthStatus.Healthy,
             PlainSummary = "Microsoft Defender Tamper Protection and PUA filtering are active.",
             TechnicalDetails = details
@@ -312,7 +312,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
         try
         {
             using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System");
-            if (key is null) return UnknownCheck("uac", "User Account Control (UAC)", "The Windows setting could not be found.");
+            if (key is null) return UnknownCheck("uac", "Question before big changes (UAC)", "The Windows setting could not be found.");
             var enableLua = Convert.ToInt32(key.GetValue("EnableLUA") ?? 1);
             var consent = Convert.ToInt32(key.GetValue("ConsentPromptBehaviorAdmin") ?? 5);
 
@@ -321,7 +321,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 return new SecurityCheckResult
                 {
                     Id = "uac",
-                    Title = "User Account Control (UAC)",
+                    Title = "Question before big changes (UAC)",
                     Status = HealthStatus.Critical,
                     PlainSummary = "Windows never asks before a program changes the whole PC, because User Account Control is off.",
                     TechnicalDetails = $"EnableLUA={enableLua}; ConsentPromptBehaviorAdmin={consent}",
@@ -334,7 +334,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 return new SecurityCheckResult
                 {
                     Id = "uac",
-                    Title = "User Account Control (UAC)",
+                    Title = "Question before big changes (UAC)",
                     Status = HealthStatus.AttentionRequired,
                     PlainSummary = "Windows does not ask before a program changes the whole PC.",
                     TechnicalDetails = $"EnableLUA={enableLua}; ConsentPromptBehaviorAdmin={consent}",
@@ -345,13 +345,13 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             return new SecurityCheckResult
             {
                 Id = "uac",
-                Title = "User Account Control (UAC)",
+                Title = "Question before big changes (UAC)",
                 Status = HealthStatus.Healthy,
                 PlainSummary = "User Account Control is active and prompts before elevation.",
                 TechnicalDetails = $"EnableLUA={enableLua}; ConsentPromptBehaviorAdmin={consent}"
             };
         }
-        catch (Exception ex) { return UnknownCheck("uac", "User Account Control (UAC)", ex.Message); }
+        catch (Exception ex) { return UnknownCheck("uac", "Question before big changes (UAC)", ex.Message); }
     }
 
     private static SecurityCheckResult CheckSmartScreen()
@@ -360,7 +360,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
         {
             using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer");
             using var policy = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Policies\Microsoft\Windows\System");
-            if (key is null) return UnknownCheck("smartscreen", "Microsoft Defender SmartScreen", "The Windows setting could not be found.");
+            if (key is null) return UnknownCheck("smartscreen", "Warning about unknown programs (SmartScreen)", "The Windows setting could not be found.");
             var val = key.GetValue("SmartScreenEnabled")?.ToString() ?? "not set (Windows then warns)";
             var policyValue = policy?.GetValue("EnableSmartScreen");
             var disabled = policyValue is int chosen ? chosen == 0 : val.Equals("Off", StringComparison.OrdinalIgnoreCase);
@@ -368,7 +368,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             return new SecurityCheckResult
             {
                 Id = "smartscreen",
-                Title = "Microsoft Defender SmartScreen",
+                Title = "Warning about unknown programs (SmartScreen)",
                 Status = disabled ? HealthStatus.AttentionRequired : HealthStatus.Healthy,
                 PlainSummary = disabled
                     ? "Windows does not warn before a harmful download is opened, because SmartScreen is off."
@@ -377,7 +377,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 RecommendedActionText = disabled ? "Enable SmartScreen in Windows Security > App & browser control." : null
             };
         }
-        catch (Exception ex) { return UnknownCheck("smartscreen", "Microsoft Defender SmartScreen", ex.Message); }
+        catch (Exception ex) { return UnknownCheck("smartscreen", "Warning about unknown programs (SmartScreen)", ex.Message); }
     }
 
     private static SecurityCheckResult CheckSecureBoot()
@@ -388,14 +388,14 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             var val = key?.GetValue("UEFISecureBootEnabled");
             if (val is null)
             {
-                return UnknownCheck("secureboot", "UEFI Secure Boot", "Windows does not say. This is normal on PCs that start in the old BIOS mode, which has no Secure Boot.");
+                return UnknownCheck("secureboot", "Secure start (Secure Boot)", "Windows does not say. This is normal on PCs that start in the old BIOS mode, which has no Secure Boot.");
             }
 
             var enabled = Convert.ToInt32(val) == 1;
             return new SecurityCheckResult
             {
                 Id = "secureboot",
-                Title = "UEFI Secure Boot",
+                Title = "Secure start (Secure Boot)",
                 Status = enabled ? HealthStatus.Healthy : HealthStatus.AttentionRequired,
                 PlainSummary = enabled
                     ? "Secure Boot is enabled to verify trusted boot components."
@@ -404,7 +404,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 RecommendedActionText = enabled ? null : "Consider enabling Secure Boot in UEFI firmware settings."
             };
         }
-        catch (Exception ex) { return UnknownCheck("secureboot", "UEFI Secure Boot", ex.Message); }
+        catch (Exception ex) { return UnknownCheck("secureboot", "Secure start (Secure Boot)", ex.Message); }
     }
 
     private SecurityCheckResult CheckTpm()
@@ -427,7 +427,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                     return new SecurityCheckResult
                     {
                         Id = "tpm",
-                        Title = "Trusted Platform Module (TPM)",
+                        Title = "Security chip (TPM)",
                         Status = (enabled && activated) ? HealthStatus.Healthy : HealthStatus.AttentionRequired,
                         PlainSummary = (enabled && activated)
                             ? "TPM hardware security module is enabled and active."
@@ -448,7 +448,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                     return new SecurityCheckResult
                     {
                         Id = "tpm",
-                        Title = "Trusted Platform Module (TPM)",
+                        Title = "Security chip (TPM)",
                         Status = HealthStatus.Unknown,
                         PlainSummary = "This PC has a security chip. Windows shows whether it is switched on only to an administrator.",
                         TechnicalDetails = "Win32_Tpm access denied in standard-user context; TPM WMI service key present."
@@ -461,7 +461,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             }
         }
 
-        return UnknownCheck("tpm", "Trusted Platform Module (TPM)", "Windows shows this only to an administrator.");
+        return UnknownCheck("tpm", "Security chip (TPM)", "Windows shows this only to an administrator.");
     }
 
     private SecurityCheckResult CheckBitLocker()
@@ -493,7 +493,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             return new SecurityCheckResult
             {
                 Id = "bitlocker",
-                Title = "Drive Encryption (BitLocker)",
+                Title = "Drive encryption (BitLocker)",
                 Status = isProtected ? HealthStatus.Healthy : HealthStatus.AttentionRequired,
                 PlainSummary = isProtected
                     ? $"{shellDesc} on the Windows system drive (verified via standard-user Shell property)."
@@ -517,7 +517,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                     return new SecurityCheckResult
                     {
                         Id = "bitlocker",
-                        Title = "Drive Encryption (BitLocker)",
+                        Title = "Drive encryption (BitLocker)",
                         Status = HealthStatus.Unknown,
                         PlainSummary = "Windows shows which drives are encrypted only to an administrator.",
                         TechnicalDetails = $"BitLocker\\Status\\Bootable={bootStatus}"
@@ -530,7 +530,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             _logger.Warn("WindowsSecurity", "Could not read BitLocker status registry key", ex);
         }
 
-        return UnknownCheck("bitlocker", "Drive Encryption (BitLocker)", "Windows shows this only to an administrator.");
+        return UnknownCheck("bitlocker", "Drive encryption (BitLocker)", "Windows shows this only to an administrator.");
     }
 
     /// <summary>One encrypted drive does not make the PC encrypted: the Windows drive decides, and every open drive is named.</summary>
@@ -542,7 +542,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
         return new SecurityCheckResult
         {
             Id = "bitlocker",
-            Title = "Drive Encryption (BitLocker)",
+            Title = "Drive encryption (BitLocker)",
             Status = open.Count > 0 ? HealthStatus.AttentionRequired : isUnknown ? HealthStatus.Unknown : HealthStatus.Healthy,
             PlainSummary = open.Count > 0
                 ? $"Not encrypted: {string.Join(", ", open)}. Anyone who takes the drive out can read it."
@@ -566,7 +566,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             return new SecurityCheckResult
             {
                 Id = "hvci",
-                Title = "Core Isolation (Memory Integrity)",
+                Title = "Protected memory (Core Isolation)",
                 Status = isOn ? HealthStatus.Healthy : HealthStatus.AttentionRequired,
                 PlainSummary = isOn
                     ? "Memory integrity is on, so harmful drivers have a much harder time getting into the core of Windows."
@@ -577,7 +577,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 RecommendedActionText = isOn ? null : "Check Windows Security > Device security > Core isolation."
             };
         }
-        catch (Exception ex) { return UnknownCheck("hvci", "Core Isolation (Memory Integrity)", ex.Message); }
+        catch (Exception ex) { return UnknownCheck("hvci", "Protected memory (Core Isolation)", ex.Message); }
     }
 
     private SecurityCheckResult CheckLsaProtection()
@@ -594,7 +594,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             return new SecurityCheckResult
             {
                 Id = "lsa.protection",
-                Title = "LSA Protection (RunAsPPL)",
+                Title = "Protected sign-in secrets (LSA)",
                 Status = enabled ? HealthStatus.Healthy : HealthStatus.AttentionRequired,
                 PlainSummary = enabled
                     ? "Local Security Authority (LSA) Protected Process Light is enabled to guard credentials against dumping."
@@ -608,7 +608,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
         catch (Exception ex)
         {
             _logger.Warn("WindowsSecurity", "Could not read LSA RunAsPPL registry setting", ex);
-            return UnknownCheck("lsa.protection", "LSA Protection (RunAsPPL)", ex.Message);
+            return UnknownCheck("lsa.protection", "Protected sign-in secrets (LSA)", ex.Message);
         }
     }
 
@@ -630,7 +630,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 return new SecurityCheckResult
                 {
                     Id = "network.smbv1",
-                    Title = "Legacy SMBv1 Protocol",
+                    Title = "Old file sharing (SMBv1)",
                     Status = HealthStatus.Critical,
                     PlainSummary = "SMBv1, an old way to share files, is on. Ransomware has used it to spread from PC to PC.",
                     TechnicalDetails = $"LanmanServer\\SMB1={smb1Val ?? "not set"}; mrxsmb10\\Start={startVal ?? "not present"}",
@@ -643,7 +643,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             return new SecurityCheckResult
             {
                 Id = "network.smbv1",
-                Title = "Legacy SMBv1 Protocol",
+                Title = "Old file sharing (SMBv1)",
                 Status = HealthStatus.Healthy,
                 PlainSummary = "Legacy SMBv1 protocol is disabled or not installed.",
                 TechnicalDetails = $"LanmanServer\\SMB1={smb1Val ?? "not set"}; mrxsmb10\\Start={startVal ?? "not present"}"
@@ -652,7 +652,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
         catch (Exception ex)
         {
             _logger.Warn("WindowsSecurity", "Could not inspect SMBv1 protocol status", ex);
-            return UnknownCheck("network.smbv1", "Legacy SMBv1 Protocol", ex.Message);
+            return UnknownCheck("network.smbv1", "Old file sharing (SMBv1)", ex.Message);
         }
     }
 
@@ -662,7 +662,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
         {
             using var wuSvc = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\wuauserv");
             var startVal = wuSvc?.GetValue("Start");
-            if (startVal is null) return UnknownCheck("windowsupdate.health", "Windows Update Service & Servicing", "The Windows Update service could not be found.");
+            if (startVal is null) return UnknownCheck("windowsupdate.health", "Windows Update", "The Windows Update service could not be found.");
             var startInt = Convert.ToInt32(startVal, System.Globalization.CultureInfo.InvariantCulture);
 
             if (startInt == 4)
@@ -670,7 +670,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 return new SecurityCheckResult
                 {
                     Id = "windowsupdate.health",
-                    Title = "Windows Update Service & Servicing",
+                    Title = "Windows Update",
                     Status = HealthStatus.Critical,
                     PlainSummary = "The Windows Update service is switched off, so Windows gets no security fixes.",
                     TechnicalDetails = $"wuauserv\\Start={startInt}",
@@ -687,7 +687,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 return new SecurityCheckResult
                 {
                     Id = "windowsupdate.health",
-                    Title = "Windows Update Service & Servicing",
+                    Title = "Windows Update",
                     Status = HealthStatus.AttentionRequired,
                     PlainSummary = $"Windows Updates are currently paused until {expiryUtc.ToLocalTime():yyyy-MM-dd}.",
                     TechnicalDetails = $"wuauserv\\Start={startInt}; PauseUpdatesExpiryTime={pauseExpiry}",
@@ -701,7 +701,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 return new SecurityCheckResult
                 {
                     Id = "windowsupdate.health",
-                    Title = "Windows Update Service & Servicing",
+                    Title = "Windows Update",
                     Status = HealthStatus.AttentionRequired,
                     PlainSummary = "A policy on this PC switches automatic Windows updates off.",
                     TechnicalDetails = $"wuauserv\\Start={startInt}; WindowsUpdate\\AU\\NoAutoUpdate=1",
@@ -712,7 +712,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             return new SecurityCheckResult
             {
                 Id = "windowsupdate.health",
-                Title = "Windows Update Service & Servicing",
+                Title = "Windows Update",
                 Status = HealthStatus.Healthy,
                 PlainSummary = "Windows Update servicing is active and updates are not paused.",
                 TechnicalDetails = $"wuauserv\\Start={startInt}; PauseUpdatesExpiryTime={pauseExpiry ?? "none"}"
@@ -721,7 +721,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
         catch (Exception ex)
         {
             _logger.Warn("WindowsSecurity", "Could not inspect Windows Update service/pause status", ex);
-            return UnknownCheck("windowsupdate.health", "Windows Update Service & Servicing", ex.Message);
+            return UnknownCheck("windowsupdate.health", "Windows Update", ex.Message);
         }
     }
 
@@ -731,7 +731,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
         {
             using var rdp = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Terminal Server");
             using var nla = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp");
-            if (rdp is null) return UnknownCheck("rdp", "Remote Desktop", "The Windows setting could not be found.");
+            if (rdp is null) return UnknownCheck("rdp", "Remote control (Remote Desktop)", "The Windows setting could not be found.");
             using var policy = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services"); // wins over the normal setting
             var deny = Convert.ToInt32(policy?.GetValue("fDenyTSConnections") ?? rdp.GetValue("fDenyTSConnections") ?? 1);
             var nlaEnabled = Convert.ToInt32(policy?.GetValue("UserAuthentication") ?? nla?.GetValue("UserAuthentication") ?? 1) == 1;
@@ -741,7 +741,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 return new SecurityCheckResult
                 {
                     Id = "rdp",
-                    Title = "Remote Desktop Exposure",
+                    Title = "Remote control (Remote Desktop)",
                     Status = HealthStatus.Critical,
                     PlainSummary = "Remote Desktop is on and lets others reach the sign-in screen without proving who they are first.",
                     TechnicalDetails = $"fDenyTSConnections={deny}; UserAuthentication={nlaEnabled}",
@@ -754,7 +754,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 return new SecurityCheckResult
                 {
                     Id = "rdp",
-                    Title = "Remote Desktop Exposure",
+                    Title = "Remote control (Remote Desktop)",
                     Status = HealthStatus.Healthy,
                     PlainSummary = "Remote Desktop is enabled with Network Level Authentication.",
                     TechnicalDetails = $"fDenyTSConnections={deny}; UserAuthentication={nlaEnabled}"
@@ -764,13 +764,13 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             return new SecurityCheckResult
             {
                 Id = "rdp",
-                Title = "Remote Desktop Exposure",
+                Title = "Remote control (Remote Desktop)",
                 Status = HealthStatus.Healthy,
                 PlainSummary = "Remote Desktop incoming connections are disabled.",
                 TechnicalDetails = $"fDenyTSConnections={deny}"
             };
         }
-        catch (Exception ex) { return UnknownCheck("rdp", "Remote Desktop Exposure", ex.Message); }
+        catch (Exception ex) { return UnknownCheck("rdp", "Remote control (Remote Desktop)", ex.Message); }
     }
 
     private void CollectStartupEntries(SecurityPosture posture)

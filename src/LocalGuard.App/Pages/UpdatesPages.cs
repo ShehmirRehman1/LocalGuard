@@ -36,6 +36,9 @@ public sealed partial class UpdatesPages : IPageSource
 
     public event EventHandler? Changed;
 
+    /// <summary>The page of one waiting update.</summary>
+    public static string PathOf(PendingUpdateItem update) => One + UpdatesViewModel.KeyOf(update);
+
     public Page? Build(string path)
     {
         if (UpdateGroup.All.FirstOrDefault(g => path == $"{Root}/{g.Key}") is { } group) return GroupPage(group);
