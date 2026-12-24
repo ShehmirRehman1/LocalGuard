@@ -1,0 +1,78 @@
+using LocalGuard.Core.Guide;
+using LocalGuard.Core.Models;
+using LocalGuard.Core.Reports;
+using LocalGuard.Core.Security;
+using LocalGuard.Platform;
+
+namespace LocalGuard.App.ViewModels;
+
+/// <summary>Solves several problems of Home at once: protections and updates, with one question and one permission.</summary>
+public sealed class ProblemFixer(UpdatesViewModel updates, SecurityViewModel security)
+{
+    /// <summary>One switch or tool. Everything else on Home needs a person, a restart or a choice.</summary>
+    private sealed record Step(BrokerBatchStep Order, ProtectionSetting? Setting, int? OldValue);
+
+    public static bool CanFix(TodoItem item, DeviceScanSnapshot scan)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(scan);
+        return item.Updates.Count > 0 || StepFor(item, scan) is not null;
+    }
+
+    public async Task FixAsync(IReadOnlyList<TodoItem> problems, DeviceScanSnapshot scan)
+    {
+        ArgumentNullException.ThrowIfNull(problems);
+        // The restore point comes first, so that it is from before all changes
+        var steps = problems.Select(p => StepFor(p, scan)).OfType<Step>().OrderBy(s => s.Order.Action == BrokerActionId.CreateRestorePoint ? 0 : 1).ToList();
+        var keys = problems.SelectMany(p => p.Updates).Select(UpdatesViewModel.KeyOf).ToList();
+        await updates.FixAsync(keys, [.. steps.Select(s => s.Order)], waiting => AskAsync(problems, steps, waiting),
+            agreed: () =>
+            {
+                // Saved before the change, so a crash in between can never lose the old value
+                foreach (var step in steps.Where(s => s.Setting is not null)) security.Remember(step.Setting!.Id, step.OldValue);
+            },
+            alsoDone: results =>
+            {
+                foreach (var step in steps.Where(s => s.Setting is not null && !results.Any(r => r.StepId == s.Order.StepId && r.Succeeded))) security.Forget(step.Setting!.Id);
+            });
+    }
+
+    private async Task<Question> AskAsync(IReadOnlyList<TodoItem> problems, List<Step> steps, List<PendingUpdateItem> waiting)
+    {
+        var mayBreak = steps.Where(s => s.Setting is not null).Select(s => $"{s.Setting!.Title}: {s.Setting.MayBreak}").ToList();
+        var isAdmin = steps.Count > 0 || waiting.Exists(u => u.SuggestedBrokerAction.HasValue);
+        return new Question
+        {
+            Title = $"Fix {problems.Count} problems?",
+            WhatChanges = string.Join('\n', problems.Select(p => $"• {p.Title}"))
+                + (mayBreak.Count > 0 ? $"\nWhat may stop working:\n{string.Join('\n', mayBreak)}" : string.Empty)
+                + (waiting.Count > 0 ? await updates.DescribeOpenAppsAsync(waiting) : string.Empty),
+            Stays = "Your files, sign-ins and saved passwords.",
+            Permission = isAdmin ? "Windows asks for permission once." : "No permission needed.",
+            WindowsAsks = isAdmin ? AdminPrompt.ForHelper() : null,
+            Undo = string.Join(' ', new[]
+            {
+                steps.Count > 0 ? "Each protection has Undo on its page." : null,
+                waiting.Count > 0 ? $"{AppGuide.PlaceOf(ScreenNames.Updates, TabNames.InstalledLately)} puts an old version back where that is possible." : null
+            }.OfType<string>()),
+            Verb = ButtonNames.FixAll
+        };
+    }
+
+    private static Step? StepFor(TodoItem item, DeviceScanSnapshot scan)
+    {
+        const string aboutChecks = "security.";
+        if (item.Id.StartsWith(aboutChecks, StringComparison.Ordinal) && scan.SecurityPosture.Checks.Find(c => c.Id == item.Id[aboutChecks.Length..]) is { } check)
+        {
+            return check.ProtectionId is { } protection
+                ? ProtectionCatalog.Find(protection) is { } setting ? new Step(StepOf(item, BrokerActionId.ProtectionTurnOn, protection), setting, check.CurrentValue) : null
+                : check.SuggestedBrokerAction is BrokerActionId.EnableFirewallAllProfiles or BrokerActionId.EnableDefenderPuaProtection or BrokerActionId.EnableLsaRunAsPpl or BrokerActionId.DisableSmbV1 or BrokerActionId.DefenderUpdateSignatures
+                    ? new Step(StepOf(item, check.SuggestedBrokerAction.Value, null), null, null)
+                    : null;
+        }
+
+        return item.Place?.Entry?.Actions is [BrokerActionId.WindowsUpdateInstall or BrokerActionId.CreateRestorePoint] ? new Step(StepOf(item, item.Place.Entry.Actions[0], null), null, null) : null;
+    }
+
+    private static BrokerBatchStep StepOf(TodoItem item, BrokerActionId action, string? target) => new() { StepId = $"fix:{item.Id}", Action = action, TargetId = target, DisplayName = item.Title, Reason = "Fix All on Home" };
+}

@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using LocalGuard.App.Pages;
@@ -109,9 +110,9 @@ public sealed partial class MainViewModel
     internal static (string Text, ToastSeverity Severity) Summarize(DeviceScanSnapshot scan)
     {
         var closed = scan.SecurityPosture.ClosedHoles.Where(h => h.ClosedUtc == scan.TimestampUtc && h.Outcome != HoleOutcome.ListCorrected).ToList();
-        var good = closed.Count == 0 ? string.Empty : $" {PageParts.Count(closed.Sum(h => h.CveIds.Count), "known hole is", "known holes are")} closed now: {string.Join(", ", closed.Select(h => h.ProductName))}.";
+        var good = closed.Count == 0 ? string.Empty : $" {Words.Count(closed.Sum(h => h.CveIds.Count), "known hole is", "known holes are")} closed now: {string.Join(", ", closed.Select(h => h.ProductName))}.";
         return scan.Findings.Count > 0
-            ? ($"{PageParts.Count(scan.Findings.Count, "thing needs", "things need")} a look.{good}", scan.OverallStatus == HealthStatus.Critical ? ToastSeverity.Error : ToastSeverity.Warning)
+            ? ($"{Words.Count(scan.Findings.Count, "thing needs", "things need")} a look.{good}", scan.OverallStatus == HealthStatus.Critical ? ToastSeverity.Error : ToastSeverity.Warning)
             : scan.Coverage.IsComplete
                 ? ($"No problem found.{good}", ToastSeverity.Success)
                 : ($"No problem found in what could be checked. {scan.Coverage.Headline}{good}", ToastSeverity.Info);

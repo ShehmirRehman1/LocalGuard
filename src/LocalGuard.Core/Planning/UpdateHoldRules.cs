@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using System.Globalization;
 using LocalGuard.Core.Models;
 
@@ -39,7 +40,7 @@ public sealed record UpdateHoldRules(
         if (item.NeedsFreshInstall)
         {
             return (PlanItemDisposition.NeedsFreshInstall,
-                $"Version {item.AvailableVersion} comes with a different kind of installer, which cannot replace the installed one. Uninstall the app, then install it again. Check before that whether it keeps files or settings you need.");
+                $"Version {item.AvailableVersion} needs a new installation. Uninstall the app, then install it again. Look first whether it keeps files you need.");
         }
 
         var tracked = FindTracked(item);
@@ -51,13 +52,13 @@ public sealed record UpdateHoldRules(
         if (tracked?.Failures >= MaxFailures)
         {
             return (PlanItemDisposition.KeepsFailing,
-                $"Failed {tracked.Failures} times in a row, so LocalGuard stopped retrying it. Last result: {tracked.LastError}");
+                $"It failed {tracked.Failures} times. Last result: {tracked.LastError}");
         }
 
         if (GetWaitReason(item, tracked, holes) is { } waiting) return (PlanItemDisposition.WaitingForAge, waiting);
 
         return item.Source.Equals(DriverSource, StringComparison.OrdinalIgnoreCase)
-            ? (PlanItemDisposition.OptionalDriver, "Optional. A working driver rarely needs replacing. Tick it if a device misbehaves or its maker recommends the update.")
+            ? (PlanItemDisposition.OptionalDriver, "Optional. A working driver rarely needs a new one.")
             : null;
     }
 
@@ -74,7 +75,7 @@ public sealed record UpdateHoldRules(
         var origin = released is null
             ? $"First seen {Day(start.ToLocalTime())}; its source gives no release date."
             : $"Released {Day(start.ToUniversalTime())}."; // many sources give only a day, which a time zone shift would change
-        return $"{origin} LocalGuard waits {WaitDays} day(s) in case a new version turns out broken or tampered with. Ready on {Day(ready.ToLocalTime())}.";
+        return $"{origin} LocalGuard waits {Words.Count(WaitDays, "day")} in case a new version turns out broken or tampered with. Ready on {Day(ready.ToLocalTime())}.";
     }
 
     internal static bool IsBrowser(string packageId) => Browsers.Contains(packageId.Trim());

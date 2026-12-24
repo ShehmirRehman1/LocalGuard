@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -75,7 +76,7 @@ public sealed class LocalAdvisoryService
             matches.AddRange(result.Matches);
             posture.HoleCoverage = result.Coverage;
             check.Found(result.Coverage.AppsChecked);
-            if (result.Coverage.AppsWithUnreadableVersion.Count > 0) check.Partly($"The version of {result.Coverage.AppsWithUnreadableVersion.Count} app(s) could not be read: {string.Join(", ", result.Coverage.AppsWithUnreadableVersion)}.");
+            if (result.Coverage.AppsWithUnreadableVersion.Count > 0) check.Partly($"The version of {Words.Count(result.Coverage.AppsWithUnreadableVersion.Count, "app")} could not be read: {string.Join(", ", result.Coverage.AppsWithUnreadableVersion)}.");
             if (result.Coverage.AppsWithoutData.Count > 0) check.Limit($"{result.Coverage.AppsWithoutData.Count} of {result.Coverage.AppsTotal} apps are not in the security list. For them nothing is known, which does not mean they are safe.");
         });
         Checks.Run("security.support", check =>
@@ -215,8 +216,8 @@ public sealed class LocalAdvisoryService
             var cacheJson = JsonSerializer.Serialize(findings, JsonOptions);
             await WriteAtomicTextAsync(OsvCacheFilePath, cacheJson, cancellationToken).ConfigureAwait(false);
 
-            _logger.Info("Advisories", $"OSV batch check checked {queryTargets.Count} packages and cached {findings.Count} advisory match(es)");
-            return (true, findings.Count, $"osv.dev checked {queryTargets.Count} open-source packages ({findings.Count} vulnerability match(es)).");
+            _logger.Info("Advisories", $"OSV batch check checked {queryTargets.Count} packages and found {Words.Count(findings.Count, "known hole")}");
+            return (true, findings.Count, $"osv.dev checked {queryTargets.Count} open-source packages and found {Words.Count(findings.Count, "known hole")}.");
         }
         catch (Exception ex)
         {

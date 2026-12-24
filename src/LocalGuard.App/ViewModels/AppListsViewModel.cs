@@ -51,7 +51,7 @@ public sealed class AppListsViewModel(LocalGuardDb db, SetupInstaller installer,
         db.SaveManifestBaseline(id, "This PC", Scan.OsInfo.Platform, WorkstationManifestService.SerializeManifest(list));
         Record("SaveManifestBaseline", id, "The person saved the list of apps on this PC", $"Saved {list.Packages.Count} apps");
         Reload();
-        shell.Notify($"Saved a list of {PageParts.Count(list.Packages.Count, "app")}.", ToastSeverity.Success);
+        shell.Notify($"Saved a list of {Words.Count(list.Packages.Count, "app")}.", ToastSeverity.Success);
     }
 
     public async Task SaveAsFileAsync()
@@ -85,10 +85,10 @@ public sealed class AppListsViewModel(LocalGuardDb db, SetupInstaller installer,
     public async Task DeleteAsync(string id)
     {
         if (Lists.FirstOrDefault(l => l.Id == id) is not { } list) return;
-        var isYes = await shell.Confirm(new ActionConfirmationSpec
+        var isYes = await shell.Confirm(new Question
         {
-            Title = "Delete this list?", Target = list.Name, Safety = SafetyClassification.Destructive, IsDestructive = true, WhatChanges = "LocalGuard forgets this list.",
-            WhatStaysUntouched = "All apps, and lists that you saved as a file.", ElevationNote = "No permission needed. Takes a second.", UndoNote = "Cannot be undone.", ConfirmVerb = ButtonNames.DeleteList
+            Title = "Delete this list?", Target = list.Name, IsDestructive = true, WhatChanges = "LocalGuard forgets this list.",
+            Stays = "All apps, and lists that you saved as a file.", Permission = "No permission needed. Takes a second.", Undo = "Cannot be undone.", Verb = ButtonNames.DeleteList
         });
         if (!isYes) return;
         db.DeleteManifestBaseline(id);
@@ -108,7 +108,7 @@ public sealed class AppListsViewModel(LocalGuardDb db, SetupInstaller installer,
             return;
         }
 
-        if (!await shell.Confirm(Question(apps))) return;
+        if (!await shell.Confirm(AskAbout(apps))) return;
         IsInstalling = true;
         using var cts = new CancellationTokenSource();
         _stop = cts.Cancel;
@@ -133,15 +133,14 @@ public sealed class AppListsViewModel(LocalGuardDb db, SetupInstaller installer,
         }
     }
 
-    private static ActionConfirmationSpec Question(IReadOnlyList<ManifestPackageEntry> apps)
+    private static Question AskAbout(IReadOnlyList<ManifestPackageEntry> apps)
     {
         var asAdministrator = apps.Count(SetupInstaller.NeedsAdministrator);
-        return new ActionConfirmationSpec
+        return new Question
         {
-            Title = apps.Count == 1 ? $"Install {apps[0].Name}?" : $"Install {apps.Count} apps?", Target = string.Join(", ", apps.Select(a => a.Id)), Safety = SafetyClassification.PotentiallyDisruptive,
-            WhatChanges = "Installs the newest version of each. Only go on if you know these names. You accept the terms of their makers.", WhatStaysUntouched = "Apps you already have, your files and your settings.",
-            ElevationNote = asAdministrator == 0 ? "No permission needed." : $"Windows asks for permission once, for {asAdministrator} of them.",
-            AdminPromptNote = asAdministrator == 0 ? null : AdminPrompt.ForHelper(), UndoNote = $"Each app can be uninstalled under {ScreenNames.Apps}.", ConfirmVerb = ButtonNames.InstallOne
+            Title = apps.Count == 1 ? $"Install {apps[0].Name}?" : $"Install {apps.Count} apps?", Target = string.Join(", ", apps.Select(a => a.Id)), WhatChanges = "Installs the newest version of each. Only go on if you know these names. You accept the terms of their makers.", Stays = "Apps you already have, your files and your settings.",
+            Permission = asAdministrator == 0 ? "No permission needed." : $"Windows asks for permission once, for {asAdministrator} of them.",
+            WindowsAsks = asAdministrator == 0 ? null : AdminPrompt.ForHelper(), Undo = $"Each app can be uninstalled under {ScreenNames.Apps}.", Verb = ButtonNames.InstallOne
         };
     }
 
@@ -164,7 +163,7 @@ public sealed class AppListsViewModel(LocalGuardDb db, SetupInstaller installer,
         }
 
         shell.HistoryChanged();
-        shell.Notify(done == results.Count ? $"{PageParts.Count(done, "app")} installed." : $"{done} of {results.Count} apps are installed. The page of the list says why the others are not.", done == results.Count ? ToastSeverity.Success : ToastSeverity.Warning);
+        shell.Notify(done == results.Count ? $"{Words.Count(done, "app")} installed." : $"{done} of {results.Count} apps are installed. The page of the list says why the others are not.", done == results.Count ? ToastSeverity.Success : ToastSeverity.Warning);
     }
 
     private void Record(string action, string target, string reason, string result)

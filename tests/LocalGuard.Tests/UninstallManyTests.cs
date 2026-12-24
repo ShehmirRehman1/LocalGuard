@@ -22,7 +22,7 @@ public sealed class UninstallManyTests : IDisposable
     private readonly LocalGuardDb _db;
     private readonly PretendWindows _windows = new();
     private readonly OpenProgram _open = new();
-    private readonly List<ActionConfirmationSpec> _asked = [];
+    private readonly List<Question> _asked = [];
     private readonly List<(string Text, ToastSeverity Severity)> _said = [];
     private readonly AppsViewModel _page;
     private readonly List<string> _opened = [];

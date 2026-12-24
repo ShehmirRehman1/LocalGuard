@@ -98,23 +98,23 @@ public sealed class ScheduleViewModel(LocalGuardDb db, LocalNotificationService 
         }
     }
 
-    private ActionConfirmationSpec Ask()
+    private Question Ask()
     {
         var does = new[]
         {
             Scan == _savedScan ? null : Scan is null ? "LocalGuard no longer scans by itself." : $"LocalGuard scans {Scan.When}. A scan installs nothing.",
             Update == _savedUpdate ? null : Update is null ? "LocalGuard no longer updates by itself." : $"LocalGuard installs updates {Update.When}, by your rules. When one needs permission, Windows asks at that moment. Without an answer that app keeps its old version. On battery the updates wait for the next time."
         };
-        return new ActionConfirmationSpec
+        return new Question
         {
             Title = "Save this plan?",
             Target = "The task list of Windows",
             WhatChanges = string.Join(" ", does.OfType<string>()),
-            WhatStaysUntouched = "Nothing else on this PC changes now.",
-            ElevationNote = "Windows asks for permission once.",
-            AdminPromptNote = AdminPrompt.ForHelper(),
-            UndoNote = "Turn it off or change it here at any time.",
-            ConfirmVerb = "Save"
+            Stays = "Nothing else on this PC changes now.",
+            Permission = "Windows asks for permission once.",
+            WindowsAsks = AdminPrompt.ForHelper(),
+            Undo = "Turn it off or change it here at any time.",
+            Verb = "Save"
         };
     }
 

@@ -56,7 +56,7 @@ public sealed class WindowsUpdateOfferTests
     {
         var result = Read(Offer("Odd Update", id: "none"));
         Assert.Empty(result.PendingUpdates);
-        Assert.Contains("1 update(s) from Windows Update have no identifier", result.Note, StringComparison.Ordinal);
+        Assert.Contains("1 update from Windows Update can only", result.Note, StringComparison.Ordinal);
     }
 
     private static object Entry(Guid id, int result, DateTime date)

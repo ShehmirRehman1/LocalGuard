@@ -7,7 +7,7 @@ namespace LocalGuard.App.ViewModels;
 public sealed record Shell
 {
     /// <summary>Asks before a change. Without a window nobody can agree.</summary>
-    public Func<ActionConfirmationSpec, Task<bool>> Confirm { get; init; } = _ => Task.FromResult(false);
+    public Func<Question, Task<bool>> Confirm { get; init; } = _ => Task.FromResult(false);
 
     /// <summary>False when something else is running. The person was told then.</summary>
     public Func<bool> TryBegin { get; init; } = () => true;

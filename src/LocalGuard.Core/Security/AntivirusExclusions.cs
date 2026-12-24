@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
 
 namespace LocalGuard.Core.Security;
@@ -26,13 +27,13 @@ public static class AntivirusExclusions
         return new SecurityCheckResult
         {
             Id = "defender.exclusions",
-            Title = "Places Antivirus Ignores",
+            Title = "Places the antivirus skips",
             Status = risky.Count > 0 ? HealthStatus.AttentionRequired : HealthStatus.Healthy,
             PlainSummary = risky.Count > 0
-                ? $"Microsoft Defender ignores {risky.Count} place(s) where malware often hides: {string.Join(", ", risky.Take(3))}."
+                ? $"Microsoft Defender ignores {Words.Count(risky.Count, "place")} where malware often hides: {string.Join(", ", risky.Take(3))}."
                 : total == 0
                     ? "Microsoft Defender ignores nothing."
-                    : $"Microsoft Defender ignores {total} place(s). None is a typical hiding place. Check that you know them.",
+                    : $"Microsoft Defender ignores {Words.Count(total, "place")}, but no typical hiding place. Check that you know what is there.",
             TechnicalDetails = total == 0 ? "No exclusions" : string.Join("; ", paths.Concat(processes).Concat(extensions)),
             RecommendedActionText = risky.Count > 0
                 ? "Remove what you did not add yourself: Windows Security > Virus & threat protection > Manage settings > Exclusions."

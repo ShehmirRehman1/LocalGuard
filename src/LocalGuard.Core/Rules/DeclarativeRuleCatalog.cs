@@ -106,6 +106,7 @@ public static class DeclarativeRuleCatalog
             if (!MatchesOperator(value, rule.Operator, rule.Threshold)) continue;
 
             var summary = (rule.SummaryTemplate ?? string.Empty)
+                .Replace("{value:F0}", value.ToString("F0", CultureInfo.InvariantCulture), StringComparison.Ordinal)
                 .Replace("{value:F1}", value.ToString("F1", CultureInfo.InvariantCulture), StringComparison.Ordinal)
                 .Replace("{value}", value.ToString("0.#", CultureInfo.InvariantCulture), StringComparison.Ordinal);
 

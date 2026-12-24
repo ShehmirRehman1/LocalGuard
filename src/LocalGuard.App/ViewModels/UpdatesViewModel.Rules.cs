@@ -67,17 +67,16 @@ public sealed partial class UpdatesViewModel
 
     public async Task GoBackAsync(PackageRollbackRecord record)
     {
-        var agreed = await _shell.Confirm(new ActionConfirmationSpec
+        var agreed = await _shell.Confirm(new Question
         {
             Title = $"Go back to {record.PackageName} {record.PreviousVersion}?",
             Target = $"{record.NewVersion} → {record.PreviousVersion}",
-            Safety = SafetyClassification.PotentiallyDisruptive,
             WhatChanges = "The version from before the update is installed again. It misses the security fixes of the new one.",
-            WhatStaysUntouched = "Other apps and your files stay as they are.",
-            ElevationNote = "Windows may ask for permission once.",
-            AdminPromptNote = AdminPrompt.ForHelper(onlyIfNeeded: true),
-            UndoNote = "Update the app again.",
-            ConfirmVerb = "Go Back"
+            Stays = "Other apps and your files stay as they are.",
+            Permission = "Windows may ask for permission once.",
+            WindowsAsks = AdminPrompt.ForHelper(onlyIfNeeded: true),
+            Undo = "Update the app again.",
+            Verb = "Go Back"
         });
         if (!agreed || !_shell.TryBegin()) return;
         _shell.Say($"Going back to {record.PackageName} {record.PreviousVersion}…");

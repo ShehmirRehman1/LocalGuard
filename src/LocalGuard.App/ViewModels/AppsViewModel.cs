@@ -96,16 +96,15 @@ public sealed partial class AppsViewModel
     public async Task SwitchServerAsync(McpServerInfo server)
     {
         var turnOff = server.IsEnabled;
-        var agreed = await _shell.Confirm(new ActionConfirmationSpec
+        var agreed = await _shell.Confirm(new Question
         {
             Title = $"Turn {(turnOff ? "off" : "on")} {server.Name}?",
             Target = server.SourceConfig,
-            Safety = SafetyClassification.PotentiallyDisruptive,
             WhatChanges = turnOff ? "AI tools that read this settings file can no longer use this server." : "AI tools that read this settings file can use this server again.",
-            WhatStaysUntouched = "The server's own settings stay in the file. A copy of the file is saved first.",
-            ElevationNote = "Windows does not ask for permission.",
-            UndoNote = "Use the same switch again.",
-            ConfirmVerb = turnOff ? "Turn Off" : "Turn On"
+            Stays = "The server's own settings stay in the file. A copy of the file is saved first.",
+            Permission = "Windows does not ask for permission.",
+            Undo = "Use the same switch again.",
+            Verb = turnOff ? "Turn Off" : "Turn On"
         });
         if (!agreed || !_shell.TryBegin())
         {

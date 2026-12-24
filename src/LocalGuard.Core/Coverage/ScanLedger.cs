@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using System.Diagnostics;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
@@ -179,7 +180,7 @@ public static class Checks
         RunContext.Current?.Ledger?.Finish(scope, clock.ElapsedMilliseconds);
         var record = new CheckRecord();
         scope.Complete(record, isJudged: false);
-        RunContext.Log.Log(new LogEvent(record.IsGap ? LogLevel.Warn : LogLevel.Info, "check.end", "Checks", record.Reason.Length > 0 ? record.Reason : record.Items is { } items ? $"Read {items} item(s)." : "Done.")
+        RunContext.Log.Log(new LogEvent(record.IsGap ? LogLevel.Warn : LogLevel.Info, "check.end", "Checks", record.Reason.Length > 0 ? record.Reason : record.Items is { } items ? $"Read {Words.Count(items, "item")}." : "Done.")
         {
             Check = id, Outcome = record.IsAnswered ? "Answered" : record.Outcome.ToString(), DurationMs = clock.ElapsedMilliseconds
         });

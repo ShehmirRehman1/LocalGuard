@@ -102,7 +102,8 @@ public sealed class MaintenanceExecutionService
         }
 
         var approved = plan.Items.Where(i => i.Disposition == PlanItemDisposition.WillUpdate).OrderBy(i => i.Order).ToList();
-        var batch = await _runner.RunAsync(approved, ShouldCreateRestorePoint(safeguards), onProgress, null, ct, safeguards.CloseOpenApps).ConfigureAwait(false);
+        var batch = await _runner.RunAsync(approved, ShouldCreateRestorePoint(safeguards), onProgress, null, ct, safeguards.CloseOpenApps, safeguards.AlsoDo).ConfigureAwait(false);
+        report.AlsoDone.AddRange(batch.AlsoDone);
         await _aftercare.RunAsync(batch.Items, safeguards.OpenToTest, safeguards.GoBackWhenBroken, mayAskForAdmin: true).ConfigureAwait(false);
 
         if (batch.RestorePointWarning is not null) report.SafetyWarnings.Add(batch.RestorePointWarning);

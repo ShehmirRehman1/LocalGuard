@@ -14,7 +14,7 @@ public sealed class PlannedRunTests : IDisposable
     private readonly string _dir = Directory.CreateTempSubdirectory("lg-plan-").FullName;
     private readonly List<BrokerBatchStep> _steps = [];
     private readonly List<(string Title, string Body)> _messages = [];
-    private ActionConfirmationSpec? _asked;
+    private Question? _asked;
     private bool _succeeds = true;
 
     public void Dispose()

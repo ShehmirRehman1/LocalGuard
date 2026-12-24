@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using System.Globalization;
 using System.Runtime.Versioning;
 using LocalGuard.Core.Logging;
@@ -166,7 +167,7 @@ public sealed class PathRepairService
                 : RegistryValueKind.String;
             WriteAndCheck(proposed, targetKind);
 
-            var summary = $"Cleaned User PATH: removed {dupes} duplicate(s) and {missing} missing folder(s) (backup saved for rollback).";
+            var summary = $"PATH was cleaned: {Words.Count(dupes, "double entry", "double entries")} and {Words.Count(missing, "missing folder")} removed. The old list is kept.";
             _logger.Info("PathRepair", summary);
             _db.AppendAudit(new AuditRecord
             {
@@ -213,7 +214,7 @@ public sealed class PathRepairService
             if (newer.Count > 0) backup = $"{backup.TrimEnd(';')};{string.Join(';', newer)}";
             WriteAndCheck(backup, newer.Exists(e => e.Contains('%')) ? RegistryValueKind.ExpandString : targetKind);
             var savedAt = DateTimeOffset.TryParse(_db.GetSetting(BackupTimestampKey), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var time) ? $" saved on {time.ToLocalTime().ToString("MMM d, yyyy, h:mm tt", CultureInfo.CurrentCulture)}" : string.Empty;
-            var summary = $"Restored the previous search path{savedAt}.{(newer.Count > 0 ? $" {newer.Count} folder(s) added since then were kept." : string.Empty)}";
+            var summary = $"The old PATH is back{savedAt}.{(newer.Count > 0 ? $" {Words.Count(newer.Count, "folder")} added since then stayed." : string.Empty)}";
             _logger.Info("PathRepair", summary);
             _db.AppendAudit(new AuditRecord
             {

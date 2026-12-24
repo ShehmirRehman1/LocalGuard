@@ -83,7 +83,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "secure-prompt", Title = "Permission prompt on a protected screen",
+            Id = "secure-prompt", Title = "Protected permission prompt",
             KeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System", ValueName = "PromptOnSecureDesktop",
             OnValue = 1, MaxValue = 1, IsOnWhenNotSet = true,
             OnText = "Administrator prompts appear on a protected screen other programs cannot touch.",
@@ -162,7 +162,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "crash-takeover", Title = "Protection against taken-over error handling",
+            Id = "crash-takeover", Title = "Protected error handling",
             KeyPath = Session + @"\kernel", ValueName = "DisableExceptionChainValidation",
             OnValue = 0, MaxValue = 1, IsOnWhenNotSet = true,
             OnText = "Attackers cannot misuse the error handling of older programs.",

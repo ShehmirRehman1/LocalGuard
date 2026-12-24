@@ -23,7 +23,7 @@ public static class OsLifecycleEvaluator
         }
 
         os.LifecycleStatus = OsLifecycleStatus.Unknown;
-        os.LifecycleNote = $"Lifecycle status for {os.Platform} {os.Edition} requires distribution-specific verification.";
+        os.LifecycleNote = $"LocalGuard has no end dates for {os.Platform} {os.Edition}.";
     }
 
     private static void EvaluateMacOs(OsInfo os, DateOnly today)
@@ -31,7 +31,7 @@ public static class OsLifecycleEvaluator
         if (!Version.TryParse(NormalizeVersion(os.Version), out var macVer))
         {
             os.LifecycleStatus = OsLifecycleStatus.Unknown;
-            os.LifecycleNote = $"Could not parse macOS version '{os.Version}'.";
+            os.LifecycleNote = $"The version of macOS could not be read: {os.Version}";
             return;
         }
 
@@ -48,24 +48,24 @@ public static class OsLifecycleEvaluator
         if (eolDate is null)
         {
             os.LifecycleStatus = OsLifecycleStatus.Supported;
-            os.LifecycleNote = $"macOS {os.Version} is within standard Apple security support.";
+            os.LifecycleNote = $"macOS {os.Version} still gets fixes.";
             return;
         }
 
         if (today > eolDate.Value)
         {
             os.LifecycleStatus = OsLifecycleStatus.EndOfLife;
-            os.LifecycleNote = $"macOS {os.Version} reached Apple security End-of-Life (~{InWords(eolDate.Value)}).";
+            os.LifecycleNote = $"macOS {os.Version} has had no fixes since about {InWords(eolDate.Value)}.";
         }
         else if (eolDate.Value.DayNumber - today.DayNumber <= 90)
         {
             os.LifecycleStatus = OsLifecycleStatus.ApproachingEol;
-            os.LifecycleNote = $"macOS {os.Version} Apple security support ends soon (~{InWords(eolDate.Value)}).";
+            os.LifecycleNote = $"macOS {os.Version} gets fixes until about {InWords(eolDate.Value)}.";
         }
         else
         {
             os.LifecycleStatus = OsLifecycleStatus.Supported;
-            os.LifecycleNote = $"macOS {os.Version} is within standard Apple security support.";
+            os.LifecycleNote = $"macOS {os.Version} still gets fixes.";
         }
     }
 
@@ -75,7 +75,7 @@ public static class OsLifecycleEvaluator
         if (!int.TryParse(buildText, NumberStyles.None, CultureInfo.InvariantCulture, out var build))
         {
             os.LifecycleStatus = OsLifecycleStatus.Unknown;
-            os.LifecycleNote = "Could not parse Windows build number.";
+            os.LifecycleNote = "The version of Windows could not be read.";
             return;
         }
 
@@ -89,7 +89,7 @@ public static class OsLifecycleEvaluator
         if (build < 10240)
         {
             os.LifecycleStatus = OsLifecycleStatus.EndOfLife;
-            os.LifecycleNote = $"Legacy Windows build {os.Build} has reached End of Support.";
+            os.LifecycleNote = $"This old Windows (build {os.Build}) gets no more fixes.";
             return;
         }
 
@@ -104,17 +104,17 @@ public static class OsLifecycleEvaluator
             if (isLtsc)
             {
                 os.LifecycleStatus = OsLifecycleStatus.ApproachingEol;
-                os.LifecycleNote = $"Windows 10 ({os.Edition}, build {os.Build}) LTSC/IoT servicing lifecycle differs from Home/Pro; verify LTSC end date.";
+                os.LifecycleNote = $"{os.Edition} (build {os.Build}) has end dates of its own. Look yours up at Microsoft.";
             }
             else if (today > win10Eol)
             {
                 os.LifecycleStatus = OsLifecycleStatus.EndOfLife;
-                os.LifecycleNote = $"Windows 10 ({os.Version}, build {os.Build}) reached End of Support on October 14, 2025.";
+                os.LifecycleNote = $"Windows 10 ({os.Version}, build {os.Build}) has had no free fixes since October 14, 2025.";
             }
             else
             {
                 os.LifecycleStatus = OsLifecycleStatus.ApproachingEol;
-                os.LifecycleNote = $"Windows 10 ({os.Version}) approaches End of Support on October 14, 2025.";
+                os.LifecycleNote = $"Windows 10 ({os.Version}) gets free fixes until October 14, 2025.";
             }
             return;
         }

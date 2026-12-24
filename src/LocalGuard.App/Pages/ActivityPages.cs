@@ -137,12 +137,12 @@ public sealed partial class ActivityPages : IPageSource
         if (_activity.Scans.Count == 0) return PageParts.Gone("No saved scan yet", "Every scan is saved here, to compare it later.");
         return new Page
         {
-            Kind = PageKind.Hub, Title = TabNames.EarlierScans, Lead = _activity.Scans.Count == 1 ? "The next scan can be compared with this one." : "Click one to see what is different now.",
+            Kind = PageKind.Hub, Title = TabNames.EarlierScans, Lead = _activity.Scans.Count == 1 ? "The next scan can be compared with this one." : string.Empty,
             Groups =
             [
                 new Group(string.Empty, _activity.Scans.Select(s => new Row(s.Id, PageParts.At(s.TimestampUtc)) { Value = $"{s.Points} points", Path = s.Id == _activity.Scan?.Id ? null : OneScan + s.Id }))
                 {
-                    Most = 8, Footer = $"{ScreenNames.Settings} says how many are kept."
+                    Most = 8
                 }
             ]
         };
@@ -178,7 +178,7 @@ public sealed partial class ActivityPages : IPageSource
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [new TextRow("none", _didSearch.IsEmpty ? "Nothing yet." : "Nothing matches.")]));
         return new Page
         {
-            Kind = PageKind.Hub, Title = TabNames.DoneByLocalGuard, Lead = _showsEveryAction ? "Everything, newest first." : "Every change on this PC, newest first.", Search = _didSearch,
+            Kind = PageKind.Hub, Title = TabNames.DoneByLocalGuard, Search = _didSearch,
             Buttons = [new PageButton(_showsEveryAction ? ButtonNames.OnlyChanges : ButtonNames.ShowAll, () => { _showsEveryAction = !_showsEveryAction; Tell(); }, ButtonRole.Second)], Groups = groups
         };
     }

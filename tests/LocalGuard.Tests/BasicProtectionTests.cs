@@ -44,7 +44,7 @@ public sealed class BasicProtectionTests
     {
         Assert.Contains("Core isolation", LsaProtection.UndoNote(26200), StringComparison.Ordinal);
         Assert.Contains("firmware", LsaProtection.UndoNote(19045), StringComparison.Ordinal);
-        Assert.Equal(LsaProtection.UndoNote(Environment.OSVersion.Version.Build), ActionConfirmationSpec.FromBrokerAction(BrokerActionId.EnableLsaRunAsPpl, null, "x").UndoNote);
+        Assert.Equal(LsaProtection.UndoNote(Environment.OSVersion.Version.Build), Question.For(BrokerActionId.EnableLsaRunAsPpl, null, "x").Undo);
     }
 
     /// <summary>Runs the real script with stand-ins for Defender's two commands, so nothing on this PC changes.</summary>

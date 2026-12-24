@@ -8,9 +8,9 @@
     "metricKey": "aging_third_party_driver_count",
     "operator": ">=",
     "threshold": 3,
-    "title": "Multiple aging third-party drivers detected (>3 years)",
-    "summaryTemplate": "{value} non-Microsoft device driver(s) are more than 3 years old and may have vendor stability or security updates.",
-    "recommendation": "Review aging drivers in Hardware and check vendor support portals or Windows Optional Updates.",
+    "title": "Some drivers are more than three years old",
+    "summaryTemplate": "{value} drivers are more than three years old. Their makers may have fixed errors and security holes since then.",
+    "recommendation": "Open This PC → Drivers to see them. A driver that works does not need a new one in a hurry.",
     "safety": "ReadOnly"
   },
   {
@@ -22,9 +22,9 @@
     "metricKey": "os_uptime_days",
     "operator": ">=",
     "threshold": 14,
-    "title": "Extended OS uptime without restart",
-    "summaryTemplate": "Your workstation has been running continuously for {value:F1} days without a reboot.",
-    "recommendation": "Reboot periodically so pending servicing stack updates and driver locks flush cleanly.",
+    "title": "The PC has not been restarted for a while",
+    "summaryTemplate": "It has been running for {value:F0} days.",
+    "recommendation": "Restart it now and then. That finishes updates and clears up small troubles.",
     "safety": "ReadOnly"
   },
   {
@@ -36,9 +36,9 @@
     "metricKey": "pending_update_count",
     "operator": ">=",
     "threshold": 20,
-    "title": "Large pending update backlog",
-    "summaryTemplate": "{value} software updates are waiting to be reviewed or applied across your ecosystems.",
-    "recommendation": "Review and run the chronological pipeline in Pipeline or Updates to stay patched.",
+    "title": "Many updates are waiting",
+    "summaryTemplate": "{value} updates are waiting.",
+    "recommendation": "Install them under Updates.",
     "safety": "Elevated"
   },
   {
@@ -50,9 +50,9 @@
     "metricKey": "restore_point_count_when_enabled",
     "operator": "==",
     "threshold": 0,
-    "title": "System Restore is enabled with zero restore points",
-    "summaryTemplate": "System Restore is turned on, but 0 restore checkpoints currently exist ({value} found).",
-    "recommendation": "Create a baseline Restore Point in Recovery before applying major system changes.",
+    "title": "There is no restore point",
+    "summaryTemplate": "System Restore is on, but it has nothing to go back to yet.",
+    "recommendation": "Make one under This PC → Restore points.",
     "safety": "Elevated"
   },
   {
@@ -65,8 +65,8 @@
     "operator": ">=",
     "threshold": 15,
     "title": "Many programs accept connections from the network",
-    "summaryTemplate": "{value} network ports on this PC accept connections from other devices (0.0.0.0 / ::).",
-    "recommendation": "Inspect Active TCP Listeners in Security and verify none are unintended public services.",
+    "summaryTemplate": "{value} connections of this PC are open to other devices.",
+    "recommendation": "Open Security → Reachable from your network and check that you know each program.",
     "safety": "ReadOnly"
   }
 ]

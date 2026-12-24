@@ -4,6 +4,8 @@ namespace LocalGuard.Core.Guide;
 public static class ButtonNames
 {
     // Side menu
+    public const string FixAll = "Fix All";
+    public const string RestartPc = "Restart";
     public const string ScanPc = "Scan PC";
     public const string UpdateNow = "Update Now";
     public const string SearchEverything = "Search";

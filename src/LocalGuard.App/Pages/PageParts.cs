@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Models;
 
@@ -37,9 +38,6 @@ internal static class PageParts
 
     /// <summary>A row button that is gone while something runs.</summary>
     public static RowButton? RowButton(this Shell shell, string text, Func<Task> run) => shell.Work() is null ? new RowButton(text, run) : null;
-
-    /// <summary>"1 app", "2 apps".</summary>
-    public static string Count(int count, string one, string? many = null) => count == 1 ? $"1 {one}" : $"{count} {many ?? one + "s"}";
 
     public static Row Fact(string title, string value, Tone tone = Tone.Quiet) => new(title, title) { Value = value, Tone = tone };
 

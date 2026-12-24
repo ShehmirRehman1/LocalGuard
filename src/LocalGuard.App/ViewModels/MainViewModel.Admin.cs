@@ -16,7 +16,7 @@ public sealed partial class MainViewModel
         ExecuteBrokerWithVersionAndRescanAsync(action, targetId, targetVersion: null, reason);
 
     /// <summary>Without a window nobody can agree, so nothing happens then.</summary>
-    internal Task<bool> ConfirmAsync(ActionConfirmationSpec spec)
+    internal Task<bool> ConfirmAsync(Question spec)
     {
         if (Ask is { } ask) return ask(spec);
         NotifyToast("LocalGuard could not show its question, so nothing was changed.", ToastSeverity.Warning);
@@ -36,7 +36,7 @@ public sealed partial class MainViewModel
             return new BrokerResult { Succeeded = false, ExitCode = -1, Summary = "Another operation is currently running." };
         }
 
-        var spec = ActionConfirmationSpec.FromBrokerAction(action, targetId, reason);
+        var spec = Question.For(action, targetId, reason);
         // Every one of these makes Windows ask for permission, so each is explained first
         if (!await ConfirmAsync(spec))
         {
@@ -49,7 +49,7 @@ public sealed partial class MainViewModel
             return new BrokerResult { Succeeded = false, ExitCode = -1, Summary = "Another operation is currently running." };
         }
 
-        ActiveOperationText = $"{spec.Title}…";
+        ActiveOperationText = $"{spec.Title.TrimEnd('?')}…";
         try
         {
             var result = await _broker.ExecuteAsync(new BrokerRequest
@@ -95,6 +95,26 @@ public sealed partial class MainViewModel
         }
     }
 
+    /// <summary>The signed-in person may restart the PC, so the administrator helper is not needed.</summary>
+    internal async Task RestartPcAsync()
+    {
+        if (Volatile.Read(ref _busyGate) != 0)
+        {
+            NotifyToast("Something is still running. Restart when it is done.", ToastSeverity.Warning);
+            return;
+        }
+
+        if (!await ConfirmAsync(new Question
+            {
+                Title = "Restart the PC now?", WhatChanges = "Windows closes all apps and starts again. Save your open work first.", Stays = "Everything that is saved.",
+                Permission = "No permission needed.", Undo = "An app with unsaved work can hold the restart up, and you can then cancel it.", Verb = ButtonNames.RestartPc
+            })) return;
+        var problem = RestartWindows();
+        _db.AppendAudit(new AuditRecord { Source = "Home", Action = "RestartPc", Target = "This PC", Reason = "The person clicked Restart", Result = problem is null ? "Succeeded" : "Failed", Details = problem ?? string.Empty });
+        Activity.ReloadHistory();
+        if (problem is not null) NotifyToast($"The PC was not restarted: {problem}", ToastSeverity.Error);
+    }
+
     private async Task<ProcessRunResult> RunInstallerAsync(string file, IReadOnlyList<string> arguments, int timeoutMs, CancellationToken ct)
     {
         if (!TryAcquireBusy()) return new ProcessRunResult(false, -1, string.Empty, "Another operation is currently running.", false);
@@ -115,7 +135,7 @@ public sealed partial class MainViewModel
             return new BrokerBatchResult { Succeeded = false, FailedCount = batchRequest.Steps.Count, FailureReason = "Another operation is running." };
         }
 
-        ActiveOperationText = $"Doing {PageParts.Count(batchRequest.Steps.Count, "step")} as administrator…";
+        ActiveOperationText = $"Doing {Words.Count(batchRequest.Steps.Count, "step")} as administrator…";
         try
         {
             var result = await _broker.ExecuteBatchAsync(batchRequest, onProgress, ct);

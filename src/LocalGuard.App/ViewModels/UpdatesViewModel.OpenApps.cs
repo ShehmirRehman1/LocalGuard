@@ -20,7 +20,7 @@ public sealed partial class UpdatesViewModel
         (GoBackWhenBroken ? " If an app provably no longer starts, its old version is put back, and Windows may ask for permission again." : string.Empty);
 
     /// <summary>Tells the person which apps are open before they agree, or returns nothing when none is known to be.</summary>
-    private async Task<string> DescribeOpenAppsAsync(IReadOnlyList<PendingUpdateItem> updates)
+    internal async Task<string> DescribeOpenAppsAsync(IReadOnlyList<PendingUpdateItem> updates)
     {
         var open = await _executor.FindOpenAppsAsync(updates);
         if (open.Count == 0) return string.Empty;

@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Logging;
 using System.Security.Cryptography;
 using LocalGuard.Core.Abstractions;
@@ -9,12 +10,15 @@ using LocalGuard.Platform.Adapters;
 namespace LocalGuard.Platform.Execution;
 
 /// <summary>
-/// The single place where approved updates are applied. The Updates page, the Pipeline page, the CLI, and scheduled
+/// The single place where approved updates are applied. The Updates page, Fix All on Home, the CLI, and planned
 /// runs all go through here so that restore points, cancellation, and partial results behave identically.
 /// </summary>
 public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegistry registry, IOpenApps openApps)
 {
     private const string RestorePointStepId = "restore-point";
+
+    /// <summary>In place of a package manager, for the progress of a step that is not an update.</summary>
+    public const string AlsoDoSource = "Settings";
 
     public async Task<UpdateBatchResult> RunAsync(
         IEnumerable<MaintenancePlanItem> approvedItems,
@@ -22,7 +26,8 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
         Action<BatchProgressEvent>? onProgress,
         Action<string, string>? onLog,
         CancellationToken ct,
-        bool closeOpenApps = false)
+        bool closeOpenApps = false,
+        IReadOnlyList<BrokerBatchStep>? alsoDo = null)
     {
         ArgumentNullException.ThrowIfNull(approvedItems);
 
@@ -40,7 +45,7 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
         try
         {
             var ready = closeOpenApps ? await CloseOpenAppsAsync(results, closed, onProgress, onLog, ct).ConfigureAwait(false) : results;
-            return await RunReadyAsync(results, ready, createRestorePoint, onProgress, onLog, ct).ConfigureAwait(false);
+            return await RunReadyAsync(results, ready, alsoDo ?? [], createRestorePoint, onProgress, onLog, ct).ConfigureAwait(false);
         }
         finally
         {
@@ -118,6 +123,7 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
     private async Task<UpdateBatchResult> RunReadyAsync(
         List<UpdateItemResult> results,
         List<UpdateItemResult> ready,
+        IReadOnlyList<BrokerBatchStep> alsoDo,
         bool createRestorePoint,
         Action<BatchProgressEvent>? onProgress,
         Action<string, string>? onLog,
@@ -130,10 +136,13 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
 
         var cancelled = false;
         string? restorePointWarning = null;
+        List<BrokerStepResult> alsoDone = [];
 
-        if (elevated.Count > 0 && !ct.IsCancellationRequested)
+        if (elevated.Count + alsoDo.Count > 0 && !ct.IsCancellationRequested)
         {
-            (cancelled, restorePointWarning) = await RunElevatedAsync(elevated, results.Count, createRestorePoint, onProgress, onLog, ct).ConfigureAwait(false);
+            // A restore point is for updates, and one that was asked for anyway is enough
+            var needsRestorePoint = createRestorePoint && elevated.Count > 0 && !alsoDo.Any(s => s.Action == BrokerActionId.CreateRestorePoint);
+            (cancelled, restorePointWarning, alsoDone) = await RunElevatedAsync(elevated, alsoDo, results.Count, needsRestorePoint, onProgress, onLog, ct).ConfigureAwait(false);
         }
 
         foreach (var result in standard)
@@ -142,11 +151,12 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
             await RunStandardAsync(result, results.Count, onProgress, onLog, ct).ConfigureAwait(false);
         }
 
-        return new UpdateBatchResult(results, cancelled || ct.IsCancellationRequested, restorePointWarning);
+        return new UpdateBatchResult(results, cancelled || ct.IsCancellationRequested, restorePointWarning) { AlsoDone = alsoDone };
     }
 
-    private async Task<(bool Cancelled, string? RestorePointWarning)> RunElevatedAsync(
+    private async Task<(bool Cancelled, string? RestorePointWarning, List<BrokerStepResult> AlsoDone)> RunElevatedAsync(
         List<UpdateItemResult> elevated,
+        IReadOnlyList<BrokerBatchStep> alsoDo,
         int total,
         bool createRestorePoint,
         Action<BatchProgressEvent>? onProgress,
@@ -162,6 +172,7 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
             DisplayName = $"{kv.Value.Update.Name} ({kv.Value.Update.CurrentVersion} -> {kv.Value.Update.AvailableVersion})",
             Reason = kv.Value.Item.Reason
         }).ToList();
+        steps.InsertRange(0, alsoDo);
 
         if (createRestorePoint)
         {
@@ -184,7 +195,12 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
 
             var isCompleted = string.Equals(evt.EventType, "StepCompleted", StringComparison.OrdinalIgnoreCase);
             if (isCompleted) completed[evt.StepId] = (evt.Succeeded == true, message);
-            if (!byStep.TryGetValue(evt.StepId, out var result)) return;
+            if (!byStep.TryGetValue(evt.StepId, out var result))
+            {
+                var other = alsoDo.FirstOrDefault(s => s.StepId == evt.StepId);
+                if (other is not null && evt.EventType == "StepStarted") onProgress?.Invoke(new BatchProgressEvent(0, total, other.DisplayName, AlsoDoSource, "Starting", message));
+                return;
+            }
 
             if (string.Equals(evt.EventType, "StepStarted", StringComparison.OrdinalIgnoreCase))
             {
@@ -197,9 +213,9 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
             }
         }
 
-        onLog?.Invoke("Info", $"Requesting ONE elevated session for {steps.Count} step(s)...");
+        onLog?.Invoke("Info", $"Asking for permission once, for {Words.Count(steps.Count, "step")}.");
         onProgress?.Invoke(new BatchProgressEvent(1, total, "Elevated Batch", "Broker", "Starting",
-            $"Running {elevated.Count} elevated update(s) in a single Administrator session..."));
+            $"Installing {Words.Count(elevated.Count, "update")} as administrator…"));
 
         var cancelled = false;
         string? missingStepDetails = null;
@@ -257,7 +273,10 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
             ? "Windows could not create a restore point before these updates."
             : null;
         if (restorePointWarning is not null) onLog?.Invoke("Warn", restorePointWarning);
-        return (cancelled, restorePointWarning);
+        var alsoDone = alsoDo.Select(s => completed.TryGetValue(s.StepId, out var done)
+            ? new BrokerStepResult { StepId = s.StepId, Action = s.Action, TargetId = s.TargetId, Succeeded = done.Succeeded, Summary = done.Summary }
+            : new BrokerStepResult { StepId = s.StepId, Action = s.Action, TargetId = s.TargetId, Summary = missingStepDetails ?? (cancelled ? "Stopped before this step." : "The administrator helper ended before this step.") }).ToList();
+        return (cancelled, restorePointWarning, alsoDone);
     }
 
     private async Task RunStandardAsync(

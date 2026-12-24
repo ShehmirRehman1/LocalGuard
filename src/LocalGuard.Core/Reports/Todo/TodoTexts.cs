@@ -72,7 +72,7 @@ internal static class TodoTexts
         ("hardware.reliability.crashes", new(TodoIcon.Look, "Look at a program that crashes", "It stopped several times this week", Note: "Update that program, or uninstall it and install it again.", LastStep: "See which program it is.")),
         ("diagnostics.path.shadowing", new(TodoIcon.Look, "Check commands that exist twice", "An old copy may be the one that runs", Note: "Remove the copy you do not use under Apps.", LastStep: "See which commands exist twice.")),
         ("diagnostics.env.", new(TodoIcon.Look, "Check settings that block the internet", "Updates of some tools may fail", Note: "Leave them if you or your company set them on purpose.", LastStep: "See which settings they are.")),
-        ("os.pending-reboot", new(TodoIcon.Restart, "Restart the PC", "Updates wait for it", ["Save your open work.", "Click Start, then Power, then Restart."])),
+        ("os.pending-reboot", new(TodoIcon.Restart, "Restart the PC", "Updates wait for it", Note: "Save your open work first. Start, Power, Restart does the same.")),
         ("os.lifecycle.eol", new(TodoIcon.Update, "Move to a newer Windows", "This one gets no more fixes",
             ["Back up your important files.", InWindowsSettings, "Choose Windows Update and install the newer version it offers."], "If it offers none, this PC may be too old for it. Ask somebody with experience.")),
         ("os.lifecycle.", new(TodoIcon.Update, "Plan the move to a newer Windows", "This one soon gets no more fixes",

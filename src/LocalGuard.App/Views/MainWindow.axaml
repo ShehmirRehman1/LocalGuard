@@ -9,26 +9,26 @@
               x:Class="LocalGuard.App.Views.MainWindow"
               x:DataType="vm:MainViewModel"
               Title="LocalGuard"
-              Width="1280" Height="800"
-              MinWidth="960" MinHeight="600"
+              Width="1440" Height="900"
+              MinWidth="1100" MinHeight="680"
               WindowStartupLocation="CenterScreen"
               IsTitleBarVisible="True"
               IsFullScreenButtonVisible="False"
               Background="{DynamicResource LgBgCanvas}">
 
   <Panel>
-    <Grid ColumnDefinitions="232,*">
+    <Grid ColumnDefinitions="272,*" IsEnabled="{Binding !#Question.IsVisible}">
       <!-- Side menu -->
-      <Border Background="{DynamicResource LgBgSidebar}" BorderBrush="{DynamicResource LgSeparator}" BorderThickness="0,0,1,0" Padding="12,0,12,16">
-        <Grid RowDefinitions="64,Auto,*,Auto">
-          <StackPanel Orientation="Horizontal" Spacing="10" Margin="12,0" VerticalAlignment="Center">
-            <Image Width="22" Height="22" Source="{StaticResource LgIconShield}" />
+      <Border Background="{DynamicResource LgBgSidebar}" BorderBrush="{DynamicResource LgSeparator}" BorderThickness="0,0,1,0" Padding="14,0,14,20">
+        <Grid RowDefinitions="76,Auto,*,Auto">
+          <StackPanel Orientation="Horizontal" Spacing="12" Margin="14,0" VerticalAlignment="Center">
+            <Image Width="26" Height="26" Source="{StaticResource LgIconShield}" />
             <TextBlock Classes="lg-type-heading" Text="LocalGuard" />
           </StackPanel>
 
-          <Button Grid.Row="1" Classes="lg-menu search" Margin="0,0,0,16" Command="{Binding OpenSearchCommand}" ToolTip.Tip="Ctrl+K">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-              <LucideIcon Kind="Search" Size="18" StrokeWidth="1.8" VerticalAlignment="Center" />
+          <Button Grid.Row="1" Classes="lg-menu search" Margin="0,0,0,20" Command="{Binding OpenSearchCommand}" ToolTip.Tip="Ctrl+K">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+              <LucideIcon Kind="Search" Size="22" StrokeWidth="1.8" VerticalAlignment="Center" />
               <TextBlock Grid.Column="1" Text="{x:Static g:ButtonNames.SearchEverything}" VerticalAlignment="Center" />
             </Grid>
           </Button>
@@ -38,8 +38,8 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:MenuEntry">
                   <Button Classes="lg-menu" Classes.active="{Binding IsActive}" Command="{Binding Open}" AutomationProperties.Name="{Binding Spoken}">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                      <LucideIcon Kind="{Binding Icon}" Size="18" StrokeWidth="1.8" VerticalAlignment="Center" />
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                      <LucideIcon Kind="{Binding Icon}" Size="22" StrokeWidth="1.8" VerticalAlignment="Center" />
                       <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" />
                       <TextBlock Grid.Column="2" Classes="lg-type-small" Classes.bad="{Binding IsUrgent}" Text="{Binding Count}" IsVisible="{Binding HasCount}" VerticalAlignment="Center" />
                     </Grid>
@@ -53,8 +53,8 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:MenuEntry">
                   <Button Classes="lg-menu" Classes.active="{Binding IsActive}" Command="{Binding Open}" AutomationProperties.Name="{Binding Spoken}">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                      <LucideIcon Kind="{Binding Icon}" Size="18" StrokeWidth="1.8" VerticalAlignment="Center" />
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                      <LucideIcon Kind="{Binding Icon}" Size="22" StrokeWidth="1.8" VerticalAlignment="Center" />
                       <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" />
                       <TextBlock Grid.Column="2" Classes="lg-type-small" Classes.bad="{Binding IsUrgent}" Text="{Binding Count}" IsVisible="{Binding HasCount}" VerticalAlignment="Center" />
                     </Grid>
@@ -69,11 +69,11 @@
       <!-- Pages -->
       <Panel Grid.Column="1">
         <views:PageView DataContext="{Binding Pages}" />
-        <Button Classes="lg-quiet back" Margin="20,14,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+        <Button Classes="lg-quiet back" Margin="24,18,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                 IsVisible="{Binding Pages.CanGoBack}" Command="{Binding Pages.BackCommand}" AutomationProperties.Name="{Binding Pages.BackText, StringFormat='Back to {0}'}">
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <LucideIcon Kind="ChevronLeft" Size="18" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding Pages.BackText}" VerticalAlignment="Center" MaxWidth="240" TextTrimming="CharacterEllipsis" />
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <LucideIcon Kind="ChevronLeft" Size="22" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding Pages.BackText}" VerticalAlignment="Center" MaxWidth="292" TextTrimming="CharacterEllipsis" />
           </StackPanel>
         </Button>
       </Panel>
@@ -81,20 +81,20 @@
 
     <!-- Search -->
     <Panel IsVisible="{Binding IsSearchOpen}" Background="{DynamicResource LgBgBackdrop}" PointerPressed="OnSearchBackdropPressed">
-      <Border Classes="lg-sheet" Width="560" Padding="8" Margin="0,96,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" PointerPressed="OnSearchPressed">
+      <Border Classes="lg-sheet" Width="684" Padding="10" Margin="0,118,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" PointerPressed="OnSearchPressed">
         <StackPanel>
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="16,0" Height="56">
-            <LucideIcon Kind="Search" Size="22" Foreground="{DynamicResource LgTextSecondary}" VerticalAlignment="Center" />
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Margin="20,0" Height="68">
+            <LucideIcon Kind="Search" Size="26" Foreground="{DynamicResource LgTextSecondary}" VerticalAlignment="Center" />
             <TextBox Grid.Column="1" x:Name="SearchInput" Classes="lg-spotlight-input" VerticalAlignment="Center" PlaceholderText="Search LocalGuard" AutomationProperties.Name="Search LocalGuard"
                      Text="{Binding SearchText}" KeyDown="OnSearchKeyDown" />
           </Grid>
-          <Border Height="1" Background="{DynamicResource LgSeparator}" Margin="0,0,0,8" />
+          <Border Height="1" Background="{DynamicResource LgSeparator}" Margin="0,0,0,10" />
           <ListBox Classes="lg-results" ItemsSource="{Binding SearchResults}" SelectedItem="{Binding SelectedResult}">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="p:SearchResult">
                 <Button Classes="lg-hit" AutomationProperties.Name="{Binding Title}" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenResultCommand}" CommandParameter="{Binding}">
-                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Margin="12,0" Height="48" HorizontalAlignment="Stretch">
-                    <Image Width="32" Height="32" Source="{Binding Icon, Converter={x:Static conv:PictureConverter.Instance}}" />
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="18" Margin="14,0" Height="58" HorizontalAlignment="Stretch">
+                    <Image Width="40" Height="40" Source="{Binding Icon, Converter={x:Static conv:PictureConverter.Instance}}" />
                     <TextBlock Grid.Column="1" Classes="lg-type-row" Text="{Binding Title}" />
                     <TextBlock Grid.Column="2" Classes="lg-type-value" Text="{Binding Where}" />
                   </Grid>
@@ -102,10 +102,12 @@
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-          <TextBlock Classes="lg-type-lead" Text="Nothing found" HorizontalAlignment="Center" Margin="0,16,0,24" IsVisible="{Binding !SearchResults.Count}" />
+          <TextBlock Classes="lg-type-lead" Text="Nothing found" HorizontalAlignment="Center" Margin="0,20,0,30" IsVisible="{Binding !SearchResults.Count}" />
         </StackPanel>
       </Border>
     </Panel>
+
+    <views:QuestionSheet x:Name="Question" />
   </Panel>
 
 </u:UrsaWindow>

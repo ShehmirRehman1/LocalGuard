@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using LocalGuard.App.Pages;
 using LocalGuard.Core.Logging;
 
@@ -52,7 +53,7 @@ public sealed class LogViewModel(ILocalGuardLogger logger)
         }
 
         Warning = problem.Length > 0 ? problem
-            : logger.LostLines > 0 ? $"{PageParts.Count((int)Math.Min(int.MaxValue, logger.LostLines), "line")} could not be written since LocalGuard started. {logger.LastProblem}"
+            : logger.LostLines > 0 ? $"{Words.Count((int)Math.Min(int.MaxValue, logger.LostLines), "line")} could not be written since LocalGuard started. {logger.LastProblem}"
             : logger.LastProblem ?? string.Empty;
         _reading = null;
         Changed?.Invoke(this, EventArgs.Empty);

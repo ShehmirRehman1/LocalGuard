@@ -112,7 +112,7 @@ public sealed class StoragePagesTests : IDisposable
         await _stage.Storage.CleanAsync();
         Assert.True(File.Exists(Path.Combine(folder, "old.tmp")));
         Assert.Equal("Clean 4 GB?", _stage.Asked!.Title);
-        Assert.Null(_stage.Asked.AdminPromptNote);
+        Assert.Null(_stage.Asked.WindowsAsks);
 
         _stage.Agrees = true;
         await _stage.Storage.CleanAsync();
@@ -134,7 +134,7 @@ public sealed class StoragePagesTests : IDisposable
         await _stage.Storage.CleanAsync();
 
         Assert.Equal([BrokerActionId.CleanupWindowsTempAndDeliveryOpt, BrokerActionId.DismStartComponentCleanup], Assert.Single(_stage.Batches).Steps.Select(s => s.Action));
-        Assert.NotNull(_stage.Asked!.AdminPromptNote);
+        Assert.NotNull(_stage.Asked!.WindowsAsks);
     }
 
     [Fact]

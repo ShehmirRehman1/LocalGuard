@@ -37,7 +37,7 @@ public sealed class SettingsPages : IPageSource
         _ => null
     };
 
-    private static string DaysText(int days) => days == 0 ? "Don't wait" : PageParts.Count(days, "day");
+    private static string DaysText(int days) => days == 0 ? "Don't wait" : Words.Count(days, "day");
 
     private static string HoursText(int hours) => hours switch { 0 => "Never", 24 => "Once a day", _ => $"Every {hours} hours" };
 
@@ -64,7 +64,7 @@ public sealed class SettingsPages : IPageSource
                     new SwitchRow("online", SettingNames.ScansOnline, _settings.ScansOnline, on => _settings.ScansOnline = on),
                     new Row("auto", TabNames.Automatic) { Value = isAutomatic ? "On" : "Off", Path = "updates/auto" },
                     new Row("rules", TabNames.Rules) { Value = rules == 0 ? "None" : $"{rules}", Path = "updates/rules" }
-                ]) { Footer = "Updates that close known holes never wait." },
+                ]),
                 new Group("LocalGuard",
                 [
                     new SwitchRow("tray", SettingNames.KeepInTray, _settings.MinimizeToTray, on => _settings.MinimizeToTray = on),
@@ -88,12 +88,12 @@ public sealed class SettingsPages : IPageSource
             _shell.Web("versions", ButtonNames.WhatIsNewInLocalGuard, AppUpdateService.ReleasesPageUrl),
             new Row("license", TabNames.License) { Value = NameOf(_settings.License), Path = "settings/license" },
             _shell.Folder("data", ButtonNames.MyData, _settings.DataFolder)
-        ]) { Footer = "Your data stays on this PC." });
+        ]));
 
         var isBusy = _own.IsChecking || _own.IsInstalling;
         return new Page
         {
-            Kind = PageKind.One, Icon = PageIcon.Protected, Title = $"LocalGuard {AppVersionInfo.CurrentVersion}", Lead = _own.Status.Length > 0 ? _own.Status : "It asks for a newer version only when you want it.",
+            Kind = PageKind.One, Icon = PageIcon.Protected, Title = $"LocalGuard {AppVersionInfo.CurrentVersion}", Lead = _own.Status.Length > 0 ? _own.Status : string.Empty,
             Buttons = isBusy ? [] : _shell.Buttons(_own.Newer is not null ? new PageButton(ButtonNames.UpdateNow, _own.InstallAsync) : new PageButton(ButtonNames.CheckForUpdates, () => _own.CheckAsync())), Groups = groups
         };
     }
@@ -107,7 +107,7 @@ public sealed class SettingsPages : IPageSource
         {
             return new Page
             {
-                Kind = PageKind.One, Icon = PageIcon.Key, Title = "Your license is active", Lead = "Checked on this PC, without internet.", Buttons = [new PageButton(ButtonNames.RemoveLicense, _settings.RemoveLicense, ButtonRole.Second)],
+                Kind = PageKind.One, Icon = PageIcon.Key, Title = "Your license is active", Buttons = [new PageButton(ButtonNames.RemoveLicense, _settings.RemoveLicense, ButtonRole.Second)],
                 Groups =
                 [
                     new Group(string.Empty,
@@ -121,7 +121,7 @@ public sealed class SettingsPages : IPageSource
         var problem = _settings.LicenseProblem.Length > 0 ? _settings.LicenseProblem : license.IsValid ? string.Empty : license.StatusMessage;
         return new Page
         {
-            Kind = PageKind.One, Icon = PageIcon.Key, Title = "Enter your license key", Lead = problem.Length > 0 ? problem : "It is checked on this PC, without internet.",
+            Kind = PageKind.One, Icon = PageIcon.Key, Title = "Enter your license key", Lead = problem.Length > 0 ? problem : string.Empty,
             Buttons = license.LicenseId is null ? [] : [new PageButton(ButtonNames.RemoveLicense, _settings.RemoveLicense, ButtonRole.Second)],
             Groups = [new Group(string.Empty, [new InputRow("key", "License key", _settings.LicenseKey, text => _settings.LicenseKey = text, new RowButton(ButtonNames.ActivateLicense, () => { _settings.ActivateLicense(); return Task.CompletedTask; }))]) { Footer = "Without a key, LocalGuard is free and can do the same." }]
         };

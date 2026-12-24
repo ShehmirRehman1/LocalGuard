@@ -29,7 +29,7 @@ public sealed class UxRedesignRegressionTests
     public void FormattingConverters_ReturnConsumerFriendlyStrings()
     {
         var utc = new DateTimeOffset(2026, 6, 15, 18, 30, 0, TimeSpan.Zero);
-        var formattedDate = (string)UtcToLocalDisplayConverter.Instance.Convert(utc, typeof(string), null, CultureInfo.InvariantCulture);
+        var formattedDate = Details.When(utc);
         Assert.DoesNotContain("2026-06-15T18:30", formattedDate, StringComparison.Ordinal);
         Assert.DoesNotContain("UTC", formattedDate, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Jun 15", formattedDate, StringComparison.Ordinal);

@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using System.Text.RegularExpressions;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Logging;
@@ -108,7 +109,7 @@ public sealed partial class PowerShellModuleAdapter : BasePackageAdapter
 
         // PowerShell can only update what it installed itself, and it leaves this file as a mark
         var others = installed.Applications.RemoveAll(a => !File.Exists(Path.Combine(a.InstallLocation!, a.Version, "PSGetModuleInfo.xml")));
-        if (others > 0) RunContext.Current?.Check?.Limit($"{others} PowerShell module(s) came with Windows or another program, which also updates them.");
+        if (others > 0) RunContext.Current?.Check?.Limit($"{Words.Count(others, "PowerShell module")} came with Windows or another program, which also updates them.");
 
         return await CheckAgainstRegistryAsync(
             installed, "PowerShell modules", "PSGallery",

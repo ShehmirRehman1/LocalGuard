@@ -259,6 +259,9 @@ public sealed class BatchExecutionReport
     /// <summary>Set when a safety guard stopped the batch before anything changed.</summary>
     public string? SafetyBlockedReason { get; set; }
     public List<string> SafetyWarnings { get; set; } = [];
+
+    /// <summary>Other administrator steps that ran with the same permission.</summary>
+    public List<BrokerStepResult> AlsoDone { get; set; } = [];
     public List<BatchExecutionItem> Items { get; set; } = [];
 }
 

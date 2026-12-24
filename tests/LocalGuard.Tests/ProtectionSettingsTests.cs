@@ -213,9 +213,9 @@ public sealed class ProtectionSettingsTests : IDisposable
     [Fact]
     public void Confirmation_SaysWhatMayBreakAndHowToUndo()
     {
-        var spec = ActionConfirmationSpec.FromBrokerAction(BrokerActionId.ProtectionTurnOn, "folder-protection", "x");
+        var spec = Question.For(BrokerActionId.ProtectionTurnOn, "folder-protection", "x");
         Assert.Contains(Setting("folder-protection").MayBreak, spec.WhatChanges, StringComparison.Ordinal);
-        Assert.Contains("Undo", spec.UndoNote, StringComparison.Ordinal);
+        Assert.Contains("Undo", spec.Undo, StringComparison.Ordinal);
         Assert.Equal(Setting("folder-protection").Title, spec.Target);
     }
 

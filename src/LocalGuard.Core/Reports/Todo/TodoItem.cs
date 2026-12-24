@@ -53,6 +53,9 @@ public sealed record TodoItem
     public string? RowName { get; init; }
     public string? RowDetail { get; init; }
 
+    /// <summary>The waiting updates that solve it. Empty when it is not about updates that LocalGuard can install.</summary>
+    public IReadOnlyList<PendingUpdateItem> Updates { get; init; } = [];
+
     /// <summary>The line has a box to tick.</summary>
     public bool IsTicked { get; init; }
 }

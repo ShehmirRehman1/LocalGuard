@@ -22,7 +22,7 @@ internal sealed class PageStage : IDisposable
 
     /// <summary>What was started, opened or said, in order.</summary>
     public List<string> Did { get; } = [];
-    public ActionConfirmationSpec? Asked { get; private set; }
+    public Question? Asked { get; private set; }
     public bool Agrees { get; set; }
     public RunningWork? Work { get; set; }
     public LocalGuardDb Db { get; }

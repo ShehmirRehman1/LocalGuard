@@ -120,7 +120,7 @@ public sealed class AccountAppsTests
         var signed = AdminPrompt.Describe("LocalGuard.Broker", "the helper", isSigned: true, "Example Publisher", onlyIfNeeded: false);
 
         Assert.Contains("yellow", unsigned, StringComparison.Ordinal);
-        Assert.Contains("unknown publisher", unsigned, StringComparison.Ordinal);
+        Assert.Contains("publisher is unknown", unsigned, StringComparison.Ordinal);
         Assert.Contains("Example Publisher", signed, StringComparison.Ordinal);
         Assert.DoesNotContain("yellow", signed, StringComparison.Ordinal);
         Assert.DoesNotContain("yellow", AdminPrompt.Describe("LocalGuard.Broker", "the helper", isSigned: null, null, onlyIfNeeded: true), StringComparison.Ordinal);
@@ -131,10 +131,8 @@ public sealed class AccountAppsTests
     {
         if (!OperatingSystem.IsWindows()) return;
 
-        Assert.Contains("LocalGuard.Broker", ActionConfirmationSpec.FromBrokerAction(BrokerActionId.CreateRestorePoint, null, "x").AdminPromptNote, StringComparison.Ordinal);
-        Assert.Contains("LocalGuard.Broker", ActionConfirmationSpec.FromBrokerAction(BrokerActionId.ProtectionTurnOn, "folder-protection", "x").AdminPromptNote, StringComparison.Ordinal);
-        Assert.StartsWith("If this needs", ActionConfirmationSpec.FromBasic("Rollback Package Version", "x", SafetyClassification.PotentiallyDisruptive, "x").AdminPromptNote, StringComparison.Ordinal);
-        Assert.Null(ActionConfirmationSpec.FromBasic("Clean Caches", "x", SafetyClassification.PotentiallyDisruptive, "x").AdminPromptNote);
+        Assert.Contains("LocalGuard.Broker", Question.For(BrokerActionId.CreateRestorePoint, null, "x").WindowsAsks, StringComparison.Ordinal);
+        Assert.Contains("LocalGuard.Broker", Question.For(BrokerActionId.ProtectionTurnOn, "folder-protection", "x").WindowsAsks, StringComparison.Ordinal);
     }
 
     [Fact]

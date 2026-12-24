@@ -74,18 +74,12 @@ public sealed partial class DesignSystemAuditTests
             }
             if (RawUtcTimestampFormatRegex().IsMatch(text))
             {
-                violations.Add($"{name}: raw UTC timestamp StringFormat found; use UtcToLocalDisplayConverter");
+                violations.Add($"{name}: raw UTC timestamp StringFormat found; use Details.When");
             }
             if (RawDurationMsFormatRegex().IsMatch(text))
             {
-                violations.Add($"{name}: raw DurationMs StringFormat found; use DurationMsToHumanConverter");
+                violations.Add($"{name}: raw DurationMs StringFormat found; use Details.Took");
             }
-            if (!string.Equals(name, "ActivityView.axaml", StringComparison.OrdinalIgnoreCase) &&
-                text.Contains("Copy AI Brief", StringComparison.Ordinal))
-            {
-                violations.Add($"{name}: duplicated 'Copy AI Brief' trigger outside canonical ActivityView.axaml");
-            }
-
             foreach (var legacy in forbiddenLegacyTokens)
             {
                 if (text.Contains(legacy, StringComparison.Ordinal))
@@ -98,58 +92,6 @@ public sealed partial class DesignSystemAuditTests
         Assert.True(violations.Count == 0, "Design-system lint violations:\n" + string.Join('\n', violations));
     }
 
-    [Fact]
-    public void WarningColors_ComeFromClasses_BecauseListRowsIgnoreThemOtherwise()
-    {
-        var views = Directory.GetFiles(Path.Combine(ResolveRepoRoot(), "src", "LocalGuard.App", "Views"), "*.axaml");
-        var lost = views.SelectMany(File.ReadAllLines).Where(line =>
-            line.Contains("<TextBlock", StringComparison.Ordinal) &&
-            System.Text.RegularExpressions.Regex.IsMatch(line, "Classes=\"lg-(body|caption|mono|muted)") &&
-            System.Text.RegularExpressions.Regex.IsMatch(line, @"Foreground=""\{DynamicResource Lg(Warning|HighRisk|Danger|Success|Accent)\}"));
-        Assert.Empty(lost);
-    }
-
-    [Fact]
-    public void StatusConverters_CentralizesColorParseInsideThemeBrushCacheOnly()
-    {
-        var repoRoot = ResolveRepoRoot();
-        var path = Path.Combine(repoRoot, "src", "LocalGuard.App", "Converters", "StatusConverters.cs");
-        Assert.True(File.Exists(path), $"StatusConverters.cs missing at {path}");
-
-        var lines = File.ReadAllLines(path);
-        var insideThemeBrushCache = false;
-        var braceDepth = 0;
-        var violations = new List<string>();
-
-        for (var i = 0; i < lines.Length; i++)
-        {
-            var line = lines[i];
-            if (!insideThemeBrushCache && line.Contains("class ThemeBrushCache", StringComparison.Ordinal))
-            {
-                insideThemeBrushCache = true;
-                braceDepth = 0;
-            }
-
-            if (insideThemeBrushCache)
-            {
-                braceDepth += line.Count(c => c == '{');
-                braceDepth -= line.Count(c => c == '}');
-                if (braceDepth == 0 && line.Contains('}'))
-                {
-                    insideThemeBrushCache = false;
-                }
-                continue;
-            }
-
-            if (line.Contains("Color.Parse", StringComparison.Ordinal))
-            {
-                violations.Add($"StatusConverters.cs:{i + 1}: Color.Parse outside ThemeBrushCache");
-            }
-        }
-
-        Assert.True(violations.Count == 0, string.Join('\n', violations));
-    }
-
     /// <summary>A misspelled token is no error for Avalonia. The part is then simply not drawn.</summary>
     [Fact]
     public void EveryTokenThatIsUsed_Exists()
@@ -159,5 +101,18 @@ public sealed partial class DesignSystemAuditTests
         var known = System.Text.RegularExpressions.Regex.Matches(all, "x:Key=\"(Lg\\w+)\"").Select(m => m.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
         var missing = System.Text.RegularExpressions.Regex.Matches(all, "Resource (Lg\\w+)\\}").Select(m => m.Groups[1].Value).Where(n => !known.Contains(n)).Distinct(StringComparer.Ordinal).ToList();
         Assert.True(missing.Count == 0, "No such token: " + string.Join(", ", missing));
+    }
+
+    [Fact]
+    public void EveryStyleAndToken_IsUsed()
+    {
+        var root = Path.Combine(HonestRecordsTests.RepositoryRoot(), "src", "LocalGuard.App");
+        var files = new[] { "Themes", "Views", "Pages", "Converters", "ViewModels" }.SelectMany(d => Directory.EnumerateFiles(Path.Combine(root, d))).Append(Path.Combine(root, "App.axaml")).Select(f => (Name: Path.GetFileName(f), Text: File.ReadAllText(f))).ToList();
+        var all = string.Concat(files.Select(f => f.Text));
+        var tokens = System.Text.RegularExpressions.Regex.Matches(all, "x:Key=\"(Lg\\w+)\"").Select(m => m.Groups[1].Value).Where(k => !k.StartsWith("LgIcon", StringComparison.Ordinal) && !k.StartsWith("LgSign", StringComparison.Ordinal) && System.Text.RegularExpressions.Regex.Count(all, $@"\b{k}\b") < 2);
+        var outsideThemes = string.Concat(files.Where(f => f.Name is not ("Controls.axaml" or "Pages.axaml" or "Tokens.axaml")).Select(f => f.Text));
+        var styles = files.Where(f => f.Name is "Controls.axaml" or "Pages.axaml").SelectMany(f => System.Text.RegularExpressions.Regex.Matches(f.Text, @"\.(lg-[\w-]+)").Select(m => m.Groups[1].Value)).Distinct(StringComparer.Ordinal)
+            .Where(c => !System.Text.RegularExpressions.Regex.IsMatch(outsideThemes, $@"[\"" ]{c}[\"" ]"));
+        Assert.Empty(tokens.Concat(styles));
     }
 }

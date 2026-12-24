@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using System.Management;
 using System.Runtime.Versioning;
 using LocalGuard.Core.Abstractions;
@@ -91,7 +92,7 @@ public sealed class WindowsRecoveryProvider(ILocalGuardLogger? logger = null) : 
             else if (info.RestorePoints is { Count: > 0 })
             {
                 info.SystemRestoreEnabled = true;
-                info.SystemRestoreSummary = $"System Restore is on. {info.RestorePoints.Count} restore point(s) available.";
+                info.SystemRestoreSummary = $"System Restore is on. {Words.Count(info.RestorePoints.Count, "restore point")} available.";
             }
             else if (info.RestorePoints is not null)
             {

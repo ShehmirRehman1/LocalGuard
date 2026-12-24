@@ -29,7 +29,7 @@ public sealed partial class PcPages
                 PageParts.Fact("Processor in use", Percent(pc.CpuUtilizationPercent)), PageParts.Fact("Memory", pc.TotalMemoryGb is { } total ? $"{total:0.#} GB" : Unknown),
                 PageParts.Fact("Memory in use", Percent(pc.MemoryUtilizationPercent)), PageParts.Fact("Memory free", pc.AvailableMemoryGb is { } free ? $"{free:0.#} GB" : Unknown),
                 PageParts.Fact("Main board", Known(pc.Motherboard)), PageParts.Fact("BIOS", Known($"{pc.BiosVendor} {pc.BiosVersion}".Trim())), PageParts.Fact("BIOS from", Known(pc.BiosReleaseDate))
-            ]) { Footer = $"As it was at the last scan, {PageParts.Ago(scan.TimestampUtc).ToLowerInvariant()}." }
+            ])
         ];
         groups.Add(new Group("Memory modules", Rows(pc.RamModules, "HardwareInfo.RamModules", "Windows lists no memory module.", (m, i) => new Row($"{i}", m.Slot.Length > 0 ? m.Slot : $"Slot {i + 1}")
         {
@@ -76,9 +76,9 @@ public sealed partial class PcPages
         List<Group> groups = [];
         if (_driverSearch.IsEmpty)
         {
-            groups.AddGroup("Saved copies", _pc.DriverCopies.Select(c => new Row(c.Id, PageParts.Ago(c.CreatedUtc)) { Icon = PageIcon.Archive, Value = c.DriverCount is { } count ? PageParts.Count(count, "driver") : "Not counted", Path = Copy + c.Id }), most: 3);
+            groups.AddGroup("Saved copies", _pc.DriverCopies.Select(c => new Row(c.Id, PageParts.Ago(c.CreatedUtc)) { Icon = PageIcon.Archive, Value = c.DriverCount is { } count ? Words.Count(count, "driver") : "Not counted", Path = Copy + c.Id }), most: 3);
             groups.AddGroup("Not signed", found.Where(d => d.Item.IsSigned == false).Select(DriverRow), Tone.Wait, most: 5);
-            groups.AddGroup("Older than 3 years, not from Microsoft", found.Where(d => d.Item is { IsAgingThirdPartyDriver: true, IsSigned: not false }).Select(DriverRow), most: 5, footer: "Old is not bad by itself. Look for a newer one only when the device causes trouble.");
+            groups.AddGroup("Older than 3 years, not from Microsoft", found.Where(d => d.Item is { IsAgingThirdPartyDriver: true, IsSigned: not false }).Select(DriverRow), most: 5, footer: "Old is fine as long as the device works.");
             found.RemoveAll(d => d.Item.IsAgingThirdPartyDriver || d.Item.IsSigned == false);
         }
 
@@ -87,8 +87,8 @@ public sealed partial class PcPages
         else if (groups.Count == 0) groups.Add(new Group(string.Empty, [new TextRow("nothing", "No driver has this name.")]));
         return new Page
         {
-            Kind = PageKind.Hub, Title = all.Count > 0 ? PageParts.Count(all.Count, "driver") : TabNames.Drivers, Search = all.Count > 0 ? _driverSearch : null, Groups = groups,
-            Lead = _shell.Lead("A copy helps when a new driver breaks something."), Buttons = _shell.Buttons(new PageButton(ButtonNames.BackupDrivers, _pc.SaveDriversAsync))
+            Kind = PageKind.Hub, Title = all.Count > 0 ? Words.Count(all.Count, "driver") : TabNames.Drivers, Search = all.Count > 0 ? _driverSearch : null, Groups = groups,
+            Lead = _shell.Lead(string.Empty), Buttons = _shell.Buttons(new PageButton(ButtonNames.BackupDrivers, _pc.SaveDriversAsync))
         };
     }
 
@@ -114,6 +114,6 @@ public sealed partial class PcPages
         if (copy.Notes.Length > 0) groups.Add(new Group(string.Empty, [new TextRow("note", copy.Notes)]));
         groups.Add(new Group("Where it is", Directory.Exists(copy.BackupPath) ? [new TextRow("path", copy.BackupPath), _shell.Folder("folder", ButtonNames.OpenInstallFolder, copy.BackupPath)] : [new TextRow("gone", $"The folder {copy.BackupPath} is no longer there.")]));
         groups.Add(new Group("To use it", [new TextRow("1", "Open the Device Manager of Windows and find the device.", 1), new TextRow("2", "Choose Update driver, then Browse my computer.", 2), new TextRow("3", "Pick this folder.", 3)]));
-        return new Page { Kind = PageKind.One, Icon = PageIcon.Archive, Title = copy.DriverCount is { } count ? PageParts.Count(count, "driver") : "Copy of drivers", Lead = $"Saved {Converters.Details.When(copy.CreatedUtc)}.", Groups = groups };
+        return new Page { Kind = PageKind.One, Icon = PageIcon.Archive, Title = copy.DriverCount is { } count ? Words.Count(count, "driver") : "Copy of drivers", Lead = $"Saved {Converters.Details.When(copy.CreatedUtc)}.", Groups = groups };
     }
 }

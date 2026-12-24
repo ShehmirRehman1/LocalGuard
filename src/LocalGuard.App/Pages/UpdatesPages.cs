@@ -69,7 +69,7 @@ public sealed partial class UpdatesPages : IPageSource
         var urgent = ready.Where(IsUrgent).ToList();
         List<Group> groups = [];
         groups.AddGroup("Last updates", _updates.LastResults.Select(ResultRow), most: 4, footer: _updates.LastSummary);
-        groups.AddGroup("Crash since their update", Crashing.Select((c, i) => new Row($"crash{i}", c.Name) { Picture = _pictures.For(c.Name, null), Value = $"{PageParts.Count(c.Crashes, "crash", "crashes")}", Path = Crash + i }), Tone.Bad);
+        groups.AddGroup("Crash since their update", Crashing.Select((c, i) => new Row($"crash{i}", c.Name) { Picture = _pictures.For(c.Name, null), Value = $"{Words.Count(c.Crashes, "crash", "crashes")}", Path = Crash + i }), Tone.Bad);
         groups.AddGroup("Fix now", urgent.Select(RowOf), Tone.Bad);
         groups.AddGroup(ready.Count > 0 ? "Can wait" : string.Empty, UpdateGroup.All.Where(IsShown).Select(GroupRow), ready.Count > urgent.Count ? Tone.Wait : Tone.Quiet);
         groups.Add(new Group(string.Empty,
@@ -93,13 +93,13 @@ public sealed partial class UpdatesPages : IPageSource
 
     private List<string> WithoutAnswer => _updates.HasLookedOnline ? _updates.Scan!.Updates.FailedChecks : [];
 
-    private string Title(int ready) => ready > 0 ? PageParts.Count(ready, "update")
+    private string Title(int ready) => ready > 0 ? Words.Count(ready, "update")
         : !_updates.HasLookedOnline ? "Not looked yet"
         : WithoutAnswer.Count > 0 || NeedsYouCount > 0 ? "Nothing to install" : "Everything is up to date";
 
     private string Lead(IReadOnlyList<MaintenancePlanItem> ready)
     {
-        if (!_updates.HasLookedOnline) return ready.Count > 0 ? "From an earlier look. The last scan did not use the internet." : "Looking asks each source for newer versions. It installs nothing.";
+        if (!_updates.HasLookedOnline) return ready.Count > 0 ? "From an earlier look. The last scan did not use the internet." : string.Empty;
         List<string> parts = [];
         if (ready.Count(i => _updates.HoleOf(i.Update) is not null) is > 0 and var holes) parts.Add(holes == 1 ? "1 closes a security hole." : $"{holes} close security holes.");
         if (_updates.Plan.Items.Count - ready.Count is > 0 and var held) parts.Add($"{held} more {(held == 1 ? "is" : "are")} held back.");
@@ -146,7 +146,7 @@ public sealed partial class UpdatesPages : IPageSource
         groups.AddGroup(string.Empty, isChoosing ? choosable.Select(TickOf) : ready.Select(RowOf), most: 12);
         if (!isChoosing)
         {
-            groups.AddGroup("Optional", optional.Select(RowOf), most: 6, footer: "A working driver rarely needs a new one. Take it when a device misbehaves or its maker says so.");
+            groups.AddGroup("Optional", optional.Select(RowOf), most: 6, footer: "A working driver rarely needs a new one.");
             groups.AddGroup("Held back", held.Select(HeldRow), most: 6);
             if (group == UpdateGroup.Windows) groups.Add(WindowsItself());
         }
@@ -154,7 +154,7 @@ public sealed partial class UpdatesPages : IPageSource
         return new Page
         {
             Kind = PageKind.Hub, Title = group.Name, Groups = groups,
-            Lead = _shell.Lead(ready.Count > 0 ? PageParts.Count(ready.Count, "update") : _updates.HasLookedOnline ? "Up to date" : "Not looked yet"),
+            Lead = _shell.Lead(ready.Count > 0 ? Words.Count(ready.Count, "update") : _updates.HasLookedOnline ? "Up to date" : "Not looked yet"),
             Buttons = isChoosing
                 ? _shell.Buttons(new PageButton("Cancel", () => Choose(null), ButtonRole.Second), _chosen.Count > 0 ? new PageButton($"{ButtonNames.UpdateSelected} ({_chosen.Count})", UpdateChosenAsync) : null)
                 : _shell.Buttons(choosable.Count > 1 ? new PageButton(ButtonNames.Select, () => Choose(group.Key), ButtonRole.Second) : null,
@@ -166,7 +166,7 @@ public sealed partial class UpdatesPages : IPageSource
     [
         new Row("all", "All Windows updates") { Icon = PageIcon.Windows, Button = _shell.RowButton(ButtonNames.InstallWindowsUpdates, _updates.InstallWindowsUpdatesAsync) },
         new Row("linux", "Linux part of Windows") { Icon = PageIcon.Terminal, Button = _shell.RowButton(ButtonNames.UpdateWslKernel, _updates.UpdateLinuxPartAsync) }
-    ]) { Footer = "Windows Update also finds what a scan does not list. A restart may be needed afterwards." };
+    ]) { Footer = "A restart may be needed afterwards." };
 
     private void Choose(string? group)
     {

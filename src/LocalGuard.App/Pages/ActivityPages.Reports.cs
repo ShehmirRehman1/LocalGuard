@@ -41,7 +41,7 @@ public sealed partial class ActivityPages
                     Button = _reports.Saving is null ? new RowButton(ButtonNames.SaveReport, () => _reports.SaveAsync(k.Kind)) : null
                 }))
                 {
-                    Most = 3, Footer = _reports.HidesPersonalDetails ? "Reports hide your name. LocalGuard sends nothing." : "Reports contain your name and this PC's name. LocalGuard sends nothing."
+                    Most = 3, Footer = _reports.HidesPersonalDetails ? "Your name is hidden. LocalGuard sends nothing." : "Reports contain your name and this PC's name. LocalGuard sends nothing."
                 },
                 folder
             ]
@@ -55,7 +55,7 @@ public sealed partial class ActivityPages
         null => string.Empty,
         _ when _log.Warning.Length > 0 => "Not complete",
         [] => "Empty",
-        var lines => lines.Count(l => l.Level is LogLevel.Error or null) is > 0 and var errors ? PageParts.Count(errors, "error") : "No errors"
+        var lines => lines.Count(l => l.Level is LogLevel.Error or null) is > 0 and var errors ? Words.Count(errors, "error") : "No errors"
     };
 
     private Page LogPage()
@@ -78,7 +78,7 @@ public sealed partial class ActivityPages
         return new Page
         {
             Kind = PageKind.Hub, Title = TabNames.Log, Search = _logSearch, Groups = groups,
-            Lead = read is null ? "Reading…" : problems == 0 ? $"No warnings in the newest {PageParts.Count(lines.Count, "line")}." : $"{PageParts.Count(problems, "warning")} in the newest {lines.Count} lines.",
+            Lead = read is null ? "Reading…" : problems == 0 ? $"No warnings in the newest {Words.Count(lines.Count, "line")}." : $"{Words.Count(problems, "warning")} in the newest {lines.Count} lines.",
             Buttons = [new PageButton(ButtonNames.ReadLogAgain, _log.ReadAsync, ButtonRole.Second), new PageButton(_log.OnlyProblems ? ButtonNames.ShowAll : ButtonNames.OnlyProblems, () => _log.ShowOnlyProblems(!_log.OnlyProblems), ButtonRole.Second)]
         };
     }

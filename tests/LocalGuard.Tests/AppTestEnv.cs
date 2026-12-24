@@ -155,6 +155,7 @@ internal sealed class AppTestEnv : IDisposable
         public List<BrokerRequest> SingleCalls { get; } = [];
         public List<BrokerBatchRequest> BatchCalls { get; } = [];
         public BrokerResult? NextSingleResult { get; set; }
+        public Func<BrokerBatchRequest, BrokerBatchResult>? NextBatchResult { get; set; }
 
         public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken ct)
         {
@@ -165,7 +166,7 @@ internal sealed class AppTestEnv : IDisposable
         public Task<BrokerBatchResult> ExecuteBatchAsync(BrokerBatchRequest request, Action<BrokerStreamEvent>? onStreamEvent, CancellationToken ct)
         {
             BatchCalls.Add(request);
-            return Task.FromResult(new BrokerBatchResult { Succeeded = true });
+            return Task.FromResult(NextBatchResult?.Invoke(request) ?? new BrokerBatchResult { Succeeded = true });
         }
     }
 }

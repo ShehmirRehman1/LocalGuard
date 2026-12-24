@@ -32,6 +32,12 @@ public sealed class SecurityViewModel(LocalAdvisoryService advisories, LocalGuar
     /// <summary>LocalGuard changed this and knows the old value.</summary>
     public bool CanUndo(string? protection) => protection is not null && db.GetProtectionUndo(protection) is not null;
 
+    /// <summary>Keeps the old value of a protection, so that Undo can put it back.</summary>
+    internal void Remember(string id, int? value) => db.SaveProtectionUndo(id, value);
+
+    /// <summary>The change did not happen, so there is nothing to undo.</summary>
+    internal void Forget(string id) => db.RemoveProtectionUndo(id);
+
     public Task FixAsync(SecurityCheckResult check)
     {
         ArgumentNullException.ThrowIfNull(check);
@@ -51,8 +57,8 @@ public sealed class SecurityViewModel(LocalAdvisoryService advisories, LocalGuar
     public Task TurnOnAsync(string id, int? currentValue) => ChangeAsync(id, async setting =>
     {
         // Saved before the change, so a crash in between can never lose the old value
-        db.SaveProtectionUndo(id, currentValue);
-        if (!await change(BrokerActionId.ProtectionTurnOn, id, null, $"Turn on: {setting.Title}")) db.RemoveProtectionUndo(id);
+        Remember(id, currentValue);
+        if (!await change(BrokerActionId.ProtectionTurnOn, id, null, $"Turn on: {setting.Title}")) Forget(id);
     });
 
     public Task UndoAsync(string id) => ChangeAsync(id, async setting =>

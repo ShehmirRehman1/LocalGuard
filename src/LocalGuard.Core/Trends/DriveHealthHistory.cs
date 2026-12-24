@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -67,7 +68,7 @@ public static class DriveHealthHistory
         var firstErrors = readings.FirstOrDefault(r => r.UncorrectedErrors.HasValue);
         if (latest.UncorrectedErrors - firstErrors?.UncorrectedErrors is > 0 and var added)
         {
-            return (HealthStatus.Critical, $"{added} new unreadable-data error(s) since {Day(firstErrors!.TakenUtc)}. Back up your files now.");
+            return (HealthStatus.Critical, $"The drive could not read its data {Words.Count(added, "more time")} since {Day(firstErrors!.TakenUtc)}. Back up your files now.");
         }
 
         if (readings.Count == 1) return (HealthStatus.Healthy, $"Tracking started {Day(first.TakenUtc)}. Changes show up here after more scans.");

@@ -75,6 +75,22 @@ internal static class ShellLauncher
 
     internal static bool OpenRecycleBin(out string? error) => OpenInExplorer("shell:RecycleBinFolder", out error);
 
+    /// <summary>Restarts Windows without force, so an app with unsaved work can hold it up. Null when Windows accepted it.</summary>
+    internal static string? Restart()
+    {
+        try
+        {
+            using var proc = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "shutdown.exe"), ["/r", "/t", "0"]) { UseShellExecute = false, CreateNoWindow = true });
+            if (proc is null) return "Windows did not start its restart program.";
+            return !proc.WaitForExit(5000) || proc.ExitCode == 0 ? null : $"Windows answered with code {proc.ExitCode}.";
+        }
+        catch (Exception ex)
+        {
+            RunContext.Log.Error("ShellLauncher", "The PC could not be restarted", ex);
+            return ex.Message;
+        }
+    }
+
     private static bool OpenInExplorer(string fixedAddress, out string? error)
     {
         try

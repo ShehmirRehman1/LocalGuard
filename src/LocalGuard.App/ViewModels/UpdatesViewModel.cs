@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Planning;
@@ -101,9 +102,7 @@ public sealed partial class UpdatesViewModel : IDisposable
     /// <summary>Installs these updates with one question and at most one permission. Nothing else is touched.</summary>
     public async Task UpdateAsync(IReadOnlyCollection<string> keys)
     {
-        var chosen = keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var plan = new MaintenancePlan { Choices = Plan.Choices, Items = [.. Plan.Items.Select(i => Choose(i, chosen.Contains(KeyOf(i.Update))))] };
-        var updates = plan.Items.Where(IsReady).Select(i => i.Update).ToList();
+        var (plan, updates) = PlanFor(keys);
         if (updates.Count == 0)
         {
             _shell.Notify("There is nothing to update here.", ToastSeverity.Info);
@@ -116,19 +115,51 @@ public sealed partial class UpdatesViewModel : IDisposable
             return;
         }
 
-        if (!await _shell.Confirm(await AskAsync(updates)) || !Begin()) return;
+        if (await _shell.Confirm(await AskAsync(updates))) await InstallAsync(plan, updates, [], _ => { });
+    }
+
+    /// <summary>Installs these updates and does other administrator steps, all with one question and one permission.</summary>
+    /// <param name="ask">Makes the question from the updates that can be installed now.</param>
+    /// <param name="agreed">Runs after a yes, right before anything changes.</param>
+    /// <param name="alsoDone">Gets the results of the steps.</param>
+    internal async Task FixAsync(IReadOnlyCollection<string> keys, IReadOnlyList<BrokerBatchStep> steps, Func<List<PendingUpdateItem>, Task<Question>> ask, Action agreed, Action<IReadOnlyList<BrokerStepResult>> alsoDone)
+    {
+        var (plan, updates) = PlanFor(keys);
+        if (!await _shell.Confirm(await ask(updates))) return;
+        agreed();
+        if (!await InstallAsync(plan, updates, steps, alsoDone)) alsoDone([.. steps.Select(s => new BrokerStepResult { StepId = s.StepId, Action = s.Action, TargetId = s.TargetId })]);
+    }
+
+    private (MaintenancePlan Plan, List<PendingUpdateItem> Updates) PlanFor(IReadOnlyCollection<string> keys)
+    {
+        var chosen = keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var plan = new MaintenancePlan { Choices = Plan.Choices, Items = [.. Plan.Items.Select(i => Choose(i, chosen.Contains(KeyOf(i.Update))))] };
+        return (plan, [.. plan.Items.Where(IsReady).Select(i => i.Update)]);
+    }
+
+    /// <summary>False when it never came to the steps.</summary>
+    private async Task<bool> InstallAsync(MaintenancePlan plan, List<PendingUpdateItem> updates, IReadOnlyList<BrokerBatchStep> steps, Action<IReadOnlyList<BrokerStepResult>> alsoDone)
+    {
+        if (!Begin()) return false;
+        var isReported = false;
         foreach (var update in updates) _doing[KeyOf(update)] = "Waiting";
-        _shell.Say($"Preparing {updates.Count} updates…");
+        _shell.Say(updates.Count > 0 ? $"Preparing {Words.Count(updates.Count, "update")}…" : "Waiting for your permission…");
         Tell();
         try
         {
-            var report = await _executor.ExecutePlanAsync(plan, step => Avalonia.Threading.Dispatcher.UIThread.Post(() => Show(step, updates)), Safeguards(), _running!.Token);
+            var report = await _executor.ExecutePlanAsync(plan, step => Avalonia.Threading.Dispatcher.UIThread.Post(() => Show(step, updates)), Safeguards() with { AlsoDo = steps }, _running!.Token);
+            if (report.SafetyBlockedReason is null)
+            {
+                alsoDone(report.AlsoDone);
+                isReported = true;
+            }
+
             LastResults = [.. report.Items.Where(i => i.Outcome is not ("Left for later" or "Deferred"))];
             if (report.SafetyBlockedReason is { } blocked)
             {
                 LastSummary = blocked;
                 _shell.Notify(blocked, ToastSeverity.Error);
-                return;
+                return isReported;
             }
 
             var unconfirmed = report.Items.Count(i => i.Outcome == "Succeeded" && !i.Verified);
@@ -151,6 +182,8 @@ public sealed partial class UpdatesViewModel : IDisposable
         {
             Finish();
         }
+
+        return isReported;
     }
 
     /// <summary>Installs one update, also when it is held back, because the person asks for exactly this one.</summary>
@@ -229,7 +262,8 @@ public sealed partial class UpdatesViewModel : IDisposable
             _doing[KeyOf(update)] = step.State switch { "Starting" => "Updating", "Closing" => "Closing", "Succeeded" => "Done", "Failed" or "Skipped" => "Not updated", _ => "Waiting" };
         }
 
-        if (step is { State: "Starting", CurrentIndex: > 0 }) _shell.Say($"Updating {step.CurrentIndex} of {step.TotalCount}, {step.PackageName}…");
+        if (step.Source == Platform.Execution.UpdateBatchRunner.AlsoDoSource) _shell.Say($"{step.PackageName}…");
+        else if (step is { State: "Starting", CurrentIndex: > 0 }) _shell.Say($"Updating {step.CurrentIndex} of {step.TotalCount}, {step.PackageName}…");
         else if (step.State == "Closing") _shell.Say(step.Detail);
         Tell();
     }

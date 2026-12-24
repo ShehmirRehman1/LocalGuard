@@ -270,7 +270,7 @@ public sealed class SaferUpdatesTests : IDisposable
     {
         if (!OperatingSystem.IsWindows()) return;
         var broker = new FakeBroker();
-        ActionConfirmationSpec? shown = null;
+        Question? shown = null;
         using var vm = ViewModel(new FakeAdapter(), broker, spec => { shown = spec; return Task.FromResult(true); });
         vm.UpdateFromSnapshot(Snapshot(Driver()));
 
@@ -278,7 +278,7 @@ public sealed class SaferUpdatesTests : IDisposable
 
         Assert.Equal([BrokerActionId.CreateRestorePoint, BrokerActionId.WindowsDriverInstall], broker.Steps.Select(s => s.Action));
         Assert.Contains("driver", shown!.WhatChanges, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Roll Back Driver", shown.UndoNote, StringComparison.Ordinal);
+        Assert.Contains("Roll Back Driver", shown.Undo, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -328,7 +328,7 @@ public sealed class SaferUpdatesTests : IDisposable
         var both = new DeviceScanSnapshot { Updates = new UpdateSummary { PendingUpdates = [Driver(), Update("alpha")] } };
 
         Assert.DoesNotContain(DiagnosticRuleEngine.Evaluate(onlyDriver).Item2, f => f.RuleId == "updates.pending");
-        Assert.StartsWith("1 pending", DiagnosticRuleEngine.Evaluate(both).Item2.Single(f => f.RuleId == "updates.pending").Title, StringComparison.Ordinal);
+        Assert.StartsWith("1 update is", DiagnosticRuleEngine.Evaluate(both).Item2.Single(f => f.RuleId == "updates.pending").Title, StringComparison.Ordinal);
     }
 
     private static PendingUpdateItem Driver() => new()
@@ -348,7 +348,7 @@ public sealed class SaferUpdatesTests : IDisposable
     private MaintenanceExecutionService Service(FakeAdapter adapter, IBrokerClient? broker = null) =>
         new(broker ?? new FakeBroker(), new PackageAdapterRegistry([adapter, new WindowsDriverAdapter(NullLocalGuardLogger.Instance)], NullLocalGuardLogger.Instance), _db, freeSystemDriveGb: () => 100);
 
-    private UpdatesViewModel ViewModel(FakeAdapter adapter, FakeBroker? broker = null, Func<ActionConfirmationSpec, Task<bool>>? confirm = null) =>
+    private UpdatesViewModel ViewModel(FakeAdapter adapter, FakeBroker? broker = null, Func<Question, Task<bool>>? confirm = null) =>
         new(Service(adapter, broker), _db, confirm is null ? new Shell() : new Shell { Confirm = confirm });
 
     private sealed class FakeBroker : IBrokerClient

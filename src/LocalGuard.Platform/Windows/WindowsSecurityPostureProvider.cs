@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using System.Diagnostics;
 using System.Management;
 using System.Runtime.Versioning;
@@ -360,7 +361,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
         {
             using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer");
             using var policy = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Policies\Microsoft\Windows\System");
-            if (key is null) return UnknownCheck("smartscreen", "Warning about unknown programs (SmartScreen)", "The Windows setting could not be found.");
+            if (key is null) return UnknownCheck("smartscreen", "Unknown app warning (SmartScreen)", "The Windows setting could not be found.");
             var val = key.GetValue("SmartScreenEnabled")?.ToString() ?? "not set (Windows then warns)";
             var policyValue = policy?.GetValue("EnableSmartScreen");
             var disabled = policyValue is int chosen ? chosen == 0 : val.Equals("Off", StringComparison.OrdinalIgnoreCase);
@@ -368,7 +369,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             return new SecurityCheckResult
             {
                 Id = "smartscreen",
-                Title = "Warning about unknown programs (SmartScreen)",
+                Title = "Unknown app warning (SmartScreen)",
                 Status = disabled ? HealthStatus.AttentionRequired : HealthStatus.Healthy,
                 PlainSummary = disabled
                     ? "Windows does not warn before a harmful download is opened, because SmartScreen is off."
@@ -377,7 +378,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 RecommendedActionText = disabled ? "Enable SmartScreen in Windows Security > App & browser control." : null
             };
         }
-        catch (Exception ex) { return UnknownCheck("smartscreen", "Warning about unknown programs (SmartScreen)", ex.Message); }
+        catch (Exception ex) { return UnknownCheck("smartscreen", "Unknown app warning (SmartScreen)", ex.Message); }
     }
 
     private static SecurityCheckResult CheckSecureBoot()
@@ -689,9 +690,9 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                     Id = "windowsupdate.health",
                     Title = "Windows Update",
                     Status = HealthStatus.AttentionRequired,
-                    PlainSummary = $"Windows Updates are currently paused until {expiryUtc.ToLocalTime():yyyy-MM-dd}.",
+                    PlainSummary = $"Windows updates are paused until {expiryUtc.ToLocalTime():MMMM d, yyyy}.",
                     TechnicalDetails = $"wuauserv\\Start={startInt}; PauseUpdatesExpiryTime={pauseExpiry}",
-                    RecommendedActionText = "Resume Windows Updates in Settings > Windows Update once maintenance is complete."
+                    RecommendedActionText = "Open Windows Settings → Windows Update and click Resume updates."
                 };
             }
 
@@ -1058,7 +1059,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
 
         check.Found(list.Count);
         check.Limit($@"{fromWindows.Count} tasks in Windows' own folder (\Microsoft\Windows) are counted but not listed.");
-        if (unreadable > 0) check.Partly($"{unreadable} line(s) of the Windows task list could not be read.");
+        if (unreadable > 0) check.Partly($"{Words.Count(unreadable, "line")} of the Windows task list could not be read.");
 
         return list;
     }

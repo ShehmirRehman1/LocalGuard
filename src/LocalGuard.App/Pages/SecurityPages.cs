@@ -109,7 +109,7 @@ public sealed partial class SecurityPages : IPageSource
         return new Page
         {
             Kind = PageKind.Hub, Title = ScreenNames.Security, Groups = groups,
-            Lead = _shell.Lead(problems.Count > 0 ? $"{PageParts.Count(problems.Count, "thing")} to look at." : unknown > 0 || scan.Coverage.Checks.Count == 0 ? "Not everything could be checked." : "Nothing needs you."),
+            Lead = _shell.Lead(problems.Count > 0 ? $"{Words.Count(problems.Count, "thing")} to look at." : unknown > 0 || scan.Coverage.Checks.Count == 0 ? "Not everything could be checked." : "Nothing needs you."),
             Buttons = _shell.Buttons(unknown > 0 ? new PageButton(ButtonNames.ProbeFirmware, _security.CheckAsAdministratorAsync, ButtonRole.Second) : null)
         };
     }
@@ -132,7 +132,7 @@ public sealed partial class SecurityPages : IPageSource
         var main = checks.Find(c => c.Id is "defender.realtime" or "av.registered" or "av.unknown");
         List<Group> groups = [];
         groups.AddGroup(string.Empty, checks.Where(c => c != main).Select(CheckRow), most: 6);
-        groups.Add(new Group(string.Empty, [new Row("list", "List of known malware") { Icon = PageIcon.List, Value = _security.LastDefenderUpdate is { Succeeded: true } run ? $"Updated here {PageParts.Ago(run.When).ToLowerInvariant()}" : string.Empty, Button = _shell.RowButton(ButtonNames.UpdateDefender, _security.UpdateDefenderAsync) }]) { Footer = "Microsoft Defender also updates it by itself." });
+        groups.Add(new Group(string.Empty, [new Row("list", "List of known malware") { Icon = PageIcon.List, Value = _security.LastDefenderUpdate is { Succeeded: true } run ? $"Updated here {PageParts.Ago(run.When).ToLowerInvariant()}" : string.Empty, Button = _shell.RowButton(ButtonNames.UpdateDefender, _security.UpdateDefenderAsync) }]));
         if (_security.LastMalwareScan is { } last) groups.Add(new Group("Last scan from here", [PageParts.Fact("When", Converters.Details.When(last.When)), new TextRow("said", last.Summary.Length > 0 ? last.Summary : last.Succeeded ? "It finished." : "It did not finish.")]) { Sign = last.Succeeded ? Tone.Good : Tone.Wait });
         if (main is { TechnicalDetails.Length: > 0 }) groups.AddTechnical(_shell, [new TextRow("details", main.TechnicalDetails)]);
         return new Page
@@ -206,7 +206,7 @@ public sealed partial class SecurityPages : IPageSource
         groups.AddGroup("Off", Extras().Where(e => e.State.IsOn == false).Select(e => ExtraRow(e.State, e.Setting)), most: 8, footer: "If a trusted app stops working, undo the newest one.");
         groups.AddGroup("On", Extras().Where(e => e.State.IsOn == true).Select(e => ExtraRow(e.State, e.Setting)), Tone.Good, most: 6);
         groups.AddGroup("Not known", Extras().Where(e => e.State.IsOn is null).Select(e => ExtraRow(e.State, e.Setting)), footer: "Microsoft Defender did not answer.");
-        groups.Add(new Group("Not sure?", [new Row("audit", ButtonNames.EnableAuditRules) { Icon = PageIcon.List, Button = _shell.RowButton(ButtonNames.TurnOn, _security.OnlyWriteDownAsync) }]) { Footer = "Eight attack rules of Defender that block nothing and only write to the event log." });
+        groups.Add(new Group("Not sure?", [new Row("audit", ButtonNames.EnableAuditRules) { Icon = PageIcon.List, Button = _shell.RowButton(ButtonNames.TurnOn, _security.OnlyWriteDownAsync) }]) { Footer = "Eight rules that block nothing and only write down risky behavior." });
         groups.Add(Now.AsrRules.Count > 0
             ? new Group("Attack rules of Defender", Now.AsrRules.Select((r, i) => new Row($"{i}", r.RuleName) { Value = ModeOf(r), Path = $"{Rule}{i}" })) { Most = 5 }
             : new Group("Attack rules of Defender", [PageParts.Empty(_security.Scan, "SecurityPosture.AsrRules", "None is set.")]));
@@ -226,7 +226,7 @@ public sealed partial class SecurityPages : IPageSource
         return new Page
         {
             Kind = PageKind.One, Icon = state.IsOn == true ? PageIcon.Protected : PageIcon.Shield, Title = setting.Title,
-            Lead = _shell.Lead(state.IsOn switch { true => setting.OnText, false => setting.OffText, null => "Microsoft Defender did not answer, so this could not be checked." }),
+            Lead = _shell.Lead(state.IsOn is null ? "Microsoft Defender did not answer, so this could not be checked." : string.Empty),
             Groups = [new Group(string.Empty, [PageParts.Fact("Now", state.IsOn switch { true => "On", false => "Off", null => NotKnown }, state.IsOn == true ? Tone.Good : Tone.Quiet)]), new Group("What it does", [new TextRow("does", setting.WhatChanges)]), new Group("What may stop working", [new TextRow("may", setting.MayBreak)])],
             Buttons = _shell.Buttons(state.IsOn == false ? new PageButton(ButtonNames.TurnOn, () => _security.TurnOnAsync(id, state.CurrentValue)) : null, state.IsOn == true && _security.CanUndo(id) ? new PageButton(ButtonNames.Undo, () => _security.UndoAsync(id), ButtonRole.Second) : null)
         };
@@ -236,7 +236,7 @@ public sealed partial class SecurityPages : IPageSource
 
     private static Page RulePage(AsrRuleStatus rule) => new()
     {
-        Kind = PageKind.One, Icon = PageIcon.Shield, Title = rule.RuleName, Lead = "A rule of Microsoft Defender against tricks that attackers use.",
+        Kind = PageKind.One, Icon = PageIcon.Shield, Title = rule.RuleName,
         Groups = [new Group(string.Empty, [PageParts.Fact("Now", ModeOf(rule))]), new Group("Number at Microsoft", [new TextRow("id", rule.RuleId)])]
     };
 }

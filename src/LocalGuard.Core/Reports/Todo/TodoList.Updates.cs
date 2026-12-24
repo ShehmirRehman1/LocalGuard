@@ -48,7 +48,7 @@ public static partial class TodoList
                 {
                     Id = $"holes.{group.Key.Urgency}", Title = $"Update {names.Count} apps",
                     Why = $"The new versions close known security holes in {string.Join(", ", names)}.",
-                    Steps = StepsTo(All, null, "Select"), Place = All, RowName = null, RowDetail = null
+                    Steps = StepsTo(All, null, "Select"), Place = All, RowName = null, RowDetail = null, Updates = [.. group.SelectMany(i => i.Updates)]
                 };
             }
         }
@@ -114,7 +114,7 @@ public static partial class TodoList
             var decision = plan?.Items.Find(i => i.Update.Id == update.Id && i.Update.Source == update.Source);
             if (decision is null or { Disposition: PlanItemDisposition.WillUpdate })
             {
-                return row with { Place = PlaceOf(update), Steps = StepsTo(PlaceOf(update), update.Name, "Select") };
+                return row with { Place = PlaceOf(update), Steps = StepsTo(PlaceOf(update), update.Name, "Select"), Updates = [update] };
             }
 
             var entry = decision.Disposition == PlanItemDisposition.NeedsFreshInstall ? GuidePlace.To(AppGuide.Get("Uninstall")) : PlaceOf(update);
@@ -135,7 +135,7 @@ public static partial class TodoList
                 Why = $"Waiting: {string.Join(", ", ready.Take(10).Select(u => u.Name))}{(ready.Count > 10 ? $" and {ready.Count - 10} more" : string.Empty)}.",
                 Steps = StepsTo(All, null, "Select"),
                 Note = held.Count == 0 ? "Files and settings stay as they are." : $"{held.Count} more {(held.Count == 1 ? "is" : "are")} held back. The page of each one says why.",
-                Place = All
+                Place = All, Updates = ready
             };
         }
     }

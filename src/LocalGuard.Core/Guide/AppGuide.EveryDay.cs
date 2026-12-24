@@ -12,6 +12,8 @@ public static partial class AppGuide
     [
         new("SearchEverything", ScreenNames.SideMenu, null, ButtonNames.SearchEverything, "Finds a problem, a page or a button by its name. Ctrl+K opens it too."),
         new("ScanPc", ScreenNames.Home, null, ButtonNames.ScanPc, "Checks everything again. It installs and changes nothing, and does not look for updates online."),
+        new("FixAll", ScreenNames.Home, null, ButtonNames.FixAll, "Appears when LocalGuard can solve two or more problems itself. Lists them first, then turns on protections and installs updates with one permission.", GuideEffect.Changes, GuideAdmin.Yes, "A protection has Undo on its page. " + OldVersion),
+        new("RestartPc", ScreenNames.Home, null, ButtonNames.RestartPc, "Appears when Windows waits for a restart. Asks first, then restarts the PC. Save your open work before.", GuideEffect.Changes, Undo: "Nothing to undo."),
         new("UpdateLocalGuardFromTop", ScreenNames.Home, null, ButtonNames.UpdateNow, "Appears when a newer LocalGuard exists. Installs it and opens LocalGuard again.", GuideEffect.Changes, GuideAdmin.Yes, "Older versions stay available on the GitHub page of LocalGuard."),
         new("SeeEveryCheck", ScreenNames.Home, null, ButtonNames.SeeEveryCheck, "Opens the list of all checks, with what was found and what could not be checked."),
 
@@ -51,7 +53,7 @@ public static partial class AppGuide
         new("MalwareScan", ScreenNames.Security, TabNames.Antivirus, ButtonNames.MalwareScan, "Microsoft Defender searches the usual places for malware. LocalGuard itself never searches files for malware.", Admin: GuideAdmin.Yes) { Actions = [BrokerActionId.DefenderQuickScan] },
         new("UpdateDefender", ScreenNames.Security, TabNames.Antivirus, ButtonNames.UpdateDefender, "Downloads the newest list of known malware for Microsoft Defender.", GuideEffect.Changes, GuideAdmin.Yes, "Not needed. Newer lists replace older ones all the time.") { Actions = [BrokerActionId.DefenderUpdateSignatures] },
         new("CheckWithAdmin", ScreenNames.Security, TabNames.WindowsProtection, ButtonNames.ProbeFirmware, "Appears when Windows shows some settings only to administrators. Reads them and changes nothing.", Admin: GuideAdmin.Yes),
-        new("TurnOnSetting", ScreenNames.Security, TabNames.WindowsProtection, ButtonNames.TurnOn, "Appears beside a setting that LocalGuard can make safe. Changes this one Windows setting.", GuideEffect.Changes, GuideAdmin.Yes, "Undo, on the page of the same setting, where LocalGuard remembers the old value. Otherwise the Windows settings.")
+        new("TurnOnSetting", ScreenNames.Security, TabNames.WindowsProtection, ButtonNames.TurnOn, "Appears beside a setting that LocalGuard can make safe. Changes this one Windows setting.", GuideEffect.Changes, GuideAdmin.Yes, "Undo, on the page of the same setting.")
         {
             Actions = [BrokerActionId.EnableDefenderPuaProtection, BrokerActionId.EnableFirewallAllProfiles, BrokerActionId.EnableLsaRunAsPpl]
         },

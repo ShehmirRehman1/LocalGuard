@@ -20,7 +20,7 @@ public sealed partial class AppGuideTests
     /// <summary>The words of the parts that are described as pages, on every page that can be reached.</summary>
     private static readonly Dictionary<string, (HashSet<string> Buttons, HashSet<string> Rows)> Pages = new(StringComparer.Ordinal)
     {
-        [ScreenNames.Home] = WordsOf(HomePagesTests.Crawl(HomePagesTests.Make([]), HomePagesTests.Troubled()).Values),
+        [ScreenNames.Home] = WordsOf(HomePagesTests.Crawl(HomePagesTests.Make([]), HomePagesTests.Troubled()).Values.Concat(HomePagesTests.Crawl(HomePagesTests.Make([]), FixAllTests.Troubled()).Values)),
         [ScreenNames.Updates] = WordsOf(UpdatesPagesTests.EveryPage()),
         [ScreenNames.Apps] = WordsOf(AppsPagesTests.EveryPage()),
         [ScreenNames.Storage] = WordsOf(StoragePagesTests.EveryPage()),

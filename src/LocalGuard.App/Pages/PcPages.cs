@@ -96,7 +96,7 @@ public sealed partial class PcPages : IPageSource
             new Row("older", TabNames.InstalledLately) { Icon = PageIcon.Update, Path = "updates/history" }
         ]));
 
-        var uptime = scan.OsInfo.Uptime is { } on ? $", on for {(on.TotalDays >= 2 ? $"{(int)on.TotalDays} days" : PageParts.Count(Math.Max(1, (int)on.TotalHours), "hour"))}" : string.Empty;
+        var uptime = scan.OsInfo.Uptime is { } on ? $", on for {(on.TotalDays >= 2 ? $"{(int)on.TotalDays} days" : Words.Count(Math.Max(1, (int)on.TotalHours), "hour"))}" : string.Empty;
         return new Page { Kind = PageKind.Hub, Title = ScreenNames.ThisPc, Lead = _shell.Lead($"{scan.OsInfo.Edition}{uptime}."), Buttons = _shell.Buttons(), Groups = groups };
     }
 
@@ -143,10 +143,10 @@ public sealed partial class PcPages : IPageSource
             PageParts.Fact("Errors when reading", drive.ReadErrorsUncorrected is { } reads ? $"{reads:N0}" : wasRead ? "Not reported" : NotRead), PageParts.Fact("Errors when writing", drive.WriteErrorsUncorrected is { } writes ? $"{writes:N0}" : wasRead ? "Not reported" : NotRead)
         ];
         if (drive.SparePercent is { } spare) facts.Add(PageParts.Fact("Spare room left", $"{spare}%"));
-        List<Group> groups = [new Group(string.Empty, facts) { Footer = drive.HealthReadUtc is { } read ? $"Read {PageParts.Ago(read).ToLowerInvariant()}." : $"{ButtonNames.ProbeFirmware} may show wear and errors." }];
+        List<Group> groups = [new Group(string.Empty, facts) { Footer = drive.HealthReadUtc is { } read ? DateTimeOffset.UtcNow - read < TimeSpan.FromDays(1) ? string.Empty : $"Read {PageParts.Ago(read).ToLowerInvariant()}." : $"{ButtonNames.ProbeFirmware} may show wear and errors." }];
         groups.Add(Hardware.DriveTrends.Find(t => t.Name == drive.Name) is { } trend
-            ? new Group("Over time", [new TextRow("head", trend.Headline) { Tone = PageParts.ToneOf(trend.Status) }, new TextRow("more", trend.Details)]) { Footer = $"From {PageParts.Count(trend.ReadingCount, "day")} since {PageParts.Ago(trend.SinceUtc)}." }
-            : new Group("Over time", [new TextRow("none", "No history yet. It grows with every day on which the drive is read.")]));
+            ? new Group("Over time", [new TextRow("head", trend.Headline) { Tone = PageParts.ToneOf(trend.Status) }, new TextRow("more", trend.Details)]) { Footer = $"From {Words.Count(trend.ReadingCount, "day")} since {PageParts.Ago(trend.SinceUtc)}." }
+            : new Group("Over time", [new TextRow("none", "No history yet.")]));
         return new Page
         {
             Kind = PageKind.One, Icon = PageIcon.Drive, Title = drive.Name, Groups = groups,
@@ -186,7 +186,7 @@ public sealed partial class PcPages : IPageSource
         groups.AddGroup("Shutdowns nobody asked for, last 30 days", Hardware.UnexpectedShutdownEvents.Select((c, i) => CrashRow(c, Hardware.RecentCrashes.Count + i, null)), most: 6);
         if (Hardware.RecentCrashes.Count == 0) groups.Insert(0, new Group(string.Empty, [PageParts.Empty(_pc.Scan, "HardwareInfo.RecentCrashes", "No app crashed in the last 7 days.")]));
         if (Hardware.UnexpectedShutdownEvents.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_pc.Scan, "HardwareInfo.UnexpectedShutdownEvents", "No unexpected shutdown in the last 30 days.")]));
-        return new Page { Kind = PageKind.Hub, Title = TabNames.Crashes, Lead = "From the event log of Windows.", Groups = groups };
+        return new Page { Kind = PageKind.Hub, Title = TabNames.Crashes, Groups = groups };
     }
 
     private static string NameOf(ReliabilityEvent crash) => crash.ProductName.Length > 0 ? crash.ProductName : "Unexpected shutdown";

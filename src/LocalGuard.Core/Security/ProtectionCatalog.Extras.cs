@@ -7,7 +7,7 @@ public static partial class ProtectionCatalog
     [
         new()
         {
-            Id = "network-protection", Title = "Block dangerous websites in every app", IsExtra = true,
+            Id = "network-protection", Title = "Block dangerous websites", IsExtra = true,
             ValueName = "EnableNetworkProtection", OnValue = 1, MaxValue = 2, IsOnWhenNotSet = false,
             OnText = "Microsoft Defender blocks known dangerous addresses in every app.",
             OffText = "Only your browser warns about dangerous websites. Other apps can still connect to them.",
@@ -16,7 +16,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "folder-protection", Title = "Ransomware protection for your folders", IsExtra = true,
+            Id = "folder-protection", Title = "Ransomware protection", IsExtra = true,
             ValueName = "EnableControlledFolderAccess", OnValue = 1, MaxValue = 4, IsOnWhenNotSet = false,
             OnText = "Unknown programs cannot change files in Documents, Pictures and similar folders.",
             OffText = "Any program you run can change or lock your documents and pictures.",
@@ -25,7 +25,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "autoplay", Title = "No AutoPlay for USB sticks and discs", IsExtra = true,
+            Id = "autoplay", Title = "No AutoPlay for USB sticks", IsExtra = true,
             KeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer", ValueName = "NoDriveTypeAutoRun",
             OnValue = 255, MaxValue = 255, IsOnWhenNotSet = false,
             OnText = "Nothing opens by itself when you plug in a drive.",
@@ -35,7 +35,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "name-lookup", Title = "No name requests to strangers on the network", IsExtra = true,
+            Id = "name-lookup", Title = "No name requests to strangers", IsExtra = true,
             KeyPath = @"SOFTWARE\Policies\Microsoft\Windows NT\DNSClient", ValueName = "EnableMulticast",
             OnValue = 0, MaxValue = 1, IsOnWhenNotSet = false,
             OnText = "Windows does not ask the whole network when it cannot find a name.",
@@ -95,7 +95,7 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "printer-access", Title = "No printer access from other computers", IsExtra = true,
+            Id = "printer-access", Title = "No printer access from outside", IsExtra = true,
             KeyPath = @"SOFTWARE\Policies\Microsoft\Windows NT\Printers", ValueName = "RegisterSpoolerRemoteRpcEndPoint",
             OnValue = 2, MaxValue = 2, IsOnWhenNotSet = false,
             OnText = "Other computers cannot reach the printing service of this PC.",

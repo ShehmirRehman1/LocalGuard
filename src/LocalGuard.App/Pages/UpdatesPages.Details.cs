@@ -132,7 +132,7 @@ public sealed partial class UpdatesPages
                 [
                     PageParts.Fact("Crashes since then", $"{app.Crashes}", Tone.Bad), PageParts.Fact("Last crash", Details.When(app.LastCrashUtc)), PageParts.Fact("Updated", Details.Day(app.UpdatedUtc)),
                     PageParts.Fact("Version before", app.PreviousVersion), PageParts.Fact("Version now", app.NewVersion), PageParts.Fact("Comes from", app.Source)
-                ]) { Footer = "It did not crash once in the two weeks before. A newer version may solve it too." }
+                ]) { Footer = "It did not crash in the two weeks before." }
             ]
         };
     }

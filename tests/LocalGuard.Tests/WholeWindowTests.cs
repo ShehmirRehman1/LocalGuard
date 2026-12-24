@@ -189,7 +189,7 @@ public sealed class WholeWindowTests
     internal static void Picture(Window window, string name)
     {
         if (Environment.GetEnvironmentVariable("LOCALGUARD_PICTURES") is not { Length: > 0 } folder) return;
-        for (var end = DateTime.UtcNow.AddSeconds(1.1); DateTime.UtcNow < end; Thread.Sleep(20)) Settle();
+        for (var end = DateTime.UtcNow.AddSeconds(name.StartsWith("w-", StringComparison.Ordinal) ? 1.1 : 0.4); DateTime.UtcNow < end; Thread.Sleep(20)) Settle();
         using var picture = window.CaptureRenderedFrame();
         picture?.Save(Path.Combine(folder, name + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
     }

@@ -45,7 +45,7 @@ internal static class Program
             CliMode.Update => RunCliUpdateAsync(cli, logger).GetAwaiter().GetResult(),
             _ => RunWindow(args)
         };
-        logger.Log(new LogEvent(LogLevel.Info, "app.stop", "App", $"LocalGuard ended with code {exitCode}. {logger.LostLines} log line(s) were lost."));
+        logger.Log(new LogEvent(LogLevel.Info, "app.stop", "App", $"LocalGuard ended with code {exitCode}. Lost log lines: {logger.LostLines}."));
         return exitCode;
     }
 

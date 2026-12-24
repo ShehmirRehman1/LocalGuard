@@ -46,7 +46,7 @@ public static class DiagnosticRuleEngine
                     Title = check.Title,
                     PlainSummary = check.PlainSummary,
                     TechnicalDetails = check.TechnicalDetails,
-                    Recommendation = check.RecommendedActionText ?? "Review and re-enable this protection immediately.",
+                    Recommendation = check.RecommendedActionText ?? "Turn this protection on again.",
                     Safety = check.Safety,
                     SuggestedBrokerAction = check.ProtectionId is null ? check.SuggestedBrokerAction : null // changed on the Security page, which remembers the old value
                 });
@@ -61,7 +61,7 @@ public static class DiagnosticRuleEngine
                     Title = check.Title,
                     PlainSummary = check.PlainSummary,
                     TechnicalDetails = check.TechnicalDetails,
-                    Recommendation = check.RecommendedActionText ?? "Review this security setting.",
+                    Recommendation = check.RecommendedActionText ?? "Look at this setting.",
                     Safety = check.Safety,
                     SuggestedBrokerAction = check.ProtectionId is null ? check.SuggestedBrokerAction : null // changed on the Security page, which remembers the old value
                 });
@@ -76,10 +76,10 @@ public static class DiagnosticRuleEngine
                 RuleId = "security.startup.unsigned",
                 Category = "Security",
                 Severity = FindingSeverity.Medium,
-                Title = $"{unsignedStartup.Count} unsigned startup program(s) detected",
-                PlainSummary = "One or more programs configured to run at login do not have a valid digital publisher signature.",
+                Title = $"{Words.Count(unsignedStartup.Count, "program without a signature starts", "programs without a signature start")} with Windows",
+                PlainSummary = "A signature says who made a program. Without one, nobody vouches for it.",
                 TechnicalDetails = string.Join(Environment.NewLine, unsignedStartup.Select(u => $"{u.Name} [{u.Location}]: {u.Command}")),
-                Recommendation = "Confirm each unsigned startup program is software you intentionally installed.",
+                Recommendation = "Check that you know each one.",
                 Safety = SafetyClassification.ReadOnly
             });
         }
@@ -92,10 +92,10 @@ public static class DiagnosticRuleEngine
                 RuleId = "security.startup.unusual",
                 Category = "Security",
                 Severity = unusualStartup.Exists(s => s.IsAuthenticodeSigned != true) ? FindingSeverity.High : FindingSeverity.Medium,
-                Title = $"{unusualStartup.Count} item(s) start from an unusual place",
+                Title = $"{Words.Count(unusualStartup.Count, "program starts", "programs start")} from an unusual place",
                 PlainSummary = "These places are normally empty or hold only Windows files. Some trusted tools use them, but so does malware.",
                 TechnicalDetails = string.Join(Environment.NewLine, unusualStartup.Select(u => $"{u.Location} - {u.Name}: {u.Command}")),
-                Recommendation = "Open Security > Startup & Network and check that you know each one. If not, run a Microsoft Defender scan.",
+                Recommendation = $"Open {AppGuide.PlaceOf(ScreenNames.Security, TabNames.StartsWithWindows)} and check that you know each one. If not, scan for malware.",
                 Safety = SafetyClassification.ReadOnly
             });
         }
@@ -111,7 +111,7 @@ public static class DiagnosticRuleEngine
                 Title = outsideStore.Count == 1 ? "1 browser extension is not from a store" : $"{outsideStore.Count} browser extensions are not from a store",
                 PlainSummary = "Nobody checked these before they came into your browser. Some belong to programs you installed or to your own work, but unwanted software uses the same way.",
                 TechnicalDetails = string.Join(Environment.NewLine, outsideStore.Select(e => $"{e.Browser} ({e.Profile}) - {e.Name} {e.Version} [{e.Id}]: {e.DescribeOrigin()}")),
-                Recommendation = "Open Security > Startup & Network and check that you know each one. If not, remove it on the Extensions page of the browser.",
+                Recommendation = $"Open {AppGuide.PlaceOf(ScreenNames.Security, TabNames.BrowserAddOns)} and check that you know each one. If not, remove it on the Extensions page of the browser.",
                 Safety = SafetyClassification.ReadOnly
             });
         }
@@ -124,10 +124,10 @@ public static class DiagnosticRuleEngine
                 RuleId = "security.services.unsigned",
                 Category = "Security",
                 Severity = FindingSeverity.Medium,
-                Title = $"{unsignedServices.Count} unsigned auto-start third-party service(s) detected",
-                PlainSummary = "One or more third-party services configured to start automatically do not carry a valid publisher signature.",
+                Title = $"{Words.Count(unsignedServices.Count, "service without a signature runs", "services without a signature run")} in the background",
+                PlainSummary = "A signature says who made a program. Without one, nobody vouches for it.",
                 TechnicalDetails = string.Join(Environment.NewLine, unsignedServices.Select(s => $"{s.DisplayName} ({s.ServiceName}): {s.ImagePath}")),
-                Recommendation = "Review these services in Security to confirm each belongs to software you trust.",
+                Recommendation = $"Open {AppGuide.PlaceOf(ScreenNames.Security, TabNames.StartsWithWindows)} and check that you know each one.",
                 Safety = SafetyClassification.ReadOnly
             });
         }
@@ -140,10 +140,10 @@ public static class DiagnosticRuleEngine
                 RuleId = "security.network.exposed-listeners",
                 Category = "Security",
                 Severity = FindingSeverity.Info,
-                Title = $"{exposedListeners.Select(l => (l.Port, l.ProcessId)).Distinct().Count()} program connection(s) are open to your network",
+                Title = Words.Count(exposedListeners.Select(l => (l.Port, l.ProcessId)).Distinct().Count(), "connection is open to your network", "connections are open to your network"),
                 PlainSummary = "These programs wait for connections from other devices, not only from this PC. The firewall decides who gets through.",
                 TechnicalDetails = string.Join(Environment.NewLine, exposedListeners.Select(l => $"{l.Protocol} {l.LocalAddress}:{l.Port} -> {l.ProcessName}[{l.ProcessId}]")),
-                Recommendation = "Review listening services in Security to confirm none are unintended background servers.",
+                Recommendation = $"Open {AppGuide.PlaceOf(ScreenNames.Security, TabNames.NetworkAccess)} and check that you know each program.",
                 Safety = SafetyClassification.ReadOnly
             });
         }
@@ -155,10 +155,10 @@ public static class DiagnosticRuleEngine
                 RuleId = "security.hosts.custom-entries",
                 Category = "Security",
                 Severity = FindingSeverity.Info,
-                Title = "Custom entries found in system hosts file",
-                PlainSummary = $"Your system hosts file contains {posture.CustomHostsEntriesCount} custom domain mapping(s).",
+                Title = "The hosts file sends some addresses elsewhere",
+                PlainSummary = $"This file of Windows decides where web addresses lead. It has {Words.Count(posture.CustomHostsEntriesCount ?? 0, "entry", "entries")} that Windows did not put there.",
                 TechnicalDetails = string.Join(Environment.NewLine, posture.CustomHostsEntries.Select(e => $"address: {e}")),
-                Recommendation = "Verify these entries are intentional (for example, local development or ad blocking) and not left behind by unwanted software.",
+                Recommendation = "Ad blockers and programming tools add such entries. If you use neither, scan for malware.",
                 Safety = SafetyClassification.ReadOnly
             });
         }
@@ -199,10 +199,10 @@ public static class DiagnosticRuleEngine
                 RuleId = "os.lifecycle.eol",
                 Category = "System",
                 Severity = FindingSeverity.Critical,
-                Title = "Operating system version has reached End of Life",
+                Title = "This Windows gets no more fixes",
                 PlainSummary = os.LifecycleNote,
                 TechnicalDetails = $"{os.Edition} {os.Version} (Build {os.Build})",
-                Recommendation = "Plan an upgrade to a supported OS release so security patches continue.",
+                Recommendation = "Move to a newer Windows. New security holes stay open in this one.",
                 Safety = SafetyClassification.Unsupported
             });
         }
@@ -213,10 +213,10 @@ public static class DiagnosticRuleEngine
                 RuleId = "os.lifecycle.approaching-eol",
                 Category = "System",
                 Severity = FindingSeverity.Low,
-                Title = "Operating system servicing end approaching",
+                Title = "This Windows soon gets no more fixes",
                 PlainSummary = os.LifecycleNote,
                 TechnicalDetails = $"{os.Edition} {os.Version} (Build {os.Build})",
-                Recommendation = "Prepare to update to the next feature release when ready.",
+                Recommendation = "Install the next big version from Windows Update before that day.",
                 Safety = SafetyClassification.ReadOnly
             });
         }
@@ -228,12 +228,12 @@ public static class DiagnosticRuleEngine
                 RuleId = "os.pending-reboot",
                 Category = "System",
                 Severity = FindingSeverity.Medium,
-                Title = "System restart pending",
-                PlainSummary = "Your operating system reports pending updates or file operations that require a restart to complete.",
+                Title = "The PC needs a restart",
+                PlainSummary = "Windows waits for a restart to finish updates.",
                 TechnicalDetails = os.PendingRebootReasons.Count > 0
                     ? string.Join(Environment.NewLine, os.PendingRebootReasons)
-                    : "Pending reboot signal detected.",
-                Recommendation = "Restart your device before applying major runtime or OS upgrades.",
+                    : "Windows gave no reason.",
+                Recommendation = "Save your work and restart the PC.",
                 Safety = SafetyClassification.ReadOnly
             });
         }
@@ -245,7 +245,7 @@ public static class DiagnosticRuleEngine
                 RuleId = "os.leftover-files",
                 Category = "System",
                 Severity = FindingSeverity.Info,
-                Title = $"{os.LeftoverFileOperations.Count} leftover file(s) go away at the next restart",
+                Title = $"{Words.Count(os.LeftoverFileOperations.Count, "leftover file goes", "leftover files go")} away at the next restart",
                 PlainSummary = "Installers left temporary files behind that Windows removes when it starts. No restart is needed for them.",
                 TechnicalDetails = string.Join(Environment.NewLine, os.LeftoverFileOperations),
                 Recommendation = "Nothing to do. They disappear the next time you restart.",
@@ -263,7 +263,7 @@ public static class DiagnosticRuleEngine
                 RuleId = $"hardware.disk.trend.{SanitizeId(trend.Name)}",
                 Category = "Hardware",
                 Severity = trend.Status == HealthStatus.Critical ? FindingSeverity.Critical : FindingSeverity.Medium,
-                Title = $"Storage drive '{trend.Name}' is changing for the worse",
+                Title = $"The drive {trend.Name} is getting worse",
                 PlainSummary = trend.Headline,
                 TechnicalDetails = trend.Details,
                 Recommendation = trend.Status == HealthStatus.Critical
@@ -285,10 +285,10 @@ public static class DiagnosticRuleEngine
                     RuleId = $"hardware.disk.critical.{SanitizeId(disk.Name)}",
                     Category = "Hardware",
                     Severity = FindingSeverity.Critical,
-                    Title = $"Storage drive '{disk.Name}' shows critical health indicators",
-                    PlainSummary = "A storage drive is reporting hardware health degradation, uncorrected I/O errors, or heavy wear.",
+                    Title = $"The drive {disk.Name} may be failing",
+                    PlainSummary = "The drive reports errors, data it cannot read, or very heavy wear.",
                     TechnicalDetails = $"Status={disk.HealthStatusText}; Wear={disk.WearPercent?.ToString() ?? "N/A"}%; ReadErrors={disk.ReadErrorsUncorrected?.ToString() ?? "N/A"}; WriteErrors={disk.WriteErrorsUncorrected?.ToString() ?? "N/A"}",
-                    Recommendation = "Back up important data immediately and check drive diagnostics.",
+                    Recommendation = "Copy your important files to another place now. Then have the drive replaced.",
                     Safety = SafetyClassification.ReadOnly
                 });
             }
@@ -301,13 +301,13 @@ public static class DiagnosticRuleEngine
                     Category = "Hardware",
                     Severity = FindingSeverity.Medium,
                     Title = isHighWear
-                        ? $"Storage drive '{disk.Name}' wear is {disk.WearPercent}%"
-                        : $"Storage drive '{disk.Name}' temperature is elevated ({disk.TemperatureCelsius:F0} °C)",
+                        ? $"The drive {disk.Name} is {disk.WearPercent}% worn"
+                        : $"The drive {disk.Name} is hot ({disk.TemperatureCelsius:F0} °C)",
                     PlainSummary = isHighWear
-                        ? "Your SSD has used a significant portion of its rated write endurance."
-                        : "Storage drive temperature exceeds 65 °C, which can accelerate wear or trigger thermal throttling.",
+                        ? "Drives like this wear out with writing, and most of its planned life is used."
+                        : "Above 65 °C a drive gets slower and wears out sooner.",
                     TechnicalDetails = $"Disk={disk.Name}; MediaType={disk.MediaType}; Wear={disk.WearPercent?.ToString() ?? "N/A"}%; TempC={disk.TemperatureCelsius?.ToString("F0") ?? "N/A"}",
-                    Recommendation = "Ensure regular backups are active, verify airflow/cooling, and monitor drive trends over time.",
+                    Recommendation = "Keep a copy of your important files. For heat, clean the fans and keep the air slots free.",
                     Safety = SafetyClassification.ReadOnly
                 });
             }
@@ -321,10 +321,10 @@ public static class DiagnosticRuleEngine
                     RuleId = $"hardware.disk.low-space.{SanitizeId(disk.Name)}",
                     Category = "Storage",
                     Severity = FindingSeverity.Medium,
-                    Title = $"Low free storage on '{disk.Name}' ({disk.FreeSpaceGb:F1} GB free)",
-                    PlainSummary = $"Drive '{disk.Name}' has only {disk.FreeSpacePercent:F1}% free space remaining, which can slow updates and system performance.",
+                    Title = $"{disk.FreeSpaceGb:F1} GB left on {disk.Name}",
+                    PlainSummary = $"Only {disk.FreeSpacePercent:F0}% of {disk.Name} is free. Windows gets slow and updates fail when a drive is full.",
                     TechnicalDetails = $"Free={disk.FreeSpaceGb:F2} GB / Total={disk.TotalSizeGb:F2} GB ({disk.FreeSpacePercent:F1}%)",
-                    Recommendation = "Review removable caches or large unused files.",
+                    Recommendation = $"Choose what to clean under {ScreenNames.Storage}. {TabNames.BigFiles} shows what else takes space.",
                     Safety = SafetyClassification.ReadOnly
                 });
             }
@@ -337,10 +337,10 @@ public static class DiagnosticRuleEngine
                 RuleId = "hardware.battery.wear",
                 Category = "Hardware",
                 Severity = FindingSeverity.Low,
-                Title = $"Battery capacity has degraded by {hardware.Battery.WearPercent:F1}%",
-                PlainSummary = $"Your battery currently holds about {100 - hardware.Battery.WearPercent:F0}% of its original design capacity.",
+                Title = $"The battery holds {100 - hardware.Battery.WearPercent:F0}% of what it held when new",
+                PlainSummary = "Every battery gets weaker with age.",
                 TechnicalDetails = $"Design={hardware.Battery.DesignCapacityMwh} mWh; FullCharge={hardware.Battery.FullChargeCapacityMwh} mWh",
-                Recommendation = "Normal aging for laptops; consider battery calibration or replacement if runtime is insufficient.",
+                Recommendation = "Replace it if the laptop no longer runs long enough for you.",
                 Safety = SafetyClassification.ReadOnly
             });
         }
@@ -361,7 +361,7 @@ public static class DiagnosticRuleEngine
                 PlainSummary = "The PC started again without having shut down properly. A power cut, a freeze or holding the power button all look like this.",
                 TechnicalDetails = string.Join(Environment.NewLine,
                     hardware.UnexpectedShutdownEvents.Select(e => $"{e.TimestampUtc.ToLocalTime():yyyy-MM-dd HH:mm} | {e.Summary}")),
-                Recommendation = "Check power supply/battery health, GPU/chipset drivers, and thermals.",
+                Recommendation = "Often the reason is heat, the power supply or a graphics driver. Compare the dates with what you did then.",
                 Safety = SafetyClassification.ReadOnly
             });
         }
@@ -376,11 +376,11 @@ public static class DiagnosticRuleEngine
                 RuleId = "hardware.drivers.unsigned",
                 Category = "Hardware",
                 Severity = FindingSeverity.Low,
-                Title = $"{unsignedThirdPartyDrivers.Count} unsigned third-party device driver(s)",
-                PlainSummary = "Some installed device drivers report missing digital signature metadata.",
+                Title = Words.Count(unsignedThirdPartyDrivers.Count, "driver has no signature", "drivers have no signature"),
+                PlainSummary = "A signature says who made a driver. Without one, nobody vouches for it.",
                 TechnicalDetails = string.Join(Environment.NewLine,
                     unsignedThirdPartyDrivers.Select(d => $"{d.DeviceName} ({d.Provider}) v{d.Version}")),
-                Recommendation = "Review these drivers in Hardware and update from the device vendor if unexpected.",
+                Recommendation = $"Open {AppGuide.PlaceOf(ScreenNames.ThisPc, TabNames.Drivers)}. If you do not know the device, look for a driver from its maker.",
                 Safety = SafetyClassification.ReadOnly
             });
         }
@@ -399,10 +399,10 @@ public static class DiagnosticRuleEngine
                     RuleId = $"hardware.gpu.aging-driver.{SanitizeId(gpu.Name)}",
                     Category = "Hardware",
                     Severity = FindingSeverity.Low,
-                    Title = $"Discrete/integrated GPU driver is over 12 months old ({gpu.Name})",
-                    PlainSummary = $"GPU driver version {gpu.DriverVersion} (dated {gpu.DriverDate}) is more than a year old.",
+                    Title = $"The graphics driver of {gpu.Name} is over a year old",
+                    PlainSummary = $"Version {gpu.DriverVersion} is from {drvDt:MMMM yyyy}. Newer ones fix crashes and security holes.",
                     TechnicalDetails = $"GPU={gpu.Name}; Driver={gpu.DriverVersion}; Date={gpu.DriverDate}",
-                    Recommendation = "Check official NVIDIA, AMD, or Intel WHQL release channels for newer stability/security driver updates.",
+                    Recommendation = "Take a newer one from the maker of the PC or of the graphics card.",
                     Safety = SafetyClassification.ReadOnly
                 });
             }
@@ -452,10 +452,10 @@ public static class DiagnosticRuleEngine
                 RuleId = "recovery.restore-disabled",
                 Category = "Recovery",
                 Severity = FindingSeverity.Low,
-                Title = "System Restore protection is disabled",
-                PlainSummary = "Automatic pre-change Windows restore points cannot be created while System Restore is turned off.",
+                Title = "Windows makes no restore points",
+                PlainSummary = "System Restore is off, so there is no way back after a bad change.",
                 TechnicalDetails = recovery.SystemRestoreSummary,
-                Recommendation = "Enable System Protection on your Windows drive in System Properties if you want local rollback checkpoints.",
+                Recommendation = "Click Start, type Create a restore point, choose the drive with Windows, click Configure and turn on system protection.",
                 Safety = SafetyClassification.ReadOnly
             });
         }
@@ -489,11 +489,11 @@ public static class DiagnosticRuleEngine
                 RuleId = "diagnostics.path.shadowing",
                 Category = "Diagnostics",
                 Severity = FindingSeverity.Medium,
-                Title = $"{diagnostics.CommandShadows.Count} command(s) shadowed across multiple PATH directories",
+                Title = Words.Count(diagnostics.CommandShadows.Count, "command exists twice", "commands exist twice"),
                 PlainSummary = "The same command is in more than one folder. Windows runs the first one it finds, so an update of another copy has no effect.",
                 TechnicalDetails = string.Join(Environment.NewLine,
                     diagnostics.CommandShadows.Select(s => $"{s.Command}: winner={s.WinningPath} | shadowed={string.Join(", ", s.ShadowedPaths)}")),
-                Recommendation = "Review PATH order or remove obsolete duplicate tool installations.",
+                Recommendation = "Remove the copy you do not use.",
                 Safety = SafetyClassification.ReadOnly
             });
         }
@@ -505,10 +505,10 @@ public static class DiagnosticRuleEngine
                 RuleId = "diagnostics.path.missing",
                 Category = "Diagnostics",
                 Severity = FindingSeverity.Low,
-                Title = $"{diagnostics.MissingPathDirectories.Count} missing directory entry(s) in PATH",
-                PlainSummary = "Your PATH references folder locations that no longer exist on disk.",
+                Title = $"PATH names {Words.Count(diagnostics.MissingPathDirectories.Count, "folder that does not exist", "folders that do not exist")}",
+                PlainSummary = "PATH is the list of folders where Windows looks for commands. Uninstalled programs leave entries behind.",
                 TechnicalDetails = string.Join(Environment.NewLine, diagnostics.MissingPathDirectories),
-                Recommendation = "Clean up stale PATH entries from uninstalled software.",
+                Recommendation = "LocalGuard can remove these entries. It keeps a copy of the old list.",
                 Safety = SafetyClassification.ReadOnly
             });
         }
@@ -520,11 +520,11 @@ public static class DiagnosticRuleEngine
                 RuleId = "diagnostics.env.proxy-blockers",
                 Category = "Diagnostics",
                 Severity = FindingSeverity.High,
-                Title = $"{diagnostics.BrokenEnvVars.Count} offline or sinkhole proxy environment variable(s) detected",
-                PlainSummary = "Environment variables are configured to block or blackhole network requests for developer tools.",
+                Title = $"{Words.Count(diagnostics.BrokenEnvVars.Count, "setting keeps", "settings keep")} some tools from the internet",
+                PlainSummary = "Programming tools read these settings and then reach no server, so their updates fail.",
                 TechnicalDetails = string.Join(Environment.NewLine,
                     diagnostics.BrokenEnvVars.Select(e => $"{e.Name}={e.RedactedValue} ({e.Reason})")),
-                Recommendation = "Verify whether these proxy/offline settings are intentional before running updates.",
+                Recommendation = "Leave them if you or your company set them on purpose.",
                 Safety = SafetyClassification.ReadOnly
             });
         }
@@ -536,11 +536,11 @@ public static class DiagnosticRuleEngine
                 RuleId = "diagnostics.process.locks",
                 Category = "Diagnostics",
                 Severity = FindingSeverity.Info,
-                Title = $"{diagnostics.RunningLockProcesses.Count} active tool process(es) may lock updates",
-                PlainSummary = "Running terminals or AI coding tools can lock their binaries during upgrades and should be closed or skipped until idle.",
+                Title = $"{Words.Count(diagnostics.RunningLockProcesses.Count, "open program", "open programs")} can block updates",
+                PlainSummary = "Windows cannot replace the files of a program that is open.",
                 TechnicalDetails = string.Join(Environment.NewLine,
                     diagnostics.RunningLockProcesses.Select(p => $"{p.ProcessName}[{p.ProcessId}]: {p.ImpactNote} {p.ExecutablePath}".TrimEnd())),
-                Recommendation = "Close active sessions before upgrading those specific tools.",
+                Recommendation = "Close them before you update them.",
                 Safety = SafetyClassification.ReadOnly
             });
         }
@@ -593,13 +593,13 @@ public static class DiagnosticRuleEngine
                                                        u.Source.Equals("macOSSoftwareUpdate", StringComparison.OrdinalIgnoreCase))
                 ? FindingSeverity.Medium
                 : FindingSeverity.Low,
-            Title = $"{pending.Count} pending software or OS update(s) available",
+            Title = Words.Count(pending.Count, "update is waiting", "updates are waiting"),
             PlainSummary = blockedCount > 0
-                ? $"{pending.Count} update(s) available ({blockedCount} deferred while apps are running)."
-                : $"{pending.Count} update(s) ready to review.",
+                ? $"{blockedCount} of them wait until an app is closed."
+                : "Updates close security holes and fix errors.",
             TechnicalDetails = string.Join(Environment.NewLine,
                 pending.Select(u => $"[{u.Source}] {u.Name} ({u.Id}): {u.CurrentVersion} -> {u.AvailableVersion}")),
-            Recommendation = "Review the Update Plan in Updates before applying.",
+            Recommendation = $"Look at them under {ScreenNames.Updates}.",
             Safety = SafetyClassification.Elevated
         });
     }
@@ -611,10 +611,10 @@ public static class DiagnosticRuleEngine
             RuleId = $"updates.compat.{SanitizeId(risk.Runtime)}.{SanitizeId(risk.AvailableVersion)}",
             Category = "Compatibility",
             Severity = FindingSeverity.High,
-            Title = $"Runtime upgrade impact warning: {risk.Runtime}",
+            Title = $"The {risk.Runtime} update can break other tools",
             PlainSummary = risk.Summary,
             TechnicalDetails = $"Runtime={risk.Runtime}; Current={risk.CurrentVersion}; Target={risk.AvailableVersion}; DependentPackages={risk.DependentTools}",
-            Recommendation = "Verify dependent global tools or pin versions before upgrading the base runtime.",
+            Recommendation = "Update it when you have time to install those tools again. Or give it a rule under Updates, so it stays as it is.",
             Safety = SafetyClassification.PotentiallyDisruptive
         }));
     }

@@ -24,7 +24,7 @@ public sealed class UninstallCheckTests : IDisposable
     private readonly string _dir = Directory.CreateTempSubdirectory("lg-uninstall-check-").FullName;
     private readonly LocalGuardDb _db;
     private readonly List<(string Text, ToastSeverity Severity)> _messages = [];
-    private readonly List<ActionConfirmationSpec> _asked = [];
+    private readonly List<Question> _asked = [];
     private IRegistryReader _registry;
     private int _managerRuns;
     private string? _winGetKey = $@"Machine\{Key}";

@@ -76,7 +76,7 @@ public sealed partial class AppsPages : IPageSource
             groups.Add(new Group(string.Empty,
             [
                 new Row("all", TabNames.AllApps) { Icon = PageIcon.Apps, Value = $"{apps}", Path = "apps/all" },
-                new Row("dev", TabNames.DeveloperTools) { Icon = PageIcon.Terminal, Value = PageParts.Count(_apps.Managers.Count(m => m.IsHere), "package manager"), Path = "apps/dev" },
+                new Row("dev", TabNames.DeveloperTools) { Icon = PageIcon.Terminal, Value = Words.Count(_apps.Managers.Count(m => m.IsHere), "package manager"), Path = "apps/dev" },
                 new Row("ai", TabNames.AiTools) { Icon = PageIcon.Assistant, Value = CountOr(Inventory.AiWorkspace.DetectedTools.Count, "SoftwareInventory.AiWorkspace"), Path = "apps/ai" }
             ]));
             groups.Add(new Group(string.Empty,
@@ -89,7 +89,7 @@ public sealed partial class AppsPages : IPageSource
 
         return new Page
         {
-            Kind = PageKind.Hub, Title = _apps.Scan is null ? "Not looked yet" : PageParts.Count(apps, "app"), Search = _apps.Scan is null ? null : _search, Groups = groups,
+            Kind = PageKind.Hub, Title = _apps.Scan is null ? "Not looked yet" : Words.Count(apps, "app"), Search = _apps.Scan is null ? null : _search, Groups = groups,
             Lead = _shell.Lead(_apps.Scan is null ? "Scan the PC to see what is installed." : WhyUnknown("SoftwareInventory.Applications") is { } why ? $"The list may not be complete. {why}" : string.Empty),
             Buttons = _apps.Scan is null ? _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Rescan)) : _shell.Buttons()
         };
@@ -116,7 +116,7 @@ public sealed partial class AppsPages : IPageSource
         List<Group> groups = [];
         if (isChoosing)
         {
-            groups.AddGroup(string.Empty, apps.Where(_apps.CanUninstall).Select(TickOf), footer: "Several apps are removed one after the other. An app that is open is asked to close first.");
+            groups.AddGroup(string.Empty, apps.Where(_apps.CanUninstall).Select(TickOf));
         }
         else
         {
@@ -179,7 +179,7 @@ public sealed partial class AppsPages : IPageSource
 
         List<Row> more = [];
         if (app.App.InstallLocation is { Length: > 0 } folder && Directory.Exists(folder)) more.Add(_shell.Folder("folder", ButtonNames.OpenInstallFolder, folder));
-        if (Inventory.Overlaps.Find(o => o.Installations.Exists(i => _apps.Find(i) == app)) is { } twice) more.Add(new Row("twice", TabNames.Duplicates) { Value = PageParts.Count(twice.Installations.Count, "copy", "copies"), Path = Copies + twice.CanonicalId });
+        if (Inventory.Overlaps.Find(o => o.Installations.Exists(i => _apps.Find(i) == app)) is { } twice) more.Add(new Row("twice", TabNames.Duplicates) { Value = Words.Count(twice.Installations.Count, "copy", "copies"), Path = Copies + twice.CanonicalId });
         more.Add(PageParts.Fact("Name at its source", app.Id));
 
         return new Page

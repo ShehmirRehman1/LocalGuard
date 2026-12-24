@@ -163,7 +163,7 @@ public sealed partial class AppsViewModel
         _shell.HistoryChanged();
         if (done > 0) await _shell.Rescan();
         await LookForLeftoversAsync(removed);
-        _shell.Notify(problems.Count == 0 ? $"{PageParts.Count(done, "app")} uninstalled." : $"{done} of {steps.Count} uninstalled. {string.Join(' ', problems)}", problems.Count == 0 ? ToastSeverity.Success : ToastSeverity.Warning);
+        _shell.Notify(problems.Count == 0 ? $"{Words.Count(done, "app")} uninstalled." : $"{done} of {steps.Count} uninstalled. {string.Join(' ', problems)}", problems.Count == 0 ? ToastSeverity.Success : ToastSeverity.Warning);
     }
 
     private async Task<(UninstallOutcome Outcome, string Message)> UninstallOneAsync(UninstallStep step, CancellationToken ct)
@@ -194,63 +194,59 @@ public sealed partial class AppsViewModel
 
     private async Task OpenWindowsAppsAsync(InstalledApplication app)
     {
-        var spec = new ActionConfirmationSpec
+        var spec = new Question
         {
             Title = $"Uninstall {app.Name}?",
             Target = "Windows Settings → Installed apps",
-            Safety = SafetyClassification.Routine,
             WhatChanges = $"{app.Name} has no uninstaller that LocalGuard can check and start. You can remove it in the list of Windows.",
-            WhatStaysUntouched = "LocalGuard itself changes nothing.",
-            ElevationNote = "Windows may ask for permission.",
-            UndoNote = "Nothing to undo yet.",
-            ConfirmVerb = "Open Settings"
+            Stays = "LocalGuard itself changes nothing.",
+            Permission = "Windows may ask for permission.",
+            Undo = "Nothing to undo yet.",
+            Verb = "Open Settings"
         };
         if (await _shell.Confirm(spec) && !ShellLauncher.OpenInstalledApps(out var error)) _shell.Notify($"Windows Settings could not be opened: {error}", ToastSeverity.Error);
     }
 
-    private static ActionConfirmationSpec MakerSpec(InstalledApplication app, ProgramCommand command) => new()
+    private static Question MakerSpec(InstalledApplication app, ProgramCommand command) => new()
     {
         Title = $"Uninstall {app.Name}?",
         Target = $"{command.Program} {command.Arguments}".Trim(),
-        Safety = SafetyClassification.Destructive,
         WhatChanges = "Its own uninstaller opens. Follow its window. LocalGuard then checks that the app is gone and looks for what it left behind.",
-        WhatStaysUntouched = "Other apps. What happens to the settings of this app is up to its uninstaller, so read its questions.",
-        ElevationNote = "Windows may ask for permission.",
-        AdminPromptNote = AdminPrompt.ForUninstaller(command.Program),
-        UndoNote = "Cannot be undone. Install the app again to get it back.",
-        ConfirmVerb = "Uninstall",
+        Stays = "Other apps. What happens to the settings of this app is up to its uninstaller, so read its questions.",
+        Permission = "Windows may ask for permission.",
+        WindowsAsks = AdminPrompt.ForUninstaller(command.Program),
+        Undo = "Cannot be undone. Install the app again to get it back.",
+        Verb = "Uninstall",
         IsDestructive = true
     };
 
-    private static ActionConfirmationSpec PackageSpec(InstalledApplication app) => new()
+    private static Question PackageSpec(InstalledApplication app) => new()
     {
         Title = $"Uninstall {app.Name}?",
         Target = $"{SourceNames.Title(app.Source)} · {(string.IsNullOrWhiteSpace(app.PackageId) ? app.Name : app.PackageId)}",
-        Safety = SafetyClassification.Destructive,
         WhatChanges = $"{SourceNames.Title(app.Source)} removes it.",
-        WhatStaysUntouched = "Your files and all other apps.",
-        ElevationNote = "Windows may ask for permission.",
-        AdminPromptNote = AdminPrompt.ForHelper(onlyIfNeeded: true),
-        UndoNote = "Cannot be undone. Install the app again to get it back.",
-        ConfirmVerb = "Uninstall",
+        Stays = "Your files and all other apps.",
+        Permission = "Windows may ask for permission.",
+        WindowsAsks = AdminPrompt.ForHelper(onlyIfNeeded: true),
+        Undo = "Cannot be undone. Install the app again to get it back.",
+        Verb = "Uninstall",
         IsDestructive = true
     };
 
-    private static ActionConfirmationSpec ManySpec(UninstallPlan plan)
+    private static Question ManySpec(UninstallPlan plan)
     {
         var names = plan.Steps.Select(s => s.ShowsWindow ? $"• {s.Name} (shows its own window)" : $"• {s.Name}");
         var notPossible = plan.NotPossible.Count == 0 ? string.Empty : $"\nNot possible here: {string.Join(", ", plan.NotPossible)}.";
-        return new ActionConfirmationSpec
+        return new Question
         {
             Title = plan.Steps.Count == 1 ? $"Uninstall {plan.Steps[0].Name}?" : $"Uninstall {plan.Steps.Count} apps?",
             Target = "One after the other, with their own uninstallers",
-            Safety = SafetyClassification.Destructive,
             WhatChanges = $"{string.Join('\n', names)}\nThe others run without questions and use the standard answers of their makers. That can delete the settings of an app. To answer yourself, uninstall that app alone.{notPossible}",
-            WhatStaysUntouched = "All other apps. An app that is open is asked to close. If it stays open, it is not uninstalled.",
-            ElevationNote = "Windows may ask for permission for each app.",
-            AdminPromptNote = "Windows names the maker each time, if the maker signed the uninstaller. If you choose No, only that app stays.",
-            UndoNote = "Cannot be undone. Install an app again to get it back.",
-            ConfirmVerb = "Uninstall",
+            Stays = "All other apps. An app that is open is asked to close. If it stays open, it is not uninstalled.",
+            Permission = "Windows may ask for permission for each app.",
+            WindowsAsks = "Windows names the maker each time, if the maker signed the uninstaller. If you choose No, only that app stays.",
+            Undo = "Cannot be undone. Install an app again to get it back.",
+            Verb = "Uninstall",
             IsDestructive = true
         };
     }

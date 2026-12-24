@@ -1,4 +1,5 @@
 using System.Globalization;
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
 
 namespace LocalGuard.Core.Rules;
@@ -6,7 +7,7 @@ namespace LocalGuard.Core.Rules;
 /// <summary>A waiting update of a language runtime that tools installed for the old version may not survive.</summary>
 public sealed record RuntimeUpgradeRisk(string Runtime, string CurrentVersion, string AvailableVersion, int DependentTools, string Detail)
 {
-    public string Summary => $"{Runtime} upgrade ({CurrentVersion} -> {AvailableVersion}) may affect {DependentTools} dependent package(s). {Detail}";
+    public string Summary => $"{Words.Count(DependentTools, "tool on this PC needs", "tools on this PC need")} {Runtime}. {Detail}";
 
     public static IEnumerable<RuntimeUpgradeRisk> Find(DeviceScanSnapshot snapshot)
     {
@@ -21,15 +22,15 @@ public sealed record RuntimeUpgradeRisk(string Runtime, string CurrentVersion, s
         new("Node.js",
             u => u.Id.Contains("NodeJS", StringComparison.OrdinalIgnoreCase) || u.Name.StartsWith("Node.js", StringComparison.OrdinalIgnoreCase),
             ["npm", "pnpm", "bun"], MinorVersionBreaksToo: false,
-            "Global npm/pnpm/bun CLIs with native N-API addons or strict engines fields may break across a Node.js major release."),
+            "After a big new version some of them have to be installed again."),
         new("Python",
             u => u.Id.StartsWith("Python.Python", StringComparison.OrdinalIgnoreCase) || u.Name.StartsWith("Python 3.", StringComparison.OrdinalIgnoreCase),
             ["pip", "pipx", "uv", "poetry"], MinorVersionBreaksToo: true,
-            "Existing pip/pipx/uv/poetry virtual environments and compiled wheels may require rebuilding after a Python minor/major upgrade."),
+            "After a new version they have to be installed again, and so do projects with a Python of their own."),
         new(".NET SDK / Runtime",
             u => u.Id.Contains("Microsoft.DotNet", StringComparison.OrdinalIgnoreCase),
             ["dotnet-tool"], MinorVersionBreaksToo: false,
-            "Major .NET runtime shifts can affect global dotnet tools targeting a removed roll-forward major version.")
+            "After a big new version some of them have to be updated too.")
     ];
 
     private static IEnumerable<RuntimeUpgradeRisk> FindFor(KnownRuntime known, DeviceScanSnapshot snapshot)

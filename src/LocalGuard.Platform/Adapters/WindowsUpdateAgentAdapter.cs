@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text.RegularExpressions;
@@ -157,7 +158,7 @@ public abstract partial class WindowsUpdateAgentAdapter(ILocalGuardLogger logger
 
         if (unidentified > 0)
         {
-            var missing = $"{unidentified} update(s) from Windows Update have no identifier and can only be installed from Windows Settings.";
+            var missing = $"{Words.Count(unidentified, "update")} from Windows Update can only be installed in the Settings app of Windows.";
             result.Note = $"{result.Note} {missing}".Trim();
             RunContext.Current?.Check?.Partly(missing);
         }

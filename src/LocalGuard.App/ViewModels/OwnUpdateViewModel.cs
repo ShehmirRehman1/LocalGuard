@@ -130,17 +130,16 @@ public sealed class OwnUpdateViewModel(LocalGuardDb db, AppUpdateService service
         CloseForInstaller?.Invoke();
     }
 
-    private static ActionConfirmationSpec Explain(AppUpdateCheckResult release, string file) => new()
+    private static Question Explain(AppUpdateCheckResult release, string file) => new()
     {
         Title = $"Update LocalGuard to {release.LatestVersion}",
         Target = release.InstallerFileName ?? $"LocalGuard {release.LatestVersion}",
-        Safety = SafetyClassification.Elevated,
         WhatChanges = "Replaces the program files of LocalGuard. LocalGuard closes, a small window shows the progress, and LocalGuard opens again.",
-        WhatStaysUntouched = "Your reports, logs and saved lists. History and settings stay too, unless the new version stores them in another way. Then they start again empty.",
-        ElevationNote = "Windows asks for permission · about 30 seconds",
-        AdminPromptNote = AdminPrompt.ForFile(file),
-        UndoNote = "Older versions stay available on GitHub.",
-        ConfirmVerb = "Update LocalGuard"
+        Stays = "Your reports, logs and saved lists. History and settings stay too, unless the new version stores them in another way. Then they start again empty.",
+        Permission = "Windows asks for permission · about 30 seconds",
+        WindowsAsks = AdminPrompt.ForFile(file),
+        Undo = "Older versions stay available on GitHub.",
+        Verb = "Update LocalGuard"
     };
 
     private void Say(string text)

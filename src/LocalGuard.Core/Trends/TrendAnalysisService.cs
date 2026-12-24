@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
 
 namespace LocalGuard.Core.Trends;
@@ -81,7 +82,7 @@ public static class TrendAnalysisService
 
         var degradingCount = report.Indicators.Count(i => i.Direction == "Degrading");
         report.Summary = degradingCount > 0
-            ? $"{degradingCount} metric(s) trending downward across {ordered.Count} scans."
+            ? $"{Words.Count(degradingCount, "thing is", "things are")} getting worse over {ordered.Count} scans."
             : $"Device health trends look stable or improving across {ordered.Count} scans.";
 
         return report;

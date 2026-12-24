@@ -306,7 +306,7 @@ public sealed class OpenAppsTests : IDisposable
     [InlineData(true, "Nothing is closed by force")]
     public async Task ThePersonIsToldWhichAppsAreOpen_BeforeAgreeing(bool close, string expected)
     {
-        ActionConfirmationSpec? asked = null;
+        Question? asked = null;
         using var page = new UpdatesViewModel(
             Service(new FakeOpenApps(_events) { Open = { ["notes"] = true } }), _db,
             new Shell { Confirm = spec => { asked = spec; return Task.FromResult(false); } });

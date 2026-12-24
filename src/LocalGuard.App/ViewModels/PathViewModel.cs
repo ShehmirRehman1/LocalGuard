@@ -27,10 +27,10 @@ public sealed class PathViewModel(PathRepairService repair, Shell shell)
 
     private async Task ChangeAsync(string title, string what, string undo, string verb, Func<(bool Succeeded, string Summary)> change)
     {
-        var isYes = await shell.Confirm(new ActionConfirmationSpec
+        var isYes = await shell.Confirm(new Question
         {
-            Title = title, Target = "The PATH of your account", Safety = SafetyClassification.PotentiallyDisruptive, WhatChanges = what,
-            WhatStaysUntouched = "The PATH of the whole PC. All other folders keep their order.", ElevationNote = "No permission needed. Takes a second.", UndoNote = undo, ConfirmVerb = verb
+            Title = title, Target = "The PATH of your account", WhatChanges = what,
+            Stays = "The PATH of the whole PC. All other folders keep their order.", Permission = "No permission needed. Takes a second.", Undo = undo, Verb = verb
         });
         if (!isYes || !shell.TryBegin()) return;
         try

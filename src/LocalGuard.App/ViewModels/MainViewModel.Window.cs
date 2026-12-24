@@ -89,7 +89,7 @@ public sealed partial class MainViewModel
 
     private bool CanStop => _activeScanCts is not null || Updates.IsRunning || Apps.IsWaitingForUninstaller || AppLists.IsInstalling;
 
-    private RunningWork? Work => IsScanning ? new RunningWork(_minutesSoFar == 0 ? ActiveOperationText : $"{ActiveOperationText} {PageParts.Count(_minutesSoFar, "minute")} so far.", CanStop) : null;
+    private RunningWork? Work => IsScanning ? new RunningWork(_minutesSoFar == 0 ? ActiveOperationText : $"{ActiveOperationText} {Words.Count(_minutesSoFar, "minute")} so far.", CanStop) : null;
 
     private void ShowWork()
     {

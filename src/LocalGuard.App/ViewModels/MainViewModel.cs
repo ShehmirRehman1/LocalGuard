@@ -51,7 +51,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private int _minutesSoFar;
 
     /// <summary>Asks the person before a change. Only the main window can.</summary>
-    public Func<ActionConfirmationSpec, Task<bool>>? Ask { get; set; }
+    public Func<Question, Task<bool>>? Ask { get; set; }
+
+    /// <summary>Restarts Windows. Says why when that did not work. A test puts its own here.</summary>
+    internal Func<string?> RestartWindows { get; set; } = ShellLauncher.Restart;
 
     /// <summary>A message in the corner of the window.</summary>
     public Action<ToastNotification>? ShowToast { get; set; }
@@ -109,6 +112,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Stop = CancelCurrentOperation,
             FixCheck = check => Security!.FixAsync(check),
             Run = ExecuteBrokerAndRescanAsync,
+            Update = updates => Updates!.UpdateAsync([.. updates.Select(UpdatesViewModel.KeyOf)]),
+            FixAll = problems => new ProblemFixer(Updates!, Security!).FixAsync(problems, _shownSnapshot!),
+            Restart = RestartPcAsync,
             UpdateLocalGuard = () => OwnUpdate!.InstallAsync(),
             ForgetWarning = DismissStorageWarning
         });
@@ -219,7 +225,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Home.StorageWarning = _db.LastRecoveryWarning ?? string.Empty;
     }
 
-    private void ApplySnapshot(DeviceScanSnapshot snapshot, SnapshotDiff? diff)
+    internal void ApplySnapshot(DeviceScanSnapshot snapshot, SnapshotDiff? diff)
     {
         _shownSnapshot = snapshot;
         _lastScan = snapshot;

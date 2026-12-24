@@ -14,7 +14,7 @@ public static class AdminPrompt
     /// <summary>For actions that LocalGuard's administrator helper does. Null when Windows will not ask.</summary>
     public static string? ForHelper(bool onlyIfNeeded = false) =>
         Helper.Value is { } signature
-            ? Describe("LocalGuard.Broker", "LocalGuard's helper for administrator steps", signature.IsSigned, signature.Publisher, onlyIfNeeded)
+            ? Describe("LocalGuard.Broker", "LocalGuard's helper", signature.IsSigned, signature.Publisher, onlyIfNeeded)
             : null;
 
     /// <summary>For a program that is started directly, such as the LocalGuard installer.</summary>
@@ -38,12 +38,12 @@ public static class AdminPrompt
 
     internal static string Describe(string program, string whatItIs, bool? isSigned, string? publisher, bool onlyIfNeeded)
     {
-        var start = onlyIfNeeded ? "If this needs administrator permission, Windows" : "Windows";
+        var start = onlyIfNeeded ? "If Windows asks, its window" : "The window";
         return isSigned switch
         {
-            true => $"{start} asks about {program} from {publisher}. That is {whatItIs}. Choose No if it names another program or publisher.",
-            false => $"{start} shows a yellow window about {program} from an unknown publisher. That is {whatItIs}. It is yellow because LocalGuard is not signed yet. Choose No if it names another program.",
-            null => $"{start} asks about {program}. That is {whatItIs}. Choose No if it names another program."
+            true => $"{start} names {program}, {whatItIs}, from {publisher}. Choose No if it names another program or publisher.",
+            false => $"{start} is yellow and names {program}, {whatItIs}. The publisher is unknown, because LocalGuard is not signed yet. Choose No if it names another program.",
+            null => $"{start} names {program}, {whatItIs}. Choose No if it names another program."
         };
     }
 }

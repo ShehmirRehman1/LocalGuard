@@ -27,20 +27,20 @@ public sealed partial class UpdatesPages
         groups.AddGroup("From their makers", (_updates.Scan?.Updates.FromMakers ?? []).OrderBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase).Select(m => new Row($"maker.{m.Name}", m.Name)
         {
             Picture = _pictures.For(m.Name, null), Value = m.NewVersion, Path = Maker + m.Name, Button = _shell.RowButton(ButtonNames.UpdateFromMaker, () => _updates.UpdateFromMakerAsync(m))
-        }), Tone.Wait, footer: "LocalGuard downloads the installer, checks its signature and opens it. Follow its window.");
+        }), Tone.Wait);
         groups.AddGroup("Failed", stuck.Where(i => i.Disposition == PlanItemDisposition.KeepsFailing).Select(i => HeldRow(i, ButtonNames.TryAgain)), Tone.Wait);
         groups.AddGroup("Uninstall and install again", stuck.Where(i => i.Disposition == PlanItemDisposition.NeedsFreshInstall).Select(HeldRow), Tone.Wait);
         var byHand = unwatched.Where(a => a.Reason == UncoveredReason.NewerExists).ToList();
         groups.AddGroup("Update them yourself", byHand.Select(a => new Row(a.Name + a.Version, a.Name) { Picture = _pictures.For(a.Name, null), Value = $"{a.Version} → {a.OfferedVersion}" }), Tone.Wait, 6,
-            "Open the app and look for updates in its menu, often under Help. Or get the new version from its maker's own web page.");
+            "Look for updates in the menu of the app, often under Help.");
         groups.AddGroup("Up to date, but not updated by LocalGuard", unwatched.Where(a => a.Reason == UncoveredReason.UpToDate).Select(ExplainedRow), most: 3);
         groups.AddGroup("Not watched", unwatched.Where(a => a.Reason is not (UncoveredReason.UpToDate or UncoveredReason.NewerExists)).Select(ExplainedRow), most: 3,
-            footer: "No source knows them for certain. Look for updates inside these apps now and then.");
+            footer: "No source knows them. Look for updates inside these apps.");
 
         return new Page
         {
-            Kind = PageKind.Hub, Title = NeedsYouCount == 0 ? "Nothing needs you" : $"{PageParts.Count(NeedsYouCount, "update needs you", "updates need you")}",
-            Lead = _shell.Lead(NeedsYouCount == 0 ? string.Empty : "LocalGuard cannot install these alone."), Groups = groups, Buttons = _shell.Work() is null ? [] : _shell.Buttons()
+            Kind = PageKind.Hub, Title = NeedsYouCount == 0 ? "Nothing needs you" : $"{Words.Count(NeedsYouCount, "update needs you", "updates need you")}",
+            Lead = _shell.Lead(string.Empty), Groups = groups, Buttons = _shell.Work() is null ? [] : _shell.Buttons()
         };
     }
 
@@ -57,7 +57,7 @@ public sealed partial class UpdatesPages
                 [
                     PageParts.Fact("Installed", update.InstalledVersion), PageParts.Fact("New", update.NewVersion), PageParts.Fact("Maker", update.Publisher), PageParts.Fact("Comes from", update.Server),
                     PageParts.Fact("Known since", update.FirstSeen.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture))
-                ]) { Footer = "LocalGuard checks the signature of the installer and opens it. Follow its window." },
+                ]),
                 new Group(string.Empty, [_shell.Web("page", ButtonNames.OpenMakersPage, update.Page)])
             ]
         };
@@ -78,8 +78,8 @@ public sealed partial class UpdatesPages
     private Page Automatic()
     {
         List<Group> groups = [];
-        groups.Add(new Group("Scan", RunRows(false, _schedule.Scan)) { Footer = "A scan looks and saves a report. It installs nothing." });
-        groups.Add(new Group("Update", RunRows(true, _schedule.Update)) { Footer = "Updates follow your rules and wait while the PC runs on battery." });
+        groups.Add(new Group("Scan", RunRows(false, _schedule.Scan)));
+        groups.Add(new Group("Update", RunRows(true, _schedule.Update)) { Footer = "They wait while the PC runs on battery." });
         groups.Add(new Group(string.Empty, [new Row("options", TabNames.UpdateOptions) { Path = "updates/options" }]));
         return new Page
         {
@@ -113,7 +113,7 @@ public sealed partial class UpdatesPages
                 new SwitchRow("back", SettingNames.GoBackWhenBroken, _updates.GoBackWhenBroken, on => _updates.GoBackWhenBroken = on),
                 new SwitchRow("test", SettingNames.OpenToTest, _updates.OpenToTest, on => _updates.OpenToTest = on),
                 new SwitchRow("clean", SettingNames.CleanAfterUpdates, _updates.CleanUpAfterwards, on => _updates.CleanUpAfterwards = on)
-            ]) { Footer = "Apps are asked to close like with the X. LocalGuard never closes one by force." },
+            ]),
             new Group("Planned scans and updates",
             [
                 new SwitchRow("online", SettingNames.ScheduleOnline, _schedule.LooksOnline, on => _schedule.LooksOnline = on),
@@ -154,7 +154,7 @@ public sealed partial class UpdatesPages
         return new Page
         {
             Kind = PageKind.One, Icon = PageIcon.List, Groups = groups, Lead = _updates.Rules.Count == 0 ? "Every app gets its updates." : "They get fewer updates, or none.",
-            Title = _updates.Rules.Count == 0 ? "No app has a rule" : PageParts.Count(_updates.Rules.Count, "app has a rule", "apps have a rule"),
+            Title = _updates.Rules.Count == 0 ? "No app has a rule" : Words.Count(_updates.Rules.Count, "app has a rule", "apps have a rule"),
             Buttons = [new PageButton(ButtonNames.AddRule, () => _shell.OpenPage(AppGuide.PathTo("PinVersion")), ButtonRole.Second)]
         };
     }

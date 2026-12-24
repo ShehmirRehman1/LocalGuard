@@ -25,7 +25,7 @@ public sealed partial class ActivityPages
         return new Page
         {
             Kind = PageKind.Hub, Title = open.Count == 0 ? $"All {Coverage.Expected} checks are done" : $"{Coverage.Answered} of {Coverage.Expected} checks done",
-            Lead = _shell.Lead(open.Count == 0 ? "Nothing was left open." : waiting == 0 ? $"{PageParts.Count(open.Count, "check")} could not be fully done." : waiting == 1 ? "One needs your permission." : $"{waiting} need your permission."),
+            Lead = _shell.Lead(open.Count == 0 ? "Nothing was left open." : waiting == 0 ? $"{Words.Count(open.Count, "check")} could not be fully done." : waiting == 1 ? "One needs your permission." : $"{waiting} need your permission."),
             Buttons = _shell.Buttons(waiting > 0 ? new PageButton(ButtonNames.ProbeFirmware, _checkAsAdministrator) : null), Search = _checkSearch, Groups = _checkSearch.IsEmpty ? CheckGroups(open) : FoundChecks()
         };
     }
@@ -68,7 +68,7 @@ public sealed partial class ActivityPages
         if (checks.Count == 0) return PageParts.Gone("Nothing here", "The last scan checked nothing of this kind.");
         return new Page
         {
-            Kind = PageKind.Hub, Title = area, Lead = $"{PageParts.Count(checks.Count, "check")} done.",
+            Kind = PageKind.Hub, Title = area, Lead = $"{Words.Count(checks.Count, "check")} done.",
             Groups = [new Group(string.Empty, checks.OrderBy(c => c.Outcome == CheckOutcome.Problem ? 0 : 1).ThenBy(c => c.Title, StringComparer.OrdinalIgnoreCase).Select(CheckRow)) { Most = 12 }]
         };
     }
@@ -108,13 +108,13 @@ public sealed partial class ActivityPages
 
     private Page ServersPage() => new()
     {
-        Kind = PageKind.One, Icon = PageIcon.Network, Title = ButtonNames.ContactedServers, Lead = "By LocalGuard itself, during the last scan.",
+        Kind = PageKind.One, Icon = PageIcon.Network, Title = ButtonNames.ContactedServers, Lead = "During the last scan.",
         Groups = [new Group(string.Empty, _activity.Scan is { } scan ? CoverageText.Contacts(scan).Select((text, i) => new TextRow($"{i}", text)) : [new TextRow("none", "Not looked yet.")])]
     };
 
     private static Page NeverPage() => new()
     {
-        Kind = PageKind.One, Icon = PageIcon.Look, Title = ButtonNames.NeverChecked, Lead = "So you know what LocalGuard cannot tell you.",
+        Kind = PageKind.One, Icon = PageIcon.Look, Title = ButtonNames.NeverChecked,
         Groups = [new Group(string.Empty, ScanCheckCatalog.NeverChecked.Select((text, i) => new TextRow($"{i}", text)))]
     };
 }

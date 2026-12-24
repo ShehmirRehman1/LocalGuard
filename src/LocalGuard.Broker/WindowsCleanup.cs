@@ -59,7 +59,7 @@ internal static class WindowsCleanup
                 .Append(OldFileCleanup.DeleteFile(Path.Combine(windows, "MEMORY.DMP"), TimeSpan.FromDays(30))).ToList();
             return (done.Sum(d => d.Removed), done.Sum(d => d.Skipped));
         }, ct).ConfigureAwait(false);
-        var files = $"{removed} old file(s) deleted, {skipped} in use or protected and left alone.";
+        var files = $"Old files deleted: {removed}. In use or protected and left alone: {skipped}.";
         onLine?.Invoke(files);
 
         const string script =
@@ -92,7 +92,7 @@ internal static class WindowsCleanup
             var end = DateTime.UtcNow + WaitAfterCleanup;
             while (Directory.Exists(folder) && DateTime.UtcNow < end) await Task.Delay(TimeSpan.FromSeconds(3), ct).ConfigureAwait(false);
             return Directory.Exists(folder)
-                ? Result(false, "Disk Cleanup ended, but the previous Windows is still there, at least in part. Windows Settings > System > Storage > Temporary files can remove it.")
+                ? Result(false, "Disk Cleanup ended, but the previous Windows is still there, at least in part. To remove the rest, open the Settings app of Windows, then System, Storage and Temporary files.")
                 : Result(true, "The previous Windows was removed.");
         }
         finally

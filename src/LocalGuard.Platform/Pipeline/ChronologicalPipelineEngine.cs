@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Diff;
 using LocalGuard.Core.Logging;
@@ -135,13 +136,13 @@ public sealed class ChronologicalPipelineEngine
         var overlaps = preScan.SoftwareInventory.Overlaps.Count;
         var locks = preScan.Diagnostics.RunningLockProcesses.Count;
         var advisories = preScan.SecurityPosture.AdvisoryMatches.Count;
-        if (overlaps > 0) EmitLog(PipelineStageId.Correlate, "Warn", $"Detected {overlaps} cross-manager or conflicting software overlap(s).");
-        if (locks > 0) EmitLog(PipelineStageId.Correlate, "Info", $"Detected {locks} running process(es) that may lock binaries during updates.");
-        if (advisories > 0) EmitLog(PipelineStageId.Correlate, "Warn", $"Matched {advisories} EOL/security advisory indicator(s).");
+        if (overlaps > 0) EmitLog(PipelineStageId.Correlate, "Warn", $"{Words.Count(overlaps, "app is", "apps are")} installed twice.");
+        if (locks > 0) EmitLog(PipelineStageId.Correlate, "Info", $"{Words.Count(locks, "open program")} can block updates.");
+        if (advisories > 0) EmitLog(PipelineStageId.Correlate, "Warn", $"{Words.Count(advisories, "known hole")} found.");
 
         UpdateStage(PipelineStageId.Correlate,
             overlaps > 0 ? PipelineStageStatus.Warning : PipelineStageStatus.Succeeded,
-            $"{overlaps} overlap(s), {locks} running lock(s), {advisories} advisory match(es).");
+            $"Installed twice: {overlaps}. Open programs in the way: {locks}. Known holes: {advisories}.");
 
         // 3. PLAN
         UpdateStage(PipelineStageId.Plan, PipelineStageStatus.Running, $"Building the update plan ({options.Choices})...");
@@ -179,7 +180,7 @@ public sealed class ChronologicalPipelineEngine
 
         if (preScan.Diagnostics.BrokenEnvVars.Count > 0)
         {
-            var msg = $"{preScan.Diagnostics.BrokenEnvVars.Count} sinkhole/offline proxy environment variable(s) detected; network updates may fail.";
+            var msg = $"{Words.Count(preScan.Diagnostics.BrokenEnvVars.Count, "setting keeps", "settings keep")} some tools from the internet, so their updates can fail.";
             result.SafetyWarnings.Add(msg);
             EmitLog(PipelineStageId.Safeguard, "Warn", msg);
         }
@@ -206,7 +207,7 @@ public sealed class ChronologicalPipelineEngine
 
             UpdateStage(PipelineStageId.Safeguard,
                 result.SafetyWarnings.Count > 0 ? PipelineStageStatus.Warning : PipelineStageStatus.Succeeded,
-                $"Dry-run passed ({result.SafetyWarnings.Count} warning(s)). Zero system changes applied.");
+                $"Only tried out, with {Words.Count(result.SafetyWarnings.Count, "warning")}. Nothing was changed.");
             UpdateStage(PipelineStageId.Execute, PipelineStageStatus.Skipped, "Skipped in Dry-Run preview mode.");
             UpdateStage(PipelineStageId.Verify, PipelineStageStatus.Skipped, "Skipped in Dry-Run preview mode.");
             result.Diff = preDiff;
@@ -218,7 +219,7 @@ public sealed class ChronologicalPipelineEngine
 
         UpdateStage(PipelineStageId.Safeguard,
             result.SafetyWarnings.Count > 0 ? PipelineStageStatus.Warning : PipelineStageStatus.Succeeded,
-            result.SafetyWarnings.Count > 0 ? $"Passed with {result.SafetyWarnings.Count} warning(s)." : "All safety checks passed.");
+            result.SafetyWarnings.Count > 0 ? $"Safe to go on, with {Words.Count(result.SafetyWarnings.Count, "warning")}." : "All safety checks passed.");
 
         // 5. EXECUTE
         UpdateStage(PipelineStageId.Execute, PipelineStageStatus.Running, "Executing approved updates...");
@@ -287,7 +288,7 @@ public sealed class ChronologicalPipelineEngine
         var unverifiedCount = succeededExec - verifiedCount;
         UpdateStage(PipelineStageId.Verify,
             unverifiedCount > 0 ? PipelineStageStatus.Warning : PipelineStageStatus.Succeeded,
-            $"{verifiedCount} update(s) confirmed; {unverifiedCount} could not be confirmed.");
+            $"{Words.Count(verifiedCount, "update")} confirmed, {unverifiedCount} not confirmed.");
 
         // 7. REPORT
         UpdateStage(PipelineStageId.Report, PipelineStageStatus.Running, "Saving chronological pipeline audit record...");

@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
@@ -52,7 +53,7 @@ public sealed class WslAdapter : BasePackageAdapter
 
         var distros = ParseWslVerboseOutput(listRes.StdOut);
         var running = distros.Where(d => d.State.Equals("Running", StringComparison.OrdinalIgnoreCase)).ToList();
-        if (running.Count < distros.Count) RunContext.Current?.Check?.Limit($"{distros.Count - running.Count} Linux system(s) that are not running were not asked, because asking would start them.");
+        if (running.Count < distros.Count) RunContext.Current?.Check?.Limit($"Linux systems that are not running were not asked, because asking would start them: {distros.Count - running.Count}.");
         foreach (var distro in running)
         {
             if (!IsSafePackageId(distro.Name)) continue;
@@ -65,7 +66,7 @@ public sealed class WslAdapter : BasePackageAdapter
                     Name = $"WSL Linux Packages ({distro.Name})",
                     Id = distro.Name,
                     CurrentVersion = $"WSL{distro.Version} ({distro.State})",
-                    AvailableVersion = $"{count} package update(s)",
+                    AvailableVersion = Words.Count(count, "newer package"),
                     Source = Id,
                     RequiresElevation = true,
                     SuggestedBrokerAction = BrokerActionId.WslDistroUpdate

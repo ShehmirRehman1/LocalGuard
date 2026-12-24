@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
@@ -222,7 +223,7 @@ public sealed class DeviceScanOrchestrator
         _db.RecordHoles(snapshot.SecurityPosture, snapshot.Coverage, snapshot.TimestampUtc);
         foreach (var closed in snapshot.SecurityPosture.ClosedHoles.Where(h => h.ClosedUtc == snapshot.TimestampUtc))
         {
-            _logger.Info("Security", $"{closed.CveIds.Count} hole(s) in {closed.ProductName} are gone ({closed.Outcome}): {closed.FromVersion} -> {closed.ToVersion}");
+            _logger.Info("Security", $"{Words.Count(closed.CveIds.Count, "hole")} in {closed.ProductName} closed ({closed.Outcome}): {closed.FromVersion} -> {closed.ToVersion}");
         }
     }
 

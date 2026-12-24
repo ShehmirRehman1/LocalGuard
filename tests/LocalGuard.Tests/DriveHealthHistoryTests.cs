@@ -107,7 +107,7 @@ public sealed class DriveHealthHistoryTests : IDisposable
     {
         var growing = DriveHealthHistory.Assess([Reading(0, errors: 1), Reading(5, errors: 4)]);
         Assert.Equal(HealthStatus.Critical, growing.Status);
-        Assert.Contains("3 new", growing.Headline, StringComparison.Ordinal);
+        Assert.Contains("3 more times", growing.Headline, StringComparison.Ordinal);
 
         Assert.NotEqual(HealthStatus.Critical, DriveHealthHistory.Assess([Reading(0, errors: 1), Reading(5, errors: 1)]).Status);
     }

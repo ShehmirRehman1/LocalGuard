@@ -71,15 +71,14 @@ public sealed class StorageViewModel(SafeCacheCleaner cleaner, LocalGuardDb db, 
         }
 
         var size = ChosenMb > Nothing ? SizeText.OfMb(ChosenMb) : string.Empty;
-        var isYes = await shell.Confirm(new ActionConfirmationSpec
+        var isYes = await shell.Confirm(new Question
         {
             Title = size.Length > 0 ? $"Clean {size}?" : "Clean now?", Target = string.Join(", ", places.Select(p => p.Category).Concat(windows.Select(w => w.Name))),
-            Safety = windows.Count > 0 ? SafetyClassification.Elevated : SafetyClassification.Routine,
             WhatChanges = "Deletes these temporary files. An app that is open keeps its own.",
-            WhatStaysUntouched = "Apps, documents, sign-ins, saved passwords and browsing history.",
-            ElevationNote = windows.Count > 0 ? "Windows asks for permission once. Takes 2 to 6 minutes." : "No permission needed. Takes less than a minute.",
-            AdminPromptNote = windows.Count > 0 ? AdminPrompt.ForHelper() : null,
-            UndoNote = "Cannot be undone, but apps make these files again when they need them.", ConfirmVerb = ButtonNames.CleanSelected
+            Stays = "Apps, documents, sign-ins, saved passwords and browsing history.",
+            Permission = windows.Count > 0 ? "Windows asks for permission once. Takes 2 to 6 minutes." : "No permission needed. Takes less than a minute.",
+            WindowsAsks = windows.Count > 0 ? AdminPrompt.ForHelper() : null,
+            Undo = "Cannot be undone, but apps make these files again when they need them.", Verb = ButtonNames.CleanSelected
         });
         if (!isYes) return;
 
@@ -136,12 +135,12 @@ public sealed class StorageViewModel(SafeCacheCleaner cleaner, LocalGuardDb db, 
             return;
         }
 
-        var isYes = await shell.Confirm(new ActionConfirmationSpec
+        var isYes = await shell.Confirm(new Question
         {
-            Title = "Empty the Recycle Bin?", Target = $"{contents.CountText}, {SizeText.OfMb(contents.SizeMb)}", Safety = SafetyClassification.Destructive, IsDestructive = true,
+            Title = "Empty the Recycle Bin?", Target = $"{contents.CountText}, {SizeText.OfMb(contents.SizeMb)}", IsDestructive = true,
             WhatChanges = "Deletes everything in it for good, on all drives. It can hold your own documents and photos.",
-            WhatStaysUntouched = "Everything outside the Recycle Bin, and the Recycle Bins of other accounts.",
-            ElevationNote = "No permission needed. Usually takes less than a minute.", UndoNote = "Cannot be undone.", ConfirmVerb = ButtonNames.EmptyRecycleBin
+            Stays = "Everything outside the Recycle Bin, and the Recycle Bins of other accounts.",
+            Permission = "No permission needed. Usually takes less than a minute.", Undo = "Cannot be undone.", Verb = ButtonNames.EmptyRecycleBin
         });
         if (!isYes || !shell.TryBegin()) return;
         (bool IsComplete, string Summary) result;

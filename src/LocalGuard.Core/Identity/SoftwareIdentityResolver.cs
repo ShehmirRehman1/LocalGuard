@@ -282,8 +282,8 @@ public static class SoftwareIdentityResolver
                     DisplayName = display,
                     Installations = items,
                     IsConflict = true,
-                    Explanation = "Multiple conflicting OpenCode packages are installed simultaneously (such as @opencode/cli and opencode-ai), which commonly breaks the executable shim.",
-                    Recommendation = "Keep only the active OpenCode package you intend to use and uninstall the duplicate."
+                    Explanation = "Two packages bring the same command, @opencode/cli and opencode-ai. The last one installed wins, and removing one breaks the other.",
+                    Recommendation = "Uninstall both, then install only the one you want."
                 });
                 continue;
             }
@@ -303,8 +303,8 @@ public static class SoftwareIdentityResolver
                     DisplayName = display,
                     Installations = items,
                     Explanation = distinctPackageManagers.TrueForAll(m => m.Equals("WinGet", StringComparison.OrdinalIgnoreCase) || m.Equals("Chocolatey", StringComparison.OrdinalIgnoreCase))
-                        ? $"{display} is tracked by multiple package managers ({string.Join(", ", distinctPackageManagers)}). Updating via both can cause version mismatches or file conflicts."
-                        : $"{display} is tracked by multiple package managers ({string.Join(", ", distinctPackageManagers)}). These can be separate copies, so LocalGuard updates each of them.",
+                        ? $"{string.Join(" and ", distinctPackageManagers)} both know {display}. When both update it, they can get in each other's way."
+                        : $"{display} came from {string.Join(" and ", distinctPackageManagers)}. These can be separate copies, so LocalGuard updates each of them.",
                     Recommendation = $"Keep the copy you use (for example, the one from {distinctPackageManagers[0]}) and remove the others, so that no old copy with security holes stays behind."
                 });
             }
@@ -331,8 +331,8 @@ public static class SoftwareIdentityResolver
                     CanonicalId = SameFolderPrefix + group.Key,
                     DisplayName = items[0].Name,
                     Installations = items,
-                    Explanation = $"Multiple managers ({string.Join(", ", managers)}) appear to target the same installation directory ({group.Key}).",
-                    Recommendation = "Standardize updates for this application under a single package manager."
+                    Explanation = $"{string.Join(" and ", managers)} both look after the same folder: {group.Key}",
+                    Recommendation = "Update it from one of them only."
                 });
             }
         }

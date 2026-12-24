@@ -277,8 +277,8 @@ public sealed partial class AppUpdateService : IDisposable
             if (best.IsUpdateAvailable)
             {
                 var status = string.IsNullOrWhiteSpace(best.InstallerDownloadUrl) || string.IsNullOrWhiteSpace(best.ChecksumsDownloadUrl)
-                    ? $"LocalGuard v{best.LatestVersion} is available on GitHub Releases."
-                    : $"LocalGuard v{best.LatestVersion} is available. The installer is checked against its published SHA-256 after the download.";
+                    ? $"Version {best.LatestVersion} is available on GitHub."
+                    : $"Version {best.LatestVersion} is available.";
                 return best with { StatusMessage = status };
             }
 

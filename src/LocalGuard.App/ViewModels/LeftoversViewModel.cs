@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using LocalGuard.App.Pages;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
@@ -91,23 +92,22 @@ public sealed class LeftoversViewModel(UninstallService? service, Shell shell)
         var chosen = Found.Where(IsChosen).ToList();
         if (service is null || chosen.Count == 0) return;
         var needsAdmin = chosen.Exists(c => c.NeedsAdmin);
-        await RunAsync(new ActionConfirmationSpec
+        await RunAsync(new Question
         {
-            Title = $"Move {PageParts.Count(chosen.Count, "leftover")} aside?",
+            Title = $"Move {Words.Count(chosen.Count, "leftover")} aside?",
             Target = $"Left by {From}",
-            Safety = needsAdmin ? SafetyClassification.Elevated : SafetyClassification.Routine,
             WhatChanges = string.Join('\n', TextOf("These move to a folder that LocalGuard keeps:", isRule: false).Concat(TextOf("These firewall rules are turned off:", isRule: true))),
-            WhatStaysUntouched = "Everything you did not tick. Nothing is deleted, so no space comes free yet.",
-            ElevationNote = needsAdmin ? OnePermission : NoPermission,
-            AdminPromptNote = needsAdmin ? AdminPrompt.ForHelper() : null,
-            UndoNote = "Put Back works until you delete it for good.",
-            ConfirmVerb = "Move Aside"
+            Stays = "Everything you did not tick. Nothing is deleted, so no space comes free yet.",
+            Permission = needsAdmin ? OnePermission : NoPermission,
+            WindowsAsks = needsAdmin ? AdminPrompt.ForHelper() : null,
+            Undo = "Put Back works until you delete it for good.",
+            Verb = "Move Aside"
         }, "Moving leftovers aside…", async () =>
         {
             var report = await service.SetAsideAsync(chosen);
             Found = [.. Found.Where(f => !chosen.Contains(f) || report.Problems.Any(p => p.StartsWith($"{f.Shown}: ", StringComparison.Ordinal)))];
             _chosen.IntersectWith(Found.Select(f => f.Path));
-            return report.Problems.Count == 0 ? (true, $"{PageParts.Count(report.Done, "leftover")} moved aside.") : (false, $"{report.Done} moved aside, {report.Problems.Count} not. {string.Join(' ', report.Problems)}");
+            return report.Problems.Count == 0 ? (true, $"{Words.Count(report.Done, "leftover")} moved aside.") : (false, $"{report.Done} moved aside, {report.Problems.Count} not. {string.Join(' ', report.Problems)}");
         });
 
         IEnumerable<string> TextOf(string title, bool isRule) =>
@@ -118,17 +118,16 @@ public sealed class LeftoversViewModel(UninstallService? service, Shell shell)
     {
         if (service is null) return;
         var isRule = item.Info.Kind == LeftoverKind.FirewallRule;
-        await RunAsync(new ActionConfirmationSpec
+        await RunAsync(new Question
         {
             Title = "Put it back?",
             Target = $"{item.Info.AppName} · {Describe(item.Info.Kind)}",
-            Safety = item.NeedsAdmin ? SafetyClassification.Elevated : SafetyClassification.Routine,
             WhatChanges = isRule ? $"This firewall rule is turned on again: {item.Shown}." : $"It goes back to {Name(item.Info.Kind, item.Shown)}.",
-            WhatStaysUntouched = "Everything else. If something with the same name is there again, nothing is replaced. The app itself is not installed again.",
-            ElevationNote = item.NeedsAdmin ? OnePermission : NoPermission,
-            AdminPromptNote = item.NeedsAdmin ? AdminPrompt.ForHelper() : null,
-            UndoNote = isRule ? "You can turn the rule off in the settings of Windows Firewall." : "Delete it like any other file or folder.",
-            ConfirmVerb = "Put Back"
+            Stays = "Everything else. If something with the same name is there again, nothing is replaced. The app itself is not installed again.",
+            Permission = item.NeedsAdmin ? OnePermission : NoPermission,
+            WindowsAsks = item.NeedsAdmin ? AdminPrompt.ForHelper() : null,
+            Undo = isRule ? "You can turn the rule off in the settings of Windows Firewall." : "Delete it like any other file or folder.",
+            Verb = "Put Back"
         }, "Putting it back…", async () => await service.PutBackAsync(item) is { } problem ? (false, problem) : (true, "It is back where it was."));
     }
 
@@ -136,22 +135,21 @@ public sealed class LeftoversViewModel(UninstallService? service, Shell shell)
     {
         if (service is null) return;
         var size = SizeOf(item.Info.Kind, item.Info.SizeBytes);
-        await RunAsync(new ActionConfirmationSpec
+        await RunAsync(new Question
         {
             Title = "Delete it for good?",
             Target = $"{item.Info.AppName} · {Describe(item.Info.Kind)}",
-            Safety = SafetyClassification.Destructive,
             WhatChanges = item.Info.Kind == LeftoverKind.FirewallRule ? $"Deletes this firewall rule: {item.Shown}." : $"Deletes what was in {Name(item.Info.Kind, item.Shown)}{(size.Length > 0 ? $" ({size})" : string.Empty)}.",
-            WhatStaysUntouched = "Everything else.",
-            ElevationNote = item.NeedsAdmin ? OnePermission : NoPermission,
-            AdminPromptNote = item.NeedsAdmin ? AdminPrompt.ForHelper() : null,
-            UndoNote = "Cannot be undone. It does not go to the Recycle Bin.",
-            ConfirmVerb = "Delete",
+            Stays = "Everything else.",
+            Permission = item.NeedsAdmin ? OnePermission : NoPermission,
+            WindowsAsks = item.NeedsAdmin ? AdminPrompt.ForHelper() : null,
+            Undo = "Cannot be undone. It does not go to the Recycle Bin.",
+            Verb = "Delete",
             IsDestructive = true
         }, "Deleting…", async () => await service.DeleteForGoodAsync(item) is { } problem ? (false, problem) : (true, "It was deleted."));
     }
 
-    private async Task RunAsync(ActionConfirmationSpec spec, string doing, Func<Task<(bool Succeeded, string Message)>> change)
+    private async Task RunAsync(Question spec, string doing, Func<Task<(bool Succeeded, string Message)>> change)
     {
         if (!await shell.Confirm(spec) || !shell.TryBegin()) return;
         shell.Say(doing);

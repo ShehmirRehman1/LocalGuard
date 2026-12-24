@@ -90,7 +90,7 @@ public partial class MainWindow : UrsaWindow
 
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
-        if (DataContext is not MainViewModel vm) return;
+        if (DataContext is not MainViewModel vm || Question.IsVisible) return;
 
         if (e.Key == Key.K && (e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta)))
         {
@@ -124,7 +124,7 @@ public partial class MainWindow : UrsaWindow
     /// <summary>The back button on the side of a mouse.</summary>
     private void OnWindowPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (e.GetCurrentPoint(this).Properties.IsXButton1Pressed && DataContext is MainViewModel { Pages.CanGoBack: true } vm) vm.Pages.BackCommand.Execute(null);
+        if (e.GetCurrentPoint(this).Properties.IsXButton1Pressed && !Question.IsVisible && DataContext is MainViewModel { Pages.CanGoBack: true } vm) vm.Pages.BackCommand.Execute(null);
     }
 
     private void OnSearchKeyDown(object? sender, KeyEventArgs e)
@@ -190,12 +190,14 @@ public partial class MainWindow : UrsaWindow
         if (DataContext is MainViewModel vm && GoesToTray(e.CloseReason, vm.Settings.MinimizeToTray))
         {
             e.Cancel = true;
+            Question.Cancel();
             Hide();
         }
     }
 
     private void OnWindowClosed(object? sender, EventArgs e)
     {
+        Question.Cancel();
         _freshnessTimer?.Stop();
         _freshnessTimer = null;
         _elapsedTimer?.Stop();
@@ -207,8 +209,8 @@ public partial class MainWindow : UrsaWindow
         }
     }
 
-    private Task<bool> ShowQuestionAsync(ActionConfirmationSpec spec) =>
-        Dispatcher.UIThread.InvokeAsync(async () =>
+    private Task<bool> ShowQuestionAsync(Question question) =>
+        Dispatcher.UIThread.InvokeAsync(() =>
         {
             if (!IsVisible || WindowState == WindowState.Minimized)
             {
@@ -217,8 +219,7 @@ public partial class MainWindow : UrsaWindow
                 Activate();
             }
 
-            var dialog = new ConfirmActionDialog(spec);
-            var result = await dialog.ShowDialog<bool?>(this);
-            return result == true;
+            _currentVm?.CloseSearchCommand.Execute(null);
+            return Question.AskAsync(question);
         });
 }

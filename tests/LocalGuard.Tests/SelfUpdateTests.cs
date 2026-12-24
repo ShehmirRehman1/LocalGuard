@@ -30,7 +30,7 @@ public sealed class SelfUpdateTests : IDisposable
         var (closed, asked, started, begun) = (false, string.Empty, false, 0);
         var shell = new Shell
         {
-            Confirm = spec => { asked = $"{spec.WhatChanges} {spec.WhatStaysUntouched}"; return Task.FromResult(true); },
+            Confirm = spec => { asked = $"{spec.WhatChanges} {spec.Stays}"; return Task.FromResult(true); },
             TryBegin = () => { if (!isBusyLater) begun++; return !isBusyLater; },
             End = () => begun--
         };

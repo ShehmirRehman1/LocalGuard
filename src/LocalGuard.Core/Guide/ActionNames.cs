@@ -35,6 +35,7 @@ public static class ActionNames
         ["SetAsideLeftover"] = "Moved leftovers aside",
         ["DisableMcpServer"] = "Turned off a server for AI tools",
         ["EnableMcpServer"] = "Turned on a server for AI tools",
+        ["RestartPc"] = "Restarted the PC",
         ["RefreshSecurityList"] = "Updated the list of known holes",
         ["RefreshOsv"] = "Checked developer packages online",
         ["LocalNotification"] = "Sent a message",

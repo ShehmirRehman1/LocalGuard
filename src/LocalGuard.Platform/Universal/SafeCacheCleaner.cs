@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using System.Diagnostics;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
@@ -95,7 +96,7 @@ public sealed class SafeCacheCleaner(LocalGuardDb db, Func<IReadOnlyList<CachePl
             skipped += s;
         }
 
-        return (deleted, $"{place.Title}: {deleted} file(s) deleted{(skipped > 0 ? $", {skipped} in use and left alone" : string.Empty)}", true);
+        return (deleted, $"{place.Title}: {Words.Count(deleted, "file")} deleted{(skipped > 0 ? $", {skipped} in use and left alone" : string.Empty)}", true);
     }
 
     /// <summary>Tools print warnings and version notices also when all went well, so their words are shown only when they failed.</summary>

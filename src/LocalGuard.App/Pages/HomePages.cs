@@ -14,6 +14,11 @@ public sealed record HomeActions
     public required Action Stop { get; init; }
     public required Func<SecurityCheckResult, Task> FixCheck { get; init; }
     public required Func<BrokerActionId, string?, string, Task> Run { get; init; }
+    public required Func<IReadOnlyList<PendingUpdateItem>, Task> Update { get; init; }
+
+    /// <summary>All of these at once, with one question.</summary>
+    public required Func<IReadOnlyList<TodoItem>, Task> FixAll { get; init; }
+    public required Func<Task> Restart { get; init; }
     public required Func<Task> UpdateLocalGuard { get; init; }
     public required Action ForgetWarning { get; init; }
 }
@@ -105,9 +110,17 @@ public sealed class HomePages(HomeActions actions) : IPageSource
         {
             Kind = PageKind.Home, Title = title, Lead = lead, Groups = groups,
             Score = new Score(_scan is null ? null : DeviceReportBuilder.ComputeHealthScore(_scan), ToneOfAll()),
-            Buttons = _work is null ? [new PageButton(ButtonNames.ScanPc, actions.Scan)] : _work.CanStop ? [new PageButton("Stop", actions.Stop, ButtonRole.Second)] : [],
+            Buttons = HomeButtons(),
             Hint = _work is null && _scan is not null && Problems.Count > 0 ? new Row("more", MoreText()) { Path = More } : null
         };
+    }
+
+    private IReadOnlyList<PageButton> HomeButtons()
+    {
+        if (_work is { } work) return work.CanStop ? [new PageButton("Stop", actions.Stop, ButtonRole.Second)] : [];
+        var together = _scan is { } scan ? Problems.Where(p => ProblemFixer.CanFix(p, scan)).ToList() : [];
+        return together.Count < 2 ? [new PageButton(ButtonNames.ScanPc, actions.Scan)]
+            : [new PageButton(ButtonNames.FixAll, () => actions.FixAll(together)), new PageButton(ButtonNames.ScanPc, actions.Scan, ButtonRole.Second)];
     }
 
     private (string Title, string Lead) Headline()
@@ -253,25 +266,20 @@ public sealed class HomePages(HomeActions actions) : IPageSource
         if (item.Id == "updates.unknown") return new Fix(ButtonNames.LookForUpdates, actions.LookOnline);
         if (item.Id == "coverage.gaps") return item.Place?.Entry?.Id == "ProbeFirmware" ? new Fix("Allow", () => actions.Run(BrokerActionId.CollectPrivilegedHardwareProbe, null, item.Title)) : new Fix(ButtonNames.ScanPc, actions.Scan);
 
+        if (item.Updates.Count > 0) return new Fix(ButtonNames.Update, () => actions.Update(item.Updates));
+        if (item.Place?.Entry?.Id == "RestartPc") return new Fix(ButtonNames.RestartPc, actions.Restart);
+        if (item.Place?.Entry?.Actions is [BrokerActionId.WindowsUpdateInstall or BrokerActionId.CreateRestorePoint]) return new Fix(Question.VerbOf(item.Place.Entry.Actions[0]), () => actions.Run(item.Place.Entry.Actions[0], null, item.Title));
+
         const string security = "security.";
         if (item.Id.StartsWith(security, StringComparison.Ordinal) && scan.SecurityPosture.Checks.Find(c => c.Id == item.Id[security.Length..]) is { } check)
         {
-            return check.SuggestedBrokerAction is null ? null : new Fix(VerbOf(check.SuggestedBrokerAction.Value), () => actions.FixCheck(check));
+            return check.SuggestedBrokerAction is null ? null : new Fix(Question.VerbOf(check.SuggestedBrokerAction.Value), () => actions.FixCheck(check));
         }
 
         return scan.Findings.Find(f => f.RuleId == item.Id) is { SuggestedBrokerAction: { } action } finding
-            ? new Fix(VerbOf(action), () => actions.Run(action, finding.SuggestedTargetId, finding.Title))
+            ? new Fix(Question.VerbOf(action), () => actions.Run(action, finding.SuggestedTargetId, finding.Title))
             : null;
     }
-
-    // Short words for a row. The question that follows says it in full
-    private static string VerbOf(BrokerActionId action) => action switch
-    {
-        BrokerActionId.ProtectionTurnOn or BrokerActionId.EnableFirewallAllProfiles or BrokerActionId.EnableDefenderPuaProtection or BrokerActionId.EnableLsaRunAsPpl or BrokerActionId.EnableCoreDefenderAsrAudit => "Turn On",
-        BrokerActionId.DisableSmbV1 => "Turn Off",
-        BrokerActionId.DefenderUpdateSignatures => "Update",
-        _ => ActionConfirmationSpec.FromBrokerAction(action, null, string.Empty).ConfirmVerb
-    };
 
     private static string? ElsewherePath(GuidePlace? place) => place?.Screen == ScreenNames.Home ? null : place?.Path;
 

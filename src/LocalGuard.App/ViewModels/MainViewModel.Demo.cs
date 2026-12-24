@@ -92,7 +92,7 @@ public sealed partial class MainViewModel
                     new SecurityCheckResult { Id = "pua", Title = "Locked antivirus settings", Status = HealthStatus.AttentionRequired, PlainSummary = "PUA Protection is set to Audit-Only mode (logs unwanted apps without blocking).", SuggestedBrokerAction = BrokerActionId.EnableDefenderPuaProtection, RecommendedActionText = "Enable PUA Protection" },
                     new SecurityCheckResult { Id = "fw", Title = "Windows Firewall", Status = HealthStatus.Healthy, PlainSummary = "Windows Firewall is enabled across Domain, Private, and Public profiles." },
                     new SecurityCheckResult { Id = "uac", Title = "Question before big changes (UAC)", Status = HealthStatus.Healthy, PlainSummary = "User Account Control is active and prompts before elevation." },
-                    new SecurityCheckResult { Id = "smartscreen", Title = "Warning about unknown programs (SmartScreen)", Status = HealthStatus.Healthy, PlainSummary = "SmartScreen protection is active for downloaded apps and files." },
+                    new SecurityCheckResult { Id = "smartscreen", Title = "Unknown app warning (SmartScreen)", Status = HealthStatus.Healthy, PlainSummary = "SmartScreen protection is active for downloaded apps and files." },
                     new SecurityCheckResult { Id = "secureboot", Title = "Secure start (Secure Boot)", Status = HealthStatus.Healthy, PlainSummary = "Secure Boot is enabled to verify trusted boot components." },
                     new SecurityCheckResult { Id = "tpm", Title = "Security chip (TPM)", Status = HealthStatus.Unknown, PlainSummary = "TPM driver is registered; detailed TPM state requires administrator permissions." },
                     new SecurityCheckResult { Id = "bitlocker", Title = "Drive encryption (BitLocker)", Status = HealthStatus.Healthy, PlainSummary = "BitLocker drive encryption is active on the Windows system drive." },
@@ -186,7 +186,7 @@ public sealed partial class MainViewModel
                     RuleId = "diagnostics.path.shadowing",
                     Severity = FindingSeverity.Medium,
                     Category = "PATH",
-                    Title = "2 command(s) shadowed across multiple PATH directories",
+                    Title = "2 commands exist twice",
                     PlainSummary = "Multiple copies of the same command exist in your PATH; whichever appears first wins and updates to the other may not take effect.",
                     Recommendation = "Review shadowed commands under This PC → PATH."
                 }

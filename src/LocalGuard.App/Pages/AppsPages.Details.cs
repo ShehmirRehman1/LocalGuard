@@ -51,15 +51,15 @@ public sealed partial class AppsPages
         var canChange = _shell.Work() is null;
         List<Group> groups = [];
         groups.AddGroup($"Left by {left.From}", left.Found.Select(f => new TickRow(f.Path, $"{LeftoversViewModel.Describe(f.Kind)}, {LeftoversViewModel.Name(f.Kind, f.Shown)}", left.IsChosen(f), on => { if (canChange) left.Choose(f, on); }) { Value = LeftoversViewModel.SizeOf(f.Kind, f.SizeBytes) }),
-            Tone.Wait, footer: "Settings are not ticked. They can hold accounts, saved games or your own files.");
+            Tone.Wait, footer: "Settings are not ticked. They can hold saved games or your own files.");
         groups.AddGroup("Moved aside", left.SetAside.OrderByDescending(s => s.Info.SetAsideUtc).Select(s => new Row(s.Id, s.Info.AppName)
         {
             Picture = _pictures.For(s.Info.AppName, null), Value = LeftoversViewModel.Describe(s.Info.Kind), Path = Aside + s.Id
-        }), most: 6, footer: "These still take space. Delete them for good when nothing is missing.");
+        }), most: 6, footer: "These still take space.");
         return new Page
         {
             Kind = PageKind.One, Icon = PageIcon.Leftovers, Groups = groups,
-            Title = left.Found.Count > 0 ? $"{PageParts.Count(left.Found.Count, "thing")} left behind" : left.SetAside.Count > 0 ? $"{PageParts.Count(left.SetAside.Count, "leftover")} moved aside" : "Nothing left behind",
+            Title = left.Found.Count > 0 ? $"{Words.Count(left.Found.Count, "thing")} left behind" : left.SetAside.Count > 0 ? $"{Words.Count(left.SetAside.Count, "leftover")} moved aside" : "Nothing left behind",
             Lead = _shell.Lead(left.Found.Count > 0 ? "Nothing is deleted yet. You can put everything back." : "LocalGuard looks for leftovers each time you uninstall an app here."),
             Buttons = _shell.Buttons(left.ChosenCount > 0 ? new PageButton($"{ButtonNames.MoveTickedAside} ({left.ChosenCount})", left.MoveAsideAsync) : null)
         };

@@ -51,7 +51,7 @@ public static partial class WindowsPatchChecker
         if (!updates.OnlineChecksPerformed) return (HoleFixState.NotChecked, "Run an online scan, then install the Windows updates it finds.");
 
         var pending = updates.PendingUpdates.Where(u => u.Source.Equals("WindowsUpdate", StringComparison.OrdinalIgnoreCase)).ToList();
-        if (pending.Count == 0) return (HoleFixState.NoUpdateFound, "Windows offers no update right now. Open Settings > Windows Update, make sure updates are not paused, and check again.");
+        if (pending.Count == 0) return (HoleFixState.NoUpdateFound, "Windows offers no update right now. Open Windows Settings → Windows Update, make sure updates are not paused, and check again.");
 
         // Windows puts the build an update leads to in its title: "2026-12 Security Update (KB5099999) (26300.300)"
         var left = pending

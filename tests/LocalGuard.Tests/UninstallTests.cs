@@ -327,7 +327,7 @@ public sealed class UninstallTests : IDisposable
         var settings = Folder("Roaming", "Acme Paint");
         Folder("PF", "Acme Paint");
         var agrees = false;
-        var specs = new List<ActionConfirmationSpec>();
+        var specs = new List<Question>();
         var messages = new List<string>();
         var page = new LeftoversViewModel(service, new Shell { Confirm = s => { specs.Add(s); return Task.FromResult(agrees); }, Notify = (m, _) => messages.Add(m) });
 

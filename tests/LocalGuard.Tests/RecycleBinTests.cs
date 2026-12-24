@@ -18,7 +18,7 @@ public sealed class RecycleBinTests : IDisposable
     private readonly LocalGuardDb _db;
     private readonly PretendBin _bin = new();
     private readonly List<(string Text, ToastSeverity Severity)> _said = [];
-    private ActionConfirmationSpec? _asked;
+    private Question? _asked;
 
     public RecycleBinTests()
     {
@@ -54,11 +54,10 @@ public sealed class RecycleBinTests : IDisposable
         Assert.Equal(0, _bin.TimesEmptied);
         Assert.NotNull(_asked);
         Assert.True(_asked.IsDestructive);
-        Assert.Equal(SafetyClassification.Destructive, _asked.Safety);
         Assert.Contains("3 things", _asked.Target, StringComparison.Ordinal);
         Assert.Contains("2 GB", _asked.Target, StringComparison.Ordinal);
-        Assert.StartsWith("Cannot be undone", _asked.UndoNote, StringComparison.Ordinal);
-        Assert.Null(_asked.AdminPromptNote);
+        Assert.StartsWith("Cannot be undone", _asked.Undo, StringComparison.Ordinal);
+        Assert.Null(_asked.WindowsAsks);
         Assert.Empty(_db.GetRecentCleanupHistory());
     }
 

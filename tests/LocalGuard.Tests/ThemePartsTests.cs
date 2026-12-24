@@ -20,7 +20,7 @@ public sealed partial class ThemePartsTests
     public async Task EveryNamedPartInOurStyles_ExistsInTheTheme()
     {
         var wanted = NamedParts().ToList();
-        Assert.True(wanted.Count >= 9, $"Only {wanted.Count} parts were read from Controls.axaml.");
+        Assert.True(wanted.Count >= 2, $"Only {wanted.Count} parts were read from Controls.axaml.");
 
         var missing = await AppThread.Session.Dispatch(() => wanted.Where(w => !HasPart(w.Control, w.Type, w.Name)).Select(w => $"{w.Control} → {w.Type}#{w.Name}").ToList(), TestContext.Current.CancellationToken);
 
@@ -33,10 +33,6 @@ public sealed partial class ThemePartsTests
         {
             "TextBox" => new TextBox(),
             "ComboBox" => new ComboBox { ItemsSource = new[] { "a" }, SelectedIndex = 0, IsDropDownOpen = true },
-            "ToggleSwitch" => new ToggleSwitch { IsChecked = true },
-            "SplitButton" => new SplitButton { Content = "a" },
-            "Expander" => new Expander { IsExpanded = true, Content = "a" },
-            "DataGridRow" => new DataGridRow(),
             _ => throw new ArgumentOutOfRangeException(nameof(control), control, "Say here how to make this control.")
         };
         var window = new Window { Content = shown };

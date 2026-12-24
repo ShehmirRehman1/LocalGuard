@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
 
 namespace LocalGuard.Core.Coverage;
@@ -31,7 +32,7 @@ public static class CoverageText
     {
         ArgumentNullException.ThrowIfNull(scan);
         var lines = scan.Coverage.NetworkContacts
-            .Select(c => $"{c.Host}: {c.Purpose}, {c.Requests} request(s){(c.Failed > 0 ? $", {c.Failed} without a good answer" : string.Empty)}")
+            .Select(c => $"{c.Host}: {c.Purpose}, {Words.Count(c.Requests, "request")}{(c.Failed > 0 ? $", {c.Failed} without a good answer" : string.Empty)}")
             .ToList();
         if (lines.Count == 0 && scan.Coverage.Checks.Count > 0) lines.Add("LocalGuard itself contacted no internet server during this scan.");
         if (lines.Count == 0) lines.Add("Not recorded in this scan.");

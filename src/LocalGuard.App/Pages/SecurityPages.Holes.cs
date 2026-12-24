@@ -22,7 +22,7 @@ public sealed partial class SecurityPages
 
         List<Row> list = [new("list", "List of known holes") { Icon = PageIcon.List, Value = coverage is null ? "Not here yet" : PageParts.Ago(coverage.ListGeneratedUtc), Tone = coverage?.IsOutdated(DateTimeOffset.UtcNow) == true ? Tone.Wait : Tone.Quiet, Button = _shell.RowButton(ButtonNames.UpdateSecurityList, _security.UpdateHoleListAsync) }];
         list.Add(new Row("packages", "Developer packages") { Icon = PageIcon.Terminal, Button = _shell.RowButton(ButtonNames.CheckPackagesOnline, _security.CheckPackagesOnlineAsync) });
-        groups.Add(new Group("Compared with", list) { Footer = "Apps are compared on this PC. Only names and versions of developer packages are sent, and only when you click." });
+        groups.Add(new Group("Compared with", list) { Footer = "Checking packages sends their names and versions to osv.dev." });
 
         if (coverage is not null)
         {
@@ -30,7 +30,7 @@ public sealed partial class SecurityPages
             if (coverage.Windows is { } windows) covered.Add(PageParts.Fact("Windows", windows switch { WindowsPatchState.UpToDate => "Has all fixes", WindowsPatchState.PatchesMissing => "Misses fixes", _ => "Not in the list" }, windows == WindowsPatchState.PatchesMissing ? Tone.Wait : Tone.Quiet));
             covered.Add(PageParts.Fact("Driver files", $"{coverage.DriversChecked} checked"));
             var unknown = coverage.AppsWithoutData.Count + coverage.AppsWithUnreadableVersion.Count;
-            if (unknown > 0) covered.Add(new Row("unchecked", "Could not be checked") { Value = PageParts.Count(unknown, "app"), Path = "security/unchecked" });
+            if (unknown > 0) covered.Add(new Row("unchecked", "Could not be checked") { Value = Words.Count(unknown, "app"), Path = "security/unchecked" });
             groups.Add(new Group("What was checked", covered));
         }
 
@@ -39,9 +39,9 @@ public sealed partial class SecurityPages
         return new Page
         {
             Kind = PageKind.Hub, Groups = groups, Buttons = _shell.Buttons(),
-            Title = holes.Count > 0 ? $"{PageParts.Count(holes.Count, "app")} with known holes" : coverage is not null && IsReliable(coverage) ? "No known hole" : "Not checked yet",
+            Title = holes.Count > 0 ? $"{Words.Count(holes.Count, "app")} with known holes" : coverage is not null && IsReliable(coverage) ? "No known hole" : "Not checked yet",
             Lead = _shell.Lead(attacked > 0 ? "Attackers already use some of them." : holes.Count > 0 ? "Updates close most of them."
-                : coverage is null ? "The list of known holes is not on this PC yet." : coverage.IsOutdated(DateTimeOffset.UtcNow) ? "The list is over a week old, so newer holes are missing." : $"In the {PageParts.Count(coverage.AppsChecked, "app")} that could be checked.")
+                : coverage is null ? "The list of known holes is not on this PC yet." : coverage.IsOutdated(DateTimeOffset.UtcNow) ? "The list is over a week old, so newer holes are missing." : $"In the {Words.Count(coverage.AppsChecked, "app")} that could be checked.")
         };
     }
 
@@ -50,7 +50,7 @@ public sealed partial class SecurityPages
     private Row HoleRow((int Index, VulnerabilityAdvisoryMatch Item) hole) => new($"{hole.Index}", hole.Item.ProductName)
     {
         Picture = _pictures.For(hole.Item.ProductName, hole.Item.PackageId ?? hole.Item.ProductName), Path = $"{Hole}{hole.Index}",
-        Value = hole.Item.CveIds.Count > 0 ? PageParts.Count(hole.Item.CveIds.Count, "hole") : hole.Item.InstalledVersion
+        Value = hole.Item.CveIds.Count > 0 ? Words.Count(hole.Item.CveIds.Count, "hole") : hole.Item.InstalledVersion
     };
 
     private Page HolePage(VulnerabilityAdvisoryMatch hole)
@@ -88,9 +88,9 @@ public sealed partial class SecurityPages
         var closed = Now.ClosedHoles;
         return new Page
         {
-            Kind = PageKind.Hub, Title = closed.Count > 0 ? $"{PageParts.Count(closed.Sum(h => h.CveIds.Count), "hole")} gone" : "Nothing yet", Lead = "In the last year on this PC.",
+            Kind = PageKind.Hub, Title = closed.Count > 0 ? $"{Words.Count(closed.Sum(h => h.CveIds.Count), "hole")} gone" : "Nothing yet", Lead = "In the last year on this PC.",
             Groups = [closed.Count > 0
-                ? new Group(string.Empty, closed.Select((h, i) => new Row($"{i}", h.ProductName) { Picture = _pictures.For(h.ProductName, h.ProductName), Value = $"{PageParts.Count(h.CveIds.Count, "hole")}, {PageParts.Ago(h.ClosedUtc)}", Path = $"{Closed}{i}" })) { Most = 10 }
+                ? new Group(string.Empty, closed.Select((h, i) => new Row($"{i}", h.ProductName) { Picture = _pictures.For(h.ProductName, h.ProductName), Value = $"{Words.Count(h.CveIds.Count, "hole")}, {PageParts.Ago(h.ClosedUtc)}", Path = $"{Closed}{i}" })) { Most = 10 }
                 : new Group(string.Empty, [PageParts.Empty(_security.Scan, "SecurityPosture.ClosedHoles", "When an update closes a known hole, it is listed here.")])]
         };
     }
@@ -102,7 +102,7 @@ public sealed partial class SecurityPages
         return new Page
         {
             Kind = PageKind.One, Picture = _pictures.For(closed.ProductName, closed.ProductName), Icon = PageIcon.Protected, Title = closed.ProductName, Groups = groups,
-            Lead = $"{PageParts.Count(closed.CveIds.Count, "hole")} {(closed.Outcome == HoleOutcome.ListCorrected ? "taken back" : "closed")}. {closed.DescribeReason()}."
+            Lead = $"{Words.Count(closed.CveIds.Count, "hole")} {(closed.Outcome == HoleOutcome.ListCorrected ? "taken back" : "closed")}. {closed.DescribeReason()}."
         };
     }
 }

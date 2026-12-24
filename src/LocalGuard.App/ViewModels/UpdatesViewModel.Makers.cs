@@ -36,16 +36,15 @@ public sealed partial class UpdatesViewModel
         }
     }
 
-    private static ActionConfirmationSpec Describe(MakerUpdate update, string signer) => new()
+    private static Question Describe(MakerUpdate update, string signer) => new()
     {
         Title = $"Update {update.Name}?",
         Target = $"{update.InstalledVersion} → {update.NewVersion}, from {update.Server}",
-        Safety = SafetyClassification.PotentiallyDisruptive,
         WhatChanges = $"Downloads the maker's installer. It opens only if it is signed by {signer}, like your copy, and has exactly the content in the security list (SHA-256 {update.Sha256}). Follow its window. LocalGuard then checks the installed version.",
-        WhatStaysUntouched = "Other apps. What happens to this app's settings is up to its installer.",
-        ElevationNote = "The installer may ask for Windows Admin permission.",
-        AdminPromptNote = $"If Windows asks, it names {signer}. Choose No if it names someone else.",
-        UndoNote = $"LocalGuard cannot undo this. The version is in the list since {update.FirstSeen.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)}. If it is only a few days old, waiting is safer unless it closes a hole.",
-        ConfirmVerb = "Download and Open"
+        Stays = "Other apps. What happens to this app's settings is up to its installer.",
+        Permission = "The installer may ask for Windows Admin permission.",
+        WindowsAsks = $"If Windows asks, it names {signer}. Choose No if it names someone else.",
+        Undo = $"LocalGuard cannot undo this. The version is in the list since {update.FirstSeen.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)}. If it is only a few days old, waiting is safer unless it closes a hole.",
+        Verb = "Download and Open"
     };
 }

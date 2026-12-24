@@ -69,7 +69,11 @@ public sealed class UpdateItemResult(MaintenancePlanItem item, IPackageManagerAd
     }
 }
 
-public sealed record UpdateBatchResult(IReadOnlyList<UpdateItemResult> Items, bool Cancelled, string? RestorePointWarning);
+public sealed record UpdateBatchResult(IReadOnlyList<UpdateItemResult> Items, bool Cancelled, string? RestorePointWarning)
+{
+    /// <summary>One result for each step of <see cref="UpdateSafeguards.AlsoDo"/>.</summary>
+    public IReadOnlyList<BrokerStepResult> AlsoDone { get; init; } = [];
+}
 
 /// <summary>Protections applied before a batch changes anything.</summary>
 public sealed record UpdateSafeguards(
@@ -80,6 +84,9 @@ public sealed record UpdateSafeguards(
     bool OpenToTest = false,
     bool GoBackWhenBroken = true)
 {
+    /// <summary>Steps that are not updates, done first and with the same permission.</summary>
+    public IReadOnlyList<BrokerBatchStep> AlsoDo { get; init; } = [];
+
     public const double DefaultMinFreeSystemDriveGb = 2.0;
 
     public static double? ReadFreeSystemDriveGb()

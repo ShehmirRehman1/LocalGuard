@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
@@ -740,7 +741,7 @@ public sealed partial class BrokerClient : IBrokerClient
             TimestampUtc = DateTimeOffset.UtcNow,
             Source = "BrokerBatch",
             Action = "ExecuteBatch",
-            Target = $"{request.Steps.Count} step(s)",
+            Target = Words.Count(request.Steps.Count, "step"),
             Reason = "Single-UAC batch execution",
             PrivilegeLevel = "ElevatedSingleSession",
             Result = "Failed",

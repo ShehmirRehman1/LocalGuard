@@ -55,7 +55,7 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         List<string> said = [];
         env.Main.ShowToast = toast => said.Add(toast.Message);
 
-        var ok = await env.Main.ConfirmAsync(new ActionConfirmationSpec());
+        var ok = await env.Main.ConfirmAsync(Question.For(BrokerActionId.CreateRestorePoint, null, "test"));
 
         Assert.False(ok);
         Assert.Contains("nothing was changed", Assert.Single(said), StringComparison.Ordinal);
@@ -65,7 +65,7 @@ public sealed class Phase3DAppAndViewModelSecurityTests
     public async Task MainViewModel_EveryAdminAction_IsExplainedFirst_AndStopsWhenDeclined()
     {
         using var env = new AppTestEnv();
-        var asked = new List<ActionConfirmationSpec>();
+        var asked = new List<Question>();
         env.Main.Ask = spec => { asked.Add(spec); return Task.FromResult(false); };
 
         var actions = Enum.GetValues<BrokerActionId>();
@@ -77,7 +77,7 @@ public sealed class Phase3DAppAndViewModelSecurityTests
 
         Assert.Equal(actions.Length, asked.Count);
         Assert.Empty(env.Broker.SingleCalls);
-        if (OperatingSystem.IsWindows()) Assert.All(asked, spec => Assert.False(string.IsNullOrWhiteSpace(spec.AdminPromptNote), spec.Title));
+        if (OperatingSystem.IsWindows()) Assert.All(asked, spec => Assert.False(string.IsNullOrWhiteSpace(spec.WindowsAsks), spec.Title));
     }
 
     /// <summary>During a wait of many minutes, the line at the top must say what LocalGuard waits for.</summary>

@@ -59,11 +59,10 @@ public sealed partial class FindingPlacesTests
     }
 
     [Fact]
-    public void ARestart_IsOutsideLocalGuard()
+    public void ARestart_HasItsOwnButton()
     {
         var place = FindingPlaces.For(new DiagnosticFinding { RuleId = "os.pending-reboot" }, new());
-        Assert.Null(place!.AppScreen);
-        Assert.Null(place.Entry);
+        Assert.Equal(ButtonNames.RestartPc, place!.Entry?.Button);
     }
 
     private static IEnumerable<string> RuleIds() =>

@@ -14,7 +14,7 @@ internal static class BrokerScripts
         "for ($i = 0; $i -lt @($now.AttackSurfaceReductionRules_Ids).Count; $i++) { if (@($now.AttackSurfaceReductionRules_Actions)[$i] -in 1, 2, 6) { $on += @($now.AttackSurfaceReductionRules_Ids)[$i] } }; " +
         "$new = @($ids | Where-Object { $on -notcontains $_ }); " +
         "if ($new.Count -gt 0) { Add-MpPreference -AttackSurfaceReductionRules_Ids $new -AttackSurfaceReductionRules_Actions @($new | ForEach-Object { 'AuditMode' }) }; " +
-        "Write-Output \"$($new.Count) rule(s) now record what they would block. $($ids.Count - $new.Count) were already on and stay as they are.\"";
+        "Write-Output \"Rules that now record what they would block: $($new.Count). $($ids.Count - $new.Count) were already on and stay as they are.\"";
 
     /// <param name="updateId">A single Windows Update GUID, or null to install every pending software update.</param>
     public static string BuildWindowsUpdateInstall(string? updateId) => BuildInstall(WindowsUpdateCriteria.Software, updateId);

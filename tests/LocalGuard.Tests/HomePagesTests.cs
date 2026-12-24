@@ -25,7 +25,7 @@ public sealed class HomePagesTests
         return new HomePages(new HomeActions
         {
             Scan = () => Did("scan"), LookOnline = () => Did("online"), Stop = () => did.Add("stop"), FixCheck = c => Did($"fix {c.Id}"),
-            Run = (action, _, _) => Did($"{action}"), UpdateLocalGuard = () => Did("own"), ForgetWarning = () => did.Add("forget")
+            Run = (action, _, _) => Did($"{action}"), Update = u => Did($"update {string.Join(",", u.Select(x => x.Id))}"), FixAll = p => Did($"all {p.Count}"), Restart = () => Did("restart"), UpdateLocalGuard = () => Did("own"), ForgetWarning = () => did.Add("forget")
         });
     }
 

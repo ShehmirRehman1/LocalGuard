@@ -17,8 +17,9 @@ public static class FindingPlaces
     private static readonly GuidePlace Path = new(ScreenNames.ThisPc, TabNames.PathFolders);
     private static readonly GuidePlace Updates = GuidePlace.To(AppGuide.Get("UpdateAll"));
 
+    private static readonly GuidePlace Restart = GuidePlace.To(AppGuide.Get("RestartPc"));
+
     /// <summary>Outside LocalGuard.</summary>
-    public static readonly GuidePlace Restart = new("Windows Start menu → Power → Restart");
     private static readonly GuidePlace WindowsUpdate = new("Windows Settings → Windows Update");
 
     // The first match counts, so the more exact kinds come first

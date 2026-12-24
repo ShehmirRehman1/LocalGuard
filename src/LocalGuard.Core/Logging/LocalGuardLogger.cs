@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -211,7 +212,7 @@ public sealed class RotatingFileLogger : ILocalGuardLogger
             var next = _sequence;
             if (_lostSinceLastLine > 0)
             {
-                text.AppendLine(ToLine(now, ++next, new LogEvent(LogLevel.Error, "log.gap", "Log", $"{_lostSinceLastLine} line(s) before this one could not be written: {LastProblem}")));
+                text.AppendLine(ToLine(now, ++next, new LogEvent(LogLevel.Error, "log.gap", "Log", $"{Words.Count(_lostSinceLastLine, "line")} before this one could not be written: {LastProblem}")));
             }
 
             text.AppendLine(ToLine(now, ++next, entry));
