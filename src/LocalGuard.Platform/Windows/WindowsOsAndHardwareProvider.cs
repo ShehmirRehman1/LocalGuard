@@ -200,12 +200,7 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
                 {
                     hw.BiosVendor = obj["Manufacturer"]?.ToString()?.Trim() ?? string.Empty;
                     hw.BiosVersion = obj["SMBIOSBIOSVersion"]?.ToString()?.Trim() ?? string.Empty;
-                    var rawDate = obj["ReleaseDate"]?.ToString();
-                    if (!string.IsNullOrWhiteSpace(rawDate))
-                    {
-                        try { hw.BiosReleaseDate = ManagementDateTimeConverter.ToDateTime(rawDate).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); }
-                        catch (Exception ex) { logger.Warn("WindowsHardware", $"Failed parsing BIOS ReleaseDate '{rawDate}'", ex); }
-                    }
+                    hw.BiosReleaseDate = WmiDate.Day(obj["ReleaseDate"]?.ToString());
                 }
             }
         }
@@ -331,19 +326,11 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
                     var name = obj["Name"]?.ToString()?.Trim();
                     if (string.IsNullOrWhiteSpace(name)) continue;
 
-                    var drvDate = string.Empty;
-                    var rawDate = obj["DriverDate"]?.ToString();
-                    if (!string.IsNullOrWhiteSpace(rawDate))
-                    {
-                        try { drvDate = ManagementDateTimeConverter.ToDateTime(rawDate).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); }
-                        catch (Exception ex) { logger.Warn("WindowsHardware", $"Failed parsing GPU DriverDate '{rawDate}'", ex); }
-                    }
-
                     hw.Gpus.Add(new GpuInfo
                     {
                         Name = name,
                         DriverVersion = obj["DriverVersion"]?.ToString()?.Trim() ?? string.Empty,
-                        DriverDate = drvDate,
+                        DriverDate = WmiDate.OfDriver(obj["DriverDate"]?.ToString(), DateTime.UtcNow).Day,
                         VramGb = ReadGraphicsMemoryGb(name, logger)
                     });
                 }
@@ -564,7 +551,7 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
                     if (drive is null) continue;
 
                     drive.Info.WearPercent = (int?)ReadNumber(obj["Wear"]);
-                    drive.Info.TemperatureCelsius = (int?)ReadNumber(obj["Temperature"]);
+                    drive.Info.TemperatureCelsius = ReadNumber(obj["Temperature"]) is > 0 and var heat ? (int)heat : null; // 0 means that the drive has no thermometer
                     drive.Info.PowerOnHours = ReadNumber(obj["PowerOnHours"]);
                     drive.Info.ReadErrorsUncorrected = ReadNumber(obj["ReadErrorsUncorrected"]);
                     drive.Info.WriteErrorsUncorrected = ReadNumber(obj["WriteErrorsUncorrected"]);
@@ -627,7 +614,7 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
                 {
                     IsPresent = true,
                     ChargePercent = int.TryParse(first["EstimatedChargeRemaining"]?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var pct) ? pct : null,
-                    Status = first["BatteryStatus"]?.ToString() ?? "Present"
+                    Status = BatteryState(first["BatteryStatus"]?.ToString())
                 };
             }
 
@@ -708,6 +695,16 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
         if (hw.ThermalReadings.Count == 0) check.NotApplicable("This PC has no temperature sensor that Windows can read.");
     }
 
+    /// <summary>Windows gives a number. 4 and 5 only say that little is left, which the charge says better.</summary>
+    internal static string BatteryState(string? raw) => raw switch
+    {
+        "1" or "4" or "5" => "In use",
+        "2" => "Plugged in",
+        "3" => "Full",
+        "6" or "7" or "8" or "9" => "Charging",
+        _ => string.Empty
+    };
+
     private static void CollectDrivers(HardwareInfo hw, CheckScope check, ILocalGuardLogger logger)
     {
         try
@@ -731,28 +728,7 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
                     if (!seen.Add($"{name}|{provider}|{version}")) continue;
 
                     var isSigned = obj["IsSigned"] as bool?;
-                    var dateText = string.Empty;
-                    double? ageYears = null;
-
-                    var rawDate = obj["DriverDate"]?.ToString();
-                    if (!string.IsNullOrWhiteSpace(rawDate))
-                    {
-                        try
-                        {
-                            var dt = ManagementDateTimeConverter.ToDateTime(rawDate);
-                            dateText = dt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-                            // Microsoft sets 2006-06-21/2006-06-20 placeholder timestamps on inbox drivers so custom WHQL drivers win PnP ranking
-                            if (dateText is not "2006-06-20" and not "2006-06-21")
-                            {
-                                ageYears = Math.Round((DateTime.UtcNow - dt.ToUniversalTime()).TotalDays / 365.25, 1);
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            logger.Warn("WindowsHardware", $"Failed parsing DriverDate '{rawDate}' for '{name}'", ex);
-                        }
-                    }
-
+                    var (dateText, ageYears) = WmiDate.OfDriver(obj["DriverDate"]?.ToString(), DateTime.UtcNow);
                     list.Add(new DriverInfo
                     {
                         DeviceName = name,

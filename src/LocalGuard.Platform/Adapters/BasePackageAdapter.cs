@@ -52,7 +52,7 @@ public abstract partial class BasePackageAdapter : IPackageManagerAdapter
     {
         Succeeded = false,
         ExitCode = 1,
-        Summary = $"Rejected unsafe or invalid {label} '{SecretRedactor.Redact(value)}'."
+        Summary = $"'{SecretRedactor.Redact(value)}' is not a valid {label}, so nothing was changed."
     };
 
     protected static string? TryGetJsonString(JsonElement obj, string propertyName) =>
@@ -89,7 +89,7 @@ public abstract partial class BasePackageAdapter : IPackageManagerAdapter
         {
             Succeeded = false,
             ExitCode = 1,
-            Summary = $"Direct upgrade is not implemented for {DisplayName}."
+            Summary = $"LocalGuard cannot update {DisplayName}."
         });
 
     public virtual Task<AdapterExecutionResult> RollbackAsync(
@@ -102,7 +102,7 @@ public abstract partial class BasePackageAdapter : IPackageManagerAdapter
         {
             Succeeded = false,
             ExitCode = 1,
-            Summary = $"Rollback is not supported for {DisplayName}."
+            Summary = $"LocalGuard cannot go back to an older version of {DisplayName}."
         });
 
     public virtual Task<AdapterExecutionResult> UninstallAsync(
@@ -114,7 +114,7 @@ public abstract partial class BasePackageAdapter : IPackageManagerAdapter
         {
             Succeeded = false,
             ExitCode = 1,
-            Summary = $"Uninstall is not supported for {DisplayName}."
+            Summary = $"LocalGuard cannot uninstall {DisplayName}."
         });
 
     public virtual async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
@@ -166,7 +166,7 @@ public abstract partial class BasePackageAdapter : IPackageManagerAdapter
         }
 
         var ok = res.Started && !res.TimedOut && res.ExitCode == 0;
-        var summary = ok ? $"{label} completed cleanly." : $"{label} failed ({ProcessRunner.Describe(res)}).";
+        var summary = ok ? $"{label} worked." : $"{label} failed ({ProcessRunner.Describe(res)}).";
         if (!ok) Logger.Warn(Id, summary);
 
         return new AdapterExecutionResult

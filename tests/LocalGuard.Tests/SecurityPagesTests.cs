@@ -88,6 +88,21 @@ public sealed class SecurityPagesTests : IDisposable
     }
 
     [Fact]
+    public void AnAppThatIsSwitchedOff_DoesNotCount_AndHasItsOwnPlace()
+    {
+        var scan = Scan();
+        scan.SecurityPosture.StartupEntries.Add(new StartupEntry { Name = "Old tool", Command = "old.exe", Location = "Startup folder", IsAuthenticodeSigned = false, IsSwitchedOff = true });
+        _stage.Show(scan);
+        var page = _stage.At("security/start");
+
+        Assert.Equal("4 programs start by themselves", page.Title);
+        Assert.Equal("4", _stage.At("security").Row(TabNames.StartsWithWindows)!.Value);
+        Assert.Equal("Old tool", Assert.Single(page.Groups.Single(g => g.Heading == "Switched off").Visible).Title);
+        Assert.Equal("1 without a signature of the maker.", page.Lead);
+        Assert.Equal("Switched off", _stage.At("security/start/app/2").Row("Now")!.Value);
+    }
+
+    [Fact]
     public void Protection_IsNeverCalledOn_WhileSomethingIsUnknown()
     {
         var scan = Scan();

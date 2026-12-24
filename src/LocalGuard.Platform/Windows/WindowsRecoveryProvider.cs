@@ -6,13 +6,13 @@ using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Platform.Universal;
-using Microsoft.Win32;
 
 namespace LocalGuard.Platform.Windows;
 
 [SupportedOSPlatform("windows")]
 public sealed class WindowsRecoveryProvider(ILocalGuardLogger? logger = null) : IRecoveryProvider
 {
+    private const string Settings = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore";
     private readonly ILocalGuardLogger _logger = logger ?? NullLocalGuardLogger.Instance;
 
     public async Task<RecoveryInfo> CollectAsync(CancellationToken cancellationToken)
@@ -21,30 +21,7 @@ public sealed class WindowsRecoveryProvider(ILocalGuardLogger? logger = null) : 
 
         await Task.Run(() => Checks.Run("recovery.restore-points", check =>
         {
-            int? disableSrVal = null;
-            int? rpSessionInterval = null;
-            try
-            {
-                using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore");
-                if (key is not null)
-                {
-                    var disableObj = key.GetValue("DisableSR");
-                    if (disableObj is not null)
-                    {
-                        disableSrVal = Convert.ToInt32(disableObj, System.Globalization.CultureInfo.InvariantCulture);
-                    }
-                    var rpObj = key.GetValue("RPSessionInterval");
-                    if (rpObj is not null)
-                    {
-                        rpSessionInterval = Convert.ToInt32(rpObj, System.Globalization.CultureInfo.InvariantCulture);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.Warn("WindowsRecovery", "Could not read SystemRestore DisableSR registry key", ex);
-            }
-
+            var registry = new WindowsRegistryReader(_logger);
             try
             {
                 var scope = new ManagementScope(@"\\.\root\default");
@@ -84,10 +61,10 @@ public sealed class WindowsRecoveryProvider(ILocalGuardLogger? logger = null) : 
                 _logger.Warn("WindowsRecovery", "SystemRestore WMI enumeration unavailable in current privilege context", ex);
             }
 
-            if (disableSrVal == 1)
+            if (IsSwitchedOff(registry))
             {
                 info.SystemRestoreEnabled = false;
-                info.SystemRestoreSummary = "Disabled in Windows SystemRestore registry (DisableSR=1).";
+                info.SystemRestoreSummary = "System Restore is switched off.";
             }
             else if (info.RestorePoints is { Count: > 0 })
             {
@@ -101,7 +78,7 @@ public sealed class WindowsRecoveryProvider(ILocalGuardLogger? logger = null) : 
             }
             else
             {
-                info.SystemRestoreEnabled = rpSessionInterval is > 0 ? true : null;
+                info.SystemRestoreEnabled = registry.GetValue(RegistryArea.Machine, Settings, "RPSessionInterval") is int and > 0 ? true : null;
                 info.SystemRestoreSummary = "Windows shows restore points only to an administrator, so it is unknown whether any exist.";
             }
         }), cancellationToken).ConfigureAwait(false);
@@ -109,6 +86,8 @@ public sealed class WindowsRecoveryProvider(ILocalGuardLogger? logger = null) : 
         await Checks.RunAsync("recovery.schedule", check => ReadScheduleAsync(info, check, cancellationToken)).ConfigureAwait(false);
         return info;
     }
+
+    internal static bool IsSwitchedOff(IRegistryReader registry) => registry.GetValue(RegistryArea.Machine, @"SOFTWARE\Policies\Microsoft\Windows NT\SystemRestore", "DisableSR") is 1 || registry.GetValue(RegistryArea.Machine, Settings, "DisableSR") is 1;
 
     private static async Task ReadScheduleAsync(RecoveryInfo info, CheckScope check, CancellationToken cancellationToken)
     {

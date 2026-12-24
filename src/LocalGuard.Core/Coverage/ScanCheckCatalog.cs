@@ -110,7 +110,7 @@ public static class ScanCheckCatalog
             Limit = "Chrome, Edge, Brave, Opera, Vivaldi, Chromium, Yandex, Comet and Firefox in their normal folders. Extra permissions given to a Firefox add-on later are not shown."
         },
         new("security.services", "Services from other companies", SecurityArea) { IsJudged = true, Facts = ["SecurityPosture.ThirdPartyServices"], Rules = ["security.services"] },
-        new("security.tasks", "Scheduled tasks", SecurityArea) { Facts = ["SecurityPosture.ScheduledTasks"], Limit = @"Tasks in Windows' own folder (\Microsoft\Windows) are counted but not listed." },
+        new("security.tasks", "Scheduled tasks", SecurityArea) { Facts = ["SecurityPosture.ScheduledTasks"], Limit = @"Tasks in Windows' own folder (\Microsoft\Windows) are listed only when their program is not from Microsoft." },
         new("security.listeners", "Programs waiting for network connections", SecurityArea)
         {
             IsJudged = true, Facts = ["SecurityPosture.NetworkListeners"], Rules = ["security.network.exposed", "decl.security.exposed"], Limit = "TCP only."

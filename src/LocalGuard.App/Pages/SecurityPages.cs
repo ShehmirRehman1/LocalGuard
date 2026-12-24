@@ -101,10 +101,9 @@ public sealed partial class SecurityPages : IPageSource
             new Row("extra", TabNames.ExtraProtection) { Icon = PageIcon.Protected, Value = Now.ExtraProtections.Count > 0 ? $"{Now.ExtraProtections.Count(e => e.IsOn == true)} of {Now.ExtraProtections.Count} on" : NotKnown, Path = "security/extra" },
             new Row("holes", TabNames.KnownHoles) { Icon = PageIcon.Danger, Value = HolesInShort(), Tone = Now.AdvisoryMatches.Exists(h => TodoList.UrgencyOf(h) == TodoUrgency.FixNow) ? Tone.Bad : Now.AdvisoryMatches.Count > 0 ? Tone.Wait : Tone.Quiet, Path = "security/holes" }
         ]));
-        var starting = Now.StartupEntries.Count + Now.ThirdPartyServices.Count + Now.ScheduledTasks.Count;
         groups.Add(new Group("Access",
         [
-            new Row("start", TabNames.StartsWithWindows) { Icon = PageIcon.Startup, Value = Counted("SecurityPosture.StartupEntries", starting, "Nothing"), Path = "security/start" },
+            new Row("start", TabNames.StartsWithWindows) { Icon = PageIcon.Startup, Value = Counted("SecurityPosture.StartupEntries", StartingCount(), "Nothing"), Path = "security/start" },
             new Row("addons", TabNames.BrowserAddOns) { Icon = PageIcon.Web, Value = Counted("SecurityPosture.BrowserExtensions", Now.BrowserExtensions.Count, "None"), Path = "security/addons" },
             new Row("drivers", TabNames.DriverFiles) { Icon = PageIcon.Chip, Value = Counted("SecurityPosture.KernelDrivers", Now.KernelDrivers.Count, "None"), Path = "security/drivers" }
         ]));
@@ -235,7 +234,7 @@ public sealed partial class SecurityPages : IPageSource
         };
     }
 
-    private static string ModeOf(AsrRuleStatus rule) => rule.Mode switch { "Block" or "Enabled" => "Blocks", "Audit" => "Only writes down", "Warn" => "Warns", "Disabled" or "Off" => "Off", _ => rule.Mode };
+    private static string ModeOf(AsrRuleStatus rule) => rule.Mode switch { "Block" => "Blocks", "Audit" => "Only writes down", "Warn" => "Warns", _ => rule.Mode };
 
     private static Page RulePage(AsrRuleStatus rule) => new()
     {

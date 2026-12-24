@@ -49,8 +49,19 @@ public sealed class ChocolateyAdapter : BasePackageAdapter
         if (DescribeCheckFailure("Chocolatey", res, 0, 2) is { } failure) return FailedCheck(failure);
 
         result.PendingUpdates.AddRange(ParseOutdatedOutput(res.StdOut));
+        result.Note = DescribeHeld(res.StdOut);
+        if (result.Note is not null) RunContext.Current?.Check?.Limit(result.Note);
         return result;
     }
+
+    /// <summary>What the user pinned in Chocolatey is not offered, but it is told.</summary>
+    internal static string? DescribeHeld(string output) => HeldBack("Chocolatey",
+        output.Split('\n').Select(l => l.Trim().Split('|')).Where(IsPinned).Select(p => p[0].Trim()));
+
+    private static bool IsPinned(string[] parts) => parts.Length >= 4 && parts[3].Trim().Equals("true", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Chocolatey ends with code 0 even when it found nothing, so its answer is read.</summary>
+    internal static bool Lists(string output, string id) => output.Split('\n').Any(l => l.Trim().StartsWith($"{id}|", StringComparison.OrdinalIgnoreCase));
 
     public static List<PendingUpdateItem> ParseOutdatedOutput(string output)
     {
@@ -58,12 +69,7 @@ public sealed class ChocolateyAdapter : BasePackageAdapter
         foreach (var raw in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
             var parts = raw.Trim().Split('|');
-            if (parts.Length < 3) continue;
-            if (parts.Length >= 4 && parts[3].Trim().Equals("true", StringComparison.OrdinalIgnoreCase))
-            {
-                // Skip packages explicitly pinned in Chocolatey
-                continue;
-            }
+            if (parts.Length < 3 || IsPinned(parts)) continue;
 
             items.Add(new PendingUpdateItem
             {
@@ -135,6 +141,6 @@ public sealed class ChocolateyAdapter : BasePackageAdapter
     {
         if (!IsSafePackageId(packageId)) return false;
         var res = await ProcessRunner.RunAsync("choco", ["list", "--exact", packageId.Trim(), "--limit-output"], AnswerTimeoutMs, ct).ConfigureAwait(false);
-        return res.Started && res.ExitCode == 0;
+        return res.Started && res.ExitCode == 0 && Lists(res.StdOut, packageId.Trim());
     }
 }

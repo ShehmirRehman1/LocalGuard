@@ -324,20 +324,14 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
         return colon > 0 && field[(colon + 1)..].Trim() is { Length: > 0 } version && char.IsAsciiLetterOrDigit(version[0]) ? version : null;
     }
 
+    /// <summary>The full id for a shortened one. Null when several apps fit, because a guess could update the wrong one.</summary>
     public static string? ExtractMatchingIdFromList(string output, string prefix)
     {
         if (string.IsNullOrWhiteSpace(output) || string.IsNullOrWhiteSpace(prefix)) return null;
-        foreach (var raw in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-        {
-            foreach (var token in raw.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-            {
-                if (token.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && !HasTruncation(token))
-                {
-                    return token;
-                }
-            }
-        }
-        return null;
+        var fitting = output.Split(['\r', '\n', ' '], StringSplitOptions.RemoveEmptyEntries)
+            .Where(word => word.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && !HasTruncation(word))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return fitting is [var only] ? only : null;
     }
 
     private static string? ParseExactInstalledVersion(string output, string exactId)

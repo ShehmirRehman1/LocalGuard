@@ -180,7 +180,7 @@ public sealed class PipAdapter : BasePackageAdapter
     {
         if (!IsSafePackageId(packageId)) return Task.FromResult(InvalidTargetResult("pip package ID", packageId));
         var id = packageId.Trim();
-        var exe = ResolvePythonOrPip(out var viaModule) ?? "pip";
+        var exe = ResolveForChange(id, out var viaModule);
         var args = viaModule
             ? new[] { "-m", "pip", "uninstall", "-y", "--", id }
             : new[] { "uninstall", "-y", "--", id };

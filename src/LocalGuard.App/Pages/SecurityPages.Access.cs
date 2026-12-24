@@ -21,18 +21,22 @@ public sealed partial class SecurityPages
         var tasks = Now.ScheduledTasks.Index().Where(t => _startSearch.Finds(t.Item.TaskName, t.Item.Action, t.Item.Author)).ToList();
         List<Group> groups = [];
         groups.AddGroup("In an unusual place", apps.Where(a => a.Item.IsUnusual).Select(AppRow), Tone.Wait, most: 6);
-        groups.AddGroup("Apps", apps.Where(a => !a.Item.IsUnusual).Select(AppRow), most: 5);
+        groups.AddGroup("Apps", apps.Where(a => a.Item is { IsUnusual: false, IsSwitchedOff: false }).Select(AppRow), most: 5);
         groups.AddGroup("Services", services.Select(s => new Row($"{s.Index}", s.Item.DisplayName) { Picture = _pictures.For(s.Item.DisplayName, s.Item.ServiceName), Value = Signed(s.Item.IsAuthenticodeSigned), Tone = SignedTone(s.Item.IsAuthenticodeSigned), Path = $"{Service}{s.Index}" }), most: 5);
         groups.AddGroup("Planned tasks", tasks.Select(t => new Row($"{t.Index}", t.Item.TaskName) { Picture = _pictures.For(t.Item.TaskName, t.Item.TaskName), Value = Signed(t.Item.IsAuthenticodeSigned), Tone = SignedTone(t.Item.IsAuthenticodeSigned), Path = $"{PlannedTask}{t.Index}" }), most: 5);
-        var all = Now.StartupEntries.Count + Now.ThirdPartyServices.Count + Now.ScheduledTasks.Count;
+        groups.AddGroup("Switched off", apps.Where(a => a.Item is { IsUnusual: false, IsSwitchedOff: true }).Select(AppRow), most: 3);
+        var all = StartingCount();
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [all > 0 ? new TextRow("nothing", "Nothing has this name.") : PageParts.Empty(_security.Scan, "SecurityPosture.StartupEntries", "Nothing from other companies starts by itself.")]));
-        var unsigned = Now.StartupEntries.Count(a => a.IsAuthenticodeSigned == false) + Now.ThirdPartyServices.Count(s => s.IsAuthenticodeSigned == false) + Now.ScheduledTasks.Count(t => t.IsAuthenticodeSigned == false);
+        var unsigned = Now.StartupEntries.Count(a => a is { IsAuthenticodeSigned: false, IsSwitchedOff: false }) + Now.ThirdPartyServices.Count(s => s.IsAuthenticodeSigned == false) + Now.ScheduledTasks.Count(t => t.IsAuthenticodeSigned == false);
         return new Page
         {
             Kind = PageKind.Hub, Title = all > 0 ? $"{Words.Count(all, "program")} {(all == 1 ? "starts" : "start")} by themselves" : TabNames.StartsWithWindows, Search = all > 0 ? _startSearch : null, Groups = groups,
             Lead = unsigned > 0 ? $"{unsigned} without a signature of the maker." : string.Empty
         };
     }
+
+    /// <summary>Everything that starts by itself. What the user switched off in the Task Manager does not.</summary>
+    private int StartingCount() => Now.StartupEntries.Count(a => !a.IsSwitchedOff) + Now.ThirdPartyServices.Count + Now.ScheduledTasks.Count;
 
     private Row AppRow((int Index, StartupEntry Item) app) => new($"{app.Index}", app.Item.Name) { Picture = _pictures.For(app.Item.Name, app.Item.Name), Value = Signed(app.Item.IsAuthenticodeSigned), Tone = SignedTone(app.Item.IsAuthenticodeSigned), Path = $"{StartApp}{app.Index}" };
 
@@ -44,7 +48,7 @@ public sealed partial class SecurityPages
     {
         List<Group> groups = [];
         if (app.IsUnusual) groups.Add(new Group("Unusual place", [new TextRow("why", app.WhyUnusual)]) { Sign = Tone.Wait });
-        groups.Add(new Group(string.Empty, [PageParts.Fact("Made by", app.Publisher is { Length: > 0 } maker ? maker : NotKnown), PageParts.Fact("Signature", Signed(app.IsAuthenticodeSigned), SignedTone(app.IsAuthenticodeSigned)), PageParts.Fact("Starts from", app.Location), FolderOf(app.Command)]));
+        groups.Add(new Group(string.Empty, [PageParts.Fact("Now", app.IsSwitchedOff ? "Switched off" : "Starts with Windows"), PageParts.Fact("Made by", app.Publisher is { Length: > 0 } maker ? maker : NotKnown), PageParts.Fact("Signature", Signed(app.IsAuthenticodeSigned), SignedTone(app.IsAuthenticodeSigned)), PageParts.Fact("Starts from", app.Location), FolderOf(app.Command)]));
         List<Row> technical = [new TextRow("command", app.Command)];
         if (app.ResolvedTargetPath is { Length: > 0 } file && !app.Command.Contains(file, StringComparison.OrdinalIgnoreCase)) technical.Add(new TextRow("file", $"Starts {file}"));
         groups.AddTechnical(_shell, technical);

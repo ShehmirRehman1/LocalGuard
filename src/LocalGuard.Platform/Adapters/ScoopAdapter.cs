@@ -51,8 +51,10 @@ public sealed class ScoopAdapter : BasePackageAdapter
         var res = await _scoop(["status"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeCheckFailure("Scoop", res) is { } failure) return FailedCheck(failure);
         result.PendingUpdates.AddRange(ParseStatus(res.StdOut));
-        result.Note = DescribeOldList(res.StdOut);
-        if (result.Note is not null) RunContext.Current?.Check?.Partly(result.Note);
+        var (old, held) = (DescribeOldList(res.StdOut), HeldBack("Scoop", ReadRows(res.StdOut).Where(r => r[2].Length > 0 && IsHeld(r)).Select(r => r[0])));
+        if (old is not null) RunContext.Current?.Check?.Partly(old);
+        if (held is not null) RunContext.Current?.Check?.Limit(held);
+        result.Note = old is null ? held : $"{old} {held}".Trim();
         return result;
     }
 
@@ -62,8 +64,13 @@ public sealed class ScoopAdapter : BasePackageAdapter
             ? "Scoop's own app lists are old, so newer versions can be missing here. The command 'scoop update' renews them."
             : null;
 
-    /// <summary>Reads the table by position, because a row without a newer version has empty cells.</summary>
-    internal static List<PendingUpdateItem> ParseStatus(string output)
+    internal static List<PendingUpdateItem> ParseStatus(string output) =>
+        [.. ReadRows(output).Where(r => r[2].Length > 0 && !IsHeld(r)).Select(r => new PendingUpdateItem { Name = r[0], Id = r[0], CurrentVersion = r[1], AvailableVersion = r[2], Source = "Scoop" })];
+
+    private static bool IsHeld(List<string> row) => row[4].Contains("Held package", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Reads the table by position, because a row without a newer version has empty cells. The cells are name, installed version, newest version, missing parts and remarks.</summary>
+    private static List<List<string>> ReadRows(string output)
     {
         var lines = output.Split('\n').Select(l => l.TrimEnd('\r')).ToList();
         var line = lines.FindIndex(l => l.StartsWith("----", StringComparison.Ordinal));
@@ -73,8 +80,7 @@ public sealed class ScoopAdapter : BasePackageAdapter
 
         return [.. lines.Skip(line + 1)
             .Select(row => starts.Select((start, i) => start >= row.Length ? string.Empty : row[start..(i + 1 < starts.Count ? Math.Min(starts[i + 1], row.Length) : row.Length)].Trim()).ToList())
-            .Where(cells => cells[0].Length > 0 && cells[2].Length > 0 && !cells[4].Contains("Held package", StringComparison.OrdinalIgnoreCase))
-            .Select(cells => new PendingUpdateItem { Name = cells[0], Id = cells[0], CurrentVersion = cells[1], AvailableVersion = cells[2], Source = "Scoop" })];
+            .Where(cells => cells[0].Length > 0)];
     }
 
     /// <summary>Scoop ends with code 0 even when it did nothing, so its own list decides whether the change happened.</summary>
@@ -131,7 +137,6 @@ public sealed class ScoopAdapter : BasePackageAdapter
             var r = await ProcessRunner.RunAsync(cli, ["--version"], AnswerTimeoutMs, ct).ConfigureAwait(false);
             return r.Started && r.ExitCode == 0;
         }
-        var res = await _scoop(["list", id], AnswerTimeoutMs, ct).ConfigureAwait(false);
-        return res.Started && res.ExitCode == 0;
+        return (await DiscoverInstalledAsync(ct).ConfigureAwait(false)).Applications.Exists(a => id.Equals(a.PackageId, StringComparison.OrdinalIgnoreCase));
     }
 }

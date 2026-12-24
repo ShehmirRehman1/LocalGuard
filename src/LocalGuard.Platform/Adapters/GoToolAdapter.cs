@@ -146,12 +146,12 @@ public sealed class GoToolAdapter : BasePackageAdapter
         var exeName = Path.GetFileName(candidate);
         if ((File.GetAttributes(candidate) & FileAttributes.ReparsePoint) != 0)
         {
-            return new AdapterExecutionResult { Succeeded = false, ExitCode = 1, Summary = $"Refused deleting reparse-point binary '{exeName}'." };
+            return new AdapterExecutionResult { Succeeded = false, ExitCode = 1, Summary = $"'{exeName}' is only a link to another file, so it was not deleted." };
         }
 
         File.Delete(candidate);
         onOutputLine?.Invoke($"Removed {candidate}");
-        return new AdapterExecutionResult { Succeeded = true, ExitCode = 0, Summary = $"Removed Go binary {exeName}." };
+        return new AdapterExecutionResult { Succeeded = true, ExitCode = 0, Summary = $"{exeName} was removed." };
     }
 
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)

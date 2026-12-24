@@ -1,5 +1,3 @@
-using LocalGuard.Core.Guide;
-using System.Diagnostics;
 using System.Management;
 using System.Runtime.Versioning;
 using LocalGuard.Core.Abstractions;
@@ -49,8 +47,8 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             Checks.Run("security.attack-rules", check => CollectDefenderAsrRules(posture, defender, check));
             Checks.Run("security.startup", check =>
             {
-                CollectStartupEntries(posture);
-                posture.StartupEntries.AddRange(new StartupPlaces(registry, path => WindowsAuthenticodeVerifier.VerifyFile(path, _logger), Environment.SystemDirectory).Read());
+                posture.StartupEntries.AddRange(new StartupApps(registry, Verify, Environment.SystemDirectory, Environment.GetFolderPath(Environment.SpecialFolder.Startup), Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), _logger).Read());
+                posture.StartupEntries.AddRange(new StartupPlaces(registry, Verify, Environment.SystemDirectory).Read());
                 posture.StartupEntries.AddRange(WindowsSecurityExtras.ReadEventConsumers(_logger));
                 posture.StartupEntries.AddRange(WindowsSecurityExtras.ReadPowerShellProfiles());
                 check.Found(posture.StartupEntries.Count);
@@ -67,12 +65,12 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 posture.BrowserExtensions = BrowserExtensions.Read(user, check.Limit, cancellationToken);
                 check.Found(posture.BrowserExtensions.Count);
             });
-            Checks.Run("security.services", check => CollectThirdPartyServices(posture, check));
+            Checks.Run("security.services", check => ReadServices(posture, registry, check));
             Checks.Run("security.hosts", check => CollectHostsFile(posture, check));
         }, cancellationToken);
 
-        var tasksTask = Checks.RunAsync("security.tasks", new List<ScheduledTaskEntry>(), check => CollectScheduledTasksAsync(check, _logger, cancellationToken));
-        var netTask = Checks.RunAsync("security.listeners", new List<NetworkListenerEntry>(), check => CollectNetworkListenersAsync(check, cancellationToken));
+        var tasksTask = Checks.RunAsync("security.tasks", new List<ScheduledTaskEntry>(), check => PlannedTasks.ReadAsync(Verify, check, cancellationToken));
+        var netTask = Checks.RunAsync("security.listeners", new List<NetworkListenerEntry>(), check => WaitingPrograms.ReadAsync(check, cancellationToken));
         var driversTask = Task.Run(() => Checks.Run("security.driver-files", new List<KernelDriverFile>(), check => WindowsKernelDrivers.Read(check, _logger, cancellationToken)), cancellationToken);
 
         await Task.WhenAll(wmiTask, tasksTask, netTask, driversTask).ConfigureAwait(false);
@@ -157,31 +155,22 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
 
         var details = $"IsTamperProtected={tamperProtected?.ToString() ?? "Unknown"}; BehaviorMonitor={behaviorMonitor?.ToString() ?? "Unknown"}; PUAProtection={puaProtection?.ToString() ?? "Unknown"}";
 
-        if (puaProtection == 0)
-        {
-            return new SecurityCheckResult
-            {
-                Id = "defender.pua",
-                Title = "Unwanted apps",
-                Status = HealthStatus.AttentionRequired,
-                PlainSummary = "Microsoft Defender does not block unwanted apps, such as those that show ads.",
-                TechnicalDetails = details,
-                RecommendedActionText = "Enable Microsoft Defender PUA Protection to block adware and unwanted bundlers.",
-                SuggestedBrokerAction = BrokerActionId.EnableDefenderPuaProtection,
-                Safety = SafetyClassification.Elevated
-            };
-        }
+        return DescribeHardening(tamperProtected, puaProtection, details);
+    }
 
-        if (puaProtection == 2)
+    internal static SecurityCheckResult DescribeHardening(bool? tamperProtected, int? puaProtection, string details)
+    {
+        if (puaProtection is 0 or 2)
         {
+            var unwanted = puaProtection == 0 ? "Microsoft Defender does not block unwanted apps, such as those that show ads." : "Microsoft Defender only writes down unwanted apps and does not block them.";
             return new SecurityCheckResult
             {
                 Id = "defender.pua",
                 Title = "Unwanted apps",
                 Status = HealthStatus.AttentionRequired,
-                PlainSummary = "Microsoft Defender only writes down unwanted apps and does not block them.",
+                PlainSummary = tamperProtected == false ? $"{unwanted} Tamper Protection is off too, so other programs can switch Microsoft Defender off." : unwanted,
                 TechnicalDetails = details,
-                RecommendedActionText = "Set Defender PUA Protection to Enabled (Block mode) for active protection.",
+                RecommendedActionText = tamperProtected == false ? "Let Microsoft Defender block unwanted apps, and turn on Tamper Protection in Windows Security > Virus & threat protection." : "Let Microsoft Defender block unwanted apps.",
                 SuggestedBrokerAction = BrokerActionId.EnableDefenderPuaProtection,
                 Safety = SafetyClassification.Elevated
             };
@@ -196,7 +185,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 Status = HealthStatus.AttentionRequired,
                 PlainSummary = "Tamper Protection is off, so other programs can switch Microsoft Defender off.",
                 TechnicalDetails = details,
-                RecommendedActionText = "Re-enable Tamper Protection in Windows Security > Virus & threat protection settings."
+                RecommendedActionText = "Turn on Tamper Protection in Windows Security > Virus & threat protection."
             };
         }
 
@@ -287,7 +276,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 Status = HealthStatus.Critical,
                 PlainSummary = $"Windows Firewall is off for {string.Join(", ", disabled)} networks.",
                 TechnicalDetails = string.Join("; ", details),
-                RecommendedActionText = "Re-enable Windows Firewall across all network profiles.",
+                RecommendedActionText = "Turn on Windows Firewall for all networks.",
                 SuggestedBrokerAction = BrokerActionId.EnableFirewallAllProfiles,
                 Safety = SafetyClassification.Elevated
             };
@@ -303,7 +292,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             Id = "firewall",
             Title = "Windows Firewall",
             Status = HealthStatus.Healthy,
-            PlainSummary = "Windows Firewall is enabled across Domain, Private, and Public profiles.",
+            PlainSummary = "Windows Firewall is on for all networks.",
             TechnicalDetails = string.Join("; ", details)
         };
     }
@@ -326,7 +315,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                     Status = HealthStatus.Critical,
                     PlainSummary = "Windows never asks before a program changes the whole PC, because User Account Control is off.",
                     TechnicalDetails = $"EnableLUA={enableLua}; ConsentPromptBehaviorAdmin={consent}",
-                    RecommendedActionText = "Restore UAC to at least the default prompt level."
+                    RecommendedActionText = "Let Windows ask again before a program changes the whole PC."
                 };
             }
 
@@ -339,7 +328,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                     Status = HealthStatus.AttentionRequired,
                     PlainSummary = "Windows does not ask before a program changes the whole PC.",
                     TechnicalDetails = $"EnableLUA={enableLua}; ConsentPromptBehaviorAdmin={consent}",
-                    RecommendedActionText = "Set UAC to prompt before administrative changes."
+                    RecommendedActionText = "Let Windows ask again before a program changes the whole PC."
                 };
             }
 
@@ -348,7 +337,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 Id = "uac",
                 Title = "Question before big changes (UAC)",
                 Status = HealthStatus.Healthy,
-                PlainSummary = "User Account Control is active and prompts before elevation.",
+                PlainSummary = "Windows asks before a program changes the whole PC.",
                 TechnicalDetails = $"EnableLUA={enableLua}; ConsentPromptBehaviorAdmin={consent}"
             };
         }
@@ -373,9 +362,9 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 Status = disabled ? HealthStatus.AttentionRequired : HealthStatus.Healthy,
                 PlainSummary = disabled
                     ? "Windows does not warn before a harmful download is opened, because SmartScreen is off."
-                    : "SmartScreen protection is active for downloaded apps and files.",
+                    : "Windows warns before a harmful download is opened.",
                 TechnicalDetails = $"SmartScreenEnabled={val}; policy EnableSmartScreen={policyValue ?? "not set"}",
-                RecommendedActionText = disabled ? "Enable SmartScreen in Windows Security > App & browser control." : null
+                RecommendedActionText = disabled ? "Turn on SmartScreen in Windows Security > App & browser control." : null
             };
         }
         catch (Exception ex) { return UnknownCheck("smartscreen", "Unknown app warning (SmartScreen)", ex.Message); }
@@ -399,10 +388,10 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 Title = "Secure start (Secure Boot)",
                 Status = enabled ? HealthStatus.Healthy : HealthStatus.AttentionRequired,
                 PlainSummary = enabled
-                    ? "Secure Boot is enabled to verify trusted boot components."
+                    ? "Secure Boot is on, so only trusted software can start before Windows."
                     : "Secure Boot is off, so malware could start before Windows does.",
                 TechnicalDetails = $"UEFISecureBootEnabled={val}",
-                RecommendedActionText = enabled ? null : "Consider enabling Secure Boot in UEFI firmware settings."
+                RecommendedActionText = enabled ? null : "Turn on Secure Boot in the settings that your PC shows before Windows starts."
             };
         }
         catch (Exception ex) { return UnknownCheck("secureboot", "Secure start (Secure Boot)", ex.Message); }
@@ -491,10 +480,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
         if (shellCode is int code && code is >= 1 and <= 5)
         {
             var drive = Path.GetPathRoot(Environment.SystemDirectory)?.TrimEnd('\\') ?? "C:";
-            var check = DescribeEncryption([(drive, code is 1 or 3 ? 1u : 0u)], drive);
-            check.TechnicalDetails = $"System.Volume.BitLockerProtection={code} ({shellDesc})";
-            if (check.Status == HealthStatus.Healthy) check.PlainSummary = $"The drive {drive} is encrypted."; // the others were not looked at
-            return check;
+            return DescribeDrive(code, drive, $"System.Volume.BitLockerProtection={code} ({shellDesc})");
         }
 
         // Unelevated fallback via BitLocker Status registry keys
@@ -525,6 +511,22 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
         return UnknownCheck("bitlocker", "Drive encryption (BitLocker)", "Windows shows this only to an administrator.");
     }
 
+    /// <summary>What everybody may ask Windows, for one drive only.</summary>
+    internal static SecurityCheckResult DescribeDrive(int code, string drive, string details)
+    {
+        var check = DescribeEncryption([(drive, code is 1 or 3 ? 1u : 0u)], drive);
+        check.TechnicalDetails = details;
+        check.PlainSummary = code switch
+        {
+            1 => $"The drive {drive} is encrypted.", // the others were not looked at
+            3 => $"The drive {drive} is being encrypted right now.",
+            4 => $"The encryption of the drive {drive} is being removed right now.",
+            5 => $"The encryption of the drive {drive} is paused. Until it is on again, anyone who takes the drive out can read it.",
+            _ => check.PlainSummary
+        };
+        return check;
+    }
+
     /// <summary>One encrypted drive does not make the PC encrypted: the Windows drive decides, and every open drive is named.</summary>
     internal static SecurityCheckResult DescribeEncryption(IReadOnlyList<(string Drive, uint Protection)> volumes, string systemDrive)
     {
@@ -542,7 +544,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                     ? $"Windows did not say whether the drive {systemDrive} is encrypted, for example because it is locked."
                     : "All drives Windows can encrypt are encrypted.",
             TechnicalDetails = string.Join("; ", volumes.Select(v => $"{v.Drive} ProtectionStatus={v.Protection}")),
-            RecommendedActionText = open.Count > 0 ? "Consider enabling Device Encryption / BitLocker and backing up your recovery key." : null
+            RecommendedActionText = open.Count > 0 ? "Turn on drive encryption, and save the recovery key first." : null
         };
     }
 
@@ -589,10 +591,10 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 Title = "Protected sign-in secrets (LSA)",
                 Status = enabled ? HealthStatus.Healthy : HealthStatus.AttentionRequired,
                 PlainSummary = enabled
-                    ? "Local Security Authority (LSA) Protected Process Light is enabled to guard credentials against dumping."
+                    ? "Windows specially guards the memory that holds your sign-in secrets."
                     : "Windows does not specially guard the memory that holds your sign-in secrets.",
                 TechnicalDetails = $"Lsa\\RunAsPPL={val ?? "not set"}{(isRunning ? "; started protected (Wininit event 12)" : string.Empty)}",
-                RecommendedActionText = enabled ? null : "Enable Local Security Authority protection (RunAsPPL) via LocalGuard's elevated broker.",
+                RecommendedActionText = enabled ? null : "Let Windows guard the memory that holds your sign-in secrets.",
                 SuggestedBrokerAction = enabled ? null : BrokerActionId.EnableLsaRunAsPpl,
                 Safety = enabled ? SafetyClassification.ReadOnly : SafetyClassification.Elevated
             };
@@ -626,7 +628,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                     Status = HealthStatus.Critical,
                     PlainSummary = "SMBv1, an old way to share files, is on. Ransomware has used it to spread from PC to PC.",
                     TechnicalDetails = $"LanmanServer\\SMB1={smb1Val ?? "not set"}; mrxsmb10\\Start={startVal ?? "not present"}",
-                    RecommendedActionText = "Disable the SMBv1 optional Windows feature via LocalGuard's elevated broker.",
+                    RecommendedActionText = "Turn SMBv1 off.",
                     SuggestedBrokerAction = BrokerActionId.DisableSmbV1,
                     Safety = SafetyClassification.Elevated
                 };
@@ -637,7 +639,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 Id = "network.smbv1",
                 Title = "Old file sharing (SMBv1)",
                 Status = HealthStatus.Healthy,
-                PlainSummary = "Legacy SMBv1 protocol is disabled or not installed.",
+                PlainSummary = "SMBv1, an old way to share files, is off.",
                 TechnicalDetails = $"LanmanServer\\SMB1={smb1Val ?? "not set"}; mrxsmb10\\Start={startVal ?? "not present"}"
             };
         }
@@ -666,7 +668,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                     Status = HealthStatus.Critical,
                     PlainSummary = "The Windows Update service is switched off, so Windows gets no security fixes.",
                     TechnicalDetails = $"wuauserv\\Start={startInt}",
-                    RecommendedActionText = "Re-enable the Windows Update service (Manual / Automatic trigger) in Services or Windows Settings."
+                    RecommendedActionText = "Open Services in Windows and set the startup type of Windows Update to Manual."
                 };
             }
 
@@ -683,7 +685,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                     Status = HealthStatus.AttentionRequired,
                     PlainSummary = $"Windows updates are paused until {expiryUtc.ToLocalTime():MMMM d, yyyy}.",
                     TechnicalDetails = $"wuauserv\\Start={startInt}; PauseUpdatesExpiryTime={pauseExpiry}",
-                    RecommendedActionText = "Open Windows Settings → Windows Update and click Resume updates."
+                    RecommendedActionText = "Open Windows Settings > Windows Update and choose Resume updates."
                 };
             }
 
@@ -706,7 +708,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 Id = "windowsupdate.health",
                 Title = "Windows Update",
                 Status = HealthStatus.Healthy,
-                PlainSummary = "Windows Update servicing is active and updates are not paused.",
+                PlainSummary = "Windows Update is on, and updates are not paused.",
                 TechnicalDetails = $"wuauserv\\Start={startInt}; PauseUpdatesExpiryTime={pauseExpiry ?? "none"}"
             };
         }
@@ -737,7 +739,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                     Status = HealthStatus.Critical,
                     PlainSummary = "Remote Desktop is on and lets others reach the sign-in screen without proving who they are first.",
                     TechnicalDetails = $"fDenyTSConnections={deny}; UserAuthentication={nlaEnabled}",
-                    RecommendedActionText = "Require Network Level Authentication or disable Remote Desktop if unused."
+                    RecommendedActionText = "Turn Remote Desktop off if you do not use it. If you do, let it ask for the password first."
                 };
             }
 
@@ -748,7 +750,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                     Id = "rdp",
                     Title = "Remote control (Remote Desktop)",
                     Status = HealthStatus.Healthy,
-                    PlainSummary = "Remote Desktop is enabled with Network Level Authentication.",
+                    PlainSummary = "Remote Desktop is on. It asks for the password before it shows anything.",
                     TechnicalDetails = $"fDenyTSConnections={deny}; UserAuthentication={nlaEnabled}"
                 };
             }
@@ -758,187 +760,28 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 Id = "rdp",
                 Title = "Remote control (Remote Desktop)",
                 Status = HealthStatus.Healthy,
-                PlainSummary = "Remote Desktop incoming connections are disabled.",
+                PlainSummary = "Remote Desktop is off, so nobody can control this PC with it.",
                 TechnicalDetails = $"fDenyTSConnections={deny}"
             };
         }
         catch (Exception ex) { return UnknownCheck("rdp", "Remote control (Remote Desktop)", ex.Message); }
     }
 
-    private void CollectStartupEntries(SecurityPosture posture)
+    private void ReadServices(SecurityPosture posture, IRegistryReader registry, CheckScope check)
     {
-        var locations = new[]
+        var (others, fromWindows) = BackgroundServices.Read(registry, Verify, Environment.SystemDirectory);
+        if (others.Count + fromWindows == 0)
         {
-            ("Registry, for this account", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Run"),
-            ("Registry, for everyone", Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run"),
-            ("HKLM WOW64 Run", Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run")
-        };
-
-        foreach (var (label, root, subKey) in locations)
-        {
-            try
-            {
-                using var key = root.OpenSubKey(subKey);
-                if (key is null) continue;
-                foreach (var valueName in key.GetValueNames())
-                {
-                    var cmd = key.GetValue(valueName)?.ToString() ?? string.Empty;
-                    var (isSigned, publisher) = InspectCommandSignature(cmd);
-                    posture.StartupEntries.Add(new StartupEntry
-                    {
-                        Name = valueName,
-                        Command = cmd,
-                        Location = label,
-                        IsAuthenticodeSigned = isSigned,
-                        Publisher = publisher
-                    });
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.Warn("WindowsSecurity", $"Could not read startup registry key '{label}'", ex);
-            }
+            check.CouldNotCheck("Windows did not show its list of services.");
+            return;
         }
 
-        var startupFolders = new[]
-        {
-            ("Startup folder of this account", Environment.GetFolderPath(Environment.SpecialFolder.Startup)),
-            ("Common Startup Folder", Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup))
-        };
-
-        foreach (var (label, folder) in startupFolders)
-        {
-            if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) continue;
-            try
-            {
-                foreach (var file in Directory.EnumerateFiles(folder))
-                {
-                    var fileName = Path.GetFileName(file);
-                    if (fileName.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)) continue;
-                    var ext = Path.GetExtension(fileName);
-                    string? resolvedTarget = null;
-                    string entryCommand = file;
-                    bool? isSigned = null;
-                    string? publisher = null;
-
-                    if (ext.Equals(".exe", StringComparison.OrdinalIgnoreCase))
-                    {
-                        resolvedTarget = file;
-                        (isSigned, publisher) = WindowsAuthenticodeVerifier.VerifyFile(file, _logger);
-                    }
-                    else if (ext.Equals(".lnk", StringComparison.OrdinalIgnoreCase))
-                    {
-                        var lnkDetails = WindowsShortcutResolver.ResolveDetails(file);
-                        resolvedTarget = lnkDetails?.TargetPath;
-                        if (!string.IsNullOrWhiteSpace(lnkDetails?.Arguments))
-                        {
-                            entryCommand = $"{file} -> {resolvedTarget ?? "?"} {lnkDetails.Arguments}";
-                        }
-                        if (!string.IsNullOrWhiteSpace(resolvedTarget))
-                        {
-                            (isSigned, publisher) = InspectCommandSignature($"\"{resolvedTarget}\" {lnkDetails?.Arguments}");
-                        }
-                    }
-
-                    posture.StartupEntries.Add(new StartupEntry
-                    {
-                        Name = Path.GetFileNameWithoutExtension(fileName),
-                        Command = entryCommand,
-                        ResolvedTargetPath = resolvedTarget,
-                        Location = label,
-                        IsAuthenticodeSigned = isSigned,
-                        Publisher = publisher
-                    });
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.Warn("WindowsSecurity", $"Could not enumerate startup folder '{folder}'", ex);
-            }
-        }
+        posture.ThirdPartyServices = others;
+        check.Found(others.Count);
+        check.Limit($"Only services that start by themselves are read. {fromWindows} that Microsoft signed as a part of Windows are counted but not listed.");
     }
 
-    private void CollectThirdPartyServices(SecurityPosture posture, CheckScope check)
-    {
-        try
-        {
-            using var servicesRoot = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services");
-            if (servicesRoot is null)
-            {
-                check.CouldNotCheck("Windows did not show its list of services.");
-                return;
-            }
-
-            var fromWindows = 0;
-
-            foreach (var subKeyName in servicesRoot.GetSubKeyNames())
-            {
-                try
-                {
-                    using var svcKey = servicesRoot.OpenSubKey(subKeyName);
-                    if (svcKey is null) continue;
-
-                    var startObj = svcKey.GetValue("Start");
-                    var typeObj = svcKey.GetValue("Type");
-                    var rawImagePath = svcKey.GetValue("ImagePath")?.ToString();
-                    if (startObj is null || typeObj is null || string.IsNullOrWhiteSpace(rawImagePath)) continue;
-
-                    var startInt = Convert.ToInt32(startObj, System.Globalization.CultureInfo.InvariantCulture);
-                    var typeInt = Convert.ToInt32(typeObj, System.Globalization.CultureInfo.InvariantCulture);
-
-                    // Auto-start (2) Win32 services (16 = OwnProcess, 32 = ShareProcess, or masked)
-                    if (startInt != 2 || (typeInt & 0x30) == 0) continue;
-
-                    if (subKeyName.Equals("WinDefend", StringComparison.OrdinalIgnoreCase) ||
-                        subKeyName.Equals("MDCoreSvc", StringComparison.OrdinalIgnoreCase) ||
-                        subKeyName.Equals("SecurityHealthService", StringComparison.OrdinalIgnoreCase) ||
-                        subKeyName.Equals("WSLService", StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-
-                    var exePath = StartCommand.Program(rawImagePath, Environment.SystemDirectory);
-                    var (isSigned, publisher) = InspectCommandSignature(rawImagePath);
-                    // The folder alone proves nothing, because an administrator can put any file there
-                    if (StartupPlaces.IsMicrosoftName(publisher) && (IsInWindowsFolder(exePath) || publisher!.StartsWith("Microsoft Windows", StringComparison.OrdinalIgnoreCase)))
-                    {
-                        fromWindows++;
-                        continue;
-                    }
-
-                    var displayName = svcKey.GetValue("DisplayName")?.ToString();
-                    posture.ThirdPartyServices.Add(new ServiceSecurityEntry
-                    {
-                        ServiceName = subKeyName,
-                        DisplayName = string.IsNullOrWhiteSpace(displayName) || displayName.StartsWith('@') ? subKeyName : displayName,
-                        ImagePath = exePath,
-                        StartType = "Auto",
-                        IsAuthenticodeSigned = isSigned,
-                        Publisher = publisher
-                    });
-                }
-                catch (Exception svcEx)
-                {
-                    _logger.Warn("WindowsSecurity", $"Skipped inspecting service registry key '{subKeyName}'", svcEx);
-                }
-            }
-
-            check.Found(posture.ThirdPartyServices.Count);
-            check.Limit($"Only services that start by themselves are read. {fromWindows} that Microsoft signed as a part of Windows are counted but not listed.");
-        }
-        catch (Exception ex)
-        {
-            _logger.Warn("WindowsSecurity", "Failed enumerating Windows auto-start services", ex);
-        }
-    }
-
-    private (bool? IsSigned, string? Publisher) InspectCommandSignature(string command)
-    {
-        return StartCommand.Verify(command, Environment.SystemDirectory, path => WindowsAuthenticodeVerifier.VerifyFile(path, _logger));
-    }
-
-    private static bool IsInWindowsFolder(string file) =>
-        file.StartsWith(AppendDirSep(Environment.GetFolderPath(Environment.SpecialFolder.Windows)), StringComparison.OrdinalIgnoreCase);
+    private (bool? IsSigned, string? Publisher) Verify(string path) => WindowsAuthenticodeVerifier.VerifyFile(path, _logger);
 
     private static void CollectDefenderAsrRules(SecurityPosture posture, DefenderPreferences defender, CheckScope check)
     {
@@ -954,211 +797,14 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
             return;
         }
 
-        posture.AsrRules.AddRange(defender.AttackRules.Select(r => new AsrRuleStatus { RuleId = r.Key, RuleName = MapAsrRuleName(r.Key), Mode = MapAsrActionMode(r.Value) }));
+        posture.AsrRules.AddRange(defender.AttackRules.Select(r => new AsrRuleStatus { RuleId = r.Key, RuleName = AttackRuleNames.NameOf(r.Key), Mode = AttackRuleNames.ModeOf(r.Value) }));
         check.Found(posture.AsrRules.Count);
-    }
-
-    public static string MapAsrRuleName(string ruleId) => ruleId.Trim().ToLowerInvariant() switch
-    {
-        "be9ba2d9-53ea-4cdc-84e5-9b1eeee46550" => "Block executable content from email client and webmail",
-        "d4f940ab-401b-4efc-aadc-ad5f3c50688a" => "Block all Office applications from creating child processes",
-        "3b576869-a4ec-4529-8536-b80a7769e899" => "Block Office applications from creating executable content",
-        "75668c1f-73b5-4cf0-bb93-3ecf5cb7cc84" => "Block Office applications from injecting code into other processes",
-        "d3e037e1-3eb8-44c8-a917-57927947596d" => "Block JavaScript or VBScript from launching downloaded executable content",
-        "5beb7efe-fd9a-4556-801d-275e5ffc04cc" => "Block execution of potentially obfuscated scripts",
-        "92e97fa1-2edf-4476-bdd6-9dd0b4dddc7b" => "Block Win32 API calls from Office macros",
-        "01443614-cd74-433a-b99e-2ecdc07bfc25" => "Block executable files from running unless they meet prevalence/age/trusted list",
-        "c1db55ab-c21a-4637-bb3f-a12568109d35" => "Use advanced protection against ransomware",
-        "9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2" => "Block credential stealing from Windows LSASS",
-        "d1e49aac-8f56-4280-b9ba-993a6d77406c" => "Block process creations originating from PSExec and WMI",
-        "b2b3f03d-6a65-4f7b-a9c7-1c7ef74a9ba4" => "Block untrusted and unsigned processes that run from USB",
-        "26190899-1602-49e8-8b27-eb1d0a1ce869" => "Block Office communication application from creating child processes",
-        "7674ba52-37eb-4a4f-a9a1-f0f9a1619a2c" => "Block Adobe Reader from creating child processes",
-        "e6db77e5-3df2-4cf1-b95a-636979351e5b" => "Block persistence through WMI event subscription",
-        "56a863a9-875e-4185-98a7-b882c64b5ce5" => "Block abuse of exploited vulnerable signed drivers",
-        "a8f5898e-1dc8-49a9-9878-85004b8a61e6" => "Block Webshell creation for Servers",
-        "33ddedf1-c6e0-47cb-833e-de6133960387" => "Block rebooting machine in Safe Mode",
-        "c0033c00-d16d-4114-a5a0-dc9b3a7d2ceb" => "Block use of copied or impersonated system tools",
-        _ => $"Attack Surface Reduction Rule ({ruleId})"
-    };
-
-    public static string MapAsrActionMode(int action) => action switch
-    {
-        1 => "Block",
-        2 => "Audit",
-        6 => "Warn",
-        0 => "Disabled",
-        _ => "Unknown"
-    };
-
-    private static async Task<List<ScheduledTaskEntry>> CollectScheduledTasksAsync(CheckScope check, ILocalGuardLogger logger, CancellationToken ct)
-    {
-        var list = new List<ScheduledTaskEntry>();
-        var res = await ProcessRunner.RunAsync("schtasks.exe", ["/query", "/fo", "CSV", "/v"], 60_000, ct).ConfigureAwait(false);
-        if (!res.Started || res.ExitCode != 0 || string.IsNullOrWhiteSpace(res.StdOut))
-        {
-            check.CouldNotCheck($"The Windows task list could not be read ({ProcessRunner.Describe(res)}).");
-            return list;
-        }
-
-        var lines = res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        if (lines.Length < 2) return list;
-
-        var headerCols = ParseCsvLine(lines[0].TrimEnd('\r'));
-        var headerTaskCol = headerCols.Count > 1 ? headerCols[1] : "TaskName";
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var fromWindows = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var unreadable = 0;
-        foreach (var raw in lines.Skip(1))
-        {
-            var cols = ParseCsvLine(raw.TrimEnd('\r'));
-            // schtasks /fo CSV /v columns: HostName(0), TaskName(1), Next Run Time(2), Status(3), ..., Author(7), Task To Run(8)
-            if (cols.Count < 9)
-            {
-                unreadable++;
-                continue;
-            }
-
-            var taskName = cols[1];
-            if (taskName.StartsWith(@"\Microsoft\Windows\", StringComparison.OrdinalIgnoreCase)) fromWindows.Add(taskName);
-            if (string.IsNullOrWhiteSpace(taskName) ||
-                taskName.Equals("TaskName", StringComparison.OrdinalIgnoreCase) ||
-                taskName.Equals(headerTaskCol, StringComparison.OrdinalIgnoreCase) ||
-                taskName.StartsWith(@"\Microsoft\Windows\", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            if (!seen.Add(taskName)) continue;
-            var actionCmd = cols[8];
-            var exePath = StartCommand.Program(actionCmd, Environment.SystemDirectory);
-            var (isSigned, publisher) = StartCommand.Verify(actionCmd, Environment.SystemDirectory, path => WindowsAuthenticodeVerifier.VerifyFile(path, logger));
-
-            list.Add(new ScheduledTaskEntry
-            {
-                TaskName = Path.GetFileName(taskName.TrimEnd('\\')),
-                Path = taskName,
-                NextRun = cols[2],
-                State = cols[3],
-                Author = cols[7],
-                Action = actionCmd,
-                ResolvedTargetPath = File.Exists(exePath) ? exePath : null,
-                IsAuthenticodeSigned = isSigned,
-                Publisher = publisher
-            });
-        }
-
-        check.Found(list.Count);
-        check.Limit($@"{fromWindows.Count} tasks in Windows' own folder (\Microsoft\Windows) are counted but not listed.");
-        if (unreadable > 0) check.Partly($"{Words.Count(unreadable, "line")} of the Windows task list could not be read.");
-
-        return list;
-    }
-
-    private static async Task<List<NetworkListenerEntry>> CollectNetworkListenersAsync(CheckScope check, CancellationToken ct)
-    {
-        var list = new List<NetworkListenerEntry>();
-        var res = await ProcessRunner.RunAsync("netstat.exe", ["-ano"], 60_000, ct).ConfigureAwait(false);
-        if (!res.Started || res.ExitCode != 0 || string.IsNullOrWhiteSpace(res.StdOut))
-        {
-            check.CouldNotCheck($"The list of open connections could not be read ({ProcessRunner.Describe(res)}).");
-            return list;
-        }
-
-        var procCache = new Dictionary<int, string>();
-        foreach (var raw in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var line = raw.Trim();
-            if (!line.StartsWith("TCP", StringComparison.OrdinalIgnoreCase)) continue;
-            var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length < 5) continue;
-            var isListeningState = parts[3].Equals("LISTENING", StringComparison.OrdinalIgnoreCase) ||
-                                   parts[2] is "0.0.0.0:0" or "[::]:0" or "*:*";
-            if (!isListeningState) continue;
-
-            var localEndpoint = parts[1];
-            var lastColon = localEndpoint.LastIndexOf(':');
-            if (lastColon <= 0) continue;
-
-            var addr = localEndpoint[..lastColon];
-            if (!int.TryParse(localEndpoint[(lastColon + 1)..], out var port)) continue;
-            if (!int.TryParse(parts[4], out var pid)) pid = 0;
-
-            if (!procCache.TryGetValue(pid, out var procName))
-            {
-                try
-                {
-                    using var p = Process.GetProcessById(pid);
-                    procName = p.ProcessName;
-                }
-                catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
-                {
-                    procName = pid == 4 ? "System" : $"PID {pid}"; // Quiet: the program ended meanwhile, its number is shown instead
-                }
-                procCache[pid] = procName;
-            }
-
-            var exposed = !System.Net.IPAddress.TryParse(addr.Trim('[', ']').Split('%')[0], out var ip) || !System.Net.IPAddress.IsLoopback(ip);
-            list.Add(new NetworkListenerEntry
-            {
-                Protocol = "TCP",
-                LocalAddress = addr,
-                Port = port,
-                ProcessId = pid,
-                ProcessName = procName,
-                IsExposedExternally = exposed
-            });
-        }
-
-        check.Found(list.Count);
-        return list.OrderBy(l => l.Port).ToList();
-    }
-
-    private static List<string> ParseCsvLine(string line)
-    {
-        var cols = new List<string>();
-        var current = new System.Text.StringBuilder();
-        var inQuotes = false;
-        var i = 0;
-        while (i < line.Length)
-        {
-            var ch = line[i];
-            if (ch == '"')
-            {
-                if (inQuotes && i + 1 < line.Length && line[i + 1] == '"')
-                {
-                    current.Append('"');
-                    i += 2;
-                    continue;
-                }
-                inQuotes = !inQuotes;
-            }
-            else if (ch == ',' && !inQuotes)
-            {
-                cols.Add(current.ToString());
-                current.Clear();
-            }
-            else
-            {
-                current.Append(ch);
-            }
-            i++;
-        }
-        cols.Add(current.ToString());
-        return cols;
     }
 
     private static void CollectHostsFile(SecurityPosture posture, CheckScope check)
     {
         var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "drivers", "etc", "hosts");
         HostsFileReader.Read(path, posture, check);
-    }
-
-    private static string AppendDirSep(string path)
-    {
-        if (string.IsNullOrWhiteSpace(path)) return string.Empty;
-        var full = Path.GetFullPath(path);
-        return full.EndsWith(Path.DirectorySeparatorChar) ? full : full + Path.DirectorySeparatorChar;
     }
 
     private static SecurityCheckResult UnknownCheck(string id, string title, string reason, string details = "") => new()

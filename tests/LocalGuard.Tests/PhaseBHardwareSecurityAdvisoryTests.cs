@@ -77,9 +77,9 @@ public sealed class PhaseBHardwareSecurityAdvisoryTests
         var resolved = WindowsShortcutResolver.ParseShortcutDetails(buf)?.TargetPath;
         Assert.Equal(targetPath, resolved);
 
-        Assert.Contains("LSASS", WindowsSecurityPostureProvider.MapAsrRuleName("9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2"));
-        Assert.Equal("Block", WindowsSecurityPostureProvider.MapAsrActionMode(1));
-        Assert.Equal("Audit", WindowsSecurityPostureProvider.MapAsrActionMode(2));
-        Assert.Equal("Warn", WindowsSecurityPostureProvider.MapAsrActionMode(6));
+        Assert.Contains("LSASS", AttackRuleNames.NameOf("9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2"));
+        Assert.Equal("Block", AttackRuleNames.ModeOf(1));
+        Assert.Equal("Audit", AttackRuleNames.ModeOf(2));
+        Assert.Equal("Warn", AttackRuleNames.ModeOf(6));
     }
 }

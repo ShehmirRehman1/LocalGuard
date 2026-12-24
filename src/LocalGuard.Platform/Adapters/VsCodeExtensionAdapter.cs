@@ -67,7 +67,11 @@ public sealed class VsCodeExtensionAdapter : BasePackageAdapter
             .ConfigureAwait(false);
         if (latestById.Count == 0) return FailedCheck("The VS Code Marketplace did not answer.");
         var missing = ids.Count(id => !latestById.ContainsKey(id));
-        if (missing > 0) result.Note = $"{missing} of {ids.Count} VS Code extensions were not found on the Marketplace.";
+        if (missing > 0)
+        {
+            result.Note = $"{missing} of {ids.Count} VS Code extensions could not be looked up on the Marketplace.";
+            RunContext.Current?.Check?.Partly(result.Note);
+        }
 
         foreach (var app in installed.Applications)
         {

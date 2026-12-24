@@ -95,6 +95,10 @@ public sealed partial class NativeAiCliAdapter : BasePackageAdapter
                     result.PendingUpdates.Add(item);
                 }
             }
+            else
+            {
+                RunContext.Current?.Check?.Limit($"{name} has no list of versions to compare with here.");
+            }
         }
 
         return result;
@@ -119,7 +123,7 @@ public sealed partial class NativeAiCliAdapter : BasePackageAdapter
         {
             Succeeded = false,
             ExitCode = 1,
-            Summary = $"Automated self-update is not supported for '{item.Id}'; use vendor installer or WinGet."
+            Summary = $"LocalGuard cannot update {item.Name}. Its own installer can."
         });
     }
 

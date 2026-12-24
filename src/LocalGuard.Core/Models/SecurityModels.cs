@@ -82,6 +82,9 @@ public sealed class StartupEntry
     public string Name { get; set; } = string.Empty;
     public string Command { get; set; } = string.Empty;
     public string? ResolvedTargetPath { get; set; }
+
+    /// <summary>True when somebody switched it off, for example in the Task Manager. It then does not start.</summary>
+    public bool IsSwitchedOff { get; set; }
     public string Location { get; set; } = string.Empty;
     public bool? IsAuthenticodeSigned { get; set; }
     public string? Publisher { get; set; }

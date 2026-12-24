@@ -47,6 +47,13 @@ public abstract partial class BasePackageAdapter
         }
     }
 
+    /// <summary>Names newer versions that the user told the package manager not to take. Null when there are none.</summary>
+    protected static string? HeldBack(string tool, IEnumerable<string> names)
+    {
+        var held = names.ToList();
+        return held.Count == 0 ? null : $"Held back in {tool}, so not offered here: {string.Join(", ", held)}.";
+    }
+
     protected AdapterUpdateCheckResult FailedCheck(string reason)
     {
         Logger.Warn(Id, $"Update check failed: {reason}");

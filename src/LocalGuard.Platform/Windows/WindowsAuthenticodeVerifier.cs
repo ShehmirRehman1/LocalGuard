@@ -14,6 +14,7 @@ namespace LocalGuard.Platform.Windows;
 [SupportedOSPlatform("windows")]
 public static class WindowsAuthenticodeVerifier
 {
+    private const string NoSignature = "Unsigned";
     private const uint CertQueryObjectFile = 1;
     private const uint CertQueryContentFlagPkcs7Signed = 1 << 8;
     private const uint CertQueryContentFlagPkcs7SignedEmbedded = 1 << 10;
@@ -52,9 +53,7 @@ public static class WindowsAuthenticodeVerifier
             return catalog;
         }
 
-        return HasEmbeddedSignature(filePath)
-            ? (false, "Untrusted or Invalid Signature")
-            : (false, "Unsigned");
+        return HasEmbeddedSignature(filePath) ? (false, "Untrusted or Invalid Signature") : catalog;
     }
 
     private static bool VerifyEmbeddedTrust(string filePath, ILocalGuardLogger? logger)
@@ -233,15 +232,22 @@ public static class WindowsAuthenticodeVerifier
         }
     }
 
+    /// <summary>Old catalogs list their files by the older kind of fingerprint. Both values are null when Windows could not look.</summary>
     private static (bool? IsSigned, string? Publisher) TryVerifyCatalogSignature(string filePath, ILocalGuardLogger? logger)
+    {
+        var newer = LookInCatalogs(filePath, "SHA256", logger);
+        return newer is (false, NoSignature) ? LookInCatalogs(filePath, "SHA1", logger) : newer;
+    }
+
+    private static (bool? IsSigned, string? Publisher) LookInCatalogs(string filePath, string fingerprint, ILocalGuardLogger? logger)
     {
         var hCatAdmin = IntPtr.Zero;
         try
         {
-            if (!CryptCATAdminAcquireContext2(out hCatAdmin, IntPtr.Zero, "SHA256", IntPtr.Zero, 0) ||
+            if (!CryptCATAdminAcquireContext2(out hCatAdmin, IntPtr.Zero, fingerprint, IntPtr.Zero, 0) ||
                 hCatAdmin == IntPtr.Zero)
             {
-                return (false, "Unsigned");
+                return (null, null);
             }
 
             using var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
@@ -249,20 +255,20 @@ public static class WindowsAuthenticodeVerifier
             _ = CryptCATAdminCalcHashFromFileHandle2(hCatAdmin, fs.SafeFileHandle, ref hashSize, null, 0);
             if (hashSize == 0 || hashSize > 128)
             {
-                return (false, "Unsigned");
+                return (null, null);
             }
 
             var hash = new byte[hashSize];
             if (!CryptCATAdminCalcHashFromFileHandle2(hCatAdmin, fs.SafeFileHandle, ref hashSize, hash, 0))
             {
-                return (false, "Unsigned");
+                return (null, null);
             }
 
             var prevCat = IntPtr.Zero;
             var hCatInfo = CryptCATAdminEnumCatalogFromHash(hCatAdmin, hash, hashSize, 0, ref prevCat);
             if (hCatInfo == IntPtr.Zero)
             {
-                return (false, "Unsigned");
+                return (false, NoSignature);
             }
 
             try
@@ -271,7 +277,7 @@ public static class WindowsAuthenticodeVerifier
                 if (!CryptCATCatalogInfoFromContext(hCatInfo, ref catInfo, 0) ||
                     string.IsNullOrWhiteSpace(catInfo.WszCatalogFile))
                 {
-                    return (false, "Unsigned");
+                    return (null, null);
                 }
 
                 if (!VerifyCatalogTrust(catInfo.WszCatalogFile, filePath, hash, hashSize, hCatAdmin, fs.SafeFileHandle, logger))

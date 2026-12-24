@@ -74,6 +74,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 - **One way into the administrator helper:** it now takes orders only over one checked, private connection. A second, simpler way in is gone.
 - **Fewer false alarms:** a big drive with a lot of room left is no longer called nearly full, and an older administrator check never replaces what the newest scan read itself. Previews of WinGet and Scoop packages are recognised, and a number that only marks a repackaged copy is not an update.
+- **What Windows says is read exactly:** apps that you switched off in the Task Manager no longer count as starting, planned tasks of other makers in Windows' own folder are listed, services show who signed them, and a file whose signature could not be looked up is "unknown" instead of "not signed".
+- **Package managers are read exactly:** the second table that WinGet prints, held-back packages of Chocolatey and Scoop, and tools without a list of versions are understood, and each says plainly when it could not answer.
 - **Updates check themselves more reliably:** each update gets its own two minutes to be checked, a silent server no longer holds a download forever, and one missing answer of Windows no longer ends an installation halfway.
 - **PATH cleanup is more careful:** two spellings of the same folder count as one, and an entry with a variable that LocalGuard does not know stays.
 - **Plain words in the progress and the records:** steps, results and trends say what happened without technical names.

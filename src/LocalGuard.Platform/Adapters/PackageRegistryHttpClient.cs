@@ -59,7 +59,9 @@ public static partial class PackageRegistryHttpClient
         try
         {
             using var resp = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-            return resp.IsSuccessStatusCode ? await ReadBoundedStringAsync(resp, ct).ConfigureAwait(false) : null;
+            if (resp.IsSuccessStatusCode) return await ReadBoundedStringAsync(resp, ct).ConfigureAwait(false);
+            if (resp.StatusCode != System.Net.HttpStatusCode.NotFound) logger.Warn("PackageRegistry", $"{url.Host} answered with an error ({(int)resp.StatusCode})");
+            return null;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException)
         {
@@ -295,7 +297,11 @@ public static partial class PackageRegistryHttpClient
             req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
             using var resp = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-            if (!resp.IsSuccessStatusCode) return;
+            if (!resp.IsSuccessStatusCode)
+            {
+                logger.Warn("PackageRegistry", $"The VS Code Marketplace answered with an error ({(int)resp.StatusCode})");
+                return;
+            }
 
             var json = await ReadBoundedStringAsync(resp, ct).ConfigureAwait(false);
             if (string.IsNullOrWhiteSpace(json)) return;

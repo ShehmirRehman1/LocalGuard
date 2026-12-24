@@ -75,7 +75,7 @@ public static class PrivilegedProbeApplier
                     if (targetDisk.HealthReadUtc >= snapshot.HardwareInfo.PrivilegedProbeTimestampUtc) continue;
 
                     if (TryGetNullableInt(diskJson, "Wear", out var wear)) targetDisk.WearPercent = wear;
-                    if (TryGetNullableInt(diskJson, "Temperature", out var temp)) targetDisk.TemperatureCelsius = temp;
+                    if (TryGetNullableInt(diskJson, "Temperature", out var temp)) targetDisk.TemperatureCelsius = temp > 0 ? temp : null; // 0 means that the drive has no thermometer
                     if (TryGetNullableLong(diskJson, "PowerOnHours", out var poh)) targetDisk.PowerOnHours = poh;
                     if (TryGetNullableLong(diskJson, "ReadErrorsUncorrected", out var re)) targetDisk.ReadErrorsUncorrected = re;
                     if (TryGetNullableLong(diskJson, "WriteErrorsUncorrected", out var we)) targetDisk.WriteErrorsUncorrected = we;

@@ -75,7 +75,7 @@ public static class DiagnosticRuleEngine
             }
         }
 
-        var unsignedStartup = posture.StartupEntries.Where(s => s is { IsAuthenticodeSigned: false, IsUnusual: false }).ToList();
+        var unsignedStartup = posture.StartupEntries.Where(s => s is { IsAuthenticodeSigned: false, IsUnusual: false, IsSwitchedOff: false }).ToList();
         if (unsignedStartup.Count > 0)
         {
             findings.Add(new DiagnosticFinding

@@ -16,6 +16,9 @@ public static class WindowsShortcutResolver
 {
     private const long MaxShortcutBytes = 1024 * 1024;
 
+    /// <summary>Old texts in a shortcut use the letters of the region that Windows is set to. .NET alone would take them for UTF-8.</summary>
+    private static readonly Encoding OfThisPc = CodePagesEncodingProvider.Instance.GetEncoding(0) ?? Encoding.Default;
+
     public static ShortcutDetails? ResolveDetails(string lnkPath)
     {
         if (string.IsNullOrWhiteSpace(lnkPath) || !File.Exists(lnkPath)) return null;
@@ -79,26 +82,9 @@ public static class WindowsShortcutResolver
 
             if ((linkInfoFlags & volumeIdAndLocalBasePath) != 0 && linkInfoHeaderSize >= 28)
             {
-                // Prefer Unicode LocalBasePathOffsetUnicode when extended LinkInfo header (>= 36) is present
-                if (linkInfoHeaderSize >= 36 && offset + 32L <= data.Length)
-                {
-                    var unicodeRelOffset = BinaryPrimitives.ReadUInt32LittleEndian(data.Slice((int)offset + 28, 4));
-                    if (unicodeRelOffset >= linkInfoHeaderSize && unicodeRelOffset < linkInfoSize)
-                    {
-                        var str = ReadNullTerminatedUtf16(data.Slice((int)(offset + unicodeRelOffset), (int)(linkInfoSize - unicodeRelOffset)));
-                        if (!string.IsNullOrWhiteSpace(str)) targetPath = str;
-                    }
-                }
-
-                if (targetPath is null)
-                {
-                    var localBaseRelOffset = BinaryPrimitives.ReadUInt32LittleEndian(data.Slice((int)offset + 16, 4));
-                    if (localBaseRelOffset >= 28 && localBaseRelOffset < linkInfoSize)
-                    {
-                        var ascii = ReadNullTerminatedAscii(data.Slice((int)(offset + localBaseRelOffset), (int)(linkInfoSize - localBaseRelOffset)));
-                        if (!string.IsNullOrWhiteSpace(ascii)) targetPath = ascii;
-                    }
-                }
+                var info = data.Slice((int)offset, (int)linkInfoSize);
+                var isExtended = linkInfoHeaderSize >= 36 && linkInfoSize >= 36; // then every text is there a second time, in Unicode
+                targetPath = (isExtended ? Join(ReadText(info, 28, isWide: true), ReadText(info, 32, isWide: true)) : null) ?? Join(ReadText(info, 16, isWide: false), ReadText(info, 24, isWide: false));
             }
 
             offset += linkInfoSize;
@@ -106,7 +92,7 @@ public static class WindowsShortcutResolver
 
         string? arguments = null;
         var unicodeStrings = (linkFlags & isUnicode) != 0;
-        var encoding = unicodeStrings ? Encoding.Unicode : Encoding.Default;
+        var encoding = unicodeStrings ? Encoding.Unicode : OfThisPc;
         var bytesPerChar = unicodeStrings ? 2L : 1L;
         uint[] stringDataFlags = [hasName, hasRelativePath, hasWorkingDir, hasArguments];
 
@@ -137,11 +123,20 @@ public static class WindowsShortcutResolver
             : new ShortcutDetails(targetPath, arguments);
     }
 
-    private static string ReadNullTerminatedAscii(ReadOnlySpan<byte> slice)
+    /// <summary>For a file in a shared folder, the first text ends with that folder and the second one goes on from there.</summary>
+    private static string? Join(string? folder, string? rest) =>
+        string.IsNullOrWhiteSpace(folder) ? null
+        : string.IsNullOrWhiteSpace(rest) ? folder
+        : $@"{folder.TrimEnd('\\')}\{rest.TrimStart('\\')}";
+
+    private static string? ReadText(ReadOnlySpan<byte> info, int field, bool isWide)
     {
-        var nul = slice.IndexOf((byte)0);
-        var trimmed = nul >= 0 ? slice[..nul] : slice;
-        return Encoding.Default.GetString(trimmed).Trim();
+        var start = BinaryPrimitives.ReadUInt32LittleEndian(info.Slice(field, 4));
+        if (start < 28 || start >= info.Length) return null;
+        var text = info[(int)start..];
+        if (isWide) return ReadNullTerminatedUtf16(text);
+        var end = text.IndexOf((byte)0);
+        return OfThisPc.GetString(end >= 0 ? text[..end] : text).Trim();
     }
 
     private static string ReadNullTerminatedUtf16(ReadOnlySpan<byte> slice)

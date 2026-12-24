@@ -23,13 +23,16 @@ public sealed class BunAdapter : BasePackageAdapter
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
         var res = await ProcessRunner.RunAsync("bun", ["pm", "ls", "-g"], AnswerTimeoutMs, ct).ConfigureAwait(false);
-        // Bun exits with an error when no global package was ever installed, so only a missing answer counts as a failure
-        if (!res.Started || res.TimedOut) return FailedDiscovery(DescribeCheckFailure("Bun", res)!);
+        if (res is { Started: true, TimedOut: false } && HasNothingYet($"{res.StdOut}{res.StdErr}")) return result;
         if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
 
         result.Applications = ParseBunPmList(res.StdOut);
         return result;
     }
+
+    /// <summary>Bun ends with an error when no package was ever installed for the whole account.</summary>
+    internal static bool HasNothingYet(string answer) =>
+        answer.Contains("No package.json was found", StringComparison.OrdinalIgnoreCase) || answer.Contains("Lockfile not found", StringComparison.OrdinalIgnoreCase);
 
     public static List<InstalledApplication> ParseBunPmList(string output)
     {
@@ -99,8 +102,9 @@ public sealed class BunAdapter : BasePackageAdapter
 
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
-        var cli = ResolveSmokeBinary(packageId) ?? "bun";
-        if (!ProcessRunner.CommandExists(cli)) return true;
+        var cli = ResolveSmokeBinary(packageId);
+        if (cli is null) return (await DiscoverInstalledAsync(ct).ConfigureAwait(false)).Applications.Exists(a => packageId.Trim().Equals(a.PackageId, StringComparison.OrdinalIgnoreCase));
+        if (!ProcessRunner.CommandExists(cli)) return false;
         var res = await ProcessRunner.RunAsync(cli, ["--version"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }

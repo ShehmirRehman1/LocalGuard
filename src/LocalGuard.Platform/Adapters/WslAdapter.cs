@@ -54,6 +54,7 @@ public sealed class WslAdapter : BasePackageAdapter
         var distros = ParseWslVerboseOutput(listRes.StdOut);
         var running = distros.Where(d => d.State.Equals("Running", StringComparison.OrdinalIgnoreCase)).ToList();
         if (running.Count < distros.Count) RunContext.Current?.Check?.Limit($"Linux systems that are not running were not asked, because asking would start them: {distros.Count - running.Count}.");
+        if (running.Count > 0) RunContext.Current?.Check?.Limit("A Linux system compares with its own list of packages, which can be old.");
         foreach (var distro in running)
         {
             if (!IsSafePackageId(distro.Name)) continue;

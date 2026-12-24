@@ -13,7 +13,11 @@ public sealed partial class WinGetAdapter
     private const int NoApplicationsFound = unchecked((int)0x8A150014);
     private const int UpdateNotApplicable = unchecked((int)0x8A15002B);
 
-    private sealed record TableColumns(int HeaderIndex, int Id, int Version, int Available, int? Source);
+    private sealed record TableColumns(int HeaderIndex, int Id, int Version, int Available, int? Source)
+    {
+        /// <summary>A sentence between two tables has letters where the space between two columns would be.</summary>
+        public bool Fits(string line) => line.Length > Available && new[] { Id, Version, Available }.All(c => line[c - 1] is ' ' or '\0');
+    }
 
     [GeneratedRegex(@"[^\s\0][^\s]*", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex HeaderWordRegex();
@@ -28,6 +32,7 @@ public sealed partial class WinGetAdapter
             : $"WinGet reported an error (exit code 0x{res.ExitCode:X8}).";
     }
 
+    /// <summary>WinGet prints a second table for apps that it updates only when they are named, which LocalGuard always does.</summary>
     public static List<PendingUpdateItem> ParseUpgradeTable(string output, bool includeTruncatedIds = false, bool skipMsStore = true)
     {
         var items = new List<PendingUpdateItem>();
@@ -37,14 +42,14 @@ public sealed partial class WinGetAdapter
         for (var i = columns.HeaderIndex + 1; i < lines.Count; i++)
         {
             var line = lines[i];
-            if (string.IsNullOrWhiteSpace(line) || IsSeparator(line)) continue;
-            if (line.Contains("upgrades available", StringComparison.OrdinalIgnoreCase) ||
-                line.Contains("package(s) have version numbers", StringComparison.OrdinalIgnoreCase) ||
-                (i + 1 < lines.Count && IsSeparator(lines[i + 1]))) // a second table with its own columns follows
+            if (i + 1 < lines.Count && IsSeparator(lines[i + 1]))
             {
-                break;
+                if (ReadHeader(line, i) is not { } next) break;
+                columns = next;
+                continue;
             }
-            if (line.Length < columns.Available) continue;
+
+            if (IsSeparator(line) || !columns.Fits(line)) continue;
 
             var name = Cell(line, 0, columns.Id);
             var id = Cell(line, columns.Id, columns.Version);
@@ -78,12 +83,7 @@ public sealed partial class WinGetAdapter
         var separator = lines.FindIndex(IsSeparator);
         if (separator > 0)
         {
-            // Column titles are translated, but their order never changes: Name, Id, Version, Available[, Source]
-            var words = HeaderWordRegex().Matches(lines[separator - 1]);
-            if (words.Count is 4 or 5)
-            {
-                return new TableColumns(separator - 1, words[1].Index, words[2].Index, words[3].Index, words.Count == 5 ? words[4].Index : null);
-            }
+            if (ReadHeader(lines[separator - 1], separator - 1) is { } columns) return columns;
         }
 
         var header = lines.FindIndex(l =>
@@ -100,6 +100,13 @@ public sealed partial class WinGetAdapter
         return id > 0 && version > id && available > version
             ? new TableColumns(header, id, version, available, source > available ? source : null)
             : null;
+    }
+
+    /// <summary>Column titles are translated, but their order never changes: Name, Id, Version, Available[, Source]</summary>
+    private static TableColumns? ReadHeader(string line, int index)
+    {
+        var words = HeaderWordRegex().Matches(line);
+        return words.Count is 4 or 5 ? new TableColumns(index, words[1].Index, words[2].Index, words[3].Index, words.Count == 5 ? words[4].Index : null) : null;
     }
 
     private static List<string> SplitTableLines(string output) =>

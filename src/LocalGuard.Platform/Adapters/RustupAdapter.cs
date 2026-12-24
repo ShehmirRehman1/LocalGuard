@@ -89,7 +89,8 @@ public sealed partial class RustupAdapter : BasePackageAdapter
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafePackageId(packageId)) return false;
-        var res = await ProcessRunner.RunAsync("rustc", ["--version"], AnswerTimeoutMs, ct).ConfigureAwait(false);
+        if (packageId.Trim() != "rustup") return (await ReadVersionAsync(packageId.Trim(), ct).ConfigureAwait(false)).Length > 0;
+        var res = await ProcessRunner.RunAsync("rustup", ["--version"], AnswerTimeoutMs, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }
 }
