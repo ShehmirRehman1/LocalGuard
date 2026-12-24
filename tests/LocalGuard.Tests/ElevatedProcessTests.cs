@@ -112,7 +112,7 @@ public sealed class ElevatedProcessTests
     [InlineData("Example.App\n")]
     [InlineData("Example.App\r\n")]
     public void ANameWithALineBreakIsRefused(string id) =>
-        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetUpgradePackage, TargetId = id }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.WingetUpgradePackage, TargetId = id }).IsValid);
 
     [Fact]
     public async Task AfterStopTheFinishedStepsAreStillHeard()

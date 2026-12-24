@@ -256,7 +256,6 @@ public sealed class UninstallManyTests : IDisposable
 
     private sealed class NoHelper : IBrokerClient
     {
-        public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<BrokerBatchResult> ExecuteBatchAsync(BrokerBatchRequest request, Action<BrokerStreamEvent>? onStreamEvent, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

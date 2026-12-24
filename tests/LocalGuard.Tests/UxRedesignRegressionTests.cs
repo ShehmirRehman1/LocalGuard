@@ -37,9 +37,6 @@ public sealed class UxRedesignRegressionTests
 
     private sealed class NoOpBrokerClient : IBrokerClient
     {
-        public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new BrokerResult { Succeeded = true });
-
         public Task<BrokerBatchResult> ExecuteBatchAsync(
             BrokerBatchRequest request,
             Action<BrokerStreamEvent>? onEvent = null,

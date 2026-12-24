@@ -146,6 +146,90 @@ public sealed class NetworkMemoryTests : IDisposable
         Assert.False(Look(elsewhere, 4).Lookups!.HasChanged);
     }
 
+    /// <summary>Routers that speak WPA2 and WPA3 change between them all the time, and a copy cannot use WPA2 without knowing the password.</summary>
+    [Fact]
+    public void A_Wifi_that_goes_from_WPA3_to_WPA2_is_no_fake()
+    {
+        var best = Home();
+        best.Wifi!.Lock = WifiLock.Wpa3;
+        Look(best);
+        Assert.Null(Look(Home(), 1).Wifi!.StrongerLockBefore);
+
+        var weak = Home();
+        weak.Wifi!.Lock = WifiLock.EncryptedOpen;
+        Assert.NotNull(Look(weak, 2).Wifi!.StrongerLockBefore);
+    }
+
+    [Fact]
+    public void The_router_behind_a_cable_says_nothing_about_the_Wifi()
+    {
+        Look(Home());
+        var both = Home();
+        both.Current = new CurrentNetwork { NetworkName = "Office", NetworkKey = "OFFICE", IsWifi = false };
+        Assert.False(Look(both, 1).Wifi!.HasOtherRouter);
+        Assert.False(Look(Home(), 2).Wifi!.HasOtherRouter);
+    }
+
+    [Fact]
+    public void A_chain_of_cafes_has_the_same_open_Wifi_with_another_router_everywhere()
+    {
+        Look(Cafe("ONE"));
+        Assert.False(Look(Cafe("TWO"), 1).Wifi!.HasOtherRouter);
+
+        static NetworkInfo Cafe(string router) => new() { Current = new CurrentNetwork { NetworkName = "Example Cafe", NetworkKey = router, IsWifi = true }, Wifi = new WifiConnection { NetworkName = "Example Cafe", Lock = WifiLock.None } };
+    }
+
+    /// <summary>Many providers give a home new IPv6 addresses every day. The router stays the same one.</summary>
+    [Fact]
+    public void Only_a_lookup_server_that_was_not_there_before_is_a_change()
+    {
+        const string nearby = "A device in your network";
+        Assert.False(Look(With(("192.168.1.1", "Your router"), ("2001:db8:1:1::1", nearby))).Lookups!.HasChanged);
+        Assert.False(Look(With(("192.168.1.1", "Your router"), ("2001:db8:2:9::1", nearby)), 1).Lookups!.HasChanged);
+        Assert.False(Look(With(("192.168.1.1", "Your router")), 2).Lookups!.HasChanged);
+        Assert.False(Look(With(), 3).Lookups!.HasChanged);
+        Assert.True(Look(With(("192.168.1.1", "Your router"), ("2001:db8:2:9::66", nearby)), 4).Lookups!.HasChanged);
+        Assert.True(Look(With(("192.168.1.1", "Your router"), ("2001:db8:77::1", string.Empty)), 5).Lookups!.HasChanged);
+
+        static NetworkInfo With(params (string Address, string Owner)[] servers)
+        {
+            var home = Home();
+            home.Lookups!.Servers = [.. servers.Select(s => new LookupServer { ServerAddress = s.Address, Owner = s.Owner })];
+            return home;
+        }
+    }
+
+    [Fact]
+    public void An_update_of_an_app_that_keeps_each_version_in_its_own_folder_opens_no_new_door()
+    {
+        static NetworkInfo With(string program) => new() { Doors = [new FirewallDoor { Program = program, Name = "Example Chat" }] };
+
+        Look(With(@"C:\Users\user\AppData\Local\Chat\app-1.0.9163\chat.exe"));
+        Assert.False(Look(With(@"C:\Users\user\AppData\Local\Chat\app-1.0.9170\chat.exe"), 1).Doors[0].IsNew);
+        Assert.True(Look(With(@"C:\Users\user\AppData\Local\Chat\app-1.0.9170\other.exe"), 2).Doors[0].IsNew);
+        Assert.True(Look(With(@"C:\Users\user\AppData\Local\Other\app-1.0.9170\chat.exe"), 3).Doors[0].IsNew);
+    }
+
+    [Fact]
+    public void This_PC_is_never_a_new_device_when_it_goes_from_Wifi_to_cable()
+    {
+        Look(Home("AA"));
+        var cable = Home("AA", "BB");
+        cable.Devices[1].IsThisPc = true;
+        Assert.False(Look(cable, 1).Devices[1].IsNew);
+    }
+
+    [Fact]
+    public void A_look_that_failed_does_not_make_everything_new_afterwards()
+    {
+        _db.RememberNetwork(Home(), Now, areDoorsKnown: false);
+        var next = Home("AA", "BB");
+        next.Doors = [new FirewallDoor { Program = @"C:\a.exe" }];
+        Look(next, 1);
+        Assert.All(next.Devices, d => Assert.False(d.IsNew));
+        Assert.False(next.Doors[0].IsNew);
+    }
+
     /// <summary>Everything that can be wrong with a network, at once.</summary>
     internal static NetworkInfo Troubled()
     {

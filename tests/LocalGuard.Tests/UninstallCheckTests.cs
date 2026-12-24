@@ -141,8 +141,6 @@ public sealed class UninstallCheckTests : IDisposable
 
     private sealed class YesHelper : IBrokerClient
     {
-        public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
-
         public Task<BrokerBatchResult> ExecuteBatchAsync(BrokerBatchRequest request, Action<BrokerStreamEvent>? onStreamEvent, CancellationToken cancellationToken) =>
             Task.FromResult(new BrokerBatchResult { Succeeded = true, StepResults = [.. request.Steps.Select(s => new BrokerStepResult { StepId = s.StepId, Succeeded = true, Summary = $"{s.DisplayName} succeeded." })] });
     }
@@ -170,7 +168,6 @@ public sealed class UninstallCheckTests : IDisposable
 
     private sealed class NoHelper : IBrokerClient
     {
-        public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<BrokerBatchResult> ExecuteBatchAsync(BrokerBatchRequest request, Action<BrokerStreamEvent>? onStreamEvent, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 

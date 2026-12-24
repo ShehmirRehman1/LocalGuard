@@ -40,26 +40,15 @@ public sealed class MacSoftwareInventoryProvider : ISoftwareInventoryProvider
         return inventory;
     }
 
-    private List<InstalledApplication> CollectApplicationsFolder(CheckScope check)
+    private static List<InstalledApplication> CollectApplicationsFolder(CheckScope check)
     {
-        var list = new List<InstalledApplication>();
-        try
+        List<InstalledApplication> list = [.. Directory.EnumerateDirectories("/Applications", "*.app").Select(dir => new InstalledApplication
         {
-            foreach (var dir in Directory.EnumerateDirectories("/Applications", "*.app"))
-            {
-                list.Add(new InstalledApplication
-                {
-                    Name = Path.GetFileNameWithoutExtension(dir),
-                    PackageId = Path.GetFileName(dir),
-                    Source = "macOSApplications",
-                    InstallLocation = dir
-                });
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.Warn("macOSApplications", "Failed enumerating /Applications", ex);
-        }
+            Name = Path.GetFileNameWithoutExtension(dir),
+            PackageId = Path.GetFileName(dir),
+            Source = "macOSApplications",
+            InstallLocation = dir
+        })];
         check.Found(list.Count);
         return list;
     }

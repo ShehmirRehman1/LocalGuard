@@ -49,7 +49,7 @@ public static class AiBrief
         ["verdict"] = DeviceReportBuilder.Verdict(scan),
         ["healthScore"] = DeviceReportBuilder.ComputeHealthScore(scan),
         ["healthScoreBasis"] = DeviceReportBuilder.DescribeScoreBasis(scan),
-        ["windows"] = $"{scan.OsInfo.Edition} {scan.OsInfo.Version} (Build {scan.OsInfo.Build}), {scan.OsInfo.LifecycleStatus}",
+        ["windows"] = DeviceReportBuilder.DescribeSystem(scan.OsInfo),
         ["runningSince"] = DeviceReportBuilder.FormatUptime(scan.OsInfo.Uptime),
         ["waitsForRestart"] = scan.OsInfo.PendingReboot,
         ["model"] = $"{scan.HardwareInfo.Manufacturer} {scan.HardwareInfo.Model}".Trim(),

@@ -28,7 +28,7 @@ public static class ShortReport
             [
                 $"Checks: {coverage.Headline}",
                 $"Overall: {DeviceReportBuilder.ToPlainHealthLabel(scan.OverallStatus)}, health score {DeviceReportBuilder.ComputeHealthScore(scan)} of 100. {DeviceReportBuilder.DescribeScoreBasis(scan)}",
-                $"System: {scan.OsInfo.Edition} {scan.OsInfo.Version} (Build {scan.OsInfo.Build}), {scan.OsInfo.LifecycleStatus}",
+                $"System: {DeviceReportBuilder.DescribeSystem(scan.OsInfo)}",
                 $"Scanned: {scan.TimestampUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss}, took {scan.DurationMs / 1000.0:F1} seconds",
                 $"PC: {hardware.Manufacturer} {hardware.Model}, {hardware.CpuName}, {(hardware.TotalMemoryGb is { } memory ? $"{memory:F1} GB memory" : "memory size unknown")}",
                 $"Software: {scan.SoftwareInventory.Apps().Count} apps, {scan.SoftwareInventory.Overlaps.Count} listed twice",
@@ -43,7 +43,7 @@ public static class ShortReport
 
         if (scan.Updates.PendingUpdates.Count > 0)
         {
-            sections.Add(new("Waiting updates", Cut(scan.Updates.PendingUpdates.Select(u => $"[{u.Source}] {u.Name} ({u.Id}): {u.CurrentVersion} -> {u.AvailableVersion}").ToList(), MaxUpdates)));
+            sections.Add(new("Waiting updates", Cut(scan.Updates.PendingUpdates.Select(u => $"[{SourceNames.Of(u.Source)}] {u.Name} ({u.Id}): {u.CurrentVersion} → {u.AvailableVersion}").ToList(), MaxUpdates)));
         }
 
         if (data.Changes is { } changes)

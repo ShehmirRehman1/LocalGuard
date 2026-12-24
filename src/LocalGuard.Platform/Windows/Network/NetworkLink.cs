@@ -42,6 +42,10 @@ internal sealed class NetworkLink
     /// <summary>A router has one address of each kind.</summary>
     public IReadOnlyList<string> ReadRouterAddresses() => Plain(_adapter.GetIPProperties().GatewayAddresses.Select(g => g.Address));
 
+    /// <summary>The IPv6 networks this PC has an address in. Unlike at home with IPv4, these are addresses of the internet.</summary>
+    public IReadOnlyList<IPNetwork> ReadNearby() =>
+        [.. _adapter.GetIPProperties().UnicastAddresses.Where(a => a.Address is { AddressFamily: AddressFamily.InterNetworkV6, IsIPv6LinkLocal: false }).Select(a => new IPNetwork(new IPAddress([.. a.Address.GetAddressBytes().Take(8), .. new byte[8]]), 64)).Distinct()];
+
     // Windows adds the number of the network card to an IPv6 address
     private static List<string> Plain(IEnumerable<IPAddress> addresses) => [.. addresses.Select(a => new IPAddress(a.GetAddressBytes()).ToString()).Distinct(StringComparer.Ordinal)];
 

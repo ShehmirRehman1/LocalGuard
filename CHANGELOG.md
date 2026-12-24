@@ -72,6 +72,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Drive health over time:** each scan records drive wear, temperature and errors, and warns when a drive gets worse. NVMe drives are read without administrator permission.
 
 ### Changed
+- **One way into the administrator helper:** it now takes orders only over one checked, private connection. A second, simpler way in is gone.
+- **Fewer false alarms:** a big drive with a lot of room left is no longer called nearly full, and an older administrator check never replaces what the newest scan read itself. Previews of WinGet and Scoop packages are recognised, and a number that only marks a repackaged copy is not an update.
+- **Updates check themselves more reliably:** each update gets its own two minutes to be checked, a silent server no longer holds a download forever, and one missing answer of Windows no longer ends an installation halfway.
+- **PATH cleanup is more careful:** two spellings of the same folder count as one, and an entry with a variable that LocalGuard does not know stays.
+- **Plain words in the progress and the records:** steps, results and trends say what happened without technical names.
 - **Clearer pages:** the way back has its own row at the same place on every page and no longer touches the title, headings of groups are clearly bigger than their rows, and everything on the right ends on one line.
 - **Programs that wait for connections** moved from *Security* to *Network*.
 - **A completely new window:** one column, bigger type, and a side menu with eight pages. Each page shows what is wrong first, then what can wait, and everything has a page of its own with its reason and one button. Questions appear inside the window, long lists start short, and *Search* finds every page, app, protection and setting, also by words from its explanation.

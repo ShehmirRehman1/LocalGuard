@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Management;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Uninstall;
@@ -16,6 +17,29 @@ internal interface IProgramRun
 
     /// <summary>True while it or a program that it started is running.</summary>
     bool IsRunning();
+}
+
+/// <summary>Asks whether a run has ended, and gives an answer also when Windows does not.</summary>
+internal sealed class RunWatch(IProgramRun run, ILocalGuardLogger logger)
+{
+    private const int MostFailures = 5;
+    private int _failures;
+
+    /// <summary>One missing answer means "still running", because the next one usually comes. After several, only what is installed can tell.</summary>
+    public bool IsRunning()
+    {
+        try
+        {
+            var isRunning = run.IsRunning();
+            _failures = 0;
+            return isRunning;
+        }
+        catch (Exception ex) when (ex is ManagementException or COMException)
+        {
+            if (++_failures == 1) logger.Warn("Programs", "Windows did not say which programs are running, so only the list of installed apps is checked", ex);
+            return _failures < MostFailures;
+        }
+    }
 }
 
 [SupportedOSPlatform("windows")]

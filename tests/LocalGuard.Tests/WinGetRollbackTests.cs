@@ -103,8 +103,6 @@ public sealed class WinGetRollbackTests : IDisposable
     private sealed class Helper : IBrokerClient
     {
         public List<BrokerBatchStep> Steps { get; } = [];
-        public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
-
         public Task<BrokerBatchResult> ExecuteBatchAsync(BrokerBatchRequest request, Action<BrokerStreamEvent>? onStreamEvent, CancellationToken cancellationToken)
         {
             Steps.AddRange(request.Steps);

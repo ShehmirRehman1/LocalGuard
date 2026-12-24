@@ -5,25 +5,6 @@ namespace LocalGuard.Broker;
 /// <summary>Checks a request, then runs its steps in order and reports each one.</summary>
 public static class BrokerExecutor
 {
-    public static Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken ct = default) => ExecuteAsync(request, RunAsync, ct);
-
-    internal static async Task<BrokerResult> ExecuteAsync(BrokerRequest request, Func<BrokerBatchStep, Action<string>?, CancellationToken, Task<BrokerResult>> run, CancellationToken ct)
-    {
-        var (isValid, error) = BrokerRequestRules.ValidateRequest(request);
-        if (!isValid)
-        {
-            return new BrokerResult
-            {
-                Succeeded = false,
-                ExitCode = 2,
-                Summary = error ?? "Invalid broker request.",
-                RedactedOutput = error ?? "Invalid broker request."
-            };
-        }
-
-        return await run(new BrokerBatchStep { Action = request.Action, TargetId = request.TargetId, TargetVersion = request.TargetVersion, InstallerType = request.InstallerType }, null, ct).ConfigureAwait(false);
-    }
-
     /// <summary>Runs one checked action. This is the only place that decides who does the work.</summary>
     private static async Task<BrokerResult> RunAsync(BrokerBatchStep step, Action<string>? onLine, CancellationToken ct)
     {
@@ -66,6 +47,7 @@ public static class BrokerExecutor
             });
             batchResult.Succeeded = false;
             batchResult.FailedCount = request.Steps.Count;
+            batchResult.FailureReason = validationErr;
             return batchResult;
         }
 

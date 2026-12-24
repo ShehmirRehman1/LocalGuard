@@ -40,7 +40,6 @@ public interface IRecoveryProvider
 
 public interface IBrokerClient
 {
-    Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken cancellationToken);
     Task<BrokerBatchResult> ExecuteBatchAsync(
         BrokerBatchRequest request,
         Action<BrokerStreamEvent>? onStreamEvent,

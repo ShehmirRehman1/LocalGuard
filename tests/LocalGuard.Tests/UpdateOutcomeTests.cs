@@ -103,7 +103,6 @@ public sealed class UpdateOutcomeTests : IDisposable
 
     private sealed class Broker(Func<BrokerBatchRequest, BrokerBatchResult> answer) : IBrokerClient
     {
-        public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<BrokerBatchResult> ExecuteBatchAsync(BrokerBatchRequest request, Action<BrokerStreamEvent>? onStreamEvent, CancellationToken cancellationToken) => Task.FromResult(answer(request));
     }
 

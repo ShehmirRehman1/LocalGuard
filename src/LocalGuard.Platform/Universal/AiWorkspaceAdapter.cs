@@ -51,7 +51,7 @@ public static partial class AiWorkspaceAdapter
             verLine.Contains("This version of ", StringComparison.OrdinalIgnoreCase) ||
             verLine.Contains("is not compatible with the version of Windows", StringComparison.OrdinalIgnoreCase))
         {
-            verLine = res.ExitCode == 0 ? "Detected" : $"Binary error (exit {res.ExitCode})";
+            verLine = res.ExitCode == 0 ? "Version unknown" : "It does not start";
         }
         else if (verLine.Length > 80)
         {
@@ -265,7 +265,7 @@ public static partial class AiWorkspaceAdapter
             !server.FilePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ||
             !File.Exists(server.FilePath))
         {
-            return (false, "Safe MCP toggle is currently supported for JSON MCP configuration files.");
+            return (false, "LocalGuard can only switch servers in settings files that end in .json. Change this one in the AI tool itself.");
         }
 
         string? tmpPath = null;
@@ -273,12 +273,12 @@ public static partial class AiWorkspaceAdapter
         {
             if ((File.GetAttributes(server.FilePath) & FileAttributes.ReparsePoint) != 0)
             {
-                return (false, "Refused modifying MCP configuration file because it is a symbolic link/reparse point.");
+                return (false, "The settings file is a link to another place, so it was not changed.");
             }
 
             var rawJson = File.ReadAllText(server.FilePath);
             var rootNode = System.Text.Json.Nodes.JsonNode.Parse(rawJson)?.AsObject();
-            if (rootNode is null) return (false, "Invalid JSON configuration structure.");
+            if (rootNode is null) return (false, "The settings file cannot be read, so it was not changed.");
 
             var sourceKey = server.IsEnabled ? "mcpServers" : "_disabledMcpServers";
             var targetKey = server.IsEnabled ? "_disabledMcpServers" : "mcpServers";
@@ -287,15 +287,15 @@ public static partial class AiWorkspaceAdapter
                 !srcObj.TryGetPropertyValue(server.Name, out var entryNode) ||
                 entryNode is null)
             {
-                return (false, $"MCP server '{server.Name}' not found under {sourceKey}.");
+                return (false, $"{server.Name} is no longer in the settings file. Scan again.");
             }
 
             if (rootNode[targetKey] is System.Text.Json.Nodes.JsonObject others && others.ContainsKey(server.Name))
             {
-                return (false, $"There is already another MCP server named '{server.Name}' there, so nothing was changed.");
+                return (false, $"There is already another server named {server.Name}, so nothing was changed.");
             }
 
-            var backupPath = $"{server.FilePath}.{DateTime.UtcNow:yyyyMMddHHmmss}.bak";
+            var backupPath = $"{server.FilePath}.before-localguard.bak"; // always the same one, because these files can hold passwords
             File.Copy(server.FilePath, backupPath, overwrite: true);
 
             srcObj.Remove(server.Name);
@@ -312,13 +312,12 @@ public static partial class AiWorkspaceAdapter
             if (File.ReadAllText(server.FilePath) != rawJson) return (false, "Another program changed this file at the same moment, so nothing was changed. Try again.");
             File.Move(tmpPath, server.FilePath, overwrite: true);
             tmpPath = null;
-            var nextState = server.IsEnabled ? "Disabled" : "Enabled";
-            return (true, $"{nextState} MCP server '{server.Name}' (backup saved at {Path.GetFileName(backupPath)}).");
+            return (true, $"{server.Name} is {(server.IsEnabled ? "off" : "on")}. The settings from before are in {Path.GetFileName(backupPath)}.");
         }
         catch (Exception ex)
         {
             RunContext.Log.Error("AiWorkspace", $"Could not switch the MCP server {server.Name}", ex);
-            return (false, $"Failed toggling MCP server '{server.Name}': {ex.Message}");
+            return (false, $"{server.Name} could not be switched: {ex.Message}");
         }
         finally
         {

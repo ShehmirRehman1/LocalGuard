@@ -10,7 +10,7 @@ namespace LocalGuard.Core.Network;
 [SuppressMessage("Security", "S1313:Do not hardcode IP addresses", Justification = "The public addresses of lookup services never change. They are their names.")]
 public static class SafeLookups
 {
-    public const string Name = "Quad9";
+    public const string Name = "Quad9", OwnRouter = "Your router", NearbyDevice = "A device in your network";
     public const string HomePage = "https://quad9.net/";
     public const string EncryptedAddress = "https://dns.quad9.net/dns-query";
 
@@ -32,13 +32,14 @@ public static class SafeLookups
     public static bool IsSafe(string server) => V4.Concat(V6).Any(s => IPAddress.TryParse(server, out var its) && its.Equals(IPAddress.Parse(s)));
 
     /// <summary>Empty when nobody can say.</summary>
-    public static string OwnerOf(string server, IReadOnlyCollection<string> routers)
+    /// <param name="nearby">The networks this PC has an address in. With IPv6 these are addresses of the internet.</param>
+    public static string OwnerOf(string server, IReadOnlyCollection<string> routers, IReadOnlyCollection<IPNetwork>? nearby = null)
     {
         if (!IPAddress.TryParse(server, out var address)) return string.Empty;
         ArgumentNullException.ThrowIfNull(routers);
-        if (routers.Any(r => IPAddress.TryParse(r, out var router) && address.Equals(router))) return "Your router";
+        if (routers.Any(r => IPAddress.TryParse(r, out var router) && address.Equals(router))) return OwnRouter;
         if (Array.Find(Known, k => Array.Exists(k.Networks, n => IPNetwork.Parse(n).Contains(address))).Owner is { } owner) return owner;
-        return IPAddress.IsLoopback(address) ? "A program on this PC" : HomeNetwork.IsLocal(address) ? "A device in your network" : string.Empty;
+        return IPAddress.IsLoopback(address) ? "A program on this PC" : HomeNetwork.IsLocal(address) || nearby?.Any(n => n.Contains(address)) == true ? NearbyDevice : string.Empty;
     }
 }
 

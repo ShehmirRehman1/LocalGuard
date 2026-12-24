@@ -60,8 +60,6 @@ public sealed class BrokenUpdateInPipelineTests : IDisposable
 
     private sealed class Helper(BrokenUpdateInPipelineTests test) : IBrokerClient
     {
-        public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
-
         public Task<BrokerBatchResult> ExecuteBatchAsync(BrokerBatchRequest request, Action<BrokerStreamEvent>? onStreamEvent, CancellationToken cancellationToken)
         {
             test.Update();

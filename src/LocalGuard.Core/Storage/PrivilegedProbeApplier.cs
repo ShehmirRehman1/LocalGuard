@@ -91,22 +91,23 @@ public static class PrivilegedProbeApplier
                 var status = AllOf(enabled, activated) switch { true => HealthStatus.Healthy, false => HealthStatus.AttentionRequired, null => HealthStatus.Unknown };
 
                 var existingTpm = snapshot.SecurityPosture.Checks.FirstOrDefault(c => c.Id == "tpm");
-                if (existingTpm is null || status != HealthStatus.Unknown)
+                // Kept from an earlier day, so it only fills what this scan could not read itself
+                if (existingTpm is null || (existingTpm.Status == HealthStatus.Unknown && status != HealthStatus.Unknown))
                 {
                     var tpmCheck = existingTpm ?? new SecurityCheckResult { Id = "tpm", Title = "Security chip (TPM)" };
                     tpmCheck.Status = status;
                     tpmCheck.PlainSummary = status switch
                     {
-                        HealthStatus.Healthy => $"TPM hardware security module is enabled and active (Spec {spec}).",
-                        HealthStatus.Unknown => "Windows did not say whether the TPM is enabled and active.",
-                        _ => "TPM is present but not fully enabled/activated."
+                        HealthStatus.Healthy => "The security chip is switched on.",
+                        HealthStatus.Unknown => "Windows did not say whether the security chip is switched on.",
+                        _ => "This PC has a security chip, but it is not fully switched on."
                     };
-                    tpmCheck.TechnicalDetails = $"Enabled={Say(enabled)}; Activated={Say(activated)}; Owned={Say(TryGetBool(tpmEl, "IsOwned"))}; SpecVersion={spec} (Privileged Probe)";
+                    tpmCheck.TechnicalDetails = $"Enabled={Say(enabled)}; Activated={Say(activated)}; Owned={Say(TryGetBool(tpmEl, "IsOwned"))}; SpecVersion={spec}; read by the administrator check";
                     if (existingTpm is null) snapshot.SecurityPosture.Checks.Add(tpmCheck);
                 }
             }
 
-            if (root.TryGetProperty("ExploitProtection", out var epEl) && epEl.ValueKind == JsonValueKind.Object)
+            if (snapshot.SecurityPosture.ExploitProtectionEnabled is null && root.TryGetProperty("ExploitProtection", out var epEl) && epEl.ValueKind == JsonValueKind.Object)
             {
                 var (dep, aslr, cfg, sehop) = (TryGetBool(epEl, "DepEnabled"), TryGetBool(epEl, "AslrBottomUp"), TryGetBool(epEl, "CfgEnabled"), TryGetBool(epEl, "SehopEnabled"));
                 snapshot.SecurityPosture.ExploitProtectionEnabled = AllOf(dep, aslr, cfg, sehop);

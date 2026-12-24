@@ -153,44 +153,37 @@ public sealed partial class UniversalDiagnosticsAdapter(ILocalGuardLogger? logge
 
     private void DetectRunningLocks(DiagnosticsReport report, CheckScope check)
     {
-        try
+        foreach (var proc in Process.GetProcesses())
         {
-            foreach (var proc in Process.GetProcesses())
+            try
             {
-                try
+                if (LockProcessNames.Contains(proc.ProcessName, StringComparer.OrdinalIgnoreCase))
                 {
-                    if (LockProcessNames.Contains(proc.ProcessName, StringComparer.OrdinalIgnoreCase))
-                    {
-                        string? path = null;
-                        try { path = proc.MainModule?.FileName; }
-                        catch (Exception modEx) { _logger.Info("Diagnostics", $"Program file of {proc.ProcessName} ({proc.Id}) not shown: {modEx.Message}"); }
+                    string? path = null;
+                    try { path = proc.MainModule?.FileName; }
+                    catch (Exception modEx) { _logger.Info("Diagnostics", $"Program file of {proc.ProcessName} ({proc.Id}) not shown: {modEx.Message}"); }
 
-                        report.RunningLockProcesses.Add(new RunningLockProcess
-                        {
-                            ProcessName = proc.ProcessName,
-                            ProcessId = proc.Id,
-                            ExecutablePath = path,
-                            ImpactNote = $"Running {proc.ProcessName} process may lock binaries during upgrades."
-                        });
-                    }
-                }
-                catch (InvalidOperationException)
-                {
-                    // Quiet: the program ended while it was looked at, so it blocks nothing
-                }
-                catch (Exception procEx)
-                {
-                    _logger.Warn("Diagnostics", "Process inspection error during lock scan", procEx);
-                }
-                finally
-                {
-                    proc.Dispose();
+                    report.RunningLockProcesses.Add(new RunningLockProcess
+                    {
+                        ProcessName = proc.ProcessName,
+                        ProcessId = proc.Id,
+                        ExecutablePath = path,
+                        ImpactNote = "It is open and can block its own update."
+                    });
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            _logger.Warn("Diagnostics", "Failed enumerating running processes", ex);
+            catch (InvalidOperationException)
+            {
+                // Quiet: the program ended while it was looked at, so it blocks nothing
+            }
+            catch (Exception procEx)
+            {
+                _logger.Warn("Diagnostics", "Process inspection error during lock scan", procEx);
+            }
+            finally
+            {
+                proc.Dispose();
+            }
         }
 
         check.Found(report.RunningLockProcesses.Count);

@@ -10,6 +10,9 @@ internal static class NetworkScripts
 {
     public const string Networks = "LOCALGUARD_NETWORKS", Part = "LOCALGUARD_PART", Note = "LOCALGUARD_NOTE", Rule = "LOCALGUARD_RULE", Program = "LOCALGUARD_PROGRAM";
 
+    /// <summary>The exit code of a script that found nothing to do and changed nothing.</summary>
+    public const int NothingToDo = 3;
+
     private const string Start = "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; ";
     private const string LookupStart = Start + $"$key = 'HKLM:\\{SafeLookups.UndoKeyPath}'; $v4 = '9.9.9.9', '149.112.112.112'; $v6 = '2620:fe::fe', '2620:fe::9'; $keep = 'KeepEncryption'; ";
     private const string CanEncrypt = "(Get-Command Set-DnsClientDohServerAddress -ErrorAction SilentlyContinue)";
@@ -37,7 +40,7 @@ internal static class NetworkScripts
     /// <summary>First writes down the old servers of each real network card, once, and then sets the new ones.</summary>
     public const string UseSafeLookups = LookupStart +
         "$cards = @(Get-NetAdapter -Physical | Where-Object { $_.MediaType -in '802.3', 'Native 802.11' -and $_.Status -ne 'Not Present' }); " +
-        "if (@($cards | Where-Object Status -eq 'Up').Count -eq 0) { Write-Output 'This PC is in no network now.'; exit 1 }; " +
+        "if (@($cards | Where-Object Status -eq 'Up').Count -eq 0) { exit 3 }; " +
         "if (-not (Test-Path $key)) { [void](New-Item -Path $key -Force) }; " +
         "foreach ($card in $cards) { foreach ($kind in 'Tcpip', 'Tcpip6') { " +
         "$name = \"$($card.InterfaceGuid)|$kind\"; " +
@@ -65,7 +68,7 @@ internal static class NetworkScripts
         "[void](Resolve-DnsName -Name 'quad9.net' -Type A -DnsOnly -NoHostsFile -QuickTimeout)";
 
     public const string PutLookupsBack = LookupStart +
-        "if (-not (Test-Path $key)) { Write-Output 'LocalGuard did not change the lookups.'; exit 1 }; " +
+        "if (-not (Test-Path $key)) { exit 3 }; " +
         "$saved = Get-Item $key; " +
         "foreach ($id in @($saved.GetValueNames() | Where-Object { $_ -like '*|Tcpip' } | ForEach-Object { $_.Split('|')[0] })) { " +
         "$card = Get-NetAdapter -IncludeHidden | Where-Object InterfaceGuid -eq $id | Select-Object -First 1; " +
@@ -74,6 +77,6 @@ internal static class NetworkScripts
         "foreach ($kind in 'Tcpip', 'Tcpip6') { " +
         "$old = @(([string]$saved.GetValue(\"$id|$kind\", '')) -split '[ ,]+' | Where-Object { $_ }); " +
         "if ($old.Count -gt 0) { Set-DnsClientServerAddress -InterfaceIndex $card.ifIndex -ServerAddresses $old } } }; " +
-        $"if ({CanEncrypt} -and $null -eq $saved.GetValue($keep, $null)) {{ foreach ($server in $v4 + $v6) {{ Set-DnsClientDohServerAddress -ServerAddress $server -DohTemplate '{SafeLookups.EncryptedAddress}' -AllowFallbackToUdp $false -AutoUpgrade $false }} }}; " +
+        $"if ({CanEncrypt} -and $null -eq $saved.GetValue($keep, $null)) {{ foreach ($server in @(Get-DnsClientDohServerAddress).ServerAddress | Where-Object {{ $v4 + $v6 -contains $_ }}) {{ Set-DnsClientDohServerAddress -ServerAddress $server -DohTemplate '{SafeLookups.EncryptedAddress}' -AllowFallbackToUdp $false -AutoUpgrade $false }} }}; " +
         "Remove-Item $key; Clear-DnsClientCache";
 }

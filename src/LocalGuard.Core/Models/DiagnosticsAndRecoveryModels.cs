@@ -143,14 +143,14 @@ public sealed class RestorePointInfo
 public sealed class TrendReport
 {
     public int SnapshotsAnalyzed { get; set; }
-    public string Summary { get; set; } = "Need at least 2 scans to calculate trends.";
+    public string Summary { get; set; } = "There is only one scan so far. After the next one you see here what changed.";
     public List<TrendIndicator> Indicators { get; set; } = [];
 }
 
 public sealed class TrendIndicator
 {
     public string Metric { get; set; } = string.Empty;
-    public string Direction { get; set; } = "Stable";
+    public string Direction { get; set; } = string.Empty;
     public HealthStatus Status { get; set; } = HealthStatus.Healthy;
     public string Detail { get; set; } = string.Empty;
 }
@@ -203,17 +203,6 @@ public sealed class VersionChange
     public string Source { get; set; } = string.Empty;
     public string PreviousVersion { get; set; } = string.Empty;
     public string CurrentVersion { get; set; } = string.Empty;
-}
-
-public sealed class BrokerRequest
-{
-    public BrokerActionId Action { get; set; }
-    public string? TargetId { get; set; }
-    public string? TargetVersion { get; set; }
-
-    /// <summary>Only for going back with WinGet: the kind of installer that replaces the installed app.</summary>
-    public string? InstallerType { get; set; }
-    public string Reason { get; set; } = string.Empty;
 }
 
 public sealed class BrokerResult

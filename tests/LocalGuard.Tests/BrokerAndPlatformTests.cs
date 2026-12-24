@@ -17,41 +17,41 @@ public sealed class BrokerAndPlatformTests
     [InlineData("../etc/passwd")]
     public void BrokerExecutor_RejectsInvalidOrInjectedTargetIds(string? targetId)
     {
-        var req = new BrokerRequest
+        var req = new BrokerBatchStep
         {
             Action = BrokerActionId.WingetUpgradePackage,
             TargetId = targetId,
             Reason = "Test"
         };
 
-        var (isValid, _) = BrokerRequestRules.ValidateRequest(req);
+        var (isValid, _) = BrokerRequestRules.ValidateStep(req);
         Assert.False(isValid);
     }
 
     [Fact]
     public void BrokerExecutor_AcceptsValidAllowlistedRequests()
     {
-        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateStep(new BrokerBatchStep
         {
             Action = BrokerActionId.WingetUpgradePackage,
             TargetId = "Microsoft.PowerShell",
             Reason = "Update PowerShell"
         }).IsValid);
 
-        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateStep(new BrokerBatchStep
         {
             Action = BrokerActionId.ChocoUpgradePackage,
             TargetId = "python314",
             Reason = "Update Choco package"
         }).IsValid);
 
-        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateStep(new BrokerBatchStep
         {
             Action = BrokerActionId.DismRestoreHealth,
             Reason = "DISM RestoreHealth"
         }).IsValid);
 
-        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateStep(new BrokerBatchStep
         {
             Action = BrokerActionId.WslUpdate,
             Reason = "Update WSL"

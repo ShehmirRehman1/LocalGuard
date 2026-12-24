@@ -1,4 +1,5 @@
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Planning;
 
 namespace LocalGuard.Core.Reports;
 
@@ -9,7 +10,8 @@ public static class DeviceReportBuilder
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         var weakProtections = snapshot.SecurityPosture.Checks.Count(c => c.Status is HealthStatus.AttentionRequired or HealthStatus.Critical);
-        var pendingCount = snapshot.Updates.PendingUpdates.Count;
+        // Drivers are optional, so they are no reason for a worse score
+        var pendingCount = snapshot.Updates.PendingUpdates.Count(u => !u.Source.Equals(UpdateHoldRules.DriverSource, StringComparison.OrdinalIgnoreCase));
 
         var score = 100;
         score -= Math.Min(35, snapshot.Findings.Count(f => f.Severity == FindingSeverity.Critical) * 15);
@@ -54,6 +56,20 @@ public static class DeviceReportBuilder
         HealthStatus.Critical => "Critical",
         _ => "Unknown"
     };
+
+    /// <summary>The version of Windows, and whether it still gets security updates.</summary>
+    public static string DescribeSystem(OsInfo os)
+    {
+        ArgumentNullException.ThrowIfNull(os);
+        var support = os.LifecycleStatus switch
+        {
+            OsLifecycleStatus.Supported => "gets security updates",
+            OsLifecycleStatus.ApproachingEol => "gets security updates only for a short time",
+            OsLifecycleStatus.EndOfLife => "gets no more security updates",
+            _ => "unknown whether it gets security updates"
+        };
+        return $"{os.Edition} {os.Version} (Build {os.Build}), {support}";
+    }
 
     public static string FormatUptime(TimeSpan? uptime) => uptime is { } u
         ? u.TotalDays >= 1 ? $"{(int)u.TotalDays}d {u.Hours}h {u.Minutes}m" : $"{u.Hours}h {u.Minutes}m"

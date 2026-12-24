@@ -319,9 +319,7 @@ public static class DiagnosticRuleEngine
                 });
             }
 
-            if (!disk.IsPhysicalDisk &&
-                disk.TotalSizeGb > 0 &&
-                (disk.FreeSpacePercent < 10.0 || (disk.FreeSpacePercent is < 15.0 && disk.FreeSpaceGb < 20.0)))
+            if (disk.IsNearlyFull)
             {
                 findings.Add(new DiagnosticFinding
                 {

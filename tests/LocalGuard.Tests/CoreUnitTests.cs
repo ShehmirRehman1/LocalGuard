@@ -153,8 +153,8 @@ public sealed class CoreUnitTests
 
         var trends = TrendAnalysisService.Analyze([newer, older]);
         Assert.Equal(2, trends.SnapshotsAnalyzed);
-        Assert.Contains(trends.Indicators, i => i.Metric.Contains("Free space") && i.Direction == "Degrading");
-        Assert.Contains(trends.Indicators, i => i.Metric == "Battery Wear" && i.Direction == "Degrading");
+        Assert.Contains(trends.Indicators, i => i.Metric.Contains("Free space") && i.Direction == "Worse" && i.Detail == "120.0 GB before, 95.0 GB now" && i.Status == HealthStatus.Healthy);
+        Assert.Contains(trends.Indicators, i => i.Metric == "Battery wear" && i.Direction == "Worse");
     }
 
     [Fact]

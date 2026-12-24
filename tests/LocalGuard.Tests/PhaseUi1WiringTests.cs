@@ -66,7 +66,7 @@ public sealed class PhaseUi1WiringTests
     [Fact]
     public void BrokerExecutor_RemoveAutoUpdateTask_IsValidated()
     {
-        var (isValid, error) = BrokerRequestRules.ValidateRequest(new BrokerRequest
+        var (isValid, error) = BrokerRequestRules.ValidateStep(new BrokerBatchStep
         {
             Action = BrokerActionId.RemoveAutoUpdateTask
         });
@@ -127,8 +127,6 @@ public sealed class PhaseUi1WiringTests
 
     private sealed class NoOpBrokerClient : IBrokerClient
     {
-        public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken ct) =>
-            Task.FromResult(new BrokerResult { Succeeded = true });
         public Task<BrokerBatchResult> ExecuteBatchAsync(BrokerBatchRequest request, Action<BrokerStreamEvent>? onStreamEvent, CancellationToken ct) =>
             Task.FromResult(new BrokerBatchResult { Succeeded = true });
     }

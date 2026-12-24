@@ -488,9 +488,6 @@ public sealed class Phase3C1PlatformProvidersSecurityTests : IDisposable
 
     private sealed class FakeFailingBroker : IBrokerClient
     {
-        public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken cancellationToken) =>
-            Task.FromResult(new BrokerResult { Succeeded = false, ExitCode = 1, Summary = "Denied" });
-
         public Task<BrokerBatchResult> ExecuteBatchAsync(
             BrokerBatchRequest request,
             Action<BrokerStreamEvent>? onStreamEvent,

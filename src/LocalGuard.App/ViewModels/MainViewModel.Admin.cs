@@ -52,13 +52,11 @@ public sealed partial class MainViewModel
         ActiveOperationText = $"{spec.Title.TrimEnd('?')}…";
         try
         {
-            var result = await _broker.ExecuteAsync(new BrokerRequest
-            {
-                Action = action,
-                TargetId = targetId,
-                TargetVersion = targetVersion,
-                Reason = reason
-            }, CancellationToken.None);
+            var step = new BrokerBatchStep { Action = action, TargetId = targetId, TargetVersion = targetVersion, DisplayName = spec.Title.TrimEnd('?'), Reason = reason };
+            var batch = await _broker.ExecuteBatchAsync(new BrokerBatchRequest { Steps = [step] }, null, CancellationToken.None);
+            var result = batch.StepResults is [var only]
+                ? new BrokerResult { Succeeded = only.Succeeded, ExitCode = only.ExitCode, Summary = only.Summary, RedactedOutput = only.RedactedOutput }
+                : new BrokerResult { Succeeded = false, ExitCode = -1, Summary = batch.FailureReason ?? "The administrator helper gave no answer." };
 
             if (result.Succeeded)
             {

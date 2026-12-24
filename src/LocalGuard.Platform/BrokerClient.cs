@@ -53,103 +53,6 @@ public sealed partial class BrokerClient : IBrokerClient
         _logger = logger ?? NullLocalGuardLogger.Instance;
     }
 
-    public async Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-
-        var brokerExe = LocateBrokerBinary();
-        if (brokerExe is null)
-        {
-            return RecordFailure(request, "LocalGuard.Broker executable was not found alongside the application.");
-        }
-
-        string ipcDir;
-        try
-        {
-            ipcDir = EnsurePrivateIpcDirectory();
-        }
-        catch (Exception ex)
-        {
-            return RecordFailure(request, $"Private IPC directory check failed: {ex.Message}");
-        }
-
-        var id = Guid.NewGuid().ToString("N");
-        var reqPath = Path.Combine(ipcDir, $"localguard-req-{id}.json");
-        var resPath = Path.Combine(ipcDir, $"localguard-res-{id}.json");
-
-        try
-        {
-            await WriteRestrictedJsonAsync(reqPath, JsonSerializer.Serialize(request, JsonOptions), cancellationToken)
-                .ConfigureAwait(false);
-
-            var psi = BuildElevatedStartInfo(brokerExe, ["--request", reqPath, "--result", resPath]);
-
-            _logger.Log(new LogEvent(LogLevel.Info, "admin.start", "Broker", $"Asked Windows for permission: {request.Action} {request.TargetId}"));
-            using var proc = Process.Start(psi);
-            if (proc is null)
-            {
-                return RecordFailure(request, "Elevation prompt was cancelled or process failed to start.");
-            }
-
-            await proc.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-
-            BrokerResult result;
-            if (File.Exists(resPath) && !HasReparsePointInPath(resPath))
-            {
-                var raw = await File.ReadAllTextAsync(resPath, cancellationToken).ConfigureAwait(false);
-                result = JsonSerializer.Deserialize<BrokerResult>(raw, JsonOptions) ?? new BrokerResult
-                {
-                    Succeeded = proc.ExitCode == 0,
-                    ExitCode = proc.ExitCode,
-                    Summary = $"Broker exited with code {proc.ExitCode}."
-                };
-            }
-            else
-            {
-                result = new BrokerResult
-                {
-                    Succeeded = proc.ExitCode == 0,
-                    ExitCode = proc.ExitCode,
-                    Summary = $"Broker exited with code {proc.ExitCode} without writing a valid result file."
-                };
-            }
-
-            _db.AppendAudit(new AuditRecord
-            {
-                TimestampUtc = DateTimeOffset.UtcNow,
-                Source = "BrokerClient",
-                Action = request.Action.ToString(),
-                Target = SecretRedactor.Redact(request.TargetId ?? "LocalDevice"),
-                Reason = request.Reason,
-                PrivilegeLevel = "ElevatedOnDemand",
-                Result = result.Succeeded ? "Succeeded" : $"Failed ({result.ExitCode})",
-                VerificationStatus = result.Succeeded ? "PendingRescan" : "Failed",
-                Details = DescribeForRecord(result.Summary, result.RedactedOutput)
-            });
-
-            return result;
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            RecordFailure(request, "Elevated operation cancelled by caller.");
-            throw;
-        }
-        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == PromptRefusedCode)
-        {
-            // Quiet: recorded as an answer of the user, not as an error. Windows' own text is translated, so it cannot be recognized later.
-            return RecordFailure(request, PermissionRefused);
-        }
-        catch (Exception ex)
-        {
-            return RecordFailure(request, ex.Message);
-        }
-        finally
-        {
-            SafeDeleteFile(reqPath);
-            SafeDeleteFile(resPath);
-        }
-    }
-
     public async Task<BrokerBatchResult> ExecuteBatchAsync(
         BrokerBatchRequest request,
         Action<BrokerStreamEvent>? onStreamEvent,
@@ -297,7 +200,7 @@ public sealed partial class BrokerClient : IBrokerClient
                     Source = "BrokerBatch",
                     Action = sr.Action.ToString(),
                     Target = SecretRedactor.Redact(sr.TargetId ?? "LocalDevice"),
-                    Reason = "Single-UAC chronological pipeline batch step",
+                    Reason = request.Steps.Find(s => s.StepId == sr.StepId)?.Reason ?? string.Empty,
                     PrivilegeLevel = "ElevatedSingleSession",
                     Result = sr.Succeeded ? "Succeeded" : $"Failed ({sr.ExitCode})",
                     VerificationStatus = sr.Succeeded ? "PendingVerification" : "Failed",
@@ -698,31 +601,6 @@ public sealed partial class BrokerClient : IBrokerClient
         }
     }
 
-    private BrokerResult RecordFailure(BrokerRequest request, string message)
-    {
-        var redacted = SecretRedactor.Redact(message);
-        _db.AppendAudit(new AuditRecord
-        {
-            TimestampUtc = DateTimeOffset.UtcNow,
-            Source = "BrokerClient",
-            Action = request.Action.ToString(),
-            Target = SecretRedactor.Redact(request.TargetId ?? "LocalDevice"),
-            Reason = request.Reason,
-            PrivilegeLevel = "ElevatedOnDemand",
-            Result = "Failed",
-            VerificationStatus = "Failed",
-            Details = redacted
-        });
-
-        return new BrokerResult
-        {
-            Succeeded = false,
-            ExitCode = -1,
-            Summary = redacted,
-            RedactedOutput = redacted
-        };
-    }
-
     private BrokerBatchResult RecordBatchFailure(
         BrokerBatchRequest request,
         string message,
@@ -740,9 +618,9 @@ public sealed partial class BrokerClient : IBrokerClient
         {
             TimestampUtc = DateTimeOffset.UtcNow,
             Source = "BrokerBatch",
-            Action = "ExecuteBatch",
-            Target = Words.Count(request.Steps.Count, "step"),
-            Reason = "Single-UAC batch execution",
+            Action = request.Steps is [var only] ? only.Action.ToString() : "ExecuteBatch",
+            Target = request.Steps is [var one] ? SecretRedactor.Redact(one.TargetId ?? "LocalDevice") : Words.Count(request.Steps.Count, "step"),
+            Reason = request.Steps.Count > 0 ? request.Steps[0].Reason : string.Empty,
             PrivilegeLevel = "ElevatedSingleSession",
             Result = "Failed",
             VerificationStatus = "Failed",

@@ -86,9 +86,11 @@ internal static class RouterFinder
             try
             {
                 using var answer = await http.SendAsync(question, ct).ConfigureAwait(false);
-                if (answer.StatusCode == HttpStatusCode.InternalServerError) return string.Empty; // the way to say that there are no more
+                var text = await answer.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+                // Some routers end their list with an error of their own, so after the first door any error is the end
+                if (answer.StatusCode == HttpStatusCode.InternalServerError && (i > 0 || RouterAnswers.IsEndOfDoors(text))) return string.Empty;
                 if (!answer.IsSuccessStatusCode) return $"The router did not list its doors (answer {(int)answer.StatusCode}).";
-                if (RouterAnswers.ReadDoor(await answer.Content.ReadAsStringAsync(ct).ConfigureAwait(false)) is { } door) doors.Add(door);
+                if (RouterAnswers.ReadDoor(text) is { } door) doors.Add(door);
             }
             catch (Exception ex) when (ex is HttpRequestException or IOException || (ex is OperationCanceledException && !ct.IsCancellationRequested))
             {

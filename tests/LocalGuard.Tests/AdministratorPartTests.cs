@@ -184,7 +184,7 @@ public sealed class AdministratorPartTests
             Assert.False(string.IsNullOrWhiteSpace(problem));
         }
 
-        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = (BrokerActionId)9999 }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = (BrokerActionId)9999 }).IsValid);
     }
 
     [WindowsFact]
@@ -200,19 +200,18 @@ public sealed class AdministratorPartTests
     public async Task ARefusedRequest_IsNotRun()
     {
         var ran = new List<BrokerActionId>();
-        var result = await BrokerExecutor.ExecuteAsync(new BrokerRequest { Action = BrokerActionId.WingetUpgradePackage, TargetId = "--all" }, Work(ran), CancellationToken.None);
+        var result = await BrokerExecutor.ExecuteBatchAsync(List(new BrokerBatchStep { StepId = "a", Action = BrokerActionId.WingetUpgradePackage, TargetId = "--all" }), _ => { }, Work(ran), CancellationToken.None);
         Assert.Empty(ran);
         Assert.False(result.Succeeded);
-        Assert.Equal(2, result.ExitCode);
-        Assert.Contains("TargetId", result.Summary, StringComparison.Ordinal);
+        Assert.Contains("TargetId", result.FailureReason, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task AnAllowedRequest_IsRunOnceWithEverythingItSaid()
     {
         BrokerBatchStep? got = null;
-        var result = await BrokerExecutor.ExecuteAsync(
-            new BrokerRequest { Action = BrokerActionId.WingetRollbackPackage, TargetId = "Some.Package", TargetVersion = "1.2.3", InstallerType = "msi" },
+        var result = await BrokerExecutor.ExecuteBatchAsync(
+            List(new BrokerBatchStep { StepId = "a", Action = BrokerActionId.WingetRollbackPackage, TargetId = "Some.Package", TargetVersion = "1.2.3", InstallerType = "msi" }), _ => { },
             (step, _, _) =>
             {
                 Assert.Null(got);

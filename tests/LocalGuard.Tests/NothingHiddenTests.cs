@@ -24,7 +24,7 @@ public sealed class NothingHiddenTests
     /// <summary>Values a person sees as a finding on the Home page, in the words of the rule that reads them.</summary>
     private static readonly HashSet<string> ShownAsFinding = new(StringComparer.Ordinal)
     {
-        "OsInfo.LeftoverFileOperations", "HardwareInfo.UnexpectedShutdowns30d", "DiskHealthInfo.FreeSpacePercent", "SecurityPosture.CustomHostsEntriesCount",
+        "OsInfo.LeftoverFileOperations", "HardwareInfo.UnexpectedShutdowns30d", "DiskHealthInfo.FreeSpacePercent", "DiskHealthInfo.IsNearlyFull", "SecurityPosture.CustomHostsEntriesCount",
         "DiagnosticsReport.RunningLockProcesses", "RunningLockProcess.ProcessName", "RunningLockProcess.ProcessId", "RunningLockProcess.ExecutablePath", "RunningLockProcess.ImpactNote",
         "DiagnosticsReport.BrokenEnvVars", "BrokenEnvVar.Name", "BrokenEnvVar.RedactedValue", "BrokenEnvVar.Reason"
     };

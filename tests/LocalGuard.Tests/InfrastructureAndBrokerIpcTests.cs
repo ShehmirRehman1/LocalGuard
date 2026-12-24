@@ -103,16 +103,15 @@ public sealed class InfrastructureAndBrokerIpcTests
         Assert.Equal(1, badCli.ExitCode);
 
         // 2. Traversal outside LocalGuard\ipc -> exit 1
-        var outsidePath = Path.Combine(Path.GetTempPath(), $"localguard-req-{Guid.NewGuid():N}.json");
-        var traversal = await RunBrokerDllAsync(["--request", outsidePath, "--result", outsidePath]);
+        var outsidePath = Path.Combine(Path.GetTempPath(), $"localguard-batch-res-{Guid.NewGuid():N}.json");
+        var pipe = $"LocalGuard.Broker.{Guid.NewGuid():N}";
+        var traversal = await RunBrokerDllAsync(["--batch-request", outsidePath, "--pipe", pipe, "--result", outsidePath]);
         Assert.Equal(1, traversal.ExitCode);
 
         // 3. Valid IPC file in private LocalGuard\ipc directory
         var ipcDir = GetPrivateIpcDirectory();
         Directory.CreateDirectory(ipcDir);
         var id = Guid.NewGuid().ToString("N");
-        var reqPath = Path.Combine(ipcDir, $"localguard-req-{id}.json");
-        var resPath = Path.Combine(ipcDir, $"localguard-res-{id}.json");
         var batchReqPath = Path.Combine(ipcDir, $"localguard-batch-{id}.json");
         var batchResPath = Path.Combine(ipcDir, $"localguard-batch-res-{id}.json");
 
@@ -120,19 +119,18 @@ public sealed class InfrastructureAndBrokerIpcTests
         {
             if (!BrokerProgramHelpers.IsProcessElevated())
             {
-                await File.WriteAllTextAsync(reqPath, JsonSerializer.Serialize(new BrokerRequest
+                await File.WriteAllTextAsync(batchReqPath, JsonSerializer.Serialize(new BrokerBatchRequest
                 {
-                    Action = BrokerActionId.DismCheckHealth,
-                    Reason = "Subprocess test"
+                    Steps = [new BrokerBatchStep { Action = BrokerActionId.DismCheckHealth, Reason = "Subprocess test" }]
                 }, JsonOptions), TestContext.Current.CancellationToken);
 
-                var unpriv = await RunBrokerDllAsync(["--request", reqPath, "--result", resPath]);
+                var unpriv = await RunBrokerDllAsync(["--batch-request", batchReqPath, "--pipe", pipe, "--result", batchResPath]);
                 Assert.Equal(5, unpriv.ExitCode);
-                Assert.True(File.Exists(resPath));
-                var res = JsonSerializer.Deserialize<BrokerResult>(await File.ReadAllTextAsync(resPath, TestContext.Current.CancellationToken), JsonOptions);
+                Assert.True(File.Exists(batchResPath));
+                var res = JsonSerializer.Deserialize<BrokerBatchResult>(await File.ReadAllTextAsync(batchResPath, TestContext.Current.CancellationToken), JsonOptions);
                 Assert.NotNull(res);
                 Assert.False(res!.Succeeded);
-                Assert.Equal(5, res.ExitCode);
+                Assert.Equal(5, Assert.Single(res.StepResults).ExitCode);
             }
 
             // Missing/invalid pipe rejected even before elevation or during batch validation
@@ -143,7 +141,7 @@ public sealed class InfrastructureAndBrokerIpcTests
         }
         finally
         {
-            foreach (var f in new[] { reqPath, resPath, batchReqPath, batchResPath })
+            foreach (var f in new[] { batchReqPath, batchResPath })
             {
                 try { if (File.Exists(f)) File.Delete(f); } catch { /* Cleanup */ }
             }

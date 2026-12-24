@@ -97,7 +97,6 @@ public sealed class PipelineVerificationItem
     public string TargetVersion { get; set; } = string.Empty;
     public string ObservedPostVersion { get; set; } = string.Empty;
     public string ExecutionOutcome { get; set; } = string.Empty;
-    public bool SmokeTestPassed { get; set; }
     public bool VersionVerified { get; set; }
     public bool CanRollback { get; set; }
     public string? RollbackVersion { get; set; }

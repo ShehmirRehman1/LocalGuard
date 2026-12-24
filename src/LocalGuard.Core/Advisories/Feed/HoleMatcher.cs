@@ -13,7 +13,6 @@ public static class HoleMatcher
     // Language and editor packages reuse the names of apps ("Python", "Docker"), so only app sources count here.
     private static readonly string[] AppSources = ["WinGet", "Chocolatey", "Scoop", "WindowsRegistry", "MicrosoftStore"];
 
-    // Shared runtimes, helper packages and Windows patches. They are not apps a person would look for in the list.
     public static HoleEvaluation Evaluate(SoftwareInventory inventory, HoleFeed feed)
     {
         ArgumentNullException.ThrowIfNull(inventory);

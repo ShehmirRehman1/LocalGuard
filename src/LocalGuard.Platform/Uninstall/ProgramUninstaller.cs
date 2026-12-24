@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.Management;
-using System.Runtime.InteropServices;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Uninstall;
 using LocalGuard.Platform.Windows;
@@ -23,9 +21,10 @@ internal sealed class ProgramUninstaller(IRegistryReader registry, Func<IProgram
         if (start == StartResult.Failed) return new UninstallResult(UninstallOutcome.CouldNotStart, $"The uninstaller of {app.Name} could not be started.");
 
         // Two clocks: people may take their time, but a feedback page can stay open long after the app is gone
+        var watch = new RunWatch(process, logger);
         var open = Stopwatch.StartNew();
         var gone = new Stopwatch();
-        while (IsRunning(process) && gone.Elapsed < waits.ForLastPrograms)
+        while (watch.IsRunning() && gone.Elapsed < waits.ForLastPrograms)
         {
             if (!IsInstalled(app)) gone.Start();
             else if (open.Elapsed > waits.ForThePerson) return new UninstallResult(UninstallOutcome.StillRunning, $"The uninstaller of {app.Name} is still open. Finish it, then scan again.");
@@ -51,17 +50,4 @@ internal sealed class ProgramUninstaller(IRegistryReader registry, Func<IProgram
     }
 
     public bool IsInstalled(RemovableApp app) => InstalledPrograms.Read(registry).Exists(a => a.Key.Equals(app.Key, StringComparison.OrdinalIgnoreCase));
-
-    private bool IsRunning(IProgramRun process)
-    {
-        try
-        {
-            return process.IsRunning();
-        }
-        catch (Exception ex) when (ex is ManagementException or COMException)
-        {
-            logger.Warn("Uninstall", "Windows did not say which programs are running, so only the list of installed apps is checked", ex);
-            return false;
-        }
-    }
 }

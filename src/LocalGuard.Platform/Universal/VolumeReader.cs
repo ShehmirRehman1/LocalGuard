@@ -21,6 +21,7 @@ internal static class VolumeReader
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 RunContext.Log.Warn("Drives", $"Could not read the drive {volume.Name}", ex);
+                check.Partly($"The drive {volume.Name.TrimEnd('\\')} could not be read, so its free space is unknown.");
             }
         }
 

@@ -127,7 +127,7 @@ public sealed class LocalAdvisoryService
                 Confidence = AdvisoryConfidence.High,
                 Severity = FindingSeverity.Critical,
                 Summary = osInfo.LifecycleNote,
-                Remediation = "Upgrade to an actively supported OS feature release to continue receiving security patches."
+                Remediation = "Move to a newer version of the system. New security holes stay open in this one."
             });
         }
 
@@ -173,7 +173,7 @@ public sealed class LocalAdvisoryService
         var queryTargets = BuildOsvQueries(inventory);
         if (queryTargets.Count == 0)
         {
-            return (true, 0, "No eligible open-source ecosystem packages found for OSV check.");
+            return (true, 0, "There are no developer packages to ask about.");
         }
 
         using var ownedClient = httpClient is null ? RecordedHttp.CreateClient("Ask OSV about known security holes", TimeSpan.FromSeconds(25)) : null;
@@ -222,7 +222,7 @@ public sealed class LocalAdvisoryService
         catch (Exception ex)
         {
             _logger.Warn("Advisories", "Failed querying OSV.dev advisory batch", ex);
-            return (false, 0, $"Could not refresh OSV advisories: {ex.Message}");
+            return (false, 0, $"osv.dev could not be asked: {ex.Message}");
         }
     }
 
@@ -272,7 +272,7 @@ public sealed class LocalAdvisoryService
                     Confidence = AdvisoryConfidence.High,
                     Severity = FindingSeverity.High,
                     Summary = item.Summary,
-                    Remediation = "Update this package to a patched release via its package manager."
+                    Remediation = "Update this package with the tool that installed it."
                 });
             }
         }
@@ -355,7 +355,7 @@ public sealed class LocalAdvisoryService
                     Ecosystem = query.Ecosystem,
                     PackageName = query.PackageName,
                     InstalledVersion = query.Version,
-                    Summary = $"OSV reported vulnerability {id} affecting {query.Ecosystem} package '{query.PackageName}' v{query.Version}."
+                    Summary = $"osv.dev knows a security hole in version {query.Version} of this package: {id}."
                 });
             }
         }

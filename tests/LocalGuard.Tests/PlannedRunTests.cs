@@ -47,7 +47,7 @@ public sealed class PlannedRunTests : IDisposable
     {
         var run = new PlannedRun(false, day, time);
         Assert.Equal((spec, words), (run.ToSpec(), run.Describe()));
-        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleScanTask, TargetId = spec }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.ScheduleScanTask, TargetId = spec }).IsValid);
     }
 
     [Theory]

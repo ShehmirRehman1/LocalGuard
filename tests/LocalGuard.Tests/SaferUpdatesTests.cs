@@ -287,7 +287,7 @@ public sealed class SaferUpdatesTests : IDisposable
     [InlineData("' or Type='Driver", false)]
     public void Broker_DriverInstall_NeedsOneExactUpdate(string? target, bool expected)
     {
-        var (ok, _) = BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WindowsDriverInstall, TargetId = target });
+        var (ok, _) = BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.WindowsDriverInstall, TargetId = target });
         Assert.Equal(expected, ok);
     }
 
@@ -354,9 +354,6 @@ public sealed class SaferUpdatesTests : IDisposable
     private sealed class FakeBroker : IBrokerClient
     {
         public List<BrokerBatchStep> Steps { get; } = [];
-
-        public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken cancellationToken) =>
-            Task.FromResult(new BrokerResult { Succeeded = true });
 
         public Task<BrokerBatchResult> ExecuteBatchAsync(BrokerBatchRequest request, Action<BrokerStreamEvent>? onStreamEvent, CancellationToken cancellationToken)
         {

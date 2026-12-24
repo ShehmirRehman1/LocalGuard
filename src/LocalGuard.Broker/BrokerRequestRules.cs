@@ -22,12 +22,6 @@ internal static partial class BrokerRequestRules
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._ /\-()+:]*\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafeMacUpdateLabelRegex();
 
-    public static (bool IsValid, string? Error) ValidateRequest(BrokerRequest request)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        return ValidateActionAndTarget(request.Action, request.TargetId, request.TargetVersion, request.InstallerType);
-    }
-
     public static (bool IsValid, string? Error) ValidateStep(BrokerBatchStep step)
     {
         ArgumentNullException.ThrowIfNull(step);

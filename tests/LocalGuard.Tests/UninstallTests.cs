@@ -307,8 +307,6 @@ public sealed class UninstallTests : IDisposable
     {
         public List<BrokerBatchStep> Steps { get; } = [];
         public bool Answers { get; set; } = true;
-        public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
-
         public Task<BrokerBatchResult> ExecuteBatchAsync(BrokerBatchRequest request, Action<BrokerStreamEvent>? onStreamEvent, CancellationToken cancellationToken)
         {
             Steps.AddRange(request.Steps);
@@ -413,7 +411,7 @@ public sealed class UninstallTests : IDisposable
     [InlineData(BrokerActionId.DeleteSetAsideFolder, "", null)]
     [InlineData(BrokerActionId.DeleteSetAsideFolder, "0123456789abcdef0123456789abcdef", "1.0")]
     public void Broker_RefusesWrongRequests(BrokerActionId action, string? target, string? version) =>
-        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = action, TargetId = target, TargetVersion = version }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = action, TargetId = target, TargetVersion = version }).IsValid);
 
     [WindowsTheory]
     [InlineData("\"C:\\Acme\\un.exe\" /x", @"C:\Acme\un.exe")]

@@ -64,6 +64,8 @@ public sealed class MaintenanceExecutionService
         update.BlockedBy.RemoveAll(program => !_isRunning(program));
     }
 
+    internal const string CannotUpdate = "LocalGuard cannot update this one itself. Look for the update in the app.";
+
     private static bool IsRunning(string program)
     {
         var found = System.Diagnostics.Process.GetProcessesByName(program);
@@ -148,7 +150,7 @@ public sealed class MaintenanceExecutionService
         var adapter = _registry.FindAdapter(item.Source);
         if (adapter is null || !adapter.Capabilities.HasFlag(AdapterCapabilities.Upgrade))
         {
-            return NotRun(item, "Skipped", $"No automated upgrade adapter registered for '{item.Source}'.");
+            return NotRun(item, "Skipped", CannotUpdate);
         }
 
         if (GetLowDiskReason(safeguards) is { } blocked)
@@ -156,7 +158,7 @@ public sealed class MaintenanceExecutionService
             return NotRun(item, "Blocked", blocked);
         }
 
-        var planItem = new MaintenancePlanItem { Order = 1, Update = item, Reason = "User triggered single-item upgrade" };
+        var planItem = new MaintenancePlanItem { Order = 1, Update = item, Reason = "The person chose this update" };
         var batch = await _runner.RunAsync([planItem], ShouldCreateRestorePoint(safeguards), null, null, ct, safeguards.CloseOpenApps).ConfigureAwait(false);
         await _aftercare.RunAsync(batch.Items, safeguards.OpenToTest, safeguards.GoBackWhenBroken, mayAskForAdmin: true).ConfigureAwait(false);
 
@@ -167,7 +169,7 @@ public sealed class MaintenanceExecutionService
             Source = "MaintenanceExecution",
             Action = $"Upgrade_{adapter.Id}",
             Target = SecretRedactor.Redact(item.Id),
-            Reason = $"User triggered single-item upgrade ({item.CurrentVersion} -> {item.AvailableVersion})",
+            Reason = $"The person chose this update ({item.CurrentVersion} → {item.AvailableVersion})",
             PrivilegeLevel = item.SuggestedBrokerAction.HasValue ? "Elevated" : "StandardUser",
             Result = result.Outcome.ToString(),
             VerificationStatus = result.Outcome == UpdateOutcome.Succeeded
@@ -248,7 +250,7 @@ public sealed class MaintenanceExecutionService
             {
                 Succeeded = false,
                 ExitCode = 2,
-                Summary = "Source and PackageId are required for uninstall."
+                Summary = "This app has no name that a package manager knows, so it cannot be uninstalled here."
             };
         }
 
@@ -259,7 +261,7 @@ public sealed class MaintenanceExecutionService
             {
                 Succeeded = false,
                 ExitCode = 1,
-                Summary = $"Uninstall is not supported for '{source}'."
+                Summary = "LocalGuard cannot uninstall this one itself."
             };
         }
 
@@ -276,7 +278,7 @@ public sealed class MaintenanceExecutionService
             {
                 Succeeded = false,
                 ExitCode = 1223,
-                Summary = $"Uninstall of '{packageId}' was cancelled."
+                Summary = $"The uninstall of {packageId} was stopped."
             };
         }
         catch (Exception ex)
@@ -286,7 +288,7 @@ public sealed class MaintenanceExecutionService
             {
                 Succeeded = false,
                 ExitCode = 1,
-                Summary = $"Uninstall error: {ex.Message}"
+                Summary = $"{packageId} could not be uninstalled: {ex.Message}"
             };
         }
 
@@ -295,7 +297,7 @@ public sealed class MaintenanceExecutionService
             Source = "MaintenanceExecution",
             Action = $"Uninstall_{adapter.Id}",
             Target = SecretRedactor.Redact(packageId),
-            Reason = "User triggered package uninstall",
+            Reason = "The person chose to uninstall it",
             PrivilegeLevel = res.UsedAdmin ? "Elevated" : "StandardUser",
             Result = res.Succeeded ? "Succeeded" : "Failed",
             VerificationStatus = res.Succeeded ? "Completed" : "Failed",

@@ -64,7 +64,7 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
 
         foreach (var action in actions)
         {
-            var res = BrokerRequestRules.ValidateRequest(new BrokerRequest
+            var res = BrokerRequestRules.ValidateStep(new BrokerBatchStep
             {
                 Action = action,
                 TargetId = payload
@@ -78,31 +78,31 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
     {
         var max128 = new string('a', 128);
         var tooLong129 = new string('a', 129);
-        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetUpgradePackage, TargetId = max128 }).IsValid);
-        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetUpgradePackage, TargetId = tooLong129 }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.WingetUpgradePackage, TargetId = max128 }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.WingetUpgradePackage, TargetId = tooLong129 }).IsValid);
 
-        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.PowerShellUpdateModule, TargetId = max128 }).IsValid);
-        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.PowerShellUpdateModule, TargetId = tooLong129 }).IsValid);
-        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.PowerShellUpdateModule, TargetId = "." }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.PowerShellUpdateModule, TargetId = max128 }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.PowerShellUpdateModule, TargetId = tooLong129 }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.PowerShellUpdateModule, TargetId = "." }).IsValid);
 
         // Driver export slug boundary (64 vs 65) + '.' rejection
         var max64 = new string('b', 64);
         var tooLong65 = new string('b', 65);
-        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ExportDriversBackup, TargetId = max64 }).IsValid);
-        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ExportDriversBackup, TargetId = tooLong65 }).IsValid);
-        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ExportDriversBackup, TargetId = "." }).IsValid);
-        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ExportDriversBackup, TargetId = "a/b" }).IsValid);
-        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ExportDriversBackup, TargetId = @"a\b" }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.ExportDriversBackup, TargetId = max64 }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.ExportDriversBackup, TargetId = tooLong65 }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.ExportDriversBackup, TargetId = "." }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.ExportDriversBackup, TargetId = "a/b" }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.ExportDriversBackup, TargetId = @"a\b" }).IsValid);
 
         // Rollback version boundaries (64 vs 65) & leading hyphen rejection
-        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetRollbackPackage, InstallerType = "exe", TargetId = "Git.Git", TargetVersion = max64 }).IsValid);
-        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetRollbackPackage, InstallerType = "exe", TargetId = "Git.Git", TargetVersion = tooLong65 }).IsValid);
-        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetRollbackPackage, InstallerType = "exe", TargetId = "Git.Git", TargetVersion = "-1.0.0" }).IsValid);
-        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WingetRollbackPackage, InstallerType = "exe", TargetId = "Git.Git", TargetVersion = "1.0..2" }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.WingetRollbackPackage, InstallerType = "exe", TargetId = "Git.Git", TargetVersion = max64 }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.WingetRollbackPackage, InstallerType = "exe", TargetId = "Git.Git", TargetVersion = tooLong65 }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.WingetRollbackPackage, InstallerType = "exe", TargetId = "Git.Git", TargetVersion = "-1.0.0" }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.WingetRollbackPackage, InstallerType = "exe", TargetId = "Git.Git", TargetVersion = "1.0..2" }).IsValid);
 
         // Optional install version bounds
-        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ChocoInstallPackage, TargetId = "git", TargetVersion = max64 }).IsValid);
-        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ChocoInstallPackage, TargetId = "git", TargetVersion = tooLong65 }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.ChocoInstallPackage, TargetId = "git", TargetVersion = max64 }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.ChocoInstallPackage, TargetId = "git", TargetVersion = tooLong65 }).IsValid);
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
         Assert.False(ok);
         Assert.Contains("#2", err, StringComparison.Ordinal);
 
-        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.ScheduleScanTask, TargetId = "daily@09:30" }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.ScheduleScanTask, TargetId = "daily@09:30" }).IsValid);
         var script = BrokerSchedule.BuildScheduleScript(@"C:\Program Files\LocalGuard\LocalGuard.App.exe", "daily@09:30");
         Assert.Contains("-Daily -At '09:30'", script, StringComparison.Ordinal);
         Assert.Contains("-RunLevel Limited", script, StringComparison.Ordinal);
@@ -141,12 +141,11 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
             "--result", $@"C:\Users\alice\AppData\Local\LocalGuard\ipc\localguard-batch-res-{id}.json"
         ]);
         Assert.Null(okArgs.ParseError);
-        Assert.True(okArgs.IsBatchMode);
 
-        Assert.NotNull(BrokerProgramHelpers.ParseCliArgs(["--request", "--result", "foo.json"]).ParseError);
+        Assert.NotNull(BrokerProgramHelpers.ParseCliArgs(["--batch-request", "--result", "foo.json"]).ParseError);
         Assert.NotNull(BrokerProgramHelpers.ParseCliArgs(["--unknown", "val"]).ParseError);
-        Assert.NotNull(BrokerProgramHelpers.ParseCliArgs(["--request"]).ParseError);
-        Assert.NotNull(BrokerProgramHelpers.ParseCliArgs(["--request", "a", "--batch-request", "b"]).ParseError);
+        Assert.NotNull(BrokerProgramHelpers.ParseCliArgs(["--batch-request"]).ParseError);
+        Assert.NotNull(BrokerProgramHelpers.ParseCliArgs(["--request", "a", "--result", "b"]).ParseError);
         Assert.NotNull(BrokerProgramHelpers.ParseCliArgs(["positional"]).ParseError);
     }
 
@@ -172,23 +171,23 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
         }
         var ipcDir = Path.Combine(userDataRoot, "LocalGuard", "ipc");
         Directory.CreateDirectory(ipcDir);
-        var goodReq = Path.Combine(ipcDir, $"localguard-req-{hex}.json");
-        var resFile = Path.Combine(ipcDir, $"localguard-res-{hex}.json");
+        var goodReq = Path.Combine(ipcDir, $"localguard-batch-{hex}.json");
+        var resFile = Path.Combine(ipcDir, $"localguard-batch-res-{hex}.json");
         try
         {
             File.WriteAllText(goodReq, "{}");
 
-            var (valid, canonical, _) = BrokerProgramHelpers.ValidateIpcFilePath(goodReq, "localguard-req-", mustExist: true);
+            var (valid, canonical, _) = BrokerProgramHelpers.ValidateIpcFilePath(goodReq, "localguard-batch-", mustExist: true);
             Assert.True(valid);
             Assert.Equal(Path.GetFullPath(goodReq), canonical);
 
-            var (badPrefix, _, _) = BrokerProgramHelpers.ValidateIpcFilePath(goodReq, "localguard-batch-", mustExist: true);
+            var (badPrefix, _, _) = BrokerProgramHelpers.ValidateIpcFilePath(goodReq, "localguard-batch-res-", mustExist: true);
             Assert.False(badPrefix);
 
-            var (badSystem, _, _) = BrokerProgramHelpers.ValidateIpcFilePath($@"C:\Windows\System32\LocalGuard\ipc\localguard-req-{hex}.json", "localguard-req-", mustExist: false);
+            var (badSystem, _, _) = BrokerProgramHelpers.ValidateIpcFilePath($@"C:\Windows\System32\LocalGuard\ipc\localguard-batch-{hex}.json", "localguard-batch-", mustExist: false);
             Assert.False(badSystem);
 
-            var (badDots, _, _) = BrokerProgramHelpers.ValidateIpcFilePath(Path.Combine(ipcDir, "..", "ipc", $"localguard-req-{hex}.json"), "localguard-req-", mustExist: false);
+            var (badDots, _, _) = BrokerProgramHelpers.ValidateIpcFilePath(Path.Combine(ipcDir, "..", "ipc", $"localguard-batch-{hex}.json"), "localguard-batch-", mustExist: false);
             Assert.False(badDots);
 
             BrokerProgramHelpers.SafeWriteResultJson(resFile, "{\"succeeded\":true}");
@@ -324,9 +323,6 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
 
     private sealed class DummyBrokerClient : IBrokerClient
     {
-        public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken cancellationToken) =>
-            Task.FromResult(new BrokerResult { Succeeded = true, ExitCode = 0 });
-
         public Task<BrokerBatchResult> ExecuteBatchAsync(BrokerBatchRequest request, Action<BrokerStreamEvent>? onStreamEvent, CancellationToken cancellationToken) =>
             Task.FromResult(new BrokerBatchResult { Succeeded = true });
     }

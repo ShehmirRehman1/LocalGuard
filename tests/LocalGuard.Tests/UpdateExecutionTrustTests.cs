@@ -250,7 +250,7 @@ public sealed class UpdateExecutionTrustTests : IDisposable
     [InlineData("' or 1=1 or UpdateID='", false)]
     public void Broker_WindowsUpdateTarget_MustBeAnUpdateGuid(string? target, bool expected)
     {
-        var (ok, _) = BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.WindowsUpdateInstall, TargetId = target });
+        var (ok, _) = BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.WindowsUpdateInstall, TargetId = target });
         Assert.Equal(expected, ok);
     }
 
@@ -294,9 +294,6 @@ public sealed class UpdateExecutionTrustTests : IDisposable
         public bool EmitOutputLines { get; init; }
         public string? CancelAfterTarget { get; init; }
         public int ExitCode { get; init; }
-
-        public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken cancellationToken) =>
-            Task.FromResult(new BrokerResult { Succeeded = true });
 
         public Task<BrokerBatchResult> ExecuteBatchAsync(BrokerBatchRequest request, Action<BrokerStreamEvent>? onStreamEvent, CancellationToken cancellationToken)
         {

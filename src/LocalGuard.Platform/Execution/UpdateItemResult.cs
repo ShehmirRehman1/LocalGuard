@@ -23,7 +23,7 @@ public sealed class UpdateItemResult(MaintenancePlanItem item, IPackageManagerAd
     public int Index { get; } = index;
 
     public UpdateOutcome Outcome { get; set; } = UpdateOutcome.Cancelled;
-    public string Details { get; set; } = "Cancelled before this update started.";
+    public string Details { get; set; } = "Stopped before this update started.";
 
     /// <summary>True once the update was handed to its package manager, so the installed version may have changed.</summary>
     public bool Started { get; set; }

@@ -6,28 +6,23 @@ using System.Text.RegularExpressions;
 namespace LocalGuard.Broker;
 
 internal sealed record BrokerCliArgs(
-    string? RequestPath,
     string? BatchRequestPath,
     string? PipeName,
     string? ResultPath,
-    string? ParseError)
-{
-    public bool IsBatchMode => !string.IsNullOrWhiteSpace(BatchRequestPath);
-}
+    string? ParseError);
 
 internal static partial class BrokerProgramHelpers
 {
     [GeneratedRegex(@"^(?:LocalGuard\.Broker\.[0-9a-f]{32}|lgb\.[0-9a-f]{16})\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafePipeNameRegex();
 
-    [GeneratedRegex(@"^localguard-(?:req|batch|res|batch-res)-[0-9a-f]{32}\.json\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"^localguard-batch-(?:res-)?[0-9a-f]{32}\.json\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex SafeIpcFileNameRegex();
 
     public static BrokerCliArgs ParseCliArgs(string[] args)
     {
         ArgumentNullException.ThrowIfNull(args);
 
-        string? requestPath = null;
         string? batchRequestPath = null;
         string? pipeName = null;
         string? resultPath = null;
@@ -38,50 +33,41 @@ internal static partial class BrokerProgramHelpers
             var flag = args[i];
             if (!flag.StartsWith("--", StringComparison.Ordinal))
             {
-                return new BrokerCliArgs(null, null, null, null, $"Unexpected positional argument '{flag}'.");
+                return new BrokerCliArgs(null, null, null, $"Unexpected positional argument '{flag}'.");
             }
 
             if (i + 1 >= args.Length)
             {
-                return new BrokerCliArgs(null, null, null, null, $"Missing value for option '{flag}'.");
+                return new BrokerCliArgs(null, null, null, $"Missing value for option '{flag}'.");
             }
 
             var value = args[i + 1];
             i += 2;
             if (string.IsNullOrWhiteSpace(value) || value.StartsWith("--", StringComparison.Ordinal))
             {
-                return new BrokerCliArgs(null, null, null, null, $"Invalid value '{value}' for option '{flag}'.");
+                return new BrokerCliArgs(null, null, null, $"Invalid value '{value}' for option '{flag}'.");
             }
 
             switch (flag)
             {
-                case "--request":
-                    if (requestPath is not null) return new BrokerCliArgs(null, null, null, null, "Duplicate '--request' option.");
-                    requestPath = value;
-                    break;
                 case "--batch-request":
-                    if (batchRequestPath is not null) return new BrokerCliArgs(null, null, null, null, "Duplicate '--batch-request' option.");
+                    if (batchRequestPath is not null) return new BrokerCliArgs(null, null, null, "Duplicate '--batch-request' option.");
                     batchRequestPath = value;
                     break;
                 case "--pipe":
-                    if (pipeName is not null) return new BrokerCliArgs(null, null, null, null, "Duplicate '--pipe' option.");
+                    if (pipeName is not null) return new BrokerCliArgs(null, null, null, "Duplicate '--pipe' option.");
                     pipeName = value;
                     break;
                 case "--result":
-                    if (resultPath is not null) return new BrokerCliArgs(null, null, null, null, "Duplicate '--result' option.");
+                    if (resultPath is not null) return new BrokerCliArgs(null, null, null, "Duplicate '--result' option.");
                     resultPath = value;
                     break;
                 default:
-                    return new BrokerCliArgs(null, null, null, null, $"Unknown option '{flag}'.");
+                    return new BrokerCliArgs(null, null, null, $"Unknown option '{flag}'.");
             }
         }
 
-        if (requestPath is not null && batchRequestPath is not null)
-        {
-            return new BrokerCliArgs(null, null, null, null, "Cannot specify both '--request' and '--batch-request'.");
-        }
-
-        return new BrokerCliArgs(requestPath, batchRequestPath, pipeName, resultPath, null);
+        return new BrokerCliArgs(batchRequestPath, pipeName, resultPath, null);
     }
 
     public static bool IsValidPipeName(string? pipeName) =>

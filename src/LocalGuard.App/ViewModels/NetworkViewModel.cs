@@ -151,7 +151,7 @@ public sealed class NetworkViewModel(LocalGuardDb db, Shell shell, NetworkTools 
         ArgumentNullException.ThrowIfNull(what);
         if (Scan is not { } scan) return;
         foreach (var news in what) db.AcceptNetworkNews(news, scan.Network, item);
-        db.RememberNetwork(scan.Network, DateTimeOffset.UtcNow);
+        db.RememberNetwork(scan.Network, DateTimeOffset.UtcNow, scan.Network.Doors.Count > 0);
         ShowAgain(scan);
     }
 

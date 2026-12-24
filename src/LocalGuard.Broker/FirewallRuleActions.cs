@@ -22,7 +22,7 @@ internal sealed class FirewallRuleActions(SetAsideStore store, Func<string, stri
     public static string? FindProblem(BrokerActionId action, string? targetId, string? targetVersion)
     {
         if (targetVersion is not null) return $"{action} takes no version.";
-        if (action is BrokerActionId.TurnOffFirewallRule or BrokerActionId.CloseFirewallDoor) return FirewallRules.IsRuleId(targetId) ? null : $"{action} requires the exact id of one firewall rule.";
+        if (action is BrokerActionId.TurnOffFirewallRule or BrokerActionId.CloseFirewallDoor) return (action == BrokerActionId.CloseFirewallDoor ? FirewallRules.IsRuleName(targetId) : FirewallRules.IsRuleId(targetId)) ? null : $"{action} requires the exact id of one firewall rule.";
         return SetAsideStore.IsId(targetId) ? null : $"{action} requires the id of something that was set aside.";
     }
 
@@ -51,7 +51,7 @@ internal sealed class FirewallRuleActions(SetAsideStore store, Func<string, stri
         {
             if (Directory.Exists(store.Root) && BrokerProgramHelpers.HasReparsePointInPath(store.Root)) return Failed("The folder for things set aside is a link, so nothing was done.");
             // Closing a door is a choice of the person, so the program may still be there. Cleaning up is only for programs that are gone
-            return action is BrokerActionId.TurnOffFirewallRule or BrokerActionId.CloseFirewallDoor ? await TurnOffAsync(targetId, action == BrokerActionId.CloseFirewallDoor ? _ => true : isGone).ConfigureAwait(false) : await ChangeSavedAsync(action, targetId).ConfigureAwait(false);
+            return action is BrokerActionId.TurnOffFirewallRule or BrokerActionId.CloseFirewallDoor ? await TurnOffAsync(targetId, action == BrokerActionId.CloseFirewallDoor).ConfigureAwait(false) : await ChangeSavedAsync(action, targetId).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
         {
@@ -60,17 +60,16 @@ internal sealed class FirewallRuleActions(SetAsideStore store, Func<string, stri
         }
     }
 
-    private async Task<BrokerResult> TurnOffAsync(string id, Func<string, bool> mayGo)
+    private async Task<BrokerResult> TurnOffAsync(string id, bool isByHand)
     {
         var text = readRule(id);
-        if (FirewallRules.FindProblem(id, text, mayGo) is { } problem) return Failed(problem);
+        if ((isByHand ? FirewallRules.WhyNotClose(id, text) : FirewallRules.FindProblem(id, text, isGone)) is { } problem) return Failed(problem);
 
         var result = await run(TurnOff, id).ConfigureAwait(false);
         if (readRule(id) is not { } now || FirewallRules.IsActive(now)) return Failed($"Windows did not turn the firewall rule off. {result.Summary}");
         try
         {
-            var program = FirewallRules.ProgramOf(text!)!;
-            var info = new SetAsideInfo { AppName = Path.GetFileNameWithoutExtension(program), Kind = LeftoverKind.FirewallRule, OriginalPath = id, Label = FirewallRules.Describe(text!), SetAsideUtc = DateTimeOffset.UtcNow };
+            var info = new SetAsideInfo { AppName = FirewallRules.ProgramOf(text!) is { } program ? Path.GetFileNameWithoutExtension(program) : FirewallRules.NameOf(text!), Kind = LeftoverKind.FirewallRule, OriginalPath = id, Label = FirewallRules.Describe(text!), SetAsideUtc = DateTimeOffset.UtcNow };
             store.SetAside(info, file => File.WriteAllText(file, text));
         }
         catch
@@ -85,7 +84,7 @@ internal sealed class FirewallRuleActions(SetAsideStore store, Func<string, stri
 
     private async Task<BrokerResult> ChangeSavedAsync(BrokerActionId action, string savedId)
     {
-        if (store.Read(savedId) is not { Kind: LeftoverKind.FirewallRule } info || !FirewallRules.IsRuleId(info.OriginalPath)) return Failed("This is not a firewall rule that was turned off.");
+        if (store.Read(savedId) is not { Kind: LeftoverKind.FirewallRule } info || !FirewallRules.IsRuleName(info.OriginalPath)) return Failed("This is not a firewall rule that was turned off.");
         var isDelete = action == BrokerActionId.DeleteFirewallRule;
         var now = readRule(info.OriginalPath);
         if (now is null)

@@ -119,7 +119,6 @@ public sealed class UpdateCheckFailureTests
 
     private sealed class NoBroker : IBrokerClient
     {
-        public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken cancellationToken) => Task.FromResult(new BrokerResult());
         public Task<BrokerBatchResult> ExecuteBatchAsync(BrokerBatchRequest request, Action<BrokerStreamEvent>? onStreamEvent, CancellationToken cancellationToken) =>
             Task.FromResult(new BrokerBatchResult());
     }

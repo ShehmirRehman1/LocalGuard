@@ -1,3 +1,4 @@
+using LocalGuard.Core.Updates;
 using LocalGuard.Core.Advisories;
 using LocalGuard.Core.Advisories.Feed;
 using LocalGuard.Core.Concurrency;
@@ -123,6 +124,37 @@ public sealed class CoreTruthTests : IDisposable
     }
 
     [Fact]
+    public void An_old_administrator_answer_never_replaces_what_this_scan_read()
+    {
+        var scan = new DeviceScanSnapshot
+        {
+            SecurityPosture = new SecurityPosture
+            {
+                ExploitProtectionEnabled = false, ExploitProtectionSummary = "Read now",
+                Checks = [new SecurityCheckResult { Id = "tpm", Status = HealthStatus.AttentionRequired, PlainSummary = "Read now" }]
+            }
+        };
+        Assert.True(PrivilegedProbeApplier.TryApplyJson(scan, """
+            {"CapturedUtc":"2026-01-02T00:00:00Z","Tpm":{"IsEnabled":true,"IsActivated":true},"ExploitProtection":{"DepEnabled":true,"AslrBottomUp":true,"CfgEnabled":true,"SehopEnabled":true}}
+            """));
+        Assert.Equal((HealthStatus.AttentionRequired, "Read now"), (scan.SecurityPosture.Checks[0].Status, scan.SecurityPosture.Checks[0].PlainSummary));
+        Assert.False(scan.SecurityPosture.ExploitProtectionEnabled);
+        Assert.Equal("Read now", scan.SecurityPosture.ExploitProtectionSummary);
+    }
+
+    [Theory]
+    [InlineData(500, 45, true)]
+    [InlineData(120, 17, true)]
+    [InlineData(4000, 350, false)] // 9 percent of a big drive is still a lot of room
+    [InlineData(4000, 40, true)]
+    [InlineData(500, 90, false)]
+    public void A_drive_is_nearly_full_when_little_room_is_left(double size, double free, bool expected)
+    {
+        var scan = new DeviceScanSnapshot { HardwareInfo = new HardwareInfo { Disks = [new DiskHealthInfo { Name = "Volume E:", IsLogicalVolume = true, TotalSizeGb = size, FreeSpaceGb = free }] } };
+        Assert.Equal(expected, DiagnosticRuleEngine.Evaluate(scan).Findings.Exists(f => f.RuleId.StartsWith("hardware.disk.low-space.", StringComparison.Ordinal)));
+    }
+
+    [Fact]
     public void A_saved_scan_stays_readable_whatever_its_values_are()
     {
         var db = new LocalGuardDb(Path.Combine(_folder, "test.db"));
@@ -206,5 +238,79 @@ public sealed class CoreTruthTests : IDisposable
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(json), RequestMessage = request });
+    }
+
+    [Theory]
+    [InlineData("WinGet", "3.4.1-1", false)] // RubyInstaller numbers its packages this way
+    [InlineData("Scoop", "7.1.2-3", false)]
+    [InlineData("WinGet", "3.4.1-rc1", true)]
+    [InlineData("npm", "3.4.1-1", true)]
+    public void A_package_number_after_the_version_is_no_unfinished_version(string source, string version, bool isPreview) =>
+        Assert.Equal(isPreview, VersionStabilityFilter.IsPreReleaseVersion(version, source));
+
+    [Theory]
+    [InlineData("3.4.1-2", "3.4.1-1", 1)]
+    [InlineData("3.4.1-1", "3.4.1", 1)]
+    [InlineData("2026-10-02", "2026-09-30", 1)]
+    [InlineData("2.5.0-rc1", "2.5.0", -1)]
+    public void Numbers_after_a_dash_count(string left, string right, int expected)
+    {
+        Assert.True(LooseVersion.TryCompare(left, right, out var order));
+        Assert.Equal(expected, Math.Sign(order));
+    }
+
+    [Theory]
+    [InlineData(1603, "The app's installer ended with an error.")]
+    [InlineData(1625, "A rule of your organization does not allow it.")]
+    [InlineData(1633, "There is no version of it for this PC.")]
+    [InlineData(1638, "Another version of this app is already installed.")]
+    public void The_usual_errors_of_Windows_Installer_are_explained(int code, string start) =>
+        Assert.StartsWith(start, InstallerExitCodes.Explain(code), StringComparison.Ordinal);
+
+    [Fact]
+    public void The_plan_names_sources_like_the_rest_of_the_app()
+    {
+        var scan = new DeviceScanSnapshot();
+        scan.Updates.PendingUpdates.Add(new PendingUpdateItem { Id = "KB1", Name = "Example", Source = "WindowsUpdate", CurrentVersion = "1", AvailableVersion = "2" });
+        var plan = UpdatePlanner.BuildPlan(scan, new UpdateChoices(), leftOutSources: ["WindowsUpdate"]);
+        Assert.Equal("You turned off updates from Windows Update.", plan.Items[0].Reason);
+        plan = UpdatePlanner.BuildPlan(scan, new UpdateChoices(), onlySources: ["npm"]);
+        Assert.Equal("Windows Update is not part of this run.", plan.Items[0].Reason);
+    }
+
+    [Fact]
+    public void A_waiting_driver_costs_no_points()
+    {
+        var scan = new DeviceScanSnapshot();
+        var before = DeviceReportBuilder.ComputeHealthScore(scan);
+        scan.Updates.PendingUpdates.Add(new PendingUpdateItem { Id = "1", Name = "Example driver", Source = "WindowsDriver" });
+        Assert.Equal(before, DeviceReportBuilder.ComputeHealthScore(scan));
+    }
+
+    [Fact]
+    public void A_pdf_breaks_lines_between_words_and_knows_letters_with_accents()
+    {
+        var scan = new DeviceScanSnapshot();
+        var words = string.Join(' ', Enumerable.Repeat("fenêtre", 40));
+        scan.Findings.Add(new DiagnosticFinding { RuleId = "example", Title = words, Severity = FindingSeverity.Medium });
+        var pdf = System.Text.Encoding.Latin1.GetString(ReportExporter.ExportPdfBytes(ReportData.Create(scan, [])));
+        Assert.Contains("/Encoding /WinAnsiEncoding", pdf, StringComparison.Ordinal);
+        var lines = pdf.Split('\n').Where(l => l.Contains("fen", StringComparison.Ordinal)).ToList();
+        Assert.True(lines.Count > 2);
+        Assert.All(lines, l => Assert.Matches(@"(fenêtre\.?|\]) ?\) Tj\r?$", l));
+    }
+
+    [Theory]
+    [InlineData(OsLifecycleStatus.Supported, "gets security updates")]
+    [InlineData(OsLifecycleStatus.ApproachingEol, "gets security updates only for a short time")]
+    [InlineData(OsLifecycleStatus.EndOfLife, "gets no more security updates")]
+    [InlineData(OsLifecycleStatus.Unknown, "unknown whether it gets security updates")]
+    public void Reports_say_in_words_whether_Windows_gets_updates(OsLifecycleStatus status, string words)
+    {
+        var scan = new DeviceScanSnapshot { OsInfo = new OsInfo { Edition = "Windows", LifecycleStatus = status } };
+        scan.Updates.PendingUpdates.Add(new PendingUpdateItem { Id = "1", Name = "Example", Source = "WindowsUpdate", CurrentVersion = "1", AvailableVersion = "2" });
+        var text = ReportExporter.ExportPlainText(ReportData.Create(scan, []));
+        Assert.Contains($", {words}", text, StringComparison.Ordinal);
+        Assert.Contains("[Windows Update] Example (1): 1 → 2", text, StringComparison.Ordinal);
     }
 }

@@ -24,7 +24,7 @@ public sealed class PhaseEFreshnessAndParityTests
 
         Assert.StartsWith("https://www.npmjs.com/package/", VersionStabilityFilter.BuildPackageInfoUrl("npm", "@openai/codex"));
         Assert.StartsWith("https://pypi.org/project/", VersionStabilityFilter.BuildPackageInfoUrl("pipx", "ruff"));
-        Assert.StartsWith("https://winget.run/pkg/", VersionStabilityFilter.BuildPackageInfoUrl("WinGet", "Git.Git"));
+        Assert.StartsWith("https://winstall.app/apps/", VersionStabilityFilter.BuildPackageInfoUrl("WinGet", "Git.Git"));
     }
 
     [Fact]
@@ -85,16 +85,16 @@ public sealed class PhaseEFreshnessAndParityTests
     [Fact]
     public void BrokerExecutor_Validates_PhaseE_Actions_And_Unattended_Schedule()
     {
-        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateStep(new BrokerBatchStep
         {
             Action = BrokerActionId.PowerShellRollbackModule,
             TargetId = "PSReadLine",
             TargetVersion = "2.3.5"
         }).IsValid);
 
-        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.EnableLsaRunAsPpl }).IsValid);
-        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.EnableCoreDefenderAsrAudit }).IsValid);
-        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.EnableLsaRunAsPpl }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.EnableCoreDefenderAsrAudit }).IsValid);
+        Assert.True(BrokerRequestRules.ValidateStep(new BrokerBatchStep
         {
             Action = BrokerActionId.ScheduleUnattendedUpdateTask,
             TargetId = "DAILY@03:00"

@@ -20,7 +20,7 @@ public sealed class SafeCacheCleaner(LocalGuardDb db, Func<IReadOnlyList<CachePl
         var places = findPlaces()
             .Where(p => p.IsCleanable && p.Folders.Any(Directory.Exists) && (selectedCategoryIds?.Contains(p.Id, StringComparer.OrdinalIgnoreCase) ?? p.IsChosen))
             .ToList();
-        if (places.Count == 0) return (true, 0, "No safe cache categories selected or present to clean.");
+        if (places.Count == 0) return (true, 0, "There was nothing to clean in the chosen places.");
 
         var notes = new List<string>();
         var (removed, reclaimed, freedPlaces, isComplete) = (0, 0.0, 0, true);
@@ -117,7 +117,7 @@ public sealed class SafeCacheCleaner(LocalGuardDb db, Func<IReadOnlyList<CachePl
             Source = "SafeCacheCleaner",
             Action = "CleanSafeCaches",
             Target = string.Join(",", places.Select(p => p.Id)),
-            Reason = "User requested selected safe cache cleanup",
+            Reason = "Chosen places were cleaned",
             PrivilegeLevel = "StandardUser",
             Result = $"Reclaimed {reclaimed:F1} MB ({removed} files)",
             VerificationStatus = isComplete ? "Verified" : "Partial",

@@ -22,13 +22,13 @@ public static class InstallerExitCodes
     {
         var text = unchecked((uint)exitCode) switch
         {
-            0x8A150006 or 0x8A150049 or 0x8A150108 or 0x8A150115 => "The app's installer ended with an error.",
+            0x8A150006 or 0x8A150049 or 0x8A150108 or 0x8A150115 or 1603 => "The app's installer ended with an error.",
             0x8A150008 or 0x8A15002E or 0x8A15006B => "The download failed. Check the internet connection, then try again.",
-            0x8A150010 or 0x8A150113 => "There is no version of it for this PC.",
+            0x8A150010 or 0x8A150113 or 1633 => "There is no version of it for this PC.",
             0x8A150011 => "The downloaded file is not the file the source promised, so it was not installed. Often the maker has just changed it. Try again in a few days.",
             0x8A15002D or 0x8A150060 => "A security check stopped the installer.",
             0x8A150030 => "The app's uninstaller ended with an error.",
-            0x8A15003A or 0x8A15010F => "A rule of your organization does not allow it.",
+            0x8A15003A or 0x8A15010F or 1625 => "A rule of your organization does not allow it.",
             0x8A150056 => "This app refuses to be installed with administrator rights.",
             NotAsAdministrator => "WinGet installs this app only without administrator rights.",
             0x8A150068 => "It is held back in WinGet itself (pinned).",
@@ -40,7 +40,7 @@ public static class InstallerExitCodes
             0x8A150106 => "There is not enough free memory. Close other apps, then try again.",
             0x8A150107 => "The installer needs an internet connection.",
             0x8A15010C or 1602 => "The installation was cancelled.",
-            0x8A15010D => "Another version of this app is already installed.",
+            0x8A15010D or 1638 => "Another version of this app is already installed.",
             0x8A15010E => "A newer version of this app is already installed.",
             0x8A150114 => "The installer cannot replace the old version. Uninstall the app first, then install it again.",
             _ => null

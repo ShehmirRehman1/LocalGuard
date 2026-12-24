@@ -198,6 +198,30 @@ public sealed class NetworkCoreTests
     public void The_owner_of_a_lookup_server_is_named_only_when_it_is_known(string address, string owner) =>
         Assert.Equal(owner, SafeLookups.OwnerOf(address, ["192.168.1.1", "fe80::1"]));
 
+    [Fact]
+    public void A_server_beside_this_PC_is_in_its_network_also_with_an_address_of_the_internet() =>
+        Assert.Equal("A device in your network", SafeLookups.OwnerOf("2001:db8:1:1::1", [], [System.Net.IPNetwork.Parse("2001:db8:1:1::/64")]));
+
+    [Theory]
+    [InlineData(1, null, null, 1, true)]
+    [InlineData(1, null, null, 0, false)]
+    [InlineData(0, null, null, 1, false)] // the firewall is off, so nothing is locked
+    [InlineData(1, 0, null, 1, false)]
+    [InlineData(1, null, 1, 0, true)] // a company locked it
+    [InlineData(null, null, null, 1, null)]
+    public void The_public_lock_counts_only_while_the_firewall_is_on(int? isOn, int? companyIsOn, int? companyLock, int ownLock, bool? expected) =>
+        Assert.Equal(expected, GuardRules.ReadPublicLock((key, name) => (key.Contains("Policies", StringComparison.Ordinal), name) switch
+        {
+            (false, "EnableFirewall") => isOn, (true, "EnableFirewall") => companyIsOn, (true, _) => companyLock, _ => ownLock
+        }));
+
+    [Theory]
+    [InlineData("<e><errorCode>713</errorCode></e>", true)]
+    [InlineData("<e><errorCode>714</errorCode></e>", true)]
+    [InlineData("<e><errorCode>606</errorCode></e>", false)] // not allowed to ask
+    [InlineData("", false)]
+    public void Only_a_clear_answer_means_that_a_router_has_no_more_doors(string answer, bool isEnd) => Assert.Equal(isEnd, RouterAnswers.IsEndOfDoors(answer));
+
     [Theory]
     [InlineData(1, 0, WifiLock.None)]
     [InlineData(1, 1, WifiLock.Wep)]

@@ -1,5 +1,6 @@
 using LocalGuard.Core.Advisories;
 using System.Globalization;
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Identity;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
@@ -118,12 +119,12 @@ public static class UpdatePlanner
             if (onlySet is not null && !onlySet.Contains(srcPrefix))
             {
                 planItem.Disposition = PlanItemDisposition.SkippedByPolicy;
-                planItem.Reason = "Skipped by '--only' ecosystem filter.";
+                planItem.Reason = $"{SourceNames.Of(srcPrefix)} is not part of this run.";
             }
             else if (leftOutSources?.Contains(srcPrefix, StringComparer.OrdinalIgnoreCase) == true)
             {
                 planItem.Disposition = PlanItemDisposition.ExcludedByUser;
-                planItem.Reason = $"You turned off updates from {srcPrefix}.";
+                planItem.Reason = $"You turned off updates from {SourceNames.Of(srcPrefix)}.";
             }
             else if (excluded.Contains(trimmedId) || excluded.Contains(item.Name.Trim()))
             {
@@ -156,7 +157,7 @@ public static class UpdatePlanner
             else if (!IsAnotherPython(item, snapshot.SoftwareInventory.Applications) && overlapSuppressedKeys.TryGetValue(normKey, out var overlapOwner))
             {
                 planItem.Disposition = PlanItemDisposition.SkippedOverlap;
-                planItem.Reason = $"The same copy of {overlapOwner.Canonical} gets its updates from {overlapOwner.PreferredManager}.";
+                planItem.Reason = $"The same copy of {overlapOwner.Canonical} gets its updates from {SourceNames.Of(overlapOwner.PreferredManager)}.";
             }
             else if (!IsAnotherPython(item, snapshot.SoftwareInventory.Applications) && (onlySet is null || onlySet.Contains("WinGet")) &&
                      srcPrefix.Equals("Chocolatey", StringComparison.OrdinalIgnoreCase) &&

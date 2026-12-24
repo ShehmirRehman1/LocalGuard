@@ -1,3 +1,4 @@
+using System.Globalization;
 using LocalGuard.Core.Guide;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Diff;
@@ -166,14 +167,14 @@ public sealed class ChronologicalPipelineEngine
         if (primaryVol is not null && primaryVol.FreeSpaceGb < options.MinFreeSystemDriveGb)
         {
             safetyBlocked = true;
-            var msg = $"SAFETY GUARD BLOCKED EXECUTION: System drive '{primaryVol.Name}' has only {primaryVol.FreeSpaceGb:F1} GB free (minimum required: {options.MinFreeSystemDriveGb:F1} GB).";
+            var msg = string.Create(CultureInfo.InvariantCulture, $"Nothing was updated: the system drive has only {primaryVol.FreeSpaceGb:F1} GB free, and updates need at least {options.MinFreeSystemDriveGb:F1} GB.");
             result.SafetyWarnings.Add(msg);
             EmitLog(PipelineStageId.Safeguard, "Error", msg);
         }
 
         if (preScan.OsInfo.PendingReboot == true)
         {
-            var msg = "Pending reboot detected: a restart is recommended before or after runtime upgrades.";
+            var msg = "A restart is waiting. Some updates only work after it.";
             result.SafetyWarnings.Add(msg);
             EmitLog(PipelineStageId.Safeguard, "Warn", msg);
         }
@@ -189,10 +190,10 @@ public sealed class ChronologicalPipelineEngine
 
         if (safetyBlocked)
         {
-            UpdateStage(PipelineStageId.Safeguard, PipelineStageStatus.Failed, "Blocked by low system disk space safety guard.");
-            UpdateStage(PipelineStageId.Execute, PipelineStageStatus.Skipped, "Skipped because Safeguard blocked execution.");
-            UpdateStage(PipelineStageId.Verify, PipelineStageStatus.Skipped, "Skipped because Safeguard blocked execution.");
-            UpdateStage(PipelineStageId.Report, PipelineStageStatus.Succeeded, "Safety-blocked report recorded.");
+            UpdateStage(PipelineStageId.Safeguard, PipelineStageStatus.Failed, "Not enough free space on the system drive.");
+            UpdateStage(PipelineStageId.Execute, PipelineStageStatus.Skipped, "Left out, because the PC was not ready.");
+            UpdateStage(PipelineStageId.Verify, PipelineStageStatus.Skipped, "Left out, because the PC was not ready.");
+            UpdateStage(PipelineStageId.Report, PipelineStageStatus.Succeeded, "The reason is written down.");
             result.CompletedUtc = DateTimeOffset.UtcNow;
             RecordPipelineAudit(result, "BlockedBySafetyGuard");
             return result;
@@ -202,16 +203,16 @@ public sealed class ChronologicalPipelineEngine
         {
             foreach (var item in plan.Items.Where(i => i.Disposition == PlanItemDisposition.WillUpdate))
             {
-                EmitLog(PipelineStageId.Safeguard, "Info", $"[DRY-RUN] Would update [{item.Update.Source}] {item.Update.Name} ({item.Update.CurrentVersion} -> {item.Update.AvailableVersion})");
+                EmitLog(PipelineStageId.Safeguard, "Info", $"Would update [{item.Update.Source}] {item.Update.Name} ({item.Update.CurrentVersion} -> {item.Update.AvailableVersion})");
             }
 
             UpdateStage(PipelineStageId.Safeguard,
                 result.SafetyWarnings.Count > 0 ? PipelineStageStatus.Warning : PipelineStageStatus.Succeeded,
                 $"Only tried out, with {Words.Count(result.SafetyWarnings.Count, "warning")}. Nothing was changed.");
-            UpdateStage(PipelineStageId.Execute, PipelineStageStatus.Skipped, "Skipped in Dry-Run preview mode.");
-            UpdateStage(PipelineStageId.Verify, PipelineStageStatus.Skipped, "Skipped in Dry-Run preview mode.");
+            UpdateStage(PipelineStageId.Execute, PipelineStageStatus.Skipped, "Left out, because this was only a try.");
+            UpdateStage(PipelineStageId.Verify, PipelineStageStatus.Skipped, "Left out, because this was only a try.");
             result.Diff = preDiff;
-            UpdateStage(PipelineStageId.Report, PipelineStageStatus.Succeeded, "Dry-run preview report ready.");
+            UpdateStage(PipelineStageId.Report, PipelineStageStatus.Succeeded, "The result of the try is written down.");
             result.CompletedUtc = DateTimeOffset.UtcNow;
             RecordPipelineAudit(result, "DryRun");
             return result;
@@ -318,9 +319,8 @@ public sealed class ChronologicalPipelineEngine
             Source = update.Source,
             PreviousVersion = update.CurrentVersion,
             TargetVersion = update.AvailableVersion,
-            ObservedPostVersion = string.IsNullOrWhiteSpace(observed) ? "(not re-observed)" : observed,
+            ObservedPostVersion = string.IsNullOrWhiteSpace(observed) ? "unknown" : observed,
             ExecutionOutcome = result.Outcome.ToString(),
-            SmokeTestPassed = result.SmokePassed ?? false,
             VersionVerified = result.Verified,
             CanRollback = canRollback,
             RollbackVersion = canRollback ? update.CurrentVersion : null,

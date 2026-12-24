@@ -1,4 +1,8 @@
 using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
+using System.Text.RegularExpressions;
+using LocalGuard.Core.Network;
 using LocalGuard.Core.Models;
 
 namespace LocalGuard.Core.Storage;
@@ -37,17 +41,19 @@ public sealed partial class LocalGuardDb
     }
 
     /// <summary>Compares a network with the time before, marks what is new or different, and remembers the rest.</summary>
-    public void RememberNetwork(NetworkInfo network, DateTimeOffset now)
+    /// <param name="areDoorsKnown">False when the firewall could not be read. Then its doors are not compared, or all of them would be new the next time.</param>
+    public void RememberNetwork(NetworkInfo network, DateTimeOffset now, bool areDoorsKnown = true)
     {
         ArgumentNullException.ThrowIfNull(network);
-        if (network.Current is { IsOwn: true, NetworkKey: { } own })
+        // This PC is always in the list, so an empty one was not read
+        if (network.Current is { IsOwn: true, NetworkKey: { } own } && network.Devices.Count > 0)
         {
-            CompareList(own, DeviceKind, network.Devices, d => d.HardwareAddress, now, (device, known) => (device.IsNew, device.FirstSeenUtc) = (!known.IsAccepted, known.FirstSeen));
+            CompareList(own, DeviceKind, network.Devices, d => d.HardwareAddress, now, (device, known) => (device.IsNew, device.FirstSeenUtc) = (!known.IsAccepted && !device.IsThisPc, known.FirstSeen));
         }
 
-        CompareList(ThisPc, DoorKind, network.Doors.FindAll(d => !d.IsGone), KeyOf, now, (door, known) => door.IsNew = !known.IsAccepted);
+        if (areDoorsKnown) CompareList(ThisPc, DoorKind, network.Doors.FindAll(d => !d.IsGone), KeyOf, now, (door, known) => door.IsNew = !known.IsAccepted);
         CompareWifi(network, now);
-        if (network is { Lookups: { } lookups, Current.NetworkKey: { } key } && !lookups.CanUndo) lookups.HasChanged = HasChanged(key, LookupKind, ValueOf(lookups), now);
+        if (network is { Lookups: { } lookups, Current.NetworkKey: { } key } && !lookups.CanUndo && lookups.Servers.Count > 0) lookups.HasChanged = HasNewServer(key, lookups, now);
         if (network.Proxy is { } proxy) proxy.HasChanged = HasChanged(ThisPc, ProxyKind, ValueOf(proxy), now);
     }
 
@@ -67,7 +73,7 @@ public sealed partial class LocalGuardDb
                 foreach (var door in network.Doors.Where(d => item is null || KeyOf(d) == item)) SaveKnown(ThisPc, DoorKind, KeyOf(door), new Known(string.Empty, now, true));
                 break;
             case NetworkNews.Wifi when network.Wifi is { } wifi:
-                SaveKnown(ThisPc, WifiKind, wifi.NetworkName, new Known(ValueOf(wifi.Lock, key), now, true));
+                SaveKnown(ThisPc, WifiKind, wifi.NetworkName, new Known(ValueOf(wifi.Lock, RouterOfWifi(network)), now, true));
                 break;
             case NetworkNews.Lookups when key is not null && network.Lookups is { } lookups:
                 SaveKnown(key, LookupKind, FirstLook, new Known(ValueOf(lookups), now, true));
@@ -78,12 +84,15 @@ public sealed partial class LocalGuardDb
         }
     }
 
-    /// <summary>The name under which a door is remembered.</summary>
+    /// <summary>The name under which a door is remembered. Many apps put each version in its own folder, and stay the same app.</summary>
     public static string KeyOf(FirewallDoor door)
     {
         ArgumentNullException.ThrowIfNull(door);
-        return door.Program.Length > 0 ? door.Program.ToUpperInvariant() : $"|{door.Name}";
+        return door.Program.Length > 0 ? VersionInFolder().Replace(door.Program.ToUpperInvariant(), "#") : $"|{door.Name}";
     }
+
+    [GeneratedRegex(@"\d+(\.\d+)+(?=[^\\]*\\)", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    private static partial Regex VersionInFolder();
 
     private void CompareList<T>(string scope, string kind, IReadOnlyCollection<T> now, Func<T, string> keyOf, DateTimeOffset time, Action<T, Known> tell)
     {
@@ -106,17 +115,33 @@ public sealed partial class LocalGuardDb
     private void CompareWifi(NetworkInfo network, DateTimeOffset now)
     {
         if (network.Wifi is not { NetworkName.Length: > 0 } wifi) return;
-        var router = network.Current?.NetworkKey;
+        var router = RouterOfWifi(network);
         (WifiLock? Lock, string Router) before = ReadKnown(ThisPc, WifiKind).TryGetValue(wifi.NetworkName, out var known) ? Split(known.Value) : (null, string.Empty);
-        wifi.StrongerLockBefore = wifi.Lock < before.Lock ? before.Lock : null;
-        wifi.HasOtherRouter = router is not null && before.Router.Length > 0 && before.Router != router;
+        // With WPA2 a copy would have to know the password, and many routers change between WPA2 and WPA3
+        wifi.StrongerLockBefore = wifi.Lock < before.Lock && wifi.Lock < WifiLock.Wpa2 ? before.Lock : null;
+        // Cafés and hotels of one chain have the same open Wi-Fi everywhere
+        var isAlwaysOpen = IsOpen(before.Lock) && IsOpen(wifi.Lock);
+        wifi.HasOtherRouter = !isAlwaysOpen && router is not null && before.Router.Length > 0 && before.Router != router;
         if (wifi.StrongerLockBefore is null && !wifi.HasOtherRouter) SaveKnown(ThisPc, WifiKind, wifi.NetworkName, new Known(ValueOf(wifi.Lock ?? before.Lock, router ?? before.Router), known?.FirstSeen ?? now, true));
+
+        static bool IsOpen(WifiLock? kind) => kind is WifiLock.None or WifiLock.EncryptedOpen;
 
         static (WifiLock?, string) Split(string value)
         {
             var parts = value.Split('|', 2);
             return (Enum.TryParse<WifiLock>(parts[0], out var kind) ? kind : null, parts.Length > 1 ? parts[1] : string.Empty);
         }
+    }
+
+    // With a cable in use as well, the router that is known belongs to the cable
+    private static string? RouterOfWifi(NetworkInfo network) => network.Current is { IsWifi: true } current ? current.NetworkKey : null;
+
+    // A server that is missing for a while is no danger. One that was never there can be
+    private bool HasNewServer(string network, LookupSettings lookups, DateTimeOffset now)
+    {
+        if (ReadKnown(network, LookupKind).TryGetValue(FirstLook, out var known)) return lookups.Servers.Exists(s => !known.Value.Split(',').Contains(ValueOf(s), StringComparer.Ordinal));
+        SaveKnown(network, LookupKind, FirstLook, new Known(ValueOf(lookups), now, true));
+        return false;
     }
 
     private bool HasChanged(string scope, string kind, string value, DateTimeOffset now)
@@ -128,7 +153,12 @@ public sealed partial class LocalGuardDb
 
     private static string ValueOf(WifiLock? kind, string? router) => $"{kind}|{router}";
 
-    private static string ValueOf(LookupSettings lookups) => string.Join(',', lookups.Servers.Select(s => s.ServerAddress).Order(StringComparer.Ordinal));
+    private static string ValueOf(LookupSettings lookups) => string.Join(',', lookups.Servers.Select(ValueOf).Order(StringComparer.Ordinal));
+
+    // The first half of an IPv6 address comes from the provider, who can change it every day. The second half is the device
+    private static string ValueOf(LookupServer server) =>
+        server.Owner is SafeLookups.NearbyDevice or SafeLookups.OwnRouter && IPAddress.TryParse(server.ServerAddress, out var address) && address.AddressFamily == AddressFamily.InterNetworkV6
+            ? $"near:{Convert.ToHexString(address.GetAddressBytes(), 8, 8)}" : server.ServerAddress;
 
     private static string ValueOf(ProxySettings proxy) => $"{proxy.ProxyAddress}|{proxy.ScriptAddress}";
 

@@ -25,7 +25,6 @@ public sealed class PathRepairService
     private const string BackupPathKey = "path.backup.user.latest";
     private const string BackupKindKey = "path.backup.user.kind";
     private const string BackupTimestampKey = "path.backup.user.timestamp_utc";
-    private const string InitialBackupKey = "path.backup.user.initial";
 
     private readonly LocalGuardDb _db;
     private readonly IUserPathStore _store;
@@ -66,16 +65,17 @@ public sealed class PathRepairService
             var normalized = rawEntry.Trim('"');
             if (string.IsNullOrWhiteSpace(normalized)) continue;
 
-            if (!seen.Add(normalized))
+            // Variables are filled in only to compare and to look, while the entry stays as the person wrote it (e.g. %USERPROFILE%\bin)
+            var expanded = Environment.ExpandEnvironmentVariables(normalized);
+            if (!seen.Add(expanded.TrimEnd('\\', '/')))
             {
                 dupes++;
                 removed.Add($"[Duplicate] {normalized}");
                 continue;
             }
 
-            // Expand variables only to check existence, while preserving the user's literal entry (e.g. %USERPROFILE%\bin)
-            var expanded = Environment.ExpandEnvironmentVariables(normalized);
-            if (OperatingSystem.IsWindows() && expanded.StartsWith(@"\\", StringComparison.Ordinal))
+            // A folder on another computer may be out of reach now, and a variable may be newer than this program
+            if (OperatingSystem.IsWindows() && (expanded.StartsWith(@"\\", StringComparison.Ordinal) || expanded.Contains('%')))
             {
                 kept.Add(normalized);
                 continue;
@@ -120,7 +120,7 @@ public sealed class PathRepairService
                 ProposedPath: string.Empty,
                 DuplicatesRemoved: 0,
                 MissingRemoved: 0,
-                RemovedEntries: ["Automatic PATH editing is currently supported for User PATH on Windows."]);
+                RemovedEntries: ["The search path can only be cleaned on Windows."]);
         }
 
         var (original, _) = _store.Read();
@@ -138,14 +138,14 @@ public sealed class PathRepairService
     {
         if (!OperatingSystem.IsWindows())
         {
-            return (false, "Automatic User PATH cleanup is only supported on Windows.");
+            return (false, "The search path can only be cleaned on Windows.");
         }
 
         var (original, originalKind) = _store.Read();
         var (proposed, dupes, missing, _) = BuildCleanedPath(original, Directory.Exists, ignoreCase: true);
         if (dupes == 0 && missing == 0)
         {
-            return (true, "Your User PATH already has zero duplicates or missing directories.");
+            return (true, "Your search path has no double or missing folders.");
         }
 
         try
@@ -153,11 +153,6 @@ public sealed class PathRepairService
             var now = DateTimeOffset.UtcNow;
             var kindText = originalKind == RegistryValueKind.ExpandString ? "ExpandString" : "String";
 
-            if (_db.GetSetting(InitialBackupKey) is null)
-            {
-                _db.SetSetting(InitialBackupKey, original);
-            }
-            _db.SetSetting($"path.backup.user.history.{now.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture)}", original);
             _db.SetSetting(BackupPathKey, original);
             _db.SetSetting(BackupKindKey, kindText);
             _db.SetSetting(BackupTimestampKey, now.ToString("O", CultureInfo.InvariantCulture));
@@ -174,7 +169,7 @@ public sealed class PathRepairService
                 Source = "PathRepair",
                 Action = "CleanUserPath",
                 Target = "HKCU\\Environment\\Path",
-                Reason = "User requested deduplication and pruning of stale User PATH entries",
+                Reason = "The person chose to remove double and missing folders from the search path",
                 PrivilegeLevel = "StandardUser",
                 Result = "Succeeded",
                 VerificationStatus = "Verified",
@@ -185,7 +180,7 @@ public sealed class PathRepairService
         catch (Exception ex)
         {
             _logger.Error("PathRepair", "Failed updating User PATH", ex);
-            return (false, $"Failed to update User PATH: {ex.Message}");
+            return (false, $"The search path could not be changed: {ex.Message}");
         }
     }
 
@@ -193,13 +188,13 @@ public sealed class PathRepairService
     {
         if (!OperatingSystem.IsWindows())
         {
-            return (false, "User PATH restore is only supported on Windows.");
+            return (false, "The search path can only be put back on Windows.");
         }
 
         var backup = _db.GetSetting(BackupPathKey);
         if (backup is null)
         {
-            return (false, "No saved User PATH backup exists in LocalGuard database.");
+            return (false, "There is no old search path to put back.");
         }
 
         try
@@ -221,7 +216,7 @@ public sealed class PathRepairService
                 Source = "PathRepair",
                 Action = "RestoreUserPath",
                 Target = "HKCU\\Environment\\Path",
-                Reason = "User requested rollback to pre-cleanup User PATH",
+                Reason = "The person chose to put the old search path back",
                 PrivilegeLevel = "StandardUser",
                 Result = "Succeeded",
                 VerificationStatus = "Verified",
@@ -232,7 +227,7 @@ public sealed class PathRepairService
         catch (Exception ex)
         {
             _logger.Error("PathRepair", "Failed restoring previous User PATH", ex);
-            return (false, $"Failed to restore User PATH: {ex.Message}");
+            return (false, $"The old search path could not be put back: {ex.Message}");
         }
     }
 

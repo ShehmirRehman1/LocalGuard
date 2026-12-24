@@ -36,30 +36,30 @@ internal static class PdfWriter
 
             foreach (var line in pageLines)
             {
-                streamSb.Append('(').Append(EscapePdfString(ToAsciiSafe(line))).AppendLine(") Tj");
+                streamSb.Append('(').Append(EscapePdfString(ToFontLetters(line))).AppendLine(") Tj");
                 streamSb.AppendLine("T*");
             }
             streamSb.Append("ET");
 
             var streamText = streamSb.ToString();
-            var streamLen = Encoding.ASCII.GetByteCount(streamText);
+            var streamLen = Encoding.Latin1.GetByteCount(streamText);
             objects[contentObjId] = $"<< /Length {streamLen} >>\nstream\n{streamText}\nendstream";
             objects[pageObjId] = $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents {contentObjId} 0 R >>";
         }
 
         objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
         objects[2] = $"<< /Type /Pages /Kids [{string.Join(" ", pageRefs)}] /Count {pageRefs.Count} >>";
-        objects[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";
+        objects[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
 
         using var ms = new MemoryStream();
-        void WriteAscii(string s)
+        void Write(string s)
         {
-            var bytes = Encoding.ASCII.GetBytes(s);
+            var bytes = Encoding.Latin1.GetBytes(s);
             ms.Write(bytes, 0, bytes.Length);
         }
 
-        WriteAscii("%PDF-1.4\n");
-        // Write 4 high-bit (>0x80) binary marker bytes verbatim per PDF 1.4 §3.4.1 (ASCII encoding would mangle to '?')
+        Write("%PDF-1.4\n");
+        // Write 4 high-bit (>0x80) binary marker bytes verbatim per PDF 1.4 §3.4.1 
         ms.Write([0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]);
         var totalObjects = objects.Count;
         var offsets = new long[totalObjects + 1];
@@ -67,26 +67,26 @@ internal static class PdfWriter
         for (var id = 1; id <= totalObjects; id++)
         {
             offsets[id] = ms.Position;
-            WriteAscii($"{id} 0 obj\n{objects[id]}\nendobj\n");
+            Write($"{id} 0 obj\n{objects[id]}\nendobj\n");
         }
 
         var xrefOffset = ms.Position;
-        WriteAscii($"xref\n0 {totalObjects + 1}\n");
-        WriteAscii("0000000000 65535 f \n");
+        Write($"xref\n0 {totalObjects + 1}\n");
+        Write("0000000000 65535 f \n");
         for (var id = 1; id <= totalObjects; id++)
         {
-            WriteAscii($"{offsets[id]:D10} 00000 n \n");
+            Write($"{offsets[id]:D10} 00000 n \n");
         }
 
-        WriteAscii("trailer\n");
-        WriteAscii($"<< /Size {totalObjects + 1} /Root 1 0 R >>\n");
-        WriteAscii($"startxref\n{xrefOffset}\n%%EOF\n");
+        Write("trailer\n");
+        Write($"<< /Size {totalObjects + 1} /Root 1 0 R >>\n");
+        Write($"startxref\n{xrefOffset}\n%%EOF\n");
         return ms.ToArray();
     }
 
     private static string ToPdfText(string text)
     {
-        var plain = string.Join('\n', text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').Select(ToAsciiSafe));
+        var plain = string.Join('\n', text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').Select(ToFontLetters));
         return plain.Count(c => c == '?') > text.Count(c => c == '?')
             ? $"{plain}\nSome letters cannot be shown in this PDF and appear as a question mark. The other report formats show them."
             : plain;
@@ -106,7 +106,9 @@ internal static class PdfWriter
             while (idx < raw.Length)
             {
                 var len = Math.Min(maxWidth, raw.Length - idx);
-                result.Add(raw.Substring(idx, len));
+                // Between two words, or in the middle of one that is longer than a line
+                if (idx + len < raw.Length && raw.LastIndexOf(' ', idx + len, len) is var space && space > idx) len = space - idx + 1;
+                result.Add(raw.Substring(idx, len).TrimEnd());
                 idx += len;
             }
         }
@@ -115,17 +117,17 @@ internal static class PdfWriter
 
     private static readonly Dictionary<char, string> Typography = new()
     {
-        ['→'] = "->", ['–'] = "-", ['—'] = "-", ['…'] = "...", ['·'] = "|", ['’'] = "'", ['‘'] = "'", ['“'] = "\"", ['”'] = "\"", ['°'] = " deg ", ['\u00a0'] = " "
+        ['→'] = "->", ['–'] = "-", ['—'] = "-", ['…'] = "...", ['’'] = "'", ['‘'] = "'", ['“'] = "\"", ['”'] = "\"", ['\u00a0'] = " "
     };
 
-    /// <summary>The built-in PDF font has no other letters. A question mark shows that one is missing.</summary>
-    private static string ToAsciiSafe(string value)
+    /// <summary>The built-in PDF font has the letters of western Europe. A question mark shows that one is missing.</summary>
+    private static string ToFontLetters(string value)
     {
         var sb = new StringBuilder(value.Length);
         foreach (var ch in value)
         {
             if (Typography.TryGetValue(ch, out var plain)) sb.Append(plain);
-            else sb.Append(ch is >= ' ' and <= '~' ? ch : '?');
+            else sb.Append(ch is (>= ' ' and <= '~') or (>= '¡' and <= 'ÿ') ? ch : '?');
         }
 
         return sb.ToString();

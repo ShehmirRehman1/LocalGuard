@@ -13,10 +13,9 @@ public static class FirewallDoors
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(isGone);
-        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         var user = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var open = rules.Where(r => FirewallRules.IsActive(r.Value) && FirewallRules.Field(r.Value, "Action") == "Allow" && FirewallRules.Field(r.Value, "Dir") == "In").ToList();
-        var others = open.Where(r => !IsOfWindows(r.Value, windows)).ToList();
+        var others = open.Where(r => !FirewallRules.IsOfWindows(r.Value)).ToList();
         var doors = others.GroupBy(r => FirewallRules.ProgramOf(r.Value) ?? $"|{NameOf(r.Value)}", StringComparer.OrdinalIgnoreCase).Select(g =>
         {
             var program = g.Key.StartsWith('|') ? string.Empty : g.Key;
@@ -51,9 +50,6 @@ public static class FirewallDoors
         var profiles = rule.Split('|').Where(f => f.StartsWith("Profile=", StringComparison.Ordinal)).ToList();
         return profiles.Count == 0 || profiles.Contains("Profile=Public", StringComparer.Ordinal);
     }
-
-    private static bool IsOfWindows(string rule, string windows) =>
-        rule.Contains("|AppPkgId=", StringComparison.Ordinal) || NameOf(rule).StartsWith('@') || (FirewallRules.ProgramOf(rule) is { } program && InstallFolders.IsInside(program, windows));
 
     private static string NameOf(string rule) => FirewallRules.Field(rule, "Name") ?? string.Empty;
 

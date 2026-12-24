@@ -108,6 +108,9 @@ public sealed class DiskHealthInfo
     public double TotalSizeGb { get; set; }
     public double FreeSpaceGb { get; set; }
     public double? FreeSpacePercent => TotalSizeGb > 0 ? Math.Round((FreeSpaceGb / TotalSizeGb) * 100, 1) : null;
+
+    /// <summary>A share alone says little: a tenth of a big drive is still a lot of room.</summary>
+    public bool IsNearlyFull => IsLogicalVolume && ((FreeSpacePercent < 10 && FreeSpaceGb < 50) || (FreeSpacePercent < 15 && FreeSpaceGb < 20));
     public int? WearPercent { get; set; }
     public int? TemperatureCelsius { get; set; }
     public long? PowerOnHours { get; set; }

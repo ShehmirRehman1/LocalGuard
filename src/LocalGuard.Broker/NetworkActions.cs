@@ -25,7 +25,6 @@ internal sealed class NetworkActions(
     Func<DateTimeOffset> now)
 {
     private const string BadNetworks = "LocalGuard.BadNetworks.";
-    private const string PublicProfile = @"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\PublicProfile";
     private static readonly Dictionary<string, string> Nothing = new(StringComparer.Ordinal);
 
     public static bool Handles(BrokerActionId action) => action is BrokerActionId.BlockBadNetworks or BrokerActionId.UnblockBadNetworks or BrokerActionId.LockPublicNetworks or BrokerActionId.UnlockPublicNetworks
@@ -78,7 +77,7 @@ internal sealed class NetworkActions(
     private async Task<BrokerResult> BlockAsync(CancellationToken ct)
     {
         // The makers of the list ask to download it at most once a day
-        if (GuardRules.ReadBadNetworks(readRules()) is { } blocked && blocked.ListDate >= DateOnly.FromDateTime(now().UtcDateTime)) return Done("The newest list of known attackers is already in use.");
+        if (GuardRules.BadNetworksLoadedOn(readRules()) >= DateOnly.FromDateTime(now().UtcDateTime)) return Done("The newest list of known attackers is already in use.");
 
         var (v4, v6) = await download(ct).ConfigureAwait(false);
         if (BadNetworkList.Read(v4, v6, now(), out var problem) is not { } list) return Failed(problem);
@@ -90,7 +89,11 @@ internal sealed class NetworkActions(
             {
                 [NetworkScripts.Networks] = string.Join(',', parts[i]), [NetworkScripts.Part] = (i + 1).ToString(CultureInfo.InvariantCulture), [NetworkScripts.Note] = list.NoteFor(i + 1)
             }).ConfigureAwait(false);
-            if (!last.Succeeded) break;
+            if (last.Succeeded) continue;
+
+            // Half of a new list beside half of an old one would look like no protection and could not be taken away in the app
+            await run(NetworkScripts.RemoveRules, With(NetworkScripts.Rule, BadNetworks)).ConfigureAwait(false);
+            return Failed(HasRulesOf(BadNetworks) ? $"Windows took only a part of the list, and did not remove it again. {last.Summary}" : $"Windows did not take the whole list, so nothing is blocked now. Try again. {last.Summary}");
         }
 
         // The list before this one can have been longer
@@ -100,11 +103,12 @@ internal sealed class NetworkActions(
 
     private async Task<BrokerResult> RemoveAsync(string start, string done)
     {
-        bool IsThere() => readRules().Keys.Any(k => k.StartsWith(start, StringComparison.Ordinal));
-        if (!IsThere()) return Failed("There is no such rule of LocalGuard in the firewall any more.");
+        if (!HasRulesOf(start)) return Failed("There is no such rule of LocalGuard in the firewall any more.");
         var result = await run(NetworkScripts.RemoveRules, With(NetworkScripts.Rule, start)).ConfigureAwait(false);
-        return IsThere() ? Failed($"Windows did not remove the firewall rules. {result.Summary}") : Done(done);
+        return HasRulesOf(start) ? Failed($"Windows did not remove the firewall rules. {result.Summary}") : Done(done);
     }
+
+    private bool HasRulesOf(string start) => readRules().Keys.Any(k => k.StartsWith(start, StringComparison.Ordinal));
 
     private async Task<BrokerResult> SetLockAsync(bool isLocked)
     {
@@ -115,18 +119,21 @@ internal sealed class NetworkActions(
     private async Task<BrokerResult> UseSafeLookupsAsync()
     {
         var result = await run(NetworkScripts.UseSafeLookups, Nothing).ConfigureAwait(false);
+        if (result.ExitCode == NetworkScripts.NothingToDo) return Failed("This PC is in no network now, so nothing was changed.");
         if (result.Succeeded) result = await run(NetworkScripts.TestLookups, Nothing).ConfigureAwait(false);
         if (result.Succeeded) return Done($"{SafeLookups.Name} finds websites for this PC now, and answered a test.");
 
         // Without an answer no website would open, so everything goes back
         var back = await run(NetworkScripts.PutLookupsBack, Nothing).ConfigureAwait(false);
         RunContext.Log.Warn("Network", $"Safer lookups did not work: {result.Summary} {result.RedactedOutput}");
+        if (back.ExitCode == NetworkScripts.NothingToDo) return Failed($"Nothing was changed. {result.Summary}");
         return Failed(back.Succeeded ? $"{SafeLookups.Name} did not answer in this network, so everything is as before." : $"{SafeLookups.Name} did not answer in this network, and the old servers could not be put back. {back.Summary}");
     }
 
     private async Task<BrokerResult> PutLookupsBackAsync()
     {
         var result = await run(NetworkScripts.PutLookupsBack, Nothing).ConfigureAwait(false);
+        if (result.ExitCode == NetworkScripts.NothingToDo) return Failed("LocalGuard has not changed the lookups, so there is nothing to put back.");
         return result.Succeeded ? Done("Websites are found as before.") : Failed($"The old servers could not be put back. {result.Summary} {result.RedactedOutput}".Trim());
     }
 
@@ -160,9 +167,14 @@ internal sealed class NetworkActions(
 
     private static bool? ReadPublicLock()
     {
-        if (!OperatingSystem.IsWindows()) return null;
-        using var profile = Registry.LocalMachine.OpenSubKey(PublicProfile);
-        return profile is null ? null : profile.GetValue("DoNotAllowExceptions") is int and not 0;
+        return GuardRules.ReadPublicLock(ReadNumber);
+
+        static int? ReadNumber(string path, string name)
+        {
+            if (!OperatingSystem.IsWindows()) return null;
+            using var key = Registry.LocalMachine.OpenSubKey(path);
+            return key?.GetValue(name) as int?;
+        }
     }
 
     private static Dictionary<string, string> With(string name, string value) => new(StringComparer.Ordinal) { [name] = value };

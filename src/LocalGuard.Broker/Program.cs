@@ -21,66 +21,21 @@ var parsed = BrokerProgramHelpers.ParseCliArgs(args);
 if (parsed.ParseError is not null)
 {
     await Console.Error.WriteLineAsync($"Usage error: {parsed.ParseError}").ConfigureAwait(false);
-    await Console.Error.WriteLineAsync("Usage: LocalGuard.Broker --request <request.json> --result <result.json>").ConfigureAwait(false);
+    await Console.Error.WriteLineAsync("Usage: LocalGuard.Broker --batch-request <request.json> --pipe <name> --result <result.json>").ConfigureAwait(false);
     return 1;
 }
 
-if (parsed.IsBatchMode)
+var (resOk, canonicalResPath, resErr) = BrokerProgramHelpers.ValidateIpcFilePath(parsed.ResultPath, "localguard-batch-res-", mustExist: false);
+if (!resOk || canonicalResPath is null)
 {
-    var (resOk, canonicalResPath, resErr) = BrokerProgramHelpers.ValidateIpcFilePath(parsed.ResultPath, "localguard-batch-res-", mustExist: false);
-    if (!resOk || canonicalResPath is null)
-    {
-        await Console.Error.WriteLineAsync($"Rejected batch result path: {resErr}").ConfigureAwait(false);
-        return 1;
-    }
-
-    return await RunBatchModeAsync(parsed.BatchRequestPath!, parsed.PipeName, canonicalResPath, jsonOptions, lineJsonOptions).ConfigureAwait(false);
-}
-
-var (singleReqOk, canonicalReqPath, singleReqErr) = BrokerProgramHelpers.ValidateIpcFilePath(parsed.RequestPath, "localguard-req-", mustExist: true);
-var (singleResOk, canonicalSingleResPath, singleResErr) = BrokerProgramHelpers.ValidateIpcFilePath(parsed.ResultPath, "localguard-res-", mustExist: false);
-if (!singleReqOk || canonicalReqPath is null || !singleResOk || canonicalSingleResPath is null)
-{
-    await Console.Error.WriteLineAsync($"Usage/path validation failed: {singleReqErr ?? singleResErr}").ConfigureAwait(false);
+    await Console.Error.WriteLineAsync($"Rejected batch result path: {resErr}").ConfigureAwait(false);
     return 1;
 }
 
-if (!BrokerProgramHelpers.IsProcessElevated())
-{
-    var denied = new BrokerResult
-    {
-        Succeeded = false,
-        ExitCode = 5,
-        Summary = "LocalGuard.Broker must be launched with Administrator / root privileges.",
-        RedactedOutput = "Elevation required."
-    };
-    BrokerProgramHelpers.SafeWriteResultJson(canonicalSingleResPath, JsonSerializer.Serialize(denied, jsonOptions));
-    return denied.ExitCode;
-}
-
-BrokerResult singleResult;
-try
-{
-    var reqJson = await File.ReadAllTextAsync(canonicalReqPath).ConfigureAwait(false);
-    var request = JsonSerializer.Deserialize<BrokerRequest>(reqJson, jsonOptions);
-    singleResult = request is null
-        ? new BrokerResult { Succeeded = false, ExitCode = 2, Summary = "Request JSON could not be parsed." }
-        : await BrokerExecutor.ExecuteAsync(request).ConfigureAwait(false);
-}
-catch (Exception ex)
-{
-    singleResult = new BrokerResult { Succeeded = false, ExitCode = 1, Summary = ex.Message, RedactedOutput = ex.Message };
-}
-finally
-{
-    BrokerProgramHelpers.SafeDeleteRequestFile(canonicalReqPath);
-}
-
-BrokerProgramHelpers.SafeWriteResultJson(canonicalSingleResPath, JsonSerializer.Serialize(singleResult, jsonOptions));
-return singleResult.ExitCode;
+return await RunBatchModeAsync(parsed.BatchRequestPath, parsed.PipeName, canonicalResPath, jsonOptions, lineJsonOptions).ConfigureAwait(false);
 
 static async Task<int> RunBatchModeAsync(
-    string rawReqFile,
+    string? rawReqFile,
     string? pipe,
     string canonicalResFile,
     JsonSerializerOptions jsonOptions,

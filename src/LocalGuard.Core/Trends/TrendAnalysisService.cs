@@ -3,8 +3,11 @@ using LocalGuard.Core.Models;
 
 namespace LocalGuard.Core.Trends;
 
+/// <summary>Compares the newest scan with the oldest saved one. The words are shown as they are.</summary>
 public static class TrendAnalysisService
 {
+    private const string Worse = "Worse", Better = "Better", Same = "Same";
+
     public static TrendReport Analyze(IReadOnlyList<DeviceScanSnapshot> snapshotsDescending)
     {
         ArgumentNullException.ThrowIfNull(snapshotsDescending);
@@ -12,7 +15,7 @@ public static class TrendAnalysisService
         var report = new TrendReport { SnapshotsAnalyzed = snapshotsDescending.Count };
         if (snapshotsDescending.Count < 2)
         {
-            report.Summary = "Need at least 2 saved scans to compute historical device trends.";
+            report.Summary = "There is only one scan so far. After the next one you see here what changed.";
             return report;
         }
 
@@ -21,20 +24,19 @@ public static class TrendAnalysisService
         var oldest = ordered[^1];
 
         // 1. Primary disk free space delta (include 0.0 GB full drives!)
-        var latestVol = latest.HardwareInfo.Disks.FirstOrDefault(d => d.IsLogicalVolume && d.TotalSizeGb > 0)
-                        ?? latest.HardwareInfo.Disks.FirstOrDefault(d => !d.IsPhysicalDisk && d.TotalSizeGb > 0);
+        var latestVol = latest.HardwareInfo.Disks.FirstOrDefault(d => d.IsLogicalVolume && d.TotalSizeGb > 0);
         var oldestVol = oldest.HardwareInfo.Disks.FirstOrDefault(d =>
             !d.IsPhysicalDisk && d.Name.Equals(latestVol?.Name, StringComparison.OrdinalIgnoreCase));
         if (latestVol is not null && oldestVol is not null)
         {
             var delta = Math.Round(latestVol.FreeSpaceGb - oldestVol.FreeSpaceGb, 1);
-            var dir = delta switch { <= -5.0 => "Degrading", >= 2.0 => "Improving", _ => "Stable" };
+            var dir = delta switch { <= -5.0 => Worse, >= 2.0 => Better, _ => Same };
             report.Indicators.Add(new TrendIndicator
             {
                 Metric = $"Free space ({latestVol.Name})",
                 Direction = dir,
-                Status = delta <= -15.0 || latestVol.FreeSpacePercent < 10.0 ? HealthStatus.AttentionRequired : HealthStatus.Healthy,
-                Detail = $"{oldestVol.FreeSpaceGb:F1} GB -> {latestVol.FreeSpaceGb:F1} GB ({(delta >= 0 ? "+" : "")}{delta:F1} GB across {ordered.Count} scans)"
+                Status = latestVol.IsNearlyFull ? HealthStatus.AttentionRequired : HealthStatus.Healthy,
+                Detail = $"{oldestVol.FreeSpaceGb:F1} GB before, {latestVol.FreeSpaceGb:F1} GB now"
             });
         }
 
@@ -46,10 +48,10 @@ public static class TrendAnalysisService
             var wearDelta = lw - ow;
             report.Indicators.Add(new TrendIndicator
             {
-                Metric = $"SSD Wear ({latestWearDisk.Name})",
-                Direction = wearDelta >= 3 ? "Degrading" : "Stable",
+                Metric = $"Wear of {latestWearDisk.Name}",
+                Direction = wearDelta >= 3 ? Worse : Same,
                 Status = lw >= 80 ? HealthStatus.AttentionRequired : HealthStatus.Healthy,
-                Detail = $"{ow}% -> {lw}% ({(wearDelta >= 0 ? "+" : "")}{wearDelta}%)"
+                Detail = $"{ow}% before, {lw}% now"
             });
         }
 
@@ -60,10 +62,10 @@ public static class TrendAnalysisService
             var batDelta = Math.Round(lb - ob, 1);
             report.Indicators.Add(new TrendIndicator
             {
-                Metric = "Battery Wear",
-                Direction = batDelta >= 3.0 ? "Degrading" : "Stable",
+                Metric = "Battery wear",
+                Direction = batDelta >= 3.0 ? Worse : Same,
                 Status = lb >= 35.0 ? HealthStatus.AttentionRequired : HealthStatus.Healthy,
-                Detail = $"{ob:F1}% -> {lb:F1}% ({(batDelta >= 0 ? "+" : "")}{batDelta:F1}%)"
+                Detail = $"{ob:F0}% before, {lb:F0}% now"
             });
         }
 
@@ -74,16 +76,16 @@ public static class TrendAnalysisService
         var findingDelta = latest.Findings.Count - oldest.Findings.Count;
         report.Indicators.Add(new TrendIndicator
         {
-            Metric = "Open Findings",
-            Direction = findingDelta > 0 ? "Degrading" : (findingDelta < 0 ? "Improving" : "Stable"),
+            Metric = "Problems and hints",
+            Direction = findingDelta > 0 ? Worse : (findingDelta < 0 ? Better : Same),
             Status = latest.OverallStatus,
-            Detail = $"{oldest.Findings.Count} -> {latest.Findings.Count} findings"
+            Detail = $"{oldest.Findings.Count} before, {latest.Findings.Count} now"
         });
 
-        var degradingCount = report.Indicators.Count(i => i.Direction == "Degrading");
-        report.Summary = degradingCount > 0
-            ? $"{Words.Count(degradingCount, "thing is", "things are")} getting worse over {ordered.Count} scans."
-            : $"Device health trends look stable or improving across {ordered.Count} scans.";
+        var worse = report.Indicators.Count(i => i.Direction == Worse);
+        report.Summary = worse > 0
+            ? $"{Words.Count(worse, "thing is", "things are")} getting worse over {ordered.Count} scans."
+            : $"Nothing got worse over {ordered.Count} scans.";
 
         return report;
     }
@@ -93,10 +95,10 @@ public static class TrendAnalysisService
         var crashDelta = latest.HardwareInfo.RecentCrashes.Count - oldest.HardwareInfo.RecentCrashes.Count;
         report.Indicators.Add(new TrendIndicator
         {
-            Metric = "7-Day Crash Events",
-            Direction = crashDelta > 0 ? "Degrading" : (crashDelta < 0 ? "Improving" : "Stable"),
+            Metric = "Crashes in 7 days",
+            Direction = crashDelta > 0 ? Worse : (crashDelta < 0 ? Better : Same),
             Status = latest.HardwareInfo.RecentCrashes.Count >= 3 ? HealthStatus.AttentionRequired : HealthStatus.Healthy,
-            Detail = $"{oldest.HardwareInfo.RecentCrashes.Count} -> {latest.HardwareInfo.RecentCrashes.Count} events"
+            Detail = $"{oldest.HardwareInfo.RecentCrashes.Count} before, {latest.HardwareInfo.RecentCrashes.Count} now"
         });
     }
 }

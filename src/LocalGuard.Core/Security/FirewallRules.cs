@@ -19,7 +19,24 @@ public static partial class FirewallRules
 
     public static bool IsRuleId(string? id) => id is { Length: > 0 and <= LongestId } && RuleIdRegex().IsMatch(id);
 
-    /// <summary>Returns why the rule stays as it is, or null when it may be turned off.</summary>
+    /// <summary>Also names that programs give their rules themselves, such as "Example-In". Only for a rule that the person chose.</summary>
+    public static bool IsRuleName(string? id) => id is { Length: > 0 and <= LongestId } && id.IndexOfAny(['*', '?', '[', ']', '`', '"', '<', '>', '|']) < 0 && !id.Any(char.IsControl);
+
+    /// <summary>Returns why a rule that the person chose stays as it is, or null. Its program can still be there, or it can be for a port only.</summary>
+    public static string? WhyNotClose(string? id, string? text)
+    {
+        if (!IsRuleName(id)) return "This is not a kind of firewall rule that LocalGuard changes.";
+        if (text is null) return "The firewall rule is no longer there.";
+        if (IsOfWindows(text)) return "The firewall rule belongs to Windows.";
+        if (Field(text, "Action") != "Allow") return "The firewall rule does not let anything through, so it stays.";
+        return IsActive(text) ? null : "The firewall rule is already off.";
+    }
+
+    /// <summary>Rules of Windows have translated names, and those of the Store name a package.</summary>
+    public static bool IsOfWindows(string text) =>
+        text.Contains("|AppPkgId=", StringComparison.Ordinal) || Field(text, "Name")?.StartsWith('@') == true || (ProgramOf(text) is { } program && InstallFolders.IsInside(program, Environment.GetFolderPath(Environment.SpecialFolder.Windows)));
+
+    /// <summary>Returns why the rule stays as it is, or null when it may be turned off because its program is gone.</summary>
     public static string? FindProblem(string? id, string? text, Func<string, bool> isGone)
     {
         ArgumentNullException.ThrowIfNull(isGone);
@@ -52,10 +69,14 @@ public static partial class FirewallRules
     {
         ArgumentNullException.ThrowIfNull(text);
         var program = ProgramOf(text) ?? string.Empty;
-        var name = Field(text, "Name") is { Length: > 0 } given && !given.StartsWith('@') ? given : Path.GetFileNameWithoutExtension(program);
+        var name = NameOf(text);
         var protocol = Field(text, "Protocol") switch { "6" => " TCP", "17" => " UDP", _ => string.Empty };
-        return $"{name}, {(Field(text, "Dir") == "Out" ? "outgoing" : "incoming")}{protocol} ({program})";
+        return $"{name}, {(Field(text, "Dir") == "Out" ? "outgoing" : "incoming")}{protocol}{(program.Length > 0 ? $" ({program})" : string.Empty)}";
     }
+
+    /// <summary>What the rule is called, or else its program.</summary>
+    public static string NameOf(string text) =>
+        Field(text, "Name") is { Length: > 0 } given && !given.StartsWith('@') ? given : ProgramOf(text) is { } program ? Path.GetFileNameWithoutExtension(program) : "A rule without a name";
 
     private static string Plain(string text) => text.Replace("|Active=TRUE|", "|Active=FALSE|", StringComparison.Ordinal);
 

@@ -84,18 +84,26 @@ public static class ConnectionReader
 
     private static List<T> Rows<T>(AddressFamily family, int rowSize, Func<IntPtr, T> read)
     {
+        const int isUnknown = 50; // no IPv6 on this PC
         var size = 0;
-        if (GetExtendedTcpTable(IntPtr.Zero, ref size, false, (int)family, EstablishedOnly, 0) != TooSmall) return [];
-        size += rowSize * 64; // more can arrive between the two questions
-        var table = Marshal.AllocHGlobal(size);
-        try
+        var code = GetExtendedTcpTable(IntPtr.Zero, ref size, false, (int)family, EstablishedOnly, 0);
+        // Connections come and go between two questions, so the first answer can already be too small
+        for (var tries = 0; code == TooSmall && tries < 5; tries++)
         {
-            return GetExtendedTcpTable(table, ref size, false, (int)family, EstablishedOnly, 0) == 0 ? [.. Enumerable.Range(0, Marshal.ReadInt32(table)).Select(i => read(table + 4 + i * rowSize))] : [];
+            size += rowSize * 64;
+            var table = Marshal.AllocHGlobal(size);
+            try
+            {
+                code = GetExtendedTcpTable(table, ref size, false, (int)family, EstablishedOnly, 0);
+                if (code == 0) return [.. Enumerable.Range(0, Marshal.ReadInt32(table)).Select(i => read(table + 4 + i * rowSize))];
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(table);
+            }
         }
-        finally
-        {
-            Marshal.FreeHGlobal(table);
-        }
+
+        return code is 0 or isUnknown ? [] : throw new InvalidOperationException($"Windows did not show the connections (code {code}).");
     }
 
     private static int PortOf(IntPtr row, int place) => (Marshal.ReadByte(row, place) << 8) | Marshal.ReadByte(row, place + 1);

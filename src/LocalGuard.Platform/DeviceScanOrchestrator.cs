@@ -158,7 +158,7 @@ public sealed class DeviceScanOrchestrator
         snapshot.HardwareInfo = hardware;
         snapshot.SecurityPosture = security;
         snapshot.Network = network;
-        if (_network is not null) _db.RememberNetwork(network, snapshot.TimestampUtc);
+        if (_network is not null) _db.RememberNetwork(network, snapshot.TimestampUtc, ledger.ToCoverage().Checks.Exists(c => c is { Id: "network.doors", IsAnswered: true }));
         snapshot.SoftwareInventory = software;
         snapshot.Diagnostics = diagnostics;
         snapshot.Updates = updates;

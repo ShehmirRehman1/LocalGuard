@@ -262,7 +262,7 @@ public sealed partial class LocalGuardDb
         cmd.Parameters.AddWithValue("$verify", record.VerificationStatus);
         cmd.Parameters.AddWithValue("$details", SecretRedactor.Redact(record.Details));
         cmd.ExecuteNonQuery();
-        // The history keeps a limited number of entries, the log keeps all of them for 90 days
+        // The history shows the newest entries only, the log has all of the last 90 days
         RunContext.Log.Log(new LogEvent(LogLevel.Info, "change", record.Source, $"{record.Action} {record.Target}: {record.Result}. {record.Reason}") { Outcome = record.VerificationStatus });
     }
 

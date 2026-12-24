@@ -103,7 +103,7 @@ public sealed class LocalNotificationService(ILocalGuardLogger? logger = null, F
                 }
 
                 _logger.Warn("Notifications", $"Windows Toast returned exit {res.ExitCode}: {res.StdErr}");
-                return (false, "Toast notification unavailable in non-interactive session; logged locally instead.");
+                return (false, "Windows did not show the notification. The result is in Activity.");
             }
 
             if (OperatingSystem.IsMacOS())
@@ -120,21 +120,21 @@ public sealed class LocalNotificationService(ILocalGuardLogger? logger = null, F
                     ],
                     8_000,
                     ct).ConfigureAwait(false);
-                return (res.Started && res.ExitCode == 0, res.ExitCode == 0 ? "Displayed macOS notification." : "macOS notification unavailable.");
+                return (res.Started && res.ExitCode == 0, res.ExitCode == 0 ? "macOS took the notification." : "macOS did not show the notification.");
             }
 
             if (ProcessRunner.CommandExists("notify-send"))
             {
                 var res = await ProcessRunner.RunAsync("notify-send", ["--", cleanTitle, cleanBody], 8_000, ct).ConfigureAwait(false);
-                return (res.Started && res.ExitCode == 0, res.ExitCode == 0 ? "Displayed Linux notify-send alert." : "Linux notification unavailable.");
+                return (res.Started && res.ExitCode == 0, res.ExitCode == 0 ? "Linux took the notification." : "Linux did not show the notification.");
             }
 
-            return (false, "No desktop notification provider available on this platform.");
+            return (false, "This system has no program that shows notifications.");
         }
         catch (Exception ex)
         {
             _logger.Warn("Notifications", "Local notification dispatch failed", ex);
-            return (false, $"Notification skipped: {ex.Message}");
+            return (false, $"The notification could not be shown: {ex.Message}");
         }
     }
 }

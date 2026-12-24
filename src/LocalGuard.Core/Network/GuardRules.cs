@@ -22,7 +22,7 @@ public static partial class GuardRules
     private const int NetworksForOneRule = 500;
     private const int LongestPath = 400;
 
-    [GeneratedRegex(@"List of (?<day>\d{4}-\d{2}-\d{2}), (?<count>\d{1,6}) networks, part (?<part>\d{1,3}) of (?<parts>\d{1,3})\.", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"List of (?<day>\d{4}-\d{2}-\d{2}), (?<count>\d{1,6}) networks, part (?<part>\d{1,3}) of (?<parts>\d{1,3}), loaded (?<loaded>\d{4}-\d{2}-\d{2})\.", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex NoteRegex();
 
     [GeneratedRegex(@"^LocalGuard\.CutOff\.[0-9A-F]{16}\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
@@ -49,6 +49,19 @@ public static partial class GuardRules
         }
 
         return new BadNetworksState(note.Count, note.Day);
+    }
+
+    /// <summary>When the list was downloaded. The list itself can be some days older. Null while the list is not in use as a whole.</summary>
+    public static DateOnly? BadNetworksLoadedOn(IReadOnlyDictionary<string, string> rules) => ReadBadNetworks(rules) is null ? null : Note(rules[BadNetworksName(Inwards, 1)])?.Loaded;
+
+    /// <summary>Whether nobody gets in from public networks. Null when Windows did not show it. A rule of a company counts more than the own setting.</summary>
+    /// <param name="read">Reads one number of the registry of this PC, by key and name.</param>
+    public static bool? ReadPublicLock(Func<string, string, int?> read)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        const string own = @"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\PublicProfile", company = @"SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile";
+        if (read(own, "EnableFirewall") is not { } isOn) return null;
+        return (read(company, "EnableFirewall") ?? isOn) != 0 && (read(company, "DoNotAllowExceptions") ?? read(own, "DoNotAllowExceptions") ?? 0) != 0;
     }
 
     /// <summary>The same program always gets the same id.</summary>
@@ -87,11 +100,13 @@ public static partial class GuardRules
 
     private static bool Blocks(string rule, string way) => FirewallRules.IsActive(rule) && FirewallRules.Field(rule, "Action") == "Block" && FirewallRules.Field(rule, "Dir") == way;
 
-    private static (DateOnly Day, int Count, int Parts)? Note(string rule)
+    private static (DateOnly Day, int Count, int Parts, DateOnly Loaded)? Note(string rule)
     {
         var match = NoteRegex().Match(FirewallRules.Field(rule, "Desc") ?? string.Empty);
-        return match.Success && DateOnly.TryParseExact(match.Groups["day"].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
-            ? (day, int.Parse(match.Groups["count"].Value, CultureInfo.InvariantCulture), int.Parse(match.Groups["parts"].Value, CultureInfo.InvariantCulture))
+        return match.Success && IsDay("day", out var day) && IsDay("loaded", out var loaded)
+            ? (day, int.Parse(match.Groups["count"].Value, CultureInfo.InvariantCulture), int.Parse(match.Groups["parts"].Value, CultureInfo.InvariantCulture), loaded)
             : null;
+
+        bool IsDay(string part, out DateOnly found) => DateOnly.TryParseExact(match.Groups[part].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out found);
     }
 }

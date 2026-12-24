@@ -18,7 +18,7 @@ public static partial class VersionStabilityFilter
     private static partial Regex RevisionDashRegex();
 
     private static readonly HashSet<string> RevisionedSources =
-        new(["apt", "dnf", "pacman", "snap", "Flatpak", "Homebrew"], StringComparer.OrdinalIgnoreCase);
+        new(["WinGet", "Scoop", "apt", "dnf", "pacman", "snap", "Flatpak", "Homebrew"], StringComparer.OrdinalIgnoreCase);
 
     public static bool IsPreReleaseVersion(string? version)
     {
@@ -34,16 +34,18 @@ public static partial class VersionStabilityFilter
     }
 
     /// <summary>
-    /// Judges a version by its package manager's own rules. Linux packages and Homebrew end in a packaging revision
+    /// Judges a version by its package manager's own rules. Linux packages, Homebrew, WinGet and Scoop can end in a packaging revision
     /// ("1.2.3-1"), which in SemVer would mean a pre-release; distributions mark real pre-releases with "~rc1".
     /// </summary>
     public static bool IsPreReleaseVersion(string? version, string? source)
     {
         if (string.IsNullOrWhiteSpace(version)) return false;
         return RevisionedSources.Contains((source ?? string.Empty).Split(':')[0].Trim())
-            ? IsPreReleaseVersion(RevisionDashRegex().Replace(version.Replace('~', '.'), "."))
+            ? IsPreReleaseVersion(WithRevisionAsPart(version.Replace('~', '.')))
             : IsPreReleaseVersion(version);
     }
+
+    internal static string WithRevisionAsPart(string version) => RevisionDashRegex().Replace(version, ".");
 
     public static string? BuildPackageInfoUrl(string? source, string? packageId)
     {
@@ -64,16 +66,7 @@ public static partial class VersionStabilityFilter
         switch (ecosystem)
         {
             case "winget":
-            {
-                var firstDot = trimmedId.IndexOf('.');
-                if (firstDot <= 0 || firstDot >= trimmedId.Length - 1)
-                {
-                    return $"https://winget.run/pkg/{cleanId}";
-                }
-                var publisher = Uri.EscapeDataString(trimmedId[..firstDot]);
-                var pkgName = Uri.EscapeDataString(trimmedId[(firstDot + 1)..]);
-                return $"https://winget.run/pkg/{publisher}/{pkgName}";
-            }
+                return $"https://winstall.app/apps/{cleanId}";
             case "chocolatey":
                 return $"https://community.chocolatey.org/packages/{cleanId}";
             case "npm" or "pnpm" or "bun":

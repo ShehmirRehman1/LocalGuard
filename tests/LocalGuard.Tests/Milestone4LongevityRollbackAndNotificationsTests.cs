@@ -69,31 +69,31 @@ public sealed class Milestone4LongevityRollbackAndNotificationsTests
     [Fact]
     public void BrokerValidation_ValidatesExportDriversBackupFailClosed()
     {
-        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateStep(new BrokerBatchStep
         {
             Action = BrokerActionId.ExportDriversBackup,
             TargetId = null
         }).IsValid);
 
-        Assert.True(BrokerRequestRules.ValidateRequest(new BrokerRequest
+        Assert.True(BrokerRequestRules.ValidateStep(new BrokerBatchStep
         {
             Action = BrokerActionId.ExportDriversBackup,
             TargetId = "drivers-20261217-120000"
         }).IsValid);
 
-        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest
+        Assert.False(BrokerRequestRules.ValidateStep(new BrokerBatchStep
         {
             Action = BrokerActionId.ExportDriversBackup,
             TargetId = "../escape"
         }).IsValid);
 
-        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest
+        Assert.False(BrokerRequestRules.ValidateStep(new BrokerBatchStep
         {
             Action = BrokerActionId.ExportDriversBackup,
             TargetId = "bad\\path"
         }).IsValid);
 
-        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest
+        Assert.False(BrokerRequestRules.ValidateStep(new BrokerBatchStep
         {
             Action = BrokerActionId.ExportDriversBackup,
             TargetId = "slug; calc.exe"
@@ -377,8 +377,6 @@ public sealed class Milestone4LongevityRollbackAndNotificationsTests
 
     private sealed class NoOpBrokerClient : IBrokerClient
     {
-        public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken ct) =>
-            Task.FromResult(new BrokerResult { Succeeded = true, ExitCode = 0, Summary = "OK" });
         public Task<BrokerBatchResult> ExecuteBatchAsync(BrokerBatchRequest request, Action<BrokerStreamEvent>? onStreamEvent, CancellationToken ct) =>
             Task.FromResult(new BrokerBatchResult { Succeeded = true });
     }

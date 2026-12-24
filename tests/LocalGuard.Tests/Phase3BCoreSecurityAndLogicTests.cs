@@ -105,8 +105,8 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
     }
 
     [Theory]
-    [InlineData("WinGet:User", "Microsoft.VisualStudio.Code", "https://winget.run/pkg/Microsoft/VisualStudio.Code")]
-    [InlineData("WinGet", "SingleName", "https://winget.run/pkg/SingleName")]
+    [InlineData("WinGet:User", "Microsoft.VisualStudio.Code", "https://winstall.app/apps/Microsoft.VisualStudio.Code")]
+    [InlineData("WinGet", "SingleName", "https://winstall.app/apps/SingleName")]
     [InlineData("npm", "@openai/codex", "https://www.npmjs.com/package/%40openai/codex")]
     [InlineData("npm", "@openai/codex/extra", null)]
     [InlineData("composer", "laravel/framework", "https://packagist.org/packages/laravel/framework")]
@@ -502,7 +502,7 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
                 [
                     new DiskHealthInfo { Name = "/dev/nvme0n1", ReadErrorsUncorrected = 2, Status = HealthStatus.Healthy },
                     new DiskHealthInfo { Name = "/dev/sda", TemperatureCelsius = 68, Status = HealthStatus.Healthy },
-                    new DiskHealthInfo { Name = "DataVol", IsLogicalVolume = true, TotalSizeGb = 2000, FreeSpaceGb = 150 }
+                    new DiskHealthInfo { Name = "DataVol", IsLogicalVolume = true, TotalSizeGb = 2000, FreeSpaceGb = 15 }
                 ],
                 Gpus =
                 [
@@ -582,7 +582,7 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
             }
         };
         var trends = TrendAnalysisService.Analyze([older, newer]);
-        Assert.Contains(trends.Indicators, i => i.Metric.Contains("Free space (C:)", StringComparison.Ordinal) && i.Status == HealthStatus.AttentionRequired && i.Detail.Contains("-25.0 GB", StringComparison.Ordinal));
+        Assert.Contains(trends.Indicators, i => i.Metric.Contains("Free space (C:)", StringComparison.Ordinal) && i.Status == HealthStatus.AttentionRequired && i.Detail == "25.0 GB before, 0.0 GB now");
 
         // SnapshotDiffService tells different rules apart and normalizes 'v' version prefix
         var diff = SnapshotDiffService.Compare(

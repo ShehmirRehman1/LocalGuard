@@ -120,6 +120,38 @@ public sealed class HiddenLeftoverTests : IDisposable
         Assert.Empty(store.List());
     }
 
+    [WindowsTheory]
+    [InlineData(RuleId, "v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=8080|Name=Home server|", "Home server")]
+    [InlineData("Example-Server-In", @"v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|App=C:\Acme\server.exe|Name=Server|", "server")]
+    public async Task Helper_ClosesADoorOfAPort_OrWithItsOwnName_AndOpensItAgain(string id, string rule, string name)
+    {
+        var (firewall, helper, store) = Helper();
+        firewall.Rules[id] = rule;
+        Assert.True(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.CloseFirewallDoor, TargetId = id }).IsValid);
+
+        Assert.True((await helper.ExecuteAsync(BrokerActionId.CloseFirewallDoor, id)).Succeeded);
+        Assert.Contains("Active=FALSE", firewall.Rules[id], StringComparison.Ordinal);
+        Assert.Equal(name, Assert.Single(store.List()).Info.AppName);
+
+        Assert.True((await helper.ExecuteAsync(BrokerActionId.TurnOnFirewallRule, store.List()[0].Id)).Succeeded);
+        Assert.Equal(rule, firewall.Rules[id]);
+    }
+
+    [WindowsTheory]
+    [InlineData(RuleId, "v2.33|Action=Allow|Active=TRUE|Dir=In|LPort=5353|Name=@FirewallAPI.dll,-1|")]
+    [InlineData(RuleId, "v2.33|Action=Allow|Active=TRUE|Dir=In|Name=Some app|AppPkgId=S-1-15-2-1|")]
+    [InlineData(RuleId, "v2.33|Action=Block|Active=TRUE|Dir=In|LPort=80|Name=Mine|")]
+    [InlineData(RuleId, "v2.33|Action=Allow|Active=FALSE|Dir=In|LPort=80|Name=Mine|")]
+    [InlineData("Any*", "v2.33|Action=Allow|Active=TRUE|Dir=In|LPort=80|Name=Mine|")]
+    public async Task Helper_ClosesNoRuleOfWindows_NoBlock_AndNoPattern(string id, string rule)
+    {
+        var (firewall, helper, store) = Helper();
+        firewall.Rules[id] = rule;
+        Assert.False((await helper.ExecuteAsync(BrokerActionId.CloseFirewallDoor, id)).Succeeded);
+        Assert.Empty(firewall.Runs);
+        Assert.Empty(store.List());
+    }
+
     [WindowsFact]
     public async Task Helper_LooksItself_WhetherWindowsDidIt()
     {
@@ -186,7 +218,7 @@ public sealed class HiddenLeftoverTests : IDisposable
     [InlineData(BrokerActionId.TurnOnFirewallRule, "0123456789abcdef0123456789abcdef", null, true)]
     [InlineData(BrokerActionId.DeleteFirewallRule, "..", null, false)]
     public void Broker_ChecksTheRequest(BrokerActionId action, string? target, string? version, bool expected) =>
-        Assert.Equal(expected, BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = action, TargetId = target, TargetVersion = version }).IsValid);
+        Assert.Equal(expected, BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = action, TargetId = target, TargetVersion = version }).IsValid);
 
     // ---- finding ----
 

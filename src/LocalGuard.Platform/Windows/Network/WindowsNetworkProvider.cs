@@ -50,7 +50,7 @@ public sealed class WindowsNetworkProvider(ILocalGuardLogger logger) : INetworkP
             }
 
             var servers = link.ReadLookupServers();
-            network.Lookups = settings.ReadLookups(link.AdapterId, servers, link.ReadRouterAddresses(), await EncryptedLookups.ReadAsync(servers, cancellationToken).ConfigureAwait(false));
+            network.Lookups = settings.ReadLookups(link.AdapterId, servers, link.ReadRouterAddresses(), link.ReadNearby(), await EncryptedLookups.ReadAsync(servers, cancellationToken).ConfigureAwait(false));
         }).ConfigureAwait(false);
         Checks.Run("network.proxy", _ => { network.Proxy = settings.ReadProxy(); });
         var rules = Checks.Run("network.doors", new Dictionary<string, string>(StringComparer.Ordinal), check =>

@@ -310,9 +310,6 @@ public sealed class Phase3C2AdaptersAndAiWorkspaceSecurityTests : IDisposable
     {
         public List<BrokerBatchRequest> Batches { get; } = [];
 
-        public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken cancellationToken) =>
-            Task.FromResult(new BrokerResult { Succeeded = true, ExitCode = 0 });
-
         public Task<BrokerBatchResult> ExecuteBatchAsync(
             BrokerBatchRequest request,
             Action<BrokerStreamEvent>? onStreamEvent,

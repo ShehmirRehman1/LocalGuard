@@ -135,7 +135,6 @@ public sealed class AiBridgeAndReportTests
             var report = await svc.ExecutePlanAsync(plan, evt => progressEvents.Add(evt), ct: TestContext.Current.CancellationToken);
 
             Assert.Equal(1, broker.BatchCalls);
-            Assert.Equal(0, broker.SingleCalls);
             Assert.Equal(2, report.SucceededCount);
             Assert.Equal(0, report.FailedCount);
             Assert.Contains(progressEvents, e => e.PackageName == "PowerShell" && e.State == "Succeeded");
@@ -149,14 +148,7 @@ public sealed class AiBridgeAndReportTests
 
     private sealed class RecordingBatchBroker : IBrokerClient
     {
-        public int SingleCalls { get; private set; }
         public int BatchCalls { get; private set; }
-
-        public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken cancellationToken)
-        {
-            SingleCalls++;
-            return Task.FromResult(new BrokerResult { Succeeded = true });
-        }
 
         public Task<BrokerBatchResult> ExecuteBatchAsync(
             BrokerBatchRequest request,

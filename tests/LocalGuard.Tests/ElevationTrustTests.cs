@@ -66,7 +66,7 @@ public sealed class ElevationTrustTests : IDisposable
     [InlineData("../Sample", false)]
     public void Broker_MacUpdateLabel_CannotBeAnOption(string label, bool valid)
     {
-        var (ok, _) = BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = BrokerActionId.MacSoftwareUpdateInstall, TargetId = label });
+        var (ok, _) = BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = BrokerActionId.MacSoftwareUpdateInstall, TargetId = label });
         Assert.Equal(valid, ok);
     }
 

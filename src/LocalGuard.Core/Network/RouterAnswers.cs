@@ -39,6 +39,9 @@ public static class RouterAnswers
         };
     }
 
+    /// <summary>Whether this answer says "there are no more doors", and not that something went wrong.</summary>
+    public static bool IsEndOfDoors(string xml) => Parse(xml)?.Root is { } root && Text(root, "errorCode") is "713" or "714";
+
     /// <summary>The name a device gives itself in its description, or empty.</summary>
     public static string ReadName(string xml) => Parse(xml)?.Root is { } root ? Plain(Text(root, "friendlyName")) : string.Empty;
 

@@ -10,20 +10,20 @@ namespace LocalGuard.Platform.Execution;
 /// Checks each update against what is really installed instead of trusting the package manager's exit code, and saves
 /// rollback records for everything that changed. Runs even after a cancellation, because applied updates stay applied.
 /// </summary>
-public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IOpenApps openApps)
+public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IOpenApps openApps, TimeSpan? checkLimit = null)
 {
-    private static readonly TimeSpan CheckTimeout = TimeSpan.FromMinutes(2);
+    private readonly TimeSpan _checkLimit = checkLimit ?? TimeSpan.FromMinutes(2);
 
     /// <param name="results">Batch results, updated in place.</param>
     /// <param name="postScanApps">Inventory from a post-update scan; when null, the owning package managers are asked directly.</param>
     public async Task VerifyAsync(IReadOnlyList<UpdateItemResult> results, IReadOnlyList<InstalledApplication>? postScanApps)
     {
         ArgumentNullException.ThrowIfNull(results);
-        using var timeout = new CancellationTokenSource(CheckTimeout);
         var inventories = new Dictionary<string, IReadOnlyList<InstalledApplication>>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var result in results.Where(r => r.Started))
         {
+            using var timeout = new CancellationTokenSource(_checkLimit); // for each update, so that the last ones of a long list are checked too
             var apps = postScanApps ?? await ReadInventoryAsync(result.Adapter, inventories, timeout.Token).ConfigureAwait(false);
             result.ObservedVersion = FindInstalledVersion(apps, result.Update);
 
@@ -73,7 +73,7 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IO
     {
         ArgumentNullException.ThrowIfNull(result);
         ArgumentNullException.ThrowIfNull(version);
-        using var timeout = new CancellationTokenSource(CheckTimeout);
+        using var timeout = new CancellationTokenSource(_checkLimit);
         var apps = await ReadInventoryAsync(result.Adapter, new(StringComparer.OrdinalIgnoreCase), timeout.Token).ConfigureAwait(false);
         result.ObservedVersion = FindInstalledVersion(apps, result.Update);
         return result.ObservedVersion is { } observed && SameVersion(observed, version);
@@ -93,7 +93,7 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IO
         string? problem;
         if (result.SmokePassed == false)
         {
-            problem = "The post-update check did not pass.";
+            problem = "The program did not answer after the update.";
         }
         else if (result.NeedsRestart && observed is not null && SameVersion(observed, result.Update.CurrentVersion))
         {
@@ -169,8 +169,8 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IO
             RolledBack = false,
             InstallFolder = update.InstallFolder,
             Notes = result.Verified
-                ? "Captured during update; installed version confirmed."
-                : "Captured during update; installed version not confirmed."
+                ? "Kept during the update. The new version was found on this PC."
+                : "Kept during the update. The new version could not be confirmed."
         });
     }
 

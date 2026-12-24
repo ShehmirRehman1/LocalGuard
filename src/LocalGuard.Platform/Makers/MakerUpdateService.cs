@@ -30,6 +30,9 @@ public sealed class MakerUpdateService : IDisposable
     private readonly string _folder;
     private readonly HttpClient _client;
 
+    /// <summary>A server that sends nothing for this long is given up.</summary>
+    internal TimeSpan LongestSilence { get; set; } = TimeSpan.FromMinutes(2);
+
     public MakerUpdateService(LocalGuardDb db, ILocalGuardLogger logger)
         : this(db, logger, OperatingSystem.IsWindows() ? new WindowsRegistryReader(logger) : null, ReadSignature, OperatingSystem.IsWindows() ? ProgramRun.For(logger) : null, Path.Combine(db.Folder, "MakerDownloads"), null)
     {
@@ -115,10 +118,10 @@ public sealed class MakerUpdateService : IDisposable
         var start = run.Start(command);
         if (start == StartResult.Cancelled) return (false, $"{update.Name} was not updated, because Windows did not get permission.");
         if (start == StartResult.Failed) return (false, $"The installer of {update.Name} could not be started.");
-        return await WaitAsync(update, run, ct).ConfigureAwait(false);
+        return await WaitAsync(update, new RunWatch(run, _logger), ct).ConfigureAwait(false);
     }
 
-    private async Task<(bool, string)> WaitAsync(MakerUpdate update, IProgramRun run, CancellationToken ct)
+    private async Task<(bool, string)> WaitAsync(MakerUpdate update, RunWatch run, CancellationToken ct)
     {
         // Many installers open the new version at the end, so the version decides and not only the end of the program
         var started = Environment.TickCount64;
@@ -149,8 +152,11 @@ public sealed class MakerUpdateService : IDisposable
         await using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         var buffer = new byte[128 * 1024];
         long total = 0;
-        while (await input.ReadAsync(buffer, ct).ConfigureAwait(false) is > 0 and var read)
+        using var silence = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        silence.CancelAfter(LongestSilence);
+        while (await input.ReadAsync(buffer, silence.Token).ConfigureAwait(false) is > 0 and var read)
         {
+            silence.CancelAfter(LongestSilence);
             total += read;
             if (total > LargestFile) throw new IOException("the file is larger than 2 GB.");
             await output.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);

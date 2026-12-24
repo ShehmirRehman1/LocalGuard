@@ -431,7 +431,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                         Title = "Security chip (TPM)",
                         Status = (enabled && activated) ? HealthStatus.Healthy : HealthStatus.AttentionRequired,
                         PlainSummary = (enabled && activated)
-                            ? "TPM hardware security module is enabled and active."
+                            ? "The security chip is switched on."
                             : "This PC has a security chip, but it is not fully switched on.",
                         TechnicalDetails = $"Enabled={enabled}; Activated={activated}; SpecVersion={spec}"
                     };

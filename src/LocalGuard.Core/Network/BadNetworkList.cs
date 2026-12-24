@@ -9,7 +9,7 @@ namespace LocalGuard.Core.Network;
 /// The DROP list of The Spamhaus Project: networks that belong to criminals as a whole. It is free to use when its date and copyright
 /// stay with it. The list decides what a firewall blocks, so one strange entry is enough to refuse all of it.
 /// </summary>
-public sealed record BadNetworkList(IReadOnlyList<string> Networks, DateTimeOffset MadeUtc, string Copyright)
+public sealed record BadNetworkList(IReadOnlyList<string> Networks, DateTimeOffset MadeUtc, DateTimeOffset LoadedUtc, string Copyright)
 {
     public const string AddressV4 = "https://www.spamhaus.org/drop/drop_v4.json";
     public const string AddressV6 = "https://www.spamhaus.org/drop/drop_v6.json";
@@ -53,11 +53,11 @@ public sealed record BadNetworkList(IReadOnlyList<string> Networks, DateTimeOffs
         }
 
         if (networks.Count is < FewestNetworks or > MostNetworks || share > MostOfTheInternet) problem = "The list of attackers has a strange size, so it was not used.";
-        return problem.Length > 0 ? null : new BadNetworkList(networks, made!.Value, copyright);
+        return problem.Length > 0 ? null : new BadNetworkList(networks, made!.Value, now, copyright);
     }
 
     /// <summary>Kept in the firewall rule, so the date and the copyright stay with the list. <see cref="GuardRules"/> reads it back.</summary>
-    public string NoteFor(int part) => string.Create(CultureInfo.InvariantCulture, $"Networks of known attackers. List of {MadeUtc.UtcDateTime:yyyy-MM-dd}, {Networks.Count} networks, part {part} of {GuardRules.PartsOf(Networks).Count}. {Copyright}");
+    public string NoteFor(int part) => string.Create(CultureInfo.InvariantCulture, $"Networks of known attackers. List of {MadeUtc.UtcDateTime:yyyy-MM-dd}, {Networks.Count} networks, part {part} of {GuardRules.PartsOf(Networks).Count}, loaded {LoadedUtc.UtcDateTime:yyyy-MM-dd}. {Copyright}");
 
     private static (DateTimeOffset Made, string Copyright)? ReadOne(string text, AddressFamily family, List<string> networks, ref double share, out string problem)
     {

@@ -124,7 +124,6 @@ public sealed class Milestone1PipelineTests
             Assert.Equal(PipelineStageStatus.Skipped, result.Stages.First(s => s.Stage == PipelineStageId.Execute).Status);
             Assert.Equal(PipelineStageStatus.Skipped, result.Stages.First(s => s.Stage == PipelineStageId.Verify).Status);
             Assert.Equal(0, broker.BatchCallCount);
-            Assert.Equal(0, broker.SingleCallCount);
         }
         finally
         {
@@ -181,7 +180,6 @@ public sealed class Milestone1PipelineTests
 
             Assert.True(result.SafetyGuardPassed);
             Assert.Equal(1, broker.BatchCallCount);
-            Assert.Equal(0, broker.SingleCallCount);
             Assert.NotNull(broker.LastBatchRequest);
             // On Windows: restore point + 2 WinGet upgrades in ONE single UAC batch.
             // On macOS/Linux: CreateRestorePoint is Windows-only, so only the 2 upgrades run.
@@ -304,15 +302,8 @@ public sealed class Milestone1PipelineTests
 
     private sealed class FakeBrokerClient : IBrokerClient
     {
-        public int SingleCallCount { get; private set; }
         public int BatchCallCount { get; private set; }
         public BrokerBatchRequest? LastBatchRequest { get; private set; }
-
-        public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken ct)
-        {
-            SingleCallCount++;
-            return Task.FromResult(new BrokerResult { Succeeded = true, ExitCode = 0, Summary = "OK" });
-        }
 
         public Task<BrokerBatchResult> ExecuteBatchAsync(BrokerBatchRequest request, Action<BrokerStreamEvent>? onStreamEvent, CancellationToken ct)
         {

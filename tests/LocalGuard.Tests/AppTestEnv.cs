@@ -153,21 +153,14 @@ internal sealed class AppTestEnv : IDisposable
 
     internal sealed class StubBrokerClient : IBrokerClient
     {
-        public List<BrokerRequest> SingleCalls { get; } = [];
+        public IEnumerable<BrokerBatchRequest> SingleCalls => BatchCalls.Where(b => b.Steps.Count == 1);
         public List<BrokerBatchRequest> BatchCalls { get; } = [];
-        public BrokerResult? NextSingleResult { get; set; }
         public Func<BrokerBatchRequest, BrokerBatchResult>? NextBatchResult { get; set; }
-
-        public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken ct)
-        {
-            SingleCalls.Add(request);
-            return Task.FromResult(NextSingleResult ?? new BrokerResult { Succeeded = true, ExitCode = 0, Summary = "OK" });
-        }
 
         public Task<BrokerBatchResult> ExecuteBatchAsync(BrokerBatchRequest request, Action<BrokerStreamEvent>? onStreamEvent, CancellationToken ct)
         {
             BatchCalls.Add(request);
-            return Task.FromResult(NextBatchResult?.Invoke(request) ?? new BrokerBatchResult { Succeeded = true });
+            return Task.FromResult(NextBatchResult?.Invoke(request) ?? new BrokerBatchResult { Succeeded = true, CompletedCount = request.Steps.Count, StepResults = [.. request.Steps.Select(s => new BrokerStepResult { StepId = s.StepId, Action = s.Action, TargetId = s.TargetId, Succeeded = true, Summary = "OK" })] });
         }
     }
 }

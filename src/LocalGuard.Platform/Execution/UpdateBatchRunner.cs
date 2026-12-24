@@ -180,8 +180,8 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
             {
                 StepId = RestorePointStepId,
                 Action = BrokerActionId.CreateRestorePoint,
-                DisplayName = "Create Pre-Maintenance Restore Point",
-                Reason = "Safety safeguard before elevated updates"
+                DisplayName = "Create a restore point",
+                Reason = "So that Windows can go back to the time before these updates"
             });
         }
 
@@ -214,7 +214,7 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
         }
 
         onLog?.Invoke("Info", $"Asking for permission once, for {Words.Count(steps.Count, "step")}.");
-        onProgress?.Invoke(new BatchProgressEvent(1, total, "Elevated Batch", "Broker", "Starting",
+        onProgress?.Invoke(new BatchProgressEvent(1, total, "Updates as administrator", "Broker", "Starting",
             $"Installing {Words.Count(elevated.Count, "update")} as administrator…"));
 
         var cancelled = false;
@@ -264,7 +264,7 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
 
             result.Outcome = cancelled ? UpdateOutcome.Cancelled : UpdateOutcome.Failed;
             result.Details = result.Started && cancelled
-                ? "Cancelled while this update was running."
+                ? "Stopped while this update was running."
                 : missingStepDetails ?? (cancelled ? "Stopped before this update started." : "The administrator helper ended before this update.");
             Report(onProgress, result, total, result.Outcome.ToString(), result.Details);
         }
@@ -290,14 +290,14 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
         if (result.Adapter is null || !result.Adapter.Capabilities.HasFlag(AdapterCapabilities.Upgrade))
         {
             result.Outcome = UpdateOutcome.Skipped;
-            result.Details = $"No automated upgrade adapter registered for '{update.Source}'.";
+            result.Details = MaintenanceExecutionService.CannotUpdate;
             onLog?.Invoke("Warn", $"{update.Name}: {result.Details}");
             Report(onProgress, result, total, "Skipped", result.Details);
             return;
         }
 
         onLog?.Invoke("Info", $"Updating [{update.Source}] {update.Name}...");
-        Report(onProgress, result, total, "Starting", $"Upgrading {update.CurrentVersion} → {update.AvailableVersion}...");
+        Report(onProgress, result, total, "Starting", $"{update.CurrentVersion} → {update.AvailableVersion}");
         result.Started = true;
 
         try
@@ -312,13 +312,13 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
         {
             // Quiet: the result is recorded below
             result.Outcome = UpdateOutcome.Cancelled;
-            result.Details = "Cancelled while this update was running.";
+            result.Details = "Stopped while this update was running.";
         }
         catch (Exception ex)
         {
             RunContext.Log.Error("Updates", "An update stopped with an error", ex);
             result.Outcome = UpdateOutcome.Failed;
-            result.Details = SecretRedactor.Redact($"Unhandled adapter error: {ex.Message}");
+            result.Details = SecretRedactor.Redact($"The update stopped with an error: {ex.Message}");
         }
 
         onLog?.Invoke(result.Outcome == UpdateOutcome.Failed ? "Error" : "Info", $"{update.Name}: {result.Details}");

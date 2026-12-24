@@ -19,6 +19,8 @@ public sealed class NetworkActionTests
         public bool? IsLocked { get; set; } = false;
         public bool Refuses { get; set; }
         public bool LookupsAnswer { get; set; } = true;
+        public bool HasNoNetwork { get; set; }
+        public int RefusesPart { get; set; }
         public int Downloads { get; private set; }
         public string V4 { get; set; } = NetworkCoreTests.ListOf(NetworkCoreTests.Many(1200));
 
@@ -27,14 +29,14 @@ public sealed class NetworkActionTests
         private Task<BrokerResult> RunAsync(string script, IReadOnlyDictionary<string, string> values)
         {
             Ran.Add(script);
-            var isDone = !Refuses;
+            var isDone = !Refuses && !(HasNoNetwork && script == NetworkScripts.UseSafeLookups) && !(script == NetworkScripts.BlockNetworks && values[NetworkScripts.Part] == $"{RefusesPart}");
             if (isDone && script == NetworkScripts.BlockNetworks) Add($"LocalGuard.BadNetworks.{{0}}.{values[NetworkScripts.Part]}", values[NetworkScripts.Note], string.Empty);
             if (isDone && script == NetworkScripts.CutOff) Add($"{values[NetworkScripts.Rule]}.{{0}}", "x", $"App={values[NetworkScripts.Program]}|");
             if (isDone && script == NetworkScripts.RemoveRules) foreach (var name in Rules.Keys.Where(k => k.StartsWith(values[NetworkScripts.Rule], StringComparison.Ordinal)).ToList()) Rules.Remove(name);
             if (isDone && script == NetworkScripts.LockPublic) IsLocked = true;
             if (isDone && script == NetworkScripts.UnlockPublic) IsLocked = false;
             if (script == NetworkScripts.TestLookups) isDone = LookupsAnswer;
-            return Task.FromResult(new BrokerResult { Succeeded = isDone, Summary = isDone ? "Done." : "Refused." });
+            return Task.FromResult(new BrokerResult { Succeeded = isDone, ExitCode = isDone ? 0 : HasNoNetwork ? 3 : 1, Summary = isDone ? "Done." : "Refused." });
         }
 
         private void Add(string name, string note, string app)
@@ -74,6 +76,37 @@ public sealed class NetworkActionTests
         Assert.True((await windows.Actions().ExecuteAsync(BrokerActionId.BlockBadNetworks, null, TestContext.Current.CancellationToken)).Succeeded);
         Assert.Equal(430, GuardRules.ReadBadNetworks(windows.Rules)!.Count);
         Assert.Equal(2, windows.Rules.Keys.Count(k => k.StartsWith("LocalGuard.", StringComparison.Ordinal)));
+    }
+
+    /// <summary>The makers of the list ask for this, and their list can be some days old.</summary>
+    [Fact]
+    public async Task A_list_from_some_days_ago_is_still_downloaded_only_once_a_day()
+    {
+        var windows = new PretendWindows { V4 = NetworkCoreTests.ListOf(NetworkCoreTests.Many(), Now.AddDays(-2)) };
+        await windows.Actions().ExecuteAsync(BrokerActionId.BlockBadNetworks, null, TestContext.Current.CancellationToken);
+        Assert.True((await windows.Actions().ExecuteAsync(BrokerActionId.BlockBadNetworks, null, TestContext.Current.CancellationToken)).Succeeded);
+        Assert.Equal(1, windows.Downloads);
+        Assert.Equal(new DateOnly(2026, 12, 22), GuardRules.ReadBadNetworks(windows.Rules)!.ListDate);
+    }
+
+    [Fact]
+    public async Task When_Windows_stops_halfway_no_half_list_stays_behind()
+    {
+        var windows = new PretendWindows { RefusesPart = 2 };
+        var result = await windows.Actions().ExecuteAsync(BrokerActionId.BlockBadNetworks, null, TestContext.Current.CancellationToken);
+        Assert.False(result.Succeeded);
+        Assert.Contains("nothing is blocked", result.Summary, StringComparison.Ordinal);
+        Assert.Single(windows.Rules);
+    }
+
+    [Fact]
+    public async Task Without_a_network_safer_lookups_change_nothing_and_say_so()
+    {
+        var windows = new PretendWindows { HasNoNetwork = true };
+        var result = await windows.Actions().ExecuteAsync(BrokerActionId.SafeLookupsOn, null, TestContext.Current.CancellationToken);
+        Assert.False(result.Succeeded);
+        Assert.Equal("This PC is in no network now, so nothing was changed.", result.Summary);
+        Assert.Equal([NetworkScripts.UseSafeLookups], windows.Ran); // what was set before stays
     }
 
     [Fact]
@@ -153,8 +186,8 @@ public sealed class NetworkActionTests
     public void The_helper_takes_only_requests_of_a_safe_form(BrokerActionId action, string? target, bool isValid)
     {
         if (!OperatingSystem.IsWindows()) return;
-        Assert.Equal(isValid, BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = action, TargetId = target }).IsValid);
-        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = action, TargetId = target, TargetVersion = "1.0" }).IsValid);
+        Assert.Equal(isValid, BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = action, TargetId = target }).IsValid);
+        Assert.False(BrokerRequestRules.ValidateStep(new BrokerBatchStep { Action = action, TargetId = target, TargetVersion = "1.0" }).IsValid);
     }
 
     /// <summary>Whatever comes from outside is handed over beside the script, so it can never become part of it.</summary>
