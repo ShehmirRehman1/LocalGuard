@@ -1,0 +1,265 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using LocalGuard.App.Converters;
+using LocalGuard.App.Pages;
+using LocalGuard.App.Views;
+using Xunit;
+using Page = LocalGuard.App.Pages.Page;
+
+namespace LocalGuard.Tests;
+
+/// <summary>Draws pages the way a person sees them, and clicks on them.</summary>
+[Collection(nameof(OpensTheApp))]
+public sealed class PageViewTests
+{
+    [Fact]
+    public Task EveryPicture_IsDrawn() => Shown(_ =>
+    {
+        Assert.All(Enum.GetValues<PageIcon>(), icon => Assert.IsType<DrawingImage>(Picture(icon)));
+        Assert.All([Tone.Good, Tone.Wait, Tone.Bad], tone => Assert.IsType<DrawingImage>(Picture(tone)));
+        Assert.Null(Picture(Tone.Quiet));
+    });
+
+    [Fact]
+    public Task EveryControl_HasANameForScreenReaders() => Shown(s =>
+    {
+        foreach (var path in Samples.Paths)
+        {
+            s.Open(path);
+            var nameless = s.Seen<Control>().Where(c => c is Button or ComboBox && c.Focusable && string.IsNullOrEmpty(AutomationProperties.GetName(c)) && c is not Button { Content: string { Length: > 0 } }).ToList();
+            Assert.True(nameless.Count == 0, $"{path}: {string.Join(", ", nameless.Select(c => c.GetType().Name + "." + string.Join('.', c.Classes)))}");
+        }
+    });
+
+    [Fact]
+    public Task AClickOnARow_OpensItsPage_AndBackReturns() => Shown(s =>
+    {
+        s.Open("hub");
+        s.Click(s.Named<Button>("Kestrel, 131 to 132"));
+        Assert.Equal("hub/kestrel", s.Pages.Path);
+        s.Pages.BackCommand.Execute(null);
+        Assert.Equal("hub", s.Pages.Path);
+    });
+
+    /// <summary>The theme put a grey box behind the words of our buttons.</summary>
+    [Fact]
+    public Task ButtonsOfPages_LookOnlyLikeOurs() => Shown(s =>
+    {
+        s.Open("home");
+        var parts = s.Seen<Button>().Where(b => b.Classes.Contains("lg-pill") || b.Classes.Contains("lg-row-button")).SelectMany(b => b.GetVisualDescendants().OfType<ContentPresenter>()).ToList();
+        Assert.Equal(3, parts.Count);
+        Assert.All(parts, p => Assert.Null(p.Background));
+    });
+
+    [Fact]
+    public Task AButtonOnARow_RunsOnlyItself() => Shown(s =>
+    {
+        s.Open("home");
+        s.Click(s.Named<Button>("Turn On Windows Firewall is off"));
+        Assert.Equal(("home", "firewall"), (s.Pages.Path, s.Source.Did));
+    });
+
+    [Fact]
+    public Task SwitchesAndTicks_ChangeWithOneClick() => Shown(s =>
+    {
+        s.Open("options");
+        s.Click(s.Named<ToggleButton>("Update by itself"));
+        Assert.Equal("auto True", s.Source.Did);
+        s.Click(s.Named<ToggleButton>("Browser caches, 2.1 GB"));
+        Assert.Equal("cache False", s.Source.Did);
+    });
+
+    [Fact]
+    public Task ALongName_IsCut_AndPushesNothingOut() => Shown(s =>
+    {
+        s.Open("hub");
+        var name = s.Seen<TextBlock>().Single(t => t.Text?.StartsWith("A very long name", StringComparison.Ordinal) == true);
+        Assert.True(name.TextLayout.TextLines[0].HasCollapsed);
+        Assert.All(s.Seen<Button>(), b => Assert.InRange(b.TranslatePoint(new Point(b.Bounds.Width, 0), s.Window)!.Value.X, 0, s.Window.Width));
+    });
+
+    [Fact]
+    public Task TheKeyboard_StaysOnItsRow_WhenThePageIsDescribedAgain() => Shown(s =>
+    {
+        s.Open("hub");
+        s.Named<Button>("Papyrus, 3.1 to 3.2").Focus(NavigationMethod.Tab);
+        s.Source.KestrelIsDone = true;
+        s.Settle();
+        Assert.Equal("Papyrus, 3.1 to 3.2", AutomationProperties.GetName((Control)s.Window.FocusManager!.GetFocusedElement()!));
+    });
+
+    [Fact]
+    public Task BackAgain_ThePageIsAtTheSameHeight() => Shown(s =>
+    {
+        s.Window.Height = 400;
+        s.Open("hub");
+        var scroller = s.Window.GetVisualDescendants().OfType<ScrollViewer>().First();
+        scroller.Offset = new Vector(0, 120);
+        s.Settle();
+        s.Pages.Open("hub/kestrel");
+        s.Settle();
+        Assert.Equal(0, scroller.Offset.Y);
+        s.Pages.BackCommand.Execute(null);
+        s.Settle();
+        Assert.Equal(120, scroller.Offset.Y);
+    });
+
+    /// <summary>Pictures to look at: set LOCALGUARD_PICTURES to a folder.</summary>
+    [Fact]
+    public Task Pages_AreNotEmpty() => Shown(s =>
+    {
+        foreach (var path in Samples.Paths)
+        {
+            s.Open(path);
+            if (Environment.GetEnvironmentVariable("LOCALGUARD_PICTURES") is { Length: > 0 }) s.Settle(TimeSpan.FromSeconds(1.2)); // until nothing moves
+            using var picture = s.Window.CaptureRenderedFrame();
+            Assert.NotNull(picture);
+            if (Environment.GetEnvironmentVariable("LOCALGUARD_PICTURES") is { Length: > 0 } folder) picture.Save(Path.Combine(folder, path.Replace('/', '-') + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+            Assert.NotEmpty(s.Seen<TextBlock>());
+        }
+    });
+
+    private static object? Picture(object value) => PictureConverter.Instance.Convert(value, typeof(IImage), null, System.Globalization.CultureInfo.InvariantCulture);
+
+    private static async Task Shown(Action<Stage> test)
+    {
+        await using var session = HeadlessUnitTestSession.StartNew(typeof(ThemeOnly));
+        await session.Dispatch(() =>
+        {
+            var stage = new Stage();
+            try
+            {
+                test(stage);
+            }
+            finally
+            {
+                stage.Window.Close();
+            }
+        }, TestContext.Current.CancellationToken);
+    }
+
+    private sealed class Stage
+    {
+        public Stage()
+        {
+            Source = new Samples();
+            Pages = new PageNavigator([Source]);
+            Window = new Window { Width = 1048, Height = 800, Content = new PageView { DataContext = Pages } };
+            Window.Show();
+        }
+
+        public Samples Source { get; }
+        public PageNavigator Pages { get; }
+        public Window Window { get; }
+
+        public void Open(string path)
+        {
+            Pages.OpenRoot(path);
+            Settle();
+        }
+
+        public void Settle()
+        {
+            for (var i = 0; i < 60; i++)
+            {
+                Dispatcher.UIThread.RunJobs();
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            }
+        }
+
+        public void Settle(TimeSpan time)
+        {
+            for (var end = DateTime.UtcNow + time; DateTime.UtcNow < end; Thread.Sleep(20)) Settle();
+        }
+
+        public IEnumerable<T> Seen<T>() where T : Control => Window.GetVisualDescendants().OfType<T>().Where(c => c.IsEffectivelyVisible);
+
+        public T Named<T>(string name) where T : Control => Seen<T>().Single(c => AutomationProperties.GetName(c) == name);
+
+        public void Click(Control control)
+        {
+            var point = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), Window)!.Value;
+            Window.MouseDown(point, MouseButton.Left);
+            Window.MouseUp(point, MouseButton.Left);
+            Settle();
+        }
+    }
+
+    private sealed class Samples : IPageSource
+    {
+        private bool _kestrelIsDone;
+
+        public event EventHandler? Changed;
+
+        public static IReadOnlyList<string> Paths { get; } = ["home", "calm", "hub", "hub/kestrel", "options"];
+
+        public string Did { get; private set; } = string.Empty;
+
+        public bool KestrelIsDone
+        {
+            get => _kestrelIsDone;
+            set { _kestrelIsDone = value; Changed?.Invoke(this, EventArgs.Empty); }
+        }
+
+        public Page? Build(string path) => path switch
+        {
+            "home" => new Page
+            {
+                Kind = PageKind.Home, Title = "3 things to fix", Lead = "Checked today at 9:41", Score = new Score(62, Tone.Bad), Buttons = [new PageButton("Fix All", () => { })],
+                Groups =
+                [
+                    new Group("Fix now", [new Row("firewall", "Windows Firewall is off") { Icon = PageIcon.Danger, IsBig = true, Path = "hub/kestrel", Button = new RowButton("Turn On", () => { Did = "firewall"; return Task.CompletedTask; }) }]) { Sign = Tone.Bad },
+                    new Group("Can wait",
+                    [
+                        new Row("updates", "13 app updates") { Icon = PageIcon.Update, Path = "hub", Button = new RowButton("Update", () => Task.CompletedTask) },
+                        new Row("path", "2 broken folders in PATH") { Icon = PageIcon.Path, Path = "hub" }
+                    ]) { Sign = Tone.Wait }
+                ]
+            },
+            "calm" => new Page
+            {
+                Kind = PageKind.Home, Title = "Nothing to do", Lead = "Checked today at 9:41", Score = new Score(100, Tone.Good), Buttons = [new PageButton("Scan Again", () => { }, ButtonRole.Second)],
+                Hint = new Row("hint", "2 small hints") { Path = "hub" }
+            },
+            "hub" => new Page
+            {
+                Kind = PageKind.Hub, Title = "Updates", Lead = "13 apps have a newer version", Buttons = [new PageButton("Look Again", () => { }, ButtonRole.Second), new PageButton("Update All", () => { })],
+                Groups =
+                [
+                    new Group("Apps",
+                    [
+                        KestrelIsDone ? new Row("kestrel", "Kestrel") { Icon = PageIcon.Web, Value = "Done", Tone = Tone.Good } : new Row("kestrel", "Kestrel") { Icon = PageIcon.Web, Value = "131 to 132", Path = "hub/kestrel" },
+                        new Row("papyrus", "Papyrus") { Icon = PageIcon.Pdf, Value = "3.1 to 3.2", Path = "hub/kestrel" },
+                        new Row("tuba", "Tuba") { Icon = PageIcon.Sound, Busy = "Installing" },
+                        new Row("long", "A very long name that nobody would ever give to an app but somebody did it anyway") { Icon = PageIcon.Archive, Value = "1.0 to 2.0", Path = "hub/kestrel" },
+                        new Row("a", "Atlas") { Icon = PageIcon.Apps, Path = "hub/kestrel" }, new Row("b", "Drum") { Icon = PageIcon.Apps, Path = "hub/kestrel" }
+                    ]) { Most = 4, Detail = "6" },
+                    new Group(string.Empty, [new Row("rules", "Update rules") { Icon = PageIcon.Settings, Path = "options" }, new Row("web", "Release notes") { Icon = PageIcon.Web, Outside = () => Did = "web" }]) { Footer = "Updates come from the makers of the apps." }
+                ]
+            },
+            "hub/kestrel" => new Page
+            {
+                Kind = PageKind.One, Icon = PageIcon.Web, Title = "Kestrel", Lead = "A newer version closes 2 security holes.", Buttons = [new PageButton("Not Now", () => { }, ButtonRole.Second), new PageButton("Update", () => { })],
+                Groups = [new Group("About", [new Row("now", "Installed") { Value = "131" }, new Row("new", "Newest") { Value = "132" }, new Row("holes", "Known holes") { Value = "2", Tone = Tone.Bad, Path = "hub" }])]
+            },
+            "options" => new Page
+            {
+                Kind = PageKind.Hub, Title = "Options",
+                Groups =
+                [
+                    new Group("Automatic", [new SwitchRow("auto", "Update by itself", false, on => Did = $"auto {on}") { Icon = PageIcon.Update }, new SwitchRow("tell", "Tell me about holes", true, _ => { }), new ChoiceRow("wait", "Wait before updating", ["No wait", "3 days"], "3 days", _ => { })]),
+                    new Group("Clean", [new TickRow("cache", "Browser caches", true, on => Did = $"cache {on}") { Value = "2.1 GB" }, new TickRow("temp", "Old temporary files", false, _ => { }) { Value = "340 MB" }])
+                ]
+            },
+            _ => null
+        };
+    }
+}

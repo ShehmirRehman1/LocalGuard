@@ -145,17 +145,4 @@ public sealed class HonestReportTests
         Assert.Contains(failed.NotComparable, n => n.Contains("Unsigned driver", StringComparison.Ordinal));
         Assert.Single(gone.ResolvedFindings);
     }
-
-    [Fact]
-    public void The_overview_shows_the_gaps_and_does_not_claim_everything_is_fine()
-    {
-        var page = new OverviewViewModel((_, _, _) => Task.CompletedTask);
-
-        page.UpdateFromSnapshot(Scan(Check("security.tpm", CheckOutcome.CouldNotCheck, "x"), Check("security.firewall", CheckOutcome.Ok)));
-
-        Assert.True(page.IsCoverageIncomplete);
-        Assert.Single(page.CoverageGaps);
-        Assert.Equal("No problem found in what was checked", page.HeroHeadlineText);
-        Assert.Equal("No issues in what could be checked", page.AttentionEmptyTitle);
-    }
 }

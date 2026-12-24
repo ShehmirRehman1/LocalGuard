@@ -28,6 +28,7 @@ public partial class MainWindow : UrsaWindow
         Closing += OnWindowClosing;
         Closed += OnWindowClosed;
         KeyDown += OnWindowKeyDown;
+        PointerPressed += OnWindowPointerPressed;
     }
 
     private void InitializeToastManager()
@@ -80,11 +81,11 @@ public partial class MainWindow : UrsaWindow
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        // Auto-focus Command Palette input whenever opened via click OR Ctrl+K
-        if (e.PropertyName == nameof(MainViewModel.IsCommandPaletteOpen) &&
-            _currentVm is { IsCommandPaletteOpen: true })
+        // A search that opens is ready to type in
+        if (e.PropertyName == nameof(MainViewModel.IsSearchOpen) &&
+            _currentVm is { IsSearchOpen: true })
         {
-            Dispatcher.UIThread.Post(() => CommandPaletteInput.Focus(), DispatcherPriority.Input);
+            Dispatcher.UIThread.Post(() => SearchInput.Focus(), DispatcherPriority.Input);
         }
     }
 
@@ -94,19 +95,24 @@ public partial class MainWindow : UrsaWindow
 
         if (e.Key == Key.K && (e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta)))
         {
-            if (vm.IsCommandPaletteOpen)
+            if (vm.IsSearchOpen)
             {
-                vm.CloseCommandPaletteCommand.Execute(null);
+                vm.CloseSearchCommand.Execute(null);
             }
             else
             {
-                vm.OpenCommandPaletteCommand.Execute(null);
+                vm.OpenSearchCommand.Execute(null);
             }
             e.Handled = true;
         }
-        else if (e.Key == Key.Escape && vm.IsCommandPaletteOpen)
+        else if (e.Key == Key.Escape && vm.IsSearchOpen)
         {
-            vm.CloseCommandPaletteCommand.Execute(null);
+            vm.CloseSearchCommand.Execute(null);
+            e.Handled = true;
+        }
+        else if ((e.Key == Key.Escape || (e.Key == Key.Left && e.KeyModifiers.HasFlag(KeyModifiers.Alt))) && vm is { IsPage: true, Pages.CanGoBack: true })
+        {
+            vm.Pages.BackCommand.Execute(null);
             e.Handled = true;
         }
         else if ((e.Key == Key.F5 || (e.Key == Key.R && e.KeyModifiers.HasFlag(KeyModifiers.Control))) && !vm.IsScanning)
@@ -116,40 +122,30 @@ public partial class MainWindow : UrsaWindow
         }
     }
 
-    private void OnCommandPaletteInputKeyDown(object? sender, KeyEventArgs e)
+    /// <summary>The back button on the side of a mouse.</summary>
+    private void OnWindowPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (DataContext is not MainViewModel vm || vm.FilteredPaletteItems.Count == 0) return;
-
-        if (e.Key == Key.Down || e.Key == Key.Up)
-        {
-            var currentIndex = vm.SelectedPaletteItem is not null
-                ? vm.FilteredPaletteItems.IndexOf(vm.SelectedPaletteItem)
-                : -1;
-            var nextIndex = e.Key == Key.Down
-                ? (currentIndex + 1) % vm.FilteredPaletteItems.Count
-                : (currentIndex <= 0 ? vm.FilteredPaletteItems.Count - 1 : currentIndex - 1);
-            vm.SelectedPaletteItem = vm.FilteredPaletteItems[nextIndex];
-            e.Handled = true;
-            return;
-        }
-
-        if (e.Key == Key.Enter)
-        {
-            var target = vm.SelectedPaletteItem ?? vm.FilteredPaletteItems[0];
-            vm.ExecutePaletteItemCommand.Execute(target);
-            e.Handled = true;
-        }
+        if (e.GetCurrentPoint(this).Properties.IsXButton1Pressed && DataContext is MainViewModel { IsPage: true, Pages.CanGoBack: true } vm) vm.Pages.BackCommand.Execute(null);
     }
 
-    private void OnPaletteBackdropPressed(object? sender, PointerPressedEventArgs e)
+    private void OnSearchKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        if (e.Key is Key.Down or Key.Up) vm.MoveResult(e.Key == Key.Down ? 1 : -1);
+        else if (e.Key == Key.Enter) vm.OpenResultCommand.Execute(vm.SelectedResult);
+        else return;
+        e.Handled = true;
+    }
+
+    private void OnSearchBackdropPressed(object? sender, PointerPressedEventArgs e)
     {
         if (DataContext is MainViewModel vm)
         {
-            vm.CloseCommandPaletteCommand.Execute(null);
+            vm.CloseSearchCommand.Execute(null);
         }
     }
 
-    private static void OnPaletteModalPressed(object? sender, PointerPressedEventArgs e) =>
+    private static void OnSearchPressed(object? sender, PointerPressedEventArgs e) =>
         e.Handled = true;
 
     private void ShowToastMessage(string message, bool isError) =>

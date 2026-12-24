@@ -16,7 +16,7 @@ namespace LocalGuard.Tests;
 public sealed class UxRedesignRegressionTests
 {
     [Fact]
-    public void PreScanState_IsHonestOnOverviewAndUpdates()
+    public void PreScanState_IsHonestOnUpdates()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"lg-ux-prescan-{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempDir);
@@ -24,13 +24,6 @@ public sealed class UxRedesignRegressionTests
         db.Initialize();
         try
         {
-            var overview = new OverviewViewModel(
-                (_, _, _) => Task.CompletedTask);
-
-            Assert.False(overview.HasScanned);
-            Assert.Equal("—", overview.HealthRingText);
-            Assert.Equal("Scan This PC", overview.PrimaryActionLabel);
-
             var registry = new PackageAdapterRegistry([], NullLocalGuardLogger.Instance);
             var exec = new MaintenanceExecutionService(new NoOpBrokerClient(), registry, db);
             using var updates = new UpdatesViewModel(
@@ -231,51 +224,6 @@ public sealed class UxRedesignRegressionTests
         {
             TryDeleteDir(tempDir);
         }
-    }
-
-    [Fact]
-    public async Task OverviewViewModel_DeepLinkActionRoutingNavigatesToTargetSectionAndSubView()
-    {
-        string? navSection = null;
-        string? navSubView = null;
-
-        var overview = new OverviewViewModel(
-            (_, _, _) => Task.CompletedTask,
-            navigate: s => navSection = s,
-            onNavigateSubView: (s, sub) =>
-            {
-                navSection = s;
-                navSubView = sub;
-            });
-
-        var overlapFinding = new DiagnosticFinding
-        {
-            RuleId = "software.overlap.python",
-            Category = "Software Overlap",
-            Title = "Duplicate Python installation",
-            Recommendation = "Keep newest installation and remove duplicates."
-        };
-        overview.SelectedFinding = overlapFinding;
-        Assert.Equal("Applications", overview.SelectedFindingTargetSection);
-        Assert.Equal("Overlaps", overview.SelectedFindingTargetSubView);
-        Assert.True(overview.SelectedFindingHasAction);
-        await overview.RunFindingActionCommand.ExecuteAsync(overlapFinding);
-        Assert.Equal("Applications", navSection);
-        Assert.Equal("Overlaps", navSubView);
-
-        var pathFinding = new DiagnosticFinding
-        {
-            RuleId = "diagnostics.path.missing",
-            Category = "PATH",
-            Title = "Duplicate PATH entries detected",
-            Recommendation = "Clean User PATH duplicates."
-        };
-        overview.SelectedFinding = pathFinding;
-        Assert.Equal("Diagnostics", overview.SelectedFindingTargetSection);
-        Assert.Equal("Path", overview.SelectedFindingTargetSubView);
-        await overview.RunFindingActionCommand.ExecuteAsync(pathFinding);
-        Assert.Equal("Diagnostics", navSection);
-        Assert.Equal("Path", navSubView);
     }
 
     [Fact]

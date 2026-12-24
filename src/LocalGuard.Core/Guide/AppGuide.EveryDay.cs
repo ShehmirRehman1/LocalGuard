@@ -7,15 +7,9 @@ public static partial class AppGuide
 {
     private static GuideEntry[] EveryDay() =>
     [
-        new("ScanPc", ScreenNames.SideMenu, null, ButtonNames.ScanPc, "Checks everything again. It installs and changes nothing, and does not look for updates online."),
-        new("QuickLocalCheck", ScreenNames.SideMenu, null, ButtonNames.QuickLocalCheck, "The same as Scan PC. Nothing is asked online.") { IsInMenu = true },
-        new("CheckAllOnline", ScreenNames.SideMenu, null, ButtonNames.CheckAllOnline, "Checks everything and also asks each package manager online for newer versions. It installs nothing.") { IsInMenu = true },
-        new("UpdateLocalGuardFromTop", ScreenNames.SideMenu, null, ButtonNames.UpdateNow, "Appears at the top when a newer LocalGuard exists. Installs it and opens LocalGuard again.", GuideEffect.Changes, GuideAdmin.Yes, "Older versions stay available on the GitHub page of LocalGuard."),
-        new("SearchEverything", ScreenNames.SideMenu, null, ButtonNames.SearchEverything, "Finds a page or an action by its name. Ctrl+K opens it too."),
-        new("UpdatesTile", ScreenNames.Home, null, ScreenNames.Updates, "Shows how many updates wait. A click opens Updates."),
-        new("SecurityTile", ScreenNames.Home, null, ScreenNames.Security, "Shows how many protection checks are fine. A click opens Security."),
-        new("SafeCacheTile", ScreenNames.Home, null, ButtonNames.SafeCacheTile, "Shows how much space can be freed. A click opens Cleanup & Repair."),
-        new("SystemTile", ScreenNames.Home, null, ButtonNames.SystemTile, "Shows the state of Windows, such as a waiting restart. A click opens Recovery."),
+        new("SearchEverything", ScreenNames.SideMenu, null, ButtonNames.SearchEverything, "Finds a problem, a page or a button by its name. Ctrl+K opens it too."),
+        new("ScanPc", ScreenNames.Home, null, ButtonNames.ScanPc, "Checks everything again. It installs and changes nothing, and does not look for updates online."),
+        new("UpdateLocalGuardFromTop", ScreenNames.Home, null, ButtonNames.UpdateNow, "Appears when a newer LocalGuard exists. Installs it and opens LocalGuard again.", GuideEffect.Changes, GuideAdmin.Yes, "Older versions stay available on the GitHub page of LocalGuard."),
         new("SeeEveryCheck", ScreenNames.Home, null, ButtonNames.SeeEveryCheck, "Opens the list of all checks, with what was found and what could not be checked."),
 
         new("CheckForUpdates", ScreenNames.Updates, TabNames.Available, ButtonNames.CheckForUpdates, "Asks each package manager online for newer versions. It installs nothing."),

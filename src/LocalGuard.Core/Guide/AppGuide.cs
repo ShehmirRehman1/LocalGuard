@@ -10,7 +10,7 @@ public static partial class AppGuide
 {
     public static IReadOnlyList<GuideScreen> Screens { get; } =
     [
-        new(ScreenNames.Home, "Overview", "The state of the PC at a glance: a score, what could not be checked, and what needs attention, worst first.", []),
+        new(ScreenNames.Home, "home", "A score and every open problem, worst first. A click on a problem opens a page that says why and what to do.", []),
         new(ScreenNames.Updates, "Updates", "Newer versions of apps, developer tools, drivers and Windows, and how they are installed.",
         [
             new(TabNames.Available, "Pending", "Every waiting update with its reason, and what is held back and why."),

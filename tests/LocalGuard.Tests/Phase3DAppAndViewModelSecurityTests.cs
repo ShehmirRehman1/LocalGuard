@@ -41,11 +41,11 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         using var damaged = new AppTestEnv(withDamagedDatabase: true);
         using var healthy = new AppTestEnv();
 
-        Assert.Contains("deleted", damaged.Main.StorageWarningText, StringComparison.Ordinal);
-        Assert.Empty(healthy.Main.StorageWarningText);
+        Assert.Contains("deleted", damaged.Main.Home.StorageWarning, StringComparison.Ordinal);
+        Assert.Empty(healthy.Main.Home.StorageWarning);
 
-        damaged.Main.DismissStorageWarningCommand.Execute(null);
-        Assert.Empty(damaged.Main.StorageWarningText);
+        damaged.Main.Home.Build("home/warning")!.Buttons[0].Command.Execute(null);
+        Assert.Empty(damaged.Main.Home.StorageWarning);
     }
 
     [Fact]
@@ -124,12 +124,11 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         Assert.False(env.Main.IsScanning);
 
         // Mutating broker action must trigger post-operation rescan inside the same busy guard
-        await env.Main.Overview.RunFindingActionCommand.ExecuteAsync(new DiagnosticFinding
+        env.Main.Home.Show(new DeviceScanSnapshot
         {
-            Title = "Test Winget Update",
-            SuggestedBrokerAction = BrokerActionId.WingetUpgradePackage,
-            SuggestedTargetId = "Git.Git"
-        });
+            Findings = [new DiagnosticFinding { RuleId = "test.update", Severity = FindingSeverity.High, Title = "Test Winget Update", SuggestedBrokerAction = BrokerActionId.WingetUpgradePackage, SuggestedTargetId = "Git.Git" }]
+        }, null);
+        await env.Main.Home.Build("home/test.update")!.Buttons[0].Command.ExecuteAsync(null);
 
         Assert.Single(env.Broker.SingleCalls);
         Assert.Equal(2, env.OsHw.CallCount);
@@ -423,153 +422,5 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         await env.Main.RunBackgroundCheckAsync();
 
         Assert.Equal("Attackers are using a hole in Git", Assert.Single(env.Shown).Title);
-    }
-
-    private sealed class AppTestEnv : IDisposable
-    {
-        private readonly string _tempDir;
-        public List<(string Title, string Body)> Shown { get; } = [];
-        public LocalGuardDb Db { get; }
-        public StubOsHwProvider OsHw { get; } = new();
-        public StubBrokerClient Broker { get; } = new();
-        public MainViewModel Main { get; }
-
-        public AppTestEnv(bool withDamagedDatabase = false, HoleFeed? list = null)
-        {
-            _tempDir = Path.Combine(Path.GetTempPath(), $"lg-app-test-{Guid.NewGuid():N}");
-            Directory.CreateDirectory(_tempDir);
-            var database = Path.Combine(_tempDir, "localguard.db");
-            if (withDamagedDatabase) File.WriteAllText(database, "this is not a database");
-            Db = new LocalGuardDb(database);
-            Db.SetUpdateWaitDays(0);
-
-            using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-            var store = new HoleFeedStore(_tempDir, publicKeySpki: key.ExportSubjectPublicKeyInfo());
-            if (list is not null) File.WriteAllBytes(store.FilePath, HoleFeedEnvelope.Pack(list, key));
-            var advisories = new LocalAdvisoryService(_tempDir, feedStore: store);
-            var registry = new PackageAdapterRegistry([], NullLocalGuardLogger.Instance);
-            var orchestrator = new DeviceScanOrchestrator(
-                OsHw,
-                new StubSecurityProvider(),
-                new StubSoftwareProvider(),
-                new StubUpdateProvider(),
-                new StubDiagnosticsProvider(),
-                new StubRecoveryProvider(),
-                advisories,
-                Db,
-                NullLocalGuardLogger.Instance);
-
-            var pipeline = new ChronologicalPipelineEngine(orchestrator, Broker, registry, Db, NullLocalGuardLogger.Instance);
-            var execution = new MaintenanceExecutionService(Broker, registry, Db);
-
-            Main = new MainViewModel(
-                orchestrator,
-                Db,
-                new OfflineLicenseService(Db),
-                advisories,
-                new SafeCacheCleaner(Db, () => [], NullLocalGuardLogger.Instance),
-                new PathRepairService(Db, new FakeUserPath(), NullLocalGuardLogger.Instance),
-                new LocalNotificationService(NullLocalGuardLogger.Instance, (title, body, _) =>
-                {
-                    Shown.Add((title, body));
-                    return Task.FromResult((true, "Shown."));
-                }),
-                execution,
-                registry,
-                pipeline,
-                Broker,
-                NullLocalGuardLogger.Instance,
-                $"LocalGuard.Test.Maint.{Guid.NewGuid():N}");
-            Main.IncludeOnlineChecks = true;
-        }
-
-        public void Dispose()
-        {
-            try { if (Directory.Exists(_tempDir)) Directory.Delete(_tempDir, recursive: true); } catch { /* Cleanup */ }
-        }
-    }
-
-    private sealed class StubOsHwProvider : IOsAndHardwareProvider
-    {
-        public int CallCount { get; private set; }
-        public Task<(OsInfo Os, HardwareInfo Hardware)> CollectAsync(CancellationToken ct)
-        {
-            CallCount++;
-            return Task.FromResult((
-                new OsInfo { Platform = "Windows", Edition = "Windows 11", Version = "24H2", Build = "26100", LifecycleStatus = OsLifecycleStatus.Supported },
-                new HardwareInfo
-                {
-                    Disks = [new DiskHealthInfo { Name = @"C:\", IsLogicalVolume = true, TotalSizeGb = 256, FreeSpaceGb = 80, Status = HealthStatus.Healthy }]
-                }));
-        }
-    }
-
-    private sealed class StubSecurityProvider : ISecurityPostureProvider
-    {
-        public Task<SecurityPosture> CollectAsync(CancellationToken ct) =>
-            Task.FromResult(new SecurityPosture
-            {
-                Checks = [new SecurityCheckResult { Id = "firewall", Title = "Firewall", Status = HealthStatus.Healthy, PlainSummary = "OK" }]
-            });
-    }
-
-    private sealed class StubSoftwareProvider : ISoftwareInventoryProvider
-    {
-        public Task<SoftwareInventory> CollectAsync(CancellationToken ct) =>
-            Task.FromResult(new SoftwareInventory
-            {
-                DetectedManagers = ["WinGet"],
-                Applications = [new InstalledApplication { Name = "Git", PackageId = "Git.Git", Version = "2.48.0", Source = "WinGet" }]
-            });
-    }
-
-    private sealed class StubUpdateProvider : IUpdateProvider
-    {
-        public Task<UpdateSummary> CheckUpdatesAsync(bool includeOnlineChecks, IReadOnlyList<RunningLockProcess> locks, CancellationToken ct) =>
-            Task.FromResult(new UpdateSummary
-            {
-                OnlineChecksPerformed = includeOnlineChecks,
-                PendingUpdates =
-                [
-                    new PendingUpdateItem
-                    {
-                        Name = "Git",
-                        Id = "Git.Git",
-                        CurrentVersion = "2.48.0",
-                        AvailableVersion = "2.49.0",
-                        Source = "WinGet",
-                        SuggestedBrokerAction = BrokerActionId.WingetUpgradePackage
-                    }
-                ]
-            });
-    }
-
-    private sealed class StubDiagnosticsProvider : IDiagnosticsProvider
-    {
-        public Task<DiagnosticsReport> CollectAsync(CancellationToken ct) => Task.FromResult(new DiagnosticsReport());
-    }
-
-    private sealed class StubRecoveryProvider : IRecoveryProvider
-    {
-        public Task<RecoveryInfo> CollectAsync(CancellationToken ct) => Task.FromResult(new RecoveryInfo { SystemRestoreEnabled = true });
-    }
-
-    private sealed class StubBrokerClient : IBrokerClient
-    {
-        public List<BrokerRequest> SingleCalls { get; } = [];
-        public List<BrokerBatchRequest> BatchCalls { get; } = [];
-        public BrokerResult? NextSingleResult { get; set; }
-
-        public Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken ct)
-        {
-            SingleCalls.Add(request);
-            return Task.FromResult(NextSingleResult ?? new BrokerResult { Succeeded = true, ExitCode = 0, Summary = "OK" });
-        }
-
-        public Task<BrokerBatchResult> ExecuteBatchAsync(BrokerBatchRequest request, Action<BrokerStreamEvent>? onStreamEvent, CancellationToken ct)
-        {
-            BatchCalls.Add(request);
-            return Task.FromResult(new BrokerBatchResult { Succeeded = true });
-        }
     }
 }

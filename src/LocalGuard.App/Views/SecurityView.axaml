@@ -11,8 +11,6 @@
     <!-- Security Posture Hero Card (Clearly distinguishes Defender Malware Scan from LocalGuard Scan) -->
     <Border Classes="lg-card-hero">
       <Grid>
-        <Border Background="{Binding OverallSecurityStatus, Converter={x:Static conv:HealthStatusToHeroGlowConverter.Instance}}"
-                IsHitTestVisible="False" />
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="18" Margin="22,18">
           <Grid Grid.Column="0" Width="56" Height="56" VerticalAlignment="Center">
             <Ellipse Width="56" Height="56" Stroke="{DynamicResource LgBorderStrong}" StrokeThickness="5" />

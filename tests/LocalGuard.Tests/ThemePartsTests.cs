@@ -60,16 +60,16 @@ public sealed partial class ThemePartsTests
 
     [GeneratedRegex(@"(?<control>[A-Z]\w+)[.:\w-]* /template/ (?<type>\w+)#(?<name>\w+)", RegexOptions.ExplicitCapture, 1000)]
     private static partial Regex PartSelector();
+}
 
-    /// <summary>The app's look, without its start-up work.</summary>
-    private sealed class ThemeOnly : App.App
+/// <summary>The app's look, without its start-up work. It really draws, so tests can take pictures.</summary>
+public sealed class ThemeOnly : App.App
+{
+    public override void OnFrameworkInitializationCompleted()
     {
-        public override void OnFrameworkInitializationCompleted()
-        {
-        }
-
-        public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<ThemeOnly>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
     }
+
+    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<ThemeOnly>().UseSkia().WithInterFont().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
 }
 
 /// <summary>There is only one app per process, and it belongs to one thread. Tests that open it run alone, after all others.</summary>

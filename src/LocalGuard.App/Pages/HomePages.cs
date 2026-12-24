@@ -1,0 +1,281 @@
+using LocalGuard.App.ViewModels;
+using LocalGuard.Core.Coverage;
+using LocalGuard.Core.Guide;
+using LocalGuard.Core.Models;
+using LocalGuard.Core.Reports;
+
+namespace LocalGuard.App.Pages;
+
+/// <summary>What the buttons on Home start.</summary>
+public sealed record HomeActions
+{
+    public required Func<Task> Scan { get; init; }
+    public required Func<Task> LookOnline { get; init; }
+    public required Action Stop { get; init; }
+    public required Func<SecurityCheckResult, Task> FixCheck { get; init; }
+    public required Func<BrokerActionId, string?, string, Task> Run { get; init; }
+    public required Func<Task> UpdateLocalGuard { get; init; }
+    public required Action ForgetWarning { get; init; }
+}
+
+/// <summary>What is running right now.</summary>
+/// <param name="CanStop">Some work, such as an installer that Windows runs, cannot be stopped halfway.</param>
+public sealed record RunningWork(string Text, bool CanStop);
+
+/// <summary>Home, with a page for each problem. The problems are those of the reports, so both always give the same advice.</summary>
+public sealed class HomePages(HomeActions actions) : IPageSource
+{
+    public const string Root = "home";
+    private const string More = "home/more";
+    private const string Warning = "home/warning";
+    private const string Hint = "home/hint/";
+    private const string Problem = "home/";
+
+    private DeviceScanSnapshot? _scan;
+    private TodoResult _todo = new([], []);
+    private RunningWork? _work;
+    private string _checkedText = string.Empty;
+    private string _warning = string.Empty;
+    private string _ownUpdate = string.Empty;
+
+    public event EventHandler? Changed;
+
+    /// <summary>Not a problem on this list means that nothing asks for action, not that everything is known.</summary>
+    public IReadOnlyList<TodoItem> Problems { get; private set; } = [];
+
+    private IReadOnlyList<TodoItem> NotKnown { get; set; } = [];
+
+    public void ShowWork(RunningWork? work) => Set(ref _work, work);
+
+    /// <summary>Such as "Checked 5 minutes ago".</summary>
+    public string CheckedText { get => _checkedText; set => Set(ref _checkedText, value); }
+
+    /// <summary>What went wrong with the saved scans, or empty.</summary>
+    public string StorageWarning { get => _warning; set => Set(ref _warning, value); }
+
+    /// <summary>Which newer LocalGuard exists, or empty.</summary>
+    public string OwnUpdate { get => _ownUpdate; set => Set(ref _ownUpdate, value); }
+
+    public void Show(DeviceScanSnapshot scan, MaintenancePlan? plan)
+    {
+        _scan = scan;
+        _todo = TodoList.Build(scan, plan);
+        Problems = [.. _todo.Items.Where(i => i.Urgency != TodoUrgency.NotChecked)];
+        NotKnown = [.. _todo.Items.Where(i => i.Urgency == TodoUrgency.NotChecked)];
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public Page? Build(string path) => path switch
+    {
+        Root => Home(),
+        More => MorePage(),
+        Warning => WarningPage(),
+        _ when path.StartsWith(Hint, StringComparison.Ordinal) => HintPage(path[Hint.Length..]),
+        _ when path.StartsWith(Problem, StringComparison.Ordinal) => ProblemPage(path[Problem.Length..]),
+        _ => null
+    };
+
+    public static string PathOf(TodoItem item) => Problem + item.Id;
+
+    public static PageIcon IconOf(TodoItem item) => item.Icon switch
+    {
+        TodoIcon.Shield when item.Urgency == TodoUrgency.FixNow => PageIcon.Danger,
+        TodoIcon.Update => PageIcon.Update,
+        TodoIcon.Shield => PageIcon.Shield,
+        TodoIcon.Remove => PageIcon.Trash,
+        TodoIcon.Drive => PageIcon.Drive,
+        TodoIcon.Restart => PageIcon.Restart,
+        TodoIcon.Look => PageIcon.Look,
+        _ => PageIcon.List
+    };
+
+    private Page Home()
+    {
+        List<Group> groups = [];
+        AddProblems(groups, "Fix now", TodoUrgency.FixNow, Tone.Bad);
+        AddProblems(groups, "Can wait", TodoUrgency.FixSoon, Tone.Wait);
+        if (LocalGuardRows() is { Count: > 0 } own) groups.Add(new Group("LocalGuard", own));
+        if (Problems.Count == 0 && _scan is { } scan) groups.Add(new Group(string.Empty, FactsOf(scan)));
+
+        var (title, lead) = Headline();
+        return new Page
+        {
+            Kind = PageKind.Home, Title = title, Lead = lead, Groups = groups,
+            Score = new Score(_scan is null ? null : DeviceReportBuilder.ComputeHealthScore(_scan), ToneOfAll()),
+            Buttons = _work is null ? [new PageButton(ButtonNames.ScanPc, actions.Scan)] : _work.CanStop ? [new PageButton("Stop", actions.Stop, ButtonRole.Second)] : [],
+            Hint = _work is null && _scan is not null && Problems.Count > 0 ? new Row("more", MoreText()) { Path = More } : null
+        };
+    }
+
+    private (string Title, string Lead) Headline()
+    {
+        if (_work is { } work) return ("Working", work.Text);
+        if (_scan is not { } scan) return ("Not checked yet", "A scan only looks. It changes nothing.");
+        if (Problems.Count > 0) return (Problems.Count == 1 ? "1 problem" : $"{Problems.Count} problems", CheckedText);
+        return (NotKnown.Count == 0 && scan.Coverage.IsComplete ? "All good" : "No problems found", CheckedText);
+    }
+
+    private Tone ToneOfAll() =>
+        _scan is null ? Tone.Quiet
+        : Problems.Any(p => p.Urgency == TodoUrgency.FixNow) ? Tone.Bad
+        : Problems.Count > 0 ? Tone.Wait
+        : Tone.Good;
+
+    private string MoreText() => NotKnown.Count switch
+    {
+        0 => "More about this PC",
+        1 => "1 thing is not known yet",
+        var n => $"{n} things are not known yet"
+    };
+
+    private void AddProblems(List<Group> groups, string heading, TodoUrgency urgency, Tone sign)
+    {
+        var rows = Problems.Where(p => p.Urgency == urgency).Select(RowOf).ToList();
+        if (rows.Count > 0) groups.Add(new Group(heading, rows) { Sign = sign, Most = urgency == TodoUrgency.FixNow ? 0 : 4 });
+    }
+
+    // Only what is urgent has its button right here. One more button on every row would hide which one matters
+    private Row RowOf(TodoItem item) => new(item.Id, item.Title)
+    {
+        Icon = IconOf(item), Path = PathOf(item), IsBig = item.Urgency == TodoUrgency.FixNow,
+        Button = item.Urgency == TodoUrgency.FixNow && FixFor(item) is { } fix ? new RowButton(fix.Verb, fix.Run) : null
+    };
+
+    private List<Row> LocalGuardRows()
+    {
+        List<Row> rows = [];
+        if (OwnUpdate.Length > 0) rows.Add(new Row("own-update", "A newer LocalGuard is ready") { Icon = PageIcon.Protected, Button = new RowButton(ButtonNames.UpdateNow, actions.UpdateLocalGuard) });
+        if (StorageWarning.Length > 0) rows.Add(new Row("warning", "Saved scans were lost") { Icon = PageIcon.Warning, Path = Warning });
+        return rows;
+    }
+
+    private IEnumerable<Row> FactsOf(DeviceScanSnapshot scan)
+    {
+        yield return new Row("checks", ButtonNames.SeeEveryCheck) { Value = $"{scan.Coverage.Answered} of {scan.Coverage.Expected} done", Path = "Activity/Checks" };
+        yield return new Row("more", MoreText()) { Path = More };
+    }
+
+    private Page MorePage()
+    {
+        List<Group> groups = [];
+        if (NotKnown.Count > 0) groups.Add(new Group("Not known yet", NotKnown.Select(RowOf)));
+        if (_todo.SmallHints.Count > 0) groups.Add(new Group("Small hints", _todo.SmallHints.Select((h, i) => new Row($"{i}", h.Title) { Path = $"{Hint}{i}" })) { Most = 5 });
+        if (_scan?.TrendReport is { } trends)
+        {
+            groups.Add(trends.Indicators.Count == 0
+                ? new Group("Compared with earlier scans", [new TextRow("none", trends.Summary)])
+                : new Group("Compared with earlier scans", trends.Indicators.Select(t => new TextRow(t.Metric, $"{t.Metric}: {t.Direction}. {t.Detail}") { Tone = ToneOf(t.Status) }))
+                {
+                    Footer = $"{trends.Summary} From {trends.SnapshotsAnalyzed} scans."
+                });
+        }
+
+        if (_scan is { } scan)
+        {
+            groups.Add(new Group("This PC", StateOf(scan)));
+            groups.Add(new Group(string.Empty, [new Row("checks", ButtonNames.SeeEveryCheck) { Icon = PageIcon.Checks, Value = $"{scan.Coverage.Answered} of {scan.Coverage.Expected} done", Path = "Activity/Checks" }]));
+        }
+
+        return new Page { Kind = PageKind.Hub, Title = "More about this PC", Lead = _scan is null ? string.Empty : DeviceReportBuilder.DescribeScoreBasis(_scan), Groups = groups };
+    }
+
+    private static IEnumerable<Row> StateOf(DeviceScanSnapshot scan)
+    {
+        yield return new Row("on", "Running for") { Value = scan.OsInfo.Uptime is { } up ? up.TotalDays >= 1 ? $"{(int)up.TotalDays} days, {up.Hours} hours" : $"{up.Hours} hours, {up.Minutes} minutes" : "Unknown" };
+        yield return new Row("restart", "Restart") { Value = scan.OsInfo.PendingReboot switch { true => "Needed", false => "Not needed", null => "Unknown" }, Tone = scan.OsInfo.PendingReboot == true ? Tone.Wait : Tone.Quiet };
+        if (scan.OsInfo.PendingRebootReasons.Count > 0) yield return new TextRow("why", string.Join(" ", scan.OsInfo.PendingRebootReasons));
+        var whyUnknown = scan.Coverage.WhyUnknown("Diagnostics.CacheFootprints");
+        yield return new Row("space", "Space that can be freed") { Value = whyUnknown is null ? SizeText.OfMb(scan.Diagnostics.TotalReclaimableCacheMb) : "Not fully measured" };
+    }
+
+    private static Tone ToneOf(HealthStatus status) => status switch
+    {
+        HealthStatus.Critical => Tone.Bad,
+        HealthStatus.AttentionRequired => Tone.Wait,
+        _ => Tone.Quiet
+    };
+
+    // A problem that is solved while its page is open
+    private static Page Solved() => new() { Kind = PageKind.One, Icon = PageIcon.Protected, Title = "This is solved", Lead = "The last scan did not find it any more." };
+
+    private Page ProblemPage(string id)
+    {
+        if (_todo.Items.FirstOrDefault(i => i.Id == id) is not { } item) return Solved();
+        var fix = FixFor(item);
+        List<Group> groups = [];
+        if (id == "coverage.gaps") groups.Add(new Group("Not known yet", _scan!.Coverage.Gaps.Select(g => new TextRow(g.Id, $"{g.Title}: {g.Reason}"))) { Most = 5 });
+        if (fix is null && item.Steps.Count > 0) groups.Add(new Group("What to do", item.Steps.Select((step, i) => new TextRow($"{i}", step, i + 1))));
+        if (item.Note.Length > 0) groups.Add(new Group("Good to know", [new TextRow("note", item.Note)]));
+        if (_scan?.Findings.Find(f => f.RuleId == id) is { TechnicalDetails.Length: > 0 } finding) groups.Add(new Group("Details", [new TextRow("details", finding.TechnicalDetails), new Row("kind", "Kind") { Value = finding.Category }]));
+
+        return new Page
+        {
+            Kind = PageKind.One, Icon = IconOf(item), Title = item.Title, Lead = id == "coverage.gaps" ? item.Reason + "." : item.Why, Groups = groups,
+            Buttons = _work is not null ? []
+                : fix is not null ? [new PageButton(fix.Verb, fix.Run)]
+                : ElsewherePath(item.Place) is { } place ? [new PageButton($"Open {item.Place!.Tab ?? item.Place.Screen}", () => Opened?.Invoke(place))]
+                : []
+        };
+    }
+
+    /// <summary>A button on a page leads to another part of the app.</summary>
+    public Action<string>? Opened { get; set; }
+
+    private Page HintPage(string number)
+    {
+        if (!int.TryParse(number, out var index) || index >= _todo.SmallHints.Count) return Solved();
+        var hint = _todo.SmallHints[index];
+        var place = ElsewherePath(FindingPlaces.For(hint, _scan!.SecurityPosture));
+        return new Page
+        {
+            Kind = PageKind.One, Icon = PageIcon.Look, Title = hint.Title, Lead = hint.PlainSummary,
+            Groups = hint.Recommendation.Length == 0 ? [] : [new Group("What to do", [new TextRow("do", hint.Recommendation)])],
+            Buttons = place is null ? [] : [new PageButton("Show Me", () => Opened?.Invoke(place))]
+        };
+    }
+
+    private Page WarningPage() => new()
+    {
+        Kind = PageKind.One, Icon = PageIcon.Warning, Title = "Saved scans were lost", Lead = StorageWarning.Length > 0 ? StorageWarning : "This message was closed.",
+        Buttons = StorageWarning.Length > 0 ? [new PageButton("Dismiss", actions.ForgetWarning)] : []
+    };
+
+    /// <summary>What LocalGuard can do itself with one click, or null.</summary>
+    private Fix? FixFor(TodoItem item)
+    {
+        if (_scan is not { } scan) return null;
+        if (item.Id == "updates.unknown") return new Fix("Look Online", actions.LookOnline);
+        if (item.Id == "coverage.gaps") return item.Place?.Entry?.Id == "ProbeFirmware" ? new Fix("Allow", () => actions.Run(BrokerActionId.CollectPrivilegedHardwareProbe, null, item.Title)) : new Fix(ButtonNames.ScanPc, actions.Scan);
+
+        const string security = "security.";
+        if (item.Id.StartsWith(security, StringComparison.Ordinal) && scan.SecurityPosture.Checks.Find(c => c.Id == item.Id[security.Length..]) is { } check)
+        {
+            return check.SuggestedBrokerAction is null ? null : new Fix(VerbOf(check.SuggestedBrokerAction.Value), () => actions.FixCheck(check));
+        }
+
+        return scan.Findings.Find(f => f.RuleId == item.Id) is { SuggestedBrokerAction: { } action } finding
+            ? new Fix(VerbOf(action), () => actions.Run(action, finding.SuggestedTargetId, finding.Title))
+            : null;
+    }
+
+    // Short words for a row. The question that follows says it in full
+    private static string VerbOf(BrokerActionId action) => action switch
+    {
+        BrokerActionId.ProtectionTurnOn or BrokerActionId.EnableFirewallAllProfiles or BrokerActionId.EnableDefenderPuaProtection or BrokerActionId.EnableLsaRunAsPpl or BrokerActionId.EnableCoreDefenderAsrAudit => "Turn On",
+        BrokerActionId.DisableSmbV1 => "Turn Off",
+        BrokerActionId.DefenderUpdateSignatures => "Update",
+        _ => ActionConfirmationSpec.FromBrokerAction(action, null, string.Empty).ConfirmVerb
+    };
+
+    private static string? ElsewherePath(GuidePlace? place) => place?.AppScreen is not { } screen || screen.Name == ScreenNames.Home ? null
+        : screen.Tabs.FirstOrDefault(t => t.Name == place.Tab) is { } tab ? $"{screen.Key}/{tab.Key}" : screen.Key;
+
+    private void Set<T>(ref T field, T value)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value)) return;
+        field = value;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private sealed record Fix(string Verb, Func<Task> Run);
+}

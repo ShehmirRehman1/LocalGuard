@@ -1,0 +1,442 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <Styles.Resources>
+    <!-- Buttons of pages start from nothing, so an update of the theme cannot change them -->
+    <ControlTheme x:Key="LgBareButton" TargetType="Button">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border x:Name="Back" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+            <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                              Margin="{TemplateBinding Padding}" Foreground="{TemplateBinding Foreground}"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </ControlTheme>
+    <ControlTheme x:Key="LgBareToggle" TargetType="ToggleButton" />
+  </Styles.Resources>
+
+  <!-- The look of every page. PageView uses these and nothing else. -->
+
+  <!-- Words -->
+  <Style Selector="TextBlock.lg-type-state">
+    <Setter Property="FontSize" Value="{StaticResource LgTypeState}" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="-0.6" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextPrimary}" />
+  </Style>
+  <Style Selector="TextBlock.lg-type-one">
+    <Setter Property="FontSize" Value="{StaticResource LgTypeOne}" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="-0.6" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextPrimary}" />
+  </Style>
+  <Style Selector="TextBlock.lg-type-hub">
+    <Setter Property="FontSize" Value="{StaticResource LgTypeHub}" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="-0.6" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextPrimary}" />
+  </Style>
+  <Style Selector="TextBlock.lg-type-lead">
+    <Setter Property="FontSize" Value="{StaticResource LgTypeLead}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextSecondary}" />
+  </Style>
+  <Style Selector="TextBlock.lg-type-heading">
+    <Setter Property="FontSize" Value="{StaticResource LgTypeText}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextPrimary}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.lg-type-row">
+    <Setter Property="FontSize" Value="{StaticResource LgTypeText}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextPrimary}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+  <Style Selector="TextBlock.lg-type-value">
+    <Setter Property="FontSize" Value="{StaticResource LgTypeText}" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextSecondary}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+  <Style Selector="TextBlock.lg-type-value.bad">
+    <Setter Property="Foreground" Value="{DynamicResource LgDanger}" />
+  </Style>
+  <Style Selector="TextBlock.lg-type-value.wait">
+    <Setter Property="Foreground" Value="{DynamicResource LgWarning}" />
+  </Style>
+  <Style Selector="TextBlock.lg-type-value.good">
+    <Setter Property="Foreground" Value="{DynamicResource LgSuccess}" />
+  </Style>
+  <Style Selector="TextBlock.lg-type-small">
+    <Setter Property="FontSize" Value="{StaticResource LgTypeSmall}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextSecondary}" />
+  </Style>
+  <Style Selector="TextBlock.lg-type-score">
+    <Setter Property="FontSize" Value="{StaticResource LgTypeScore}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="-2" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextPrimary}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Buttons -->
+  <Style Selector="Button.lg-pill">
+    <Setter Property="Background" Value="{DynamicResource LgMain}" />
+    <Setter Property="Foreground" Value="{DynamicResource LgOnMain}" />
+    <Setter Property="CornerRadius" Value="20" />
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="Padding" Value="24,0" />
+    <Setter Property="FontSize" Value="{StaticResource LgTypeText}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Theme" Value="{StaticResource LgBareButton}" />
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border BorderBrush="{DynamicResource LgFocus}" BorderThickness="2" CornerRadius="22" Margin="-2" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.lg-pill:pointerover">
+    <Setter Property="Background" Value="White" />
+  </Style>
+  <Style Selector="Button.lg-pill:pressed">
+    <Setter Property="Opacity" Value="0.85" />
+  </Style>
+  <Style Selector="Button.lg-pill:disabled">
+    <Setter Property="Opacity" Value="0.4" />
+  </Style>
+  <Style Selector="Button.lg-pill.second">
+    <Setter Property="Background" Value="{DynamicResource LgFill}" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextPrimary}" />
+  </Style>
+  <Style Selector="Button.lg-pill.second:pointerover">
+    <Setter Property="Background" Value="{DynamicResource LgFillHover}" />
+  </Style>
+  <Style Selector="Button.lg-pill.danger">
+    <Setter Property="Background" Value="{DynamicResource LgDelete}" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextPrimary}" />
+  </Style>
+  <Style Selector="Button.lg-row-button">
+    <Setter Property="Background" Value="{DynamicResource LgFill}" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextPrimary}" />
+    <Setter Property="CornerRadius" Value="15" />
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="Padding" Value="16,0" />
+    <Setter Property="FontSize" Value="{StaticResource LgTypeSmall}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="MinWidth" Value="82" />
+    <Setter Property="Theme" Value="{StaticResource LgBareButton}" />
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border BorderBrush="{DynamicResource LgFocus}" BorderThickness="2" CornerRadius="17" Margin="-2" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.lg-row-button:pointerover">
+    <Setter Property="Background" Value="{DynamicResource LgFillHover}" />
+  </Style>
+  <Style Selector="Button.lg-row-button:pressed">
+    <Setter Property="Opacity" Value="0.85" />
+  </Style>
+  <Style Selector="Button.lg-row-button:disabled">
+    <Setter Property="Opacity" Value="0.4" />
+  </Style>
+  <Style Selector="Button.lg-quiet">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextSecondary}" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="FontSize" Value="{StaticResource LgTypeSmall}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Theme" Value="{StaticResource LgBareButton}" />
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border BorderBrush="{DynamicResource LgFocus}" BorderThickness="2" CornerRadius="14" Margin="-2" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.lg-quiet:pointerover">
+    <Setter Property="Background" Value="{DynamicResource LgFill}" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextPrimary}" />
+  </Style>
+  <Style Selector="Button.lg-quiet.more">
+    <Setter Property="MinHeight" Value="48" />
+    <Setter Property="FontSize" Value="{StaticResource LgTypeText}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+  </Style>
+
+  <!-- Panels and rows -->
+  <Style Selector="Border.lg-panel">
+    <Setter Property="Background" Value="{DynamicResource LgBgCard}" />
+    <Setter Property="CornerRadius" Value="{StaticResource LgRadiusPanel}" />
+    <Setter Property="Padding" Value="8,0" />
+  </Style>
+  <Style Selector="Border.lg-line">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Background" Value="{DynamicResource LgSeparator}" />
+    <Setter Property="Margin" Value="12,0" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector="Border.lg-line.icon">
+    <Setter Property="Margin" Value="62,0,12,0" />
+  </Style>
+  <Style Selector="Border.lg-line.tick">
+    <Setter Property="Margin" Value="48,0,12,0" />
+  </Style>
+  <Style Selector="ItemsControl.lg-rows > ContentPresenter:nth-child(1) Border.lg-line">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="Grid.lg-row">
+    <Setter Property="Height" Value="{StaticResource LgRowHeight}" />
+  </Style>
+  <Style Selector="Grid.lg-row.big">
+    <Setter Property="Height" Value="{StaticResource LgRowHeightBig}" />
+  </Style>
+  <Style Selector="Button.lg-hit">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Theme" Value="{StaticResource LgBareButton}" />
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border BorderBrush="{DynamicResource LgFocus}" BorderThickness="2" CornerRadius="12" Margin="-2" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.lg-hit:pointerover, ToggleButton.lg-switch-row:pointerover, ToggleButton.lg-tick-row:pointerover">
+    <Setter Property="Background" Value="{DynamicResource LgBgElevated}" />
+  </Style>
+  <Style Selector="ToggleButton.lg-switch-row">
+    <Setter Property="Theme" Value="{StaticResource LgBareToggle}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+          <Grid ColumnDefinitions="*,Auto">
+            <ContentPresenter x:Name="PART_ContentPresenter" Grid.Column="0" Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+            <Border x:Name="Track" Grid.Column="1" Width="42" Height="26" CornerRadius="13" Background="{DynamicResource LgFillHover}" VerticalAlignment="Center">
+              <Ellipse x:Name="Knob" Width="22" Height="22" Margin="2" HorizontalAlignment="Left" Fill="White">
+                <Ellipse.Transitions><Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="CubicEaseOut" /></Transitions></Ellipse.Transitions>
+              </Ellipse>
+              <Border.Transitions><Transitions><BrushTransition Property="Background" Duration="0:0:0.2" /></Transitions></Border.Transitions>
+            </Border>
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border BorderBrush="{DynamicResource LgFocus}" BorderThickness="2" CornerRadius="12" Margin="-2" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ToggleButton.lg-switch-row /template/ Ellipse#Knob">
+    <Setter Property="RenderTransform" Value="translateX(0px)" />
+  </Style>
+  <Style Selector="ToggleButton.lg-switch-row:checked /template/ Ellipse#Knob">
+    <Setter Property="RenderTransform" Value="translateX(16px)" />
+  </Style>
+  <Style Selector="ToggleButton.lg-switch-row:checked /template/ Border#Track">
+    <Setter Property="Background" Value="{DynamicResource LgSuccess}" />
+  </Style>
+  <Style Selector="ToggleButton.lg-tick-row">
+    <Setter Property="Theme" Value="{StaticResource LgBareToggle}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+            <Border x:Name="Ring" Width="22" Height="22" CornerRadius="11" BorderThickness="1.5" BorderBrush="{DynamicResource LgTextFaint}" VerticalAlignment="Center">
+              <Path x:Name="Tick" Data="M6 11.500 9.500 15 16 7.500" Stroke="{DynamicResource LgOnMain}" StrokeThickness="2.200" StrokeLineCap="Round" StrokeJoin="Round" IsVisible="False" Margin="-1.500" />
+            </Border>
+            <ContentPresenter x:Name="PART_ContentPresenter" Grid.Column="1" Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border BorderBrush="{DynamicResource LgFocus}" BorderThickness="2" CornerRadius="12" Margin="-2" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ToggleButton.lg-tick-row:checked /template/ Border#Ring">
+    <Setter Property="Background" Value="{DynamicResource LgMain}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LgMain}" />
+  </Style>
+  <Style Selector="ToggleButton.lg-tick-row:checked /template/ Path#Tick">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector="ComboBox.lg-choice">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="Padding" Value="12,0,8,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FontWeight" Value="Normal" />
+    <Setter Property="FontSize" Value="{StaticResource LgTypeText}" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextSecondary}" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Grid.lg-text-row">
+    <Setter Property="MinHeight" Value="{StaticResource LgRowHeight}" />
+  </Style>
+  <Style Selector="Grid.lg-text-row TextBlock.lg-type-row">
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="TextTrimming" Value="None" />
+    <Setter Property="FontWeight" Value="Normal" />
+    <Setter Property="LineHeight" Value="22" />
+  </Style>
+
+  <!-- Window -->
+  <Style Selector="Button.lg-menu">
+    <Setter Property="Theme" Value="{StaticResource LgBareButton}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextBody}" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="FontSize" Value="{StaticResource LgTypeText}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border BorderBrush="{DynamicResource LgFocus}" BorderThickness="2" CornerRadius="12" Margin="-2" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.lg-menu:pointerover">
+    <Setter Property="Background" Value="{DynamicResource LgFill}" />
+  </Style>
+  <Style Selector="Button.lg-menu.active">
+    <Setter Property="Background" Value="{DynamicResource LgFillHover}" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextPrimary}" />
+  </Style>
+  <Style Selector="Button.lg-menu.search">
+    <Setter Property="Background" Value="{DynamicResource LgFill}" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextSecondary}" />
+  </Style>
+  <Style Selector="TextBlock.lg-type-small.bad">
+    <Setter Property="Foreground" Value="{DynamicResource LgDanger}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.lg-quiet.back">
+    <Setter Property="FontSize" Value="{StaticResource LgTypeText}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="Padding" Value="8,0,14,0" />
+  </Style>
+  <Style Selector="Border.lg-sheet">
+    <Setter Property="Background" Value="{DynamicResource LgBgSheet}" />
+    <Setter Property="CornerRadius" Value="24" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LgSeparator}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BoxShadow" Value="0 32 90 0 #C0000000" />
+  </Style>
+  <Style Selector="ListBox.lg-results">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="MaxHeight" Value="360" />
+  </Style>
+  <Style Selector="ListBox.lg-results ListBoxItem">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="MinHeight" Value="48" />
+  </Style>
+  <Style Selector="ListBox.lg-results ListBoxItem:selected /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource LgFill}" />
+  </Style>
+  <Style Selector="ListBox.lg-results Button.lg-hit">
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+
+  <!-- Pages -->
+  <Style Selector="StackPanel.lg-page">
+    <Setter Property="Width" Value="{StaticResource LgPageOneWidth}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="StackPanel.lg-page.hub">
+    <Setter Property="Width" Value="{StaticResource LgPageHubWidth}" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+  </Style>
+  <Style Selector="Grid.lg-page-home">
+    <Setter Property="MaxWidth" Value="{StaticResource LgPageHomeWidth}" />
+    <Setter Property="Margin" Value="32,24" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Arc.lg-ring">
+    <Setter Property="Stroke" Value="{DynamicResource LgSuccess}" />
+  </Style>
+  <Style Selector="Arc.lg-ring.wait">
+    <Setter Property="Stroke" Value="{DynamicResource LgWarning}" />
+  </Style>
+  <Style Selector="Arc.lg-ring.bad">
+    <Setter Property="Stroke" Value="{DynamicResource LgDanger}" />
+  </Style>
+  <Style Selector="Arc.lg-ring">
+    <Setter Property="Transitions">
+      <Transitions><DoubleTransition Property="SweepAngle" Duration="0:0:0.8" Easing="CubicEaseOut" /></Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Arc.lg-spinner">
+    <Setter Property="Width" Value="18" />
+    <Setter Property="Height" Value="18" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="StrokeThickness" Value="2" />
+    <Setter Property="Stroke" Value="{DynamicResource LgTextPrimary}" />
+    <Setter Property="SweepAngle" Value="90" />
+    <Style.Animations>
+      <Animation Duration="0:0:0.8" IterationCount="Infinite">
+        <KeyFrame Cue="0%"><Setter Property="StartAngle" Value="0" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="StartAngle" Value="360" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <!-- A page that opens slides in a little -->
+  <Style Selector="Panel.lg-enter">
+    <Style.Animations>
+      <Animation Duration="0:0:0.28" Easing="CubicEaseOut">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /><Setter Property="TranslateTransform.X" Value="20" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /><Setter Property="TranslateTransform.X" Value="0" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+</Styles>

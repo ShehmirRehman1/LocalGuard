@@ -1,0 +1,741 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- The coloured pictures in front of rows and on pages. Drawn for LocalGuard, 64 by 64. PageIcon.cs names them. -->
+
+  <DrawingImage x:Key="LgIconDanger">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#ff7b6e" Offset="0" /><GradientStop Color="#C83E34" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M32 13 17 19v12c0 10 6 17 15 21 9-4 15-11 15-21V19z" Brush="#fff" />
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconProtected">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#5ce08d" Offset="0" /><GradientStop Color="#259958" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M32 13 17 19v12c0 10 6 17 15 21 9-4 15-11 15-21V19z" Brush="#fff" />
+        <GeometryDrawing Geometry="m25 32 5 5 9-10">
+          <GeometryDrawing.Pen><Pen Brush="#0f7d43" Thickness="4.5" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconShield">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#6aa8ff" Offset="0" /><GradientStop Color="#3C73E1" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M32 13 17 19v12c0 10 6 17 15 21 9-4 15-11 15-21V19z" Brush="#fff" />
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconChecks">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#6aa8ff" Offset="0" /><GradientStop Color="#2C5DD5" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M32 12 16 19v12c0 11 7 18 16 22 9-4 16-11 16-22V19z" Brush="#fff" />
+        <GeometryDrawing Geometry="m24.500 32 5.500 5.500L40 27">
+          <GeometryDrawing.Pen><Pen Brush="#1440c4" Thickness="4.5" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconTrash">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#9a82ff" Offset="0" /><GradientStop Color="#6043D5" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M17 21h30M27 21v-6h10v6M21 21l2 29h18l2-29">
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="4.5" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconUpdate">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#5aa2ff" Offset="0" /><GradientStop Color="#2867E3" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M32 15v23m-10-9 10 10 10-10M18 49h28">
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="5" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconRestart">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#ffc56b" Offset="0" /><GradientStop Color="#E48A27" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M46 25a16 16 0 1 0 2 11">
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="5" LineCap="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M49 14v13H36z" Brush="#fff" />
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconWindows">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#4aa3ff" Offset="0" /><GradientStop Color="#2067D2" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#fff">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="14,17,36,28" RadiusX="4" RadiusY="4" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M14 25h36">
+          <GeometryDrawing.Pen><Pen Brush="#0f4fc0" Thickness="3" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="m25 34 5 5 9-9">
+          <GeometryDrawing.Pen><Pen Brush="#0f4fc0" Thickness="4" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconPath">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#ffb057" Offset="0" /><GradientStop Color="#E07620" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M13 21a4 4 0 0 1 4-4h9l5 5h16a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4z" Brush="#fff" />
+        <GeometryDrawing Geometry="m27 30 10 10m0-10L27 40">
+          <GeometryDrawing.Pen><Pen Brush="#d4600a" Thickness="4.5" LineCap="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconTwice">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#4f8fd8" Offset="0" /><GradientStop Color="#2C61A3" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#ffd75e">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="13,13,26,26" RadiusX="7" RadiusY="7" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#fff">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="25,25,26,26" RadiusX="7" RadiusY="7" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="m33 34-4 4 4 4m10-8 4 4-4 4">
+          <GeometryDrawing.Pen><Pen Brush="#1f4f8f" Thickness="3.5" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconLeftovers">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#46d3c6" Offset="0" /><GradientStop Color="#1C9394" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#fff">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="13,15,38,11" RadiusX="3.5" RadiusY="3.5" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M16 29h32v16a5 5 0 0 1-5 5H21a5 5 0 0 1-5-5z" Brush="#fff" />
+        <GeometryDrawing Geometry="M27 36h10">
+          <GeometryDrawing.Pen><Pen Brush="#0c7a80" Thickness="4" LineCap="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconLook">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#8b93a3" Offset="0" /><GradientStop Color="#5A6170" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M12 32c6-9 13-13 20-13s14 4 20 13c-6 9-13 13-20 13S18 41 12 32z">
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="4" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#fff">
+          <GeometryDrawing.Geometry><EllipseGeometry Rect="25.5,25.5,13,13" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconTerminal">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#4a4f5c" Offset="0" /><GradientStop Color="#24272E" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="m17 23 9 9-9 9m15 1h14">
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="4.5" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconDrive">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#a7b0c0" Offset="0" /><GradientStop Color="#6A7281" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#fff">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="13,18,38,28" RadiusX="6" RadiusY="6" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#525a69">
+          <GeometryDrawing.Geometry><EllipseGeometry Rect="38.5,34.5,7,7" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M20 38h12">
+          <GeometryDrawing.Pen><Pen Brush="#525a69" Thickness="3.5" LineCap="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconComputer">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#8b93a3" Offset="0" /><GradientStop Color="#5A6170" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#fff">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="12,15,40,26" RadiusX="4" RadiusY="4" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M25 49h14M32 41v8">
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="4.5" LineCap="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconHealth">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#ff7fa8" Offset="0" /><GradientStop Color="#D73971" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M12 33h8l5-14 9 27 6-13h12">
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="5" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconRepair">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#ffb057" Offset="0" /><GradientStop Color="#D56C20" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M49 22a11 11 0 0 1-15 12L22 47a4.500 4.500 0 0 1-6-6l13-12a11 11 0 0 1 12-15l-6 7 1 6 6 1z" Brush="#fff" />
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconRestore">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#5fdcc8" Offset="0" /><GradientStop Color="#23998B" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M46 25a16 16 0 1 0 2 11M49 14v12H37">
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="5" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconList">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#5fdcc8" Offset="0" /><GradientStop Color="#23998B" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M17 20h.1M17 32h.1M17 44h.1">
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="7" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M28 20h20M28 32h20M28 44h20">
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="5" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconTime">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#6db3ff" Offset="0" /><GradientStop Color="#3871E1" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#fff">
+          <GeometryDrawing.Geometry><EllipseGeometry Rect="13,13,38,38" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M32 21v11l7 5">
+          <GeometryDrawing.Pen><Pen Brush="#2358d6" Thickness="4.5" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconAssistant">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#c48bff" Offset="0" /><GradientStop Color="#8346E3" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M30 12c2 12 6 16 18 18-12 2-16 6-18 18-2-12-6-16-18-18 12-2 16-6 18-18z" Brush="#fff" />
+        <GeometryDrawing Geometry="M47 40c1 5 2 6 7 7-5 1-6 2-7 7-1-5-2-6-7-7 5-1 6-2 7-7z" Brush="#fff" />
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconWeb">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#5cc8ff" Offset="0" /><GradientStop Color="#227FE1" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M32 14a18 18 0 1 0 0 36 18 18 0 0 0 0-36zm-18 18h36M32 14c-11 11-11 25 0 36 11-11 11-25 0-36z">
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="3.6" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconPdf">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#ff7a6b" Offset="0" /><GradientStop Color="#D33932" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M20 12h16l10 10v30H20z" Brush="#fff" />
+        <GeometryDrawing Geometry="M26 32h14m-14 8h14">
+          <GeometryDrawing.Pen><Pen Brush="#c2201c" Thickness="4" LineCap="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconText">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#9aa3b5" Offset="0" /><GradientStop Color="#616A7C" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M18 14h28v36H18z" Brush="#fff" />
+        <GeometryDrawing Geometry="M24 23h16m-16 9h16m-16 9h9">
+          <GeometryDrawing.Pen><Pen Brush="#4b5466" Thickness="3.5" LineCap="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconTable">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#62d98a" Offset="0" /><GradientStop Color="#289954" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#fff">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="13,16,38,32" RadiusX="5" RadiusY="5" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M13 27h38M13 37h38M27 27v21">
+          <GeometryDrawing.Pen><Pen Brush="#12803f" Thickness="3" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconData">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#6fd6ff" Offset="0" /><GradientStop Color="#2D92CC" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M16 44V32m11 12V20m11 24V28m11 16V16">
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="6" LineCap="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconMail">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#5cc8ff" Offset="0" /><GradientStop Color="#227FE1" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#fff">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="12,19,40,27" RadiusX="5" RadiusY="5" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="m14 22 18 14 18-14">
+          <GeometryDrawing.Pen><Pen Brush="#0b63d6" Thickness="3.5" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconFolder">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#6fc3ff" Offset="0" /><GradientStop Color="#3287DD" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M12 21a4 4 0 0 1 4-4h10l5 5h17a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4z" Brush="#fff" />
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconSettings">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#9aa3b5" Offset="0" /><GradientStop Color="#575F6E" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M16 23h18m10 0h4M16 41h4m10 0h18">
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="5" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#fff">
+          <GeometryDrawing.Geometry><EllipseGeometry Rect="33,17,12,12" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#fff">
+          <GeometryDrawing.Geometry><EllipseGeometry Rect="19,35,12,12" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconKey">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#ffc56b" Offset="0" /><GradientStop Color="#E48A27" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><EllipseGeometry Rect="16,23,18,18" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="5" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M34 32h16v7m-7-7v6">
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="5" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconPermission">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#8b93a3" Offset="0" /><GradientStop Color="#5A6170" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#fff">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="17,29,30,21" RadiusX="6" RadiusY="6" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M23 29v-5a9 9 0 0 1 18 0v5">
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="4.5" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconNetwork">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#58b7ff" Offset="0" /><GradientStop Color="#277BD8" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M14 28c10-10 26-10 36 0M21 36c6-6 16-6 22 0">
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="5" LineCap="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#fff">
+          <GeometryDrawing.Geometry><EllipseGeometry Rect="27.5,40.5,9,9" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconStartup">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#8f9bff" Offset="0" /><GradientStop Color="#5552D7" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M36 11 18 36h12l-3 17 19-26H34z" Brush="#fff" />
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconApps">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#7d8bff" Offset="0" /><GradientStop Color="#4D4DD7" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#fff">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="14,14,16,16" RadiusX="5" RadiusY="5" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#fff">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="34,14,16,16" RadiusX="5" RadiusY="5" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#fff">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="14,34,16,16" RadiusX="5" RadiusY="5" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#99ffffff">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="34,34,16,16" RadiusX="5" RadiusY="5" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconFilm">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#ff6b6b" Offset="0" /><GradientStop Color="#BD2B3C" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#fff">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="13,18,38,28" RadiusX="5" RadiusY="5" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M28 25v14l12-7z" Brush="#a3122a" />
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconSound">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#ff9f6b" Offset="0" /><GradientStop Color="#DF6831" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M15 27h8l11-9v28l-11-9h-8z" Brush="#fff" />
+        <GeometryDrawing Geometry="M41 25c4 4 4 10 0 14m5-19c7 7 7 17 0 24">
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="4" LineCap="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconArchive">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#7b8494" Offset="0" /><GradientStop Color="#484F5D" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M32 12v8m0 4v6m0 4v4">
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="7"><Pen.DashStyle><DashStyle Dashes="0.571429,0.571429" /></Pen.DashStyle></Pen></GeometryDrawing.Pen>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#fff">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="26,38,12,14" RadiusX="4" RadiusY="4" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconWarning">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#ff8a7a" Offset="0" /><GradientStop Color="#C84136" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M32 13 53 49H11z" Brush="#fff">
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="4" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M32 27v10m0 6v.1">
+          <GeometryDrawing.Pen><Pen Brush="#b3241c" Thickness="5" LineCap="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconPrinter">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#a7b0c0" Offset="0" /><GradientStop Color="#5F6777" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#fff">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="13,26,38,17" RadiusX="4" RadiusY="4" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M21 26V14h22v12M21 38h22v13H21z" Brush="#fff">
+          <GeometryDrawing.Pen><Pen Brush="#434b5a" Thickness="3" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <!-- The signs before a heading: fix now, can wait, done. Each has its own shape, for people who do not tell red from green. -->
+  <DrawingImage x:Key="LgSignBad">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing Brush="#FF6961">
+          <GeometryDrawing.Geometry><EllipseGeometry Rect="0,0,20,20" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M10 5.2v5.6M10 14.4v.01">
+          <GeometryDrawing.Pen><Pen Brush="#2A0503" Thickness="2" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgSignWait">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing Brush="#F5B546">
+          <GeometryDrawing.Geometry><EllipseGeometry Rect="0,0,20,20" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M10 5.4V10l3 1.9">
+          <GeometryDrawing.Pen><Pen Brush="#2F1D00" Thickness="2" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgSignGood">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing Brush="#34C759">
+          <GeometryDrawing.Geometry><EllipseGeometry Rect="0,0,20,20" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="m6.2 10.3 2.6 2.6 5-5.4">
+          <GeometryDrawing.Pen><Pen Brush="#042A10" Thickness="2" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+</ResourceDictionary>

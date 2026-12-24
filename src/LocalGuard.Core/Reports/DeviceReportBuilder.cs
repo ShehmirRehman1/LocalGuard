@@ -18,7 +18,8 @@ public static class DeviceReportBuilder
         score -= Math.Min(24, weakProtections * 6);
         if (snapshot.OsInfo.PendingReboot == true) score -= 4;
         if (pendingCount > 0) score -= Math.Min(10, 3 + (pendingCount / 8));
-        return Math.Clamp(score, 20, 100);
+        // Full marks would say that everything is fine, which nobody knows while checks are open
+        return Math.Clamp(score, 20, snapshot.Coverage.IsComplete ? 100 : 99);
     }
 
     /// <summary>Says how much of the PC the score is based on.</summary>
@@ -45,11 +46,6 @@ public static class DeviceReportBuilder
             _ => "Not enough was checked to judge this PC."
         };
     }
-
-    public static int CountOsUpdates(DeviceScanSnapshot snapshot) =>
-        snapshot.Updates.PendingUpdates.Count(u =>
-            u.Source.Contains("Windows", StringComparison.OrdinalIgnoreCase) ||
-            u.Source.Contains("Defender", StringComparison.OrdinalIgnoreCase));
 
     public static string ToPlainHealthLabel(HealthStatus status) => status switch
     {

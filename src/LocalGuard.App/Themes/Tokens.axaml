@@ -9,13 +9,13 @@
        ====================================================================== -->
 
   <!-- macOS Sequoia Dark Surface Ladder -->
-  <Color x:Key="LgColorCanvas">#121214</Color>
-  <Color x:Key="LgColorSidebar">#18181A</Color>
+  <Color x:Key="LgColorCanvas">#0D0D0F</Color>
+  <Color x:Key="LgColorSidebar">#151517</Color>
   <Color x:Key="LgColorSidebarBottom">#151517</Color>
-  <Color x:Key="LgColorCard">#1D1D20</Color>
+  <Color x:Key="LgColorCard">#19191C</Color>
   <Color x:Key="LgColorHeroTop">#242428</Color>
   <Color x:Key="LgColorHeroBottom">#1D1D20</Color>
-  <Color x:Key="LgColorElevated">#2A2A2E</Color>
+  <Color x:Key="LgColorElevated">#222226</Color>
   <Color x:Key="LgColorHover">#35353A</Color>
   <Color x:Key="LgColorInput">#161618</Color>
   <Color x:Key="LgColorPopup">#232327</Color>
@@ -25,9 +25,9 @@
   <Color x:Key="LgColorBorderBottom">#14FFFFFF</Color>
 
   <!-- Official Apple Dark Typography Hierarchy -->
-  <Color x:Key="LgColorTextPrimary">#FFFFFF</Color>
+  <Color x:Key="LgColorTextPrimary">#F5F5F7</Color>
   <Color x:Key="LgColorTextBody">#E5E5EA</Color>
-  <Color x:Key="LgColorTextSecondary">#A1A1A6</Color>
+  <Color x:Key="LgColorTextSecondary">#9D9DA6</Color>
   <Color x:Key="LgColorTextMuted">#8E8E93</Color>
 
   <!-- Official Apple System Semantic Colors -->
@@ -39,15 +39,15 @@
   <Color x:Key="LgColorAccentBorder">#480A84FF</Color>
   <Color x:Key="LgColorAccentTopHighlight">#4DFFFFFF</Color>
 
-  <Color x:Key="LgColorSuccess">#30D158</Color>
-  <Color x:Key="LgColorSuccessSoft">#1C30D158</Color>
-  <Color x:Key="LgColorSuccessBorder">#4430D158</Color>
-  <Color x:Key="LgColorWarning">#FF9F0A</Color>
-  <Color x:Key="LgColorWarningSoft">#1CFF9F0A</Color>
-  <Color x:Key="LgColorWarningBorder">#44FF9F0A</Color>
-  <Color x:Key="LgColorDanger">#FF453A</Color>
-  <Color x:Key="LgColorDangerSoft">#1CFF453A</Color>
-  <Color x:Key="LgColorDangerBorder">#44FF453A</Color>
+  <Color x:Key="LgColorSuccess">#34C759</Color>
+  <Color x:Key="LgColorSuccessSoft">#1C34C759</Color>
+  <Color x:Key="LgColorSuccessBorder">#4434C759</Color>
+  <Color x:Key="LgColorWarning">#F5B546</Color>
+  <Color x:Key="LgColorWarningSoft">#1CF5B546</Color>
+  <Color x:Key="LgColorWarningBorder">#44F5B546</Color>
+  <Color x:Key="LgColorDanger">#FF6961</Color>
+  <Color x:Key="LgColorDangerSoft">#1CFF6961</Color>
+  <Color x:Key="LgColorDangerBorder">#44FF6961</Color>
   <Color x:Key="LgColorHighRisk">#FF6961</Color>
   <Color x:Key="LgColorHighRiskSoft">#1CFF6961</Color>
   <Color x:Key="LgColorHighRiskBorder">#44FF6961</Color>
@@ -115,8 +115,8 @@
 
   <!-- macOS Sequoia Specular Depth & Subtle Gradient Surfaces -->
   <LinearGradientBrush x:Key="LgSidebarSurface" StartPoint="0%,0%" EndPoint="0%,100%">
-    <GradientStop Color="#19191C" Offset="0" />
-    <GradientStop Color="#141416" Offset="1" />
+    <GradientStop Color="#151517" Offset="0" />
+    <GradientStop Color="#151517" Offset="1" />
   </LinearGradientBrush>
 
   <LinearGradientBrush x:Key="LgCardHeroBg" StartPoint="0%,0%" EndPoint="0%,100%">
@@ -144,26 +144,6 @@
     <GradientStop Color="#14FFFFFF" Offset="1" />
   </LinearGradientBrush>
 
-  <RadialGradientBrush x:Key="LgHeroGlowHealthy" Center="10%,50%" GradientOrigin="10%,50%" RadiusX="55%" RadiusY="130%">
-    <GradientStop Color="#2430D158" Offset="0" />
-    <GradientStop Color="#0030D158" Offset="1" />
-  </RadialGradientBrush>
-
-  <RadialGradientBrush x:Key="LgHeroGlowWarning" Center="10%,50%" GradientOrigin="10%,50%" RadiusX="55%" RadiusY="130%">
-    <GradientStop Color="#24FF9F0A" Offset="0" />
-    <GradientStop Color="#00FF9F0A" Offset="1" />
-  </RadialGradientBrush>
-
-  <RadialGradientBrush x:Key="LgHeroGlowDanger" Center="10%,50%" GradientOrigin="10%,50%" RadiusX="55%" RadiusY="130%">
-    <GradientStop Color="#26FF453A" Offset="0" />
-    <GradientStop Color="#00FF453A" Offset="1" />
-  </RadialGradientBrush>
-
-  <RadialGradientBrush x:Key="LgHeroGlowNeutral" Center="10%,50%" GradientOrigin="10%,50%" RadiusX="55%" RadiusY="130%">
-    <GradientStop Color="#200A84FF" Offset="0" />
-    <GradientStop Color="#000A84FF" Offset="1" />
-  </RadialGradientBrush>
-
   <!-- Spacing Scale (4px / 8px Spatial Rhythm) -->
   <sys:Double x:Key="LgSpace1">4</sys:Double>
   <sys:Double x:Key="LgSpace2">8</sys:Double>
@@ -183,11 +163,30 @@
   <Thickness x:Key="LgHeaderPadding">28,0</Thickness>
   <Thickness x:Key="LgFooterPadding">20,10</Thickness>
 
+  <!-- Pages: a list page, a page about one thing, and Home with the score beside the list -->
+  <sys:Double x:Key="LgPageHubWidth">680</sys:Double>
+  <sys:Double x:Key="LgPageOneWidth">520</sys:Double>
+  <sys:Double x:Key="LgPageHomeWidth">920</sys:Double>
+  <sys:Double x:Key="LgRowHeight">56</sys:Double>
+  <sys:Double x:Key="LgRowHeightBig">64</sys:Double>
+  <sys:Double x:Key="LgRowIcon">36</sys:Double>
+  <sys:Double x:Key="LgPageIcon">96</sys:Double>
+  <SolidColorBrush x:Key="LgSeparator" Color="#12FFFFFF" />
+  <SolidColorBrush x:Key="LgFill" Color="#17FFFFFF" />
+  <SolidColorBrush x:Key="LgFillHover" Color="#24FFFFFF" />
+  <SolidColorBrush x:Key="LgTextFaint" Color="#5D5D66" />
+  <SolidColorBrush x:Key="LgMain" Color="#F5F5F7" />
+  <SolidColorBrush x:Key="LgOnMain" Color="#111114" />
+  <SolidColorBrush x:Key="LgDelete" Color="#E5483F" />
+  <SolidColorBrush x:Key="LgFocus" Color="#4C9BFF" />
+  <SolidColorBrush x:Key="LgBgSheet" Color="#202024" />
+
   <!-- Corner Radii -->
   <CornerRadius x:Key="LgRadiusXS">6</CornerRadius>
   <CornerRadius x:Key="LgRadiusSM">8</CornerRadius>
   <CornerRadius x:Key="LgRadiusMD">12</CornerRadius>
   <CornerRadius x:Key="LgRadiusLG">16</CornerRadius>
+  <CornerRadius x:Key="LgRadiusPanel">18</CornerRadius>
   <CornerRadius x:Key="LgRadiusPill">999</CornerRadius>
 
   <!-- Typography Scale -->
@@ -205,6 +204,15 @@
   <sys:Double x:Key="LgFontHero">20</sys:Double>
   <sys:Double x:Key="LgFontMetric">24</sys:Double>
   <sys:Double x:Key="LgFontLargeTitle">26</sys:Double>
+
+  <!-- Pages use only these six: the state of the PC, a page about one thing, a list page, lead, text, small -->
+  <sys:Double x:Key="LgTypeState">40</sys:Double>
+  <sys:Double x:Key="LgTypeOne">32</sys:Double>
+  <sys:Double x:Key="LgTypeHub">28</sys:Double>
+  <sys:Double x:Key="LgTypeLead">17</sys:Double>
+  <sys:Double x:Key="LgTypeText">15</sys:Double>
+  <sys:Double x:Key="LgTypeSmall">13</sys:Double>
+  <sys:Double x:Key="LgTypeScore">72</sys:Double>
 
   <!-- Component Dimensions -->
   <sys:Double x:Key="LgSidebarWidth">240</sys:Double>

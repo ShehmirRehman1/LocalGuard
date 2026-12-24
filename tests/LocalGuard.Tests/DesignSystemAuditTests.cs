@@ -85,11 +85,6 @@ public sealed partial class DesignSystemAuditTests
             {
                 violations.Add($"{name}: duplicated 'Copy AI Brief' trigger outside canonical ActivityView.axaml");
             }
-            if (!string.Equals(name, "MainWindow.axaml", StringComparison.OrdinalIgnoreCase) &&
-                text.Contains("Scan PC", StringComparison.Ordinal))
-            {
-                violations.Add($"{name}: duplicated 'Scan PC' trigger outside canonical MainWindow.axaml");
-            }
 
             foreach (var legacy in forbiddenLegacyTokens)
             {

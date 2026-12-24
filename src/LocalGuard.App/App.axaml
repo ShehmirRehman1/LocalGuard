@@ -8,6 +8,7 @@
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://LocalGuard.App/Themes/Tokens.axaml" />
+        <ResourceInclude Source="avares://LocalGuard.App/Themes/PageIcons.axaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Application.Resources>
@@ -18,6 +19,7 @@
     <semi:UrsaSemiTheme Locale="en-US" />
     <StyleInclude Source="avares://LocalGuard.App/Themes/Motion.axaml" />
     <StyleInclude Source="avares://LocalGuard.App/Themes/Controls.axaml" />
+    <StyleInclude Source="avares://LocalGuard.App/Themes/Pages.axaml" />
   </Application.Styles>
 
 </Application>

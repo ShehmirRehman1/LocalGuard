@@ -20,15 +20,15 @@ internal static class ThemeBrushCache
     // Single centralized fallback palette used only in headless unit tests where Tokens.axaml is not loaded.
     private static readonly Dictionary<string, string> FallbackHex = new(StringComparer.Ordinal)
     {
-        ["LgSuccess"] = "#30D158",
-        ["LgSuccessTintBg"] = "#1C30D158",
-        ["LgSuccessTintBorder"] = "#4430D158",
-        ["LgWarning"] = "#FF9F0A",
-        ["LgWarningTintBg"] = "#1CFF9F0A",
-        ["LgWarningTintBorder"] = "#44FF9F0A",
-        ["LgDanger"] = "#FF453A",
-        ["LgDangerTintBg"] = "#1CFF453A",
-        ["LgDangerTintBorder"] = "#44FF453A",
+        ["LgSuccess"] = "#34C759",
+        ["LgSuccessTintBg"] = "#1C34C759",
+        ["LgSuccessTintBorder"] = "#4434C759",
+        ["LgWarning"] = "#F5B546",
+        ["LgWarningTintBg"] = "#1CF5B546",
+        ["LgWarningTintBorder"] = "#44F5B546",
+        ["LgDanger"] = "#FF6961",
+        ["LgDangerTintBg"] = "#1CFF6961",
+        ["LgDangerTintBorder"] = "#44FF6961",
         ["LgHighRisk"] = "#FF6961",
         ["LgHighRiskTintBg"] = "#1CFF6961",
         ["LgHighRiskTintBorder"] = "#44FF6961",
@@ -105,26 +105,6 @@ public sealed class HealthStatusToTintBorderConverter : IValueConverter
             HealthStatus.Critical => ThemeBrushCache.Get("LgDangerTintBorder"),
             _ => ThemeBrushCache.Get("LgNeutralTintBorder")
         };
-
-    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        throw new NotSupportedException();
-}
-
-public sealed class HealthStatusToHeroGlowConverter : IValueConverter
-{
-    public static readonly HealthStatusToHeroGlowConverter Instance = new();
-
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        var key = (value is HealthStatus hs ? hs : HealthStatus.Unknown) switch
-        {
-            HealthStatus.Healthy => "LgHeroGlowHealthy",
-            HealthStatus.AttentionRequired => "LgHeroGlowWarning",
-            HealthStatus.Critical => "LgHeroGlowDanger",
-            _ => "LgHeroGlowNeutral"
-        };
-        return ThemeBrushCache.Get(key);
-    }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();

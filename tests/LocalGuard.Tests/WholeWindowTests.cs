@@ -1,0 +1,87 @@
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using LocalGuard.App.Views;
+using Xunit;
+
+namespace LocalGuard.Tests;
+
+/// <summary>Opens the real window with a made-up PC.</summary>
+[Collection(nameof(OpensTheApp))]
+public sealed class WholeWindowTests
+{
+    [Fact]
+    public Task TheWindow_ShowsMenuHomeProblemAndSearch() => Opened((window, env, settle) =>
+    {
+        env.Main.Home.Show(HomePagesTests.Troubled(), null);
+        settle();
+        Picture(window, "w-home");
+        Assert.Contains(Seen<TextBlock>(window), t => t.Text == "Turn on Windows Firewall");
+
+        env.Main.Pages.Open("home/security.uac");
+        settle();
+        Picture(window, "w-problem");
+        Assert.Contains(Seen<Button>(window), b => AutomationProperties.GetName(b) == "Back to Home");
+
+        window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        settle();
+        Assert.Equal("home", env.Main.Pages.Path);
+
+        env.Main.Pages.Open("home/more");
+        settle();
+        Picture(window, "w-more");
+
+        window.KeyPress(Key.K, RawInputModifiers.Control, PhysicalKey.K, "k");
+        settle();
+        window.KeyTextInput("rest");
+        settle();
+        Picture(window, "w-search");
+        Assert.Contains(env.Main.SearchResults, r => r.Title.Contains("Restore", StringComparison.Ordinal));
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        settle();
+        Assert.False(env.Main.IsSearchOpen);
+        Picture(window, "w-old");
+    });
+
+    internal static IEnumerable<T> Seen<T>(Window window) where T : Control => window.GetVisualDescendants().OfType<T>().Where(c => c.IsEffectivelyVisible);
+
+    internal static void Picture(Window window, string name)
+    {
+        if (Environment.GetEnvironmentVariable("LOCALGUARD_PICTURES") is not { Length: > 0 } folder) return;
+        for (var end = DateTime.UtcNow.AddSeconds(1.1); DateTime.UtcNow < end; Thread.Sleep(20)) Settle();
+        using var picture = window.CaptureRenderedFrame();
+        picture?.Save(Path.Combine(folder, name + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+    }
+
+    internal static void Settle()
+    {
+        for (var i = 0; i < 20; i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        }
+    }
+
+    internal static async Task Opened(Action<MainWindow, AppTestEnv, Action> test)
+    {
+        await using var session = HeadlessUnitTestSession.StartNew(typeof(ThemeOnly));
+        await session.Dispatch(() =>
+        {
+            using var env = new AppTestEnv();
+            var window = new MainWindow { DataContext = env.Main };
+            window.Show();
+            Settle();
+            try
+            {
+                test(window, env, Settle);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }, TestContext.Current.CancellationToken);
+    }
+}

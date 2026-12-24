@@ -5,15 +5,11 @@ public static class ButtonNames
 {
     // Side menu
     public const string ScanPc = "Scan PC";
-    public const string QuickLocalCheck = "Quick Local Check (Offline)";
-    public const string CheckAllOnline = "Check Online Updates (All Managers)";
     public const string UpdateNow = "Update Now";
-    public const string SearchEverything = "Search…";
+    public const string SearchEverything = "Search";
 
     // Home
-    public const string SeeEveryCheck = "See Every Check";
-    public const string SafeCacheTile = "Safe Cache";
-    public const string SystemTile = "System";
+    public const string SeeEveryCheck = "All Checks";
 
     // Updates
     public const string CheckForUpdates = "Check for Updates";

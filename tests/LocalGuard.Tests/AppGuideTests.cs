@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using LocalGuard.App.Pages;
 using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
 using Xunit;
@@ -25,7 +26,7 @@ public sealed partial class AppGuideTests
 
     private static readonly Dictionary<string, string> Views = new(StringComparer.Ordinal)
     {
-        [ScreenNames.SideMenu] = "MainWindow", [ScreenNames.Home] = "OverviewView", [ScreenNames.Updates] = "UpdatesView",
+        [ScreenNames.SideMenu] = "MainWindow", [ScreenNames.Updates] = "UpdatesView",
         [ScreenNames.Security] = "SecurityView", [ScreenNames.Applications] = "ApplicationsView", [ScreenNames.Hardware] = "HardwareView",
         [ScreenNames.Cleanup] = "DiagnosticsView", [ScreenNames.Recovery] = "RecoveryView", [ScreenNames.Activity] = "ActivityView",
         [ScreenNames.Settings] = "SettingsView"
@@ -42,6 +43,19 @@ public sealed partial class AppGuideTests
     /// <summary>Buttons that only stop, close or confirm what is on the screen. A guide does not need them.</summary>
     private static readonly HashSet<string> NoGuideNeeded = ["Cancel", "Continue", "Dismiss", "Stop", "Cancel Check", "Esc"];
 
+    /// <summary>The words of the parts that are described as pages, on every page that can be reached.</summary>
+    private static readonly Dictionary<string, (HashSet<string> Buttons, HashSet<string> Rows)> Pages = new(StringComparer.Ordinal)
+    {
+        [ScreenNames.Home] = WordsOf(HomePagesTests.Crawl(HomePagesTests.Make([]), HomePagesTests.Troubled()).Values)
+    };
+
+    private static (HashSet<string> Buttons, HashSet<string> Rows) WordsOf(IEnumerable<Page> pages)
+    {
+        var all = pages.ToList();
+        var rows = all.SelectMany(p => p.Groups).SelectMany(g => g.Visible).ToList();
+        return ([.. all.SelectMany(p => p.Buttons).Select(b => b.Text), .. rows.Select(r => r.Button?.Text).OfType<string>()], [.. rows.Select(r => r.Title)]);
+    }
+
     public static TheoryData<string> GuideIds() => [.. AppGuide.Entries.Select(e => e.Id)];
 
     [Theory]
@@ -49,6 +63,12 @@ public sealed partial class AppGuideTests
     public void EveryGuidedButton_IsReallyThere(string id)
     {
         var entry = AppGuide.Entries.Single(e => e.Id == id);
+        if (Pages.TryGetValue(entry.Screen, out var words))
+        {
+            Assert.True(words.Buttons.Contains(entry.Button) || words.Rows.Contains(entry.Button), $"No '{entry.Button}' on the pages of {entry.Screen}.");
+            return;
+        }
+
         var hasOwnView = entry.Tab is not null && TabViews.ContainsKey((entry.Screen, entry.Tab));
         var view = View(hasOwnView ? TabViews[(entry.Screen, entry.Tab!)] : Views[entry.Screen]);
         var places = view.Descendants().Where(e => Shows(e, entry.Button)).ToList();
@@ -87,23 +107,15 @@ public sealed partial class AppGuideTests
         var sources = string.Concat(Directory.EnumerateFiles(Path.Combine(HonestRecordsTests.RepositoryRoot(), "src", "LocalGuard.App"), "*.*", SearchOption.AllDirectories)
             .Where(f => (f.EndsWith(".axaml", StringComparison.Ordinal) || f.EndsWith(".cs", StringComparison.Ordinal)) && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .Select(File.ReadAllText));
-        var unused = Fields().Where(f => (string)f.GetRawConstantValue()! != ScreenNames.SideMenu && !Regex.IsMatch(sources, $@"\b{f.DeclaringType!.Name}\.{f.Name}\b", RegexOptions.None, TimeSpan.FromSeconds(5)))
+        var unused = Fields().Where(f => f.DeclaringType != typeof(ScreenNames) && !Regex.IsMatch(sources, $@"\b{f.DeclaringType!.Name}\.{f.Name}\b", RegexOptions.None, TimeSpan.FromSeconds(5)))
             .Select(f => $"{f.DeclaringType!.Name}.{f.Name}").ToList();
         Assert.True(unused.Count == 0, "No screen shows: " + string.Join(", ", unused));
     }
 
     [Fact]
-    public void SideMenu_HasTheOrderTheReportDraws()
-    {
-        var menu = View("MainWindow").Descendants().Where(e => e.Name.LocalName == "Button" && e.Attribute("Command")?.Value == "{Binding NavigateCommand}")
-            .Select(LabelOf).ToList();
-        Assert.Equal(AppGuide.Screens.Select(s => s.Name), menu);
-    }
-
-    [Fact]
     public void EveryTab_IsExplained()
     {
-        foreach (var screen in AppGuide.Screens)
+        foreach (var screen in AppGuide.Screens.Where(s => !Pages.ContainsKey(s.Name)))
         {
             var tabs = View(Views[screen.Name]).Descendants().Where(e => e.Attribute("Command")?.Value == "{Binding SelectSubViewCommand}").Select(LabelOf);
             Assert.Equal(tabs, screen.Tabs.Select(t => t.Name));

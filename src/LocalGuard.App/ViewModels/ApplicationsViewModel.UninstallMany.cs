@@ -25,6 +25,8 @@ public sealed partial class ApplicationsViewModel
     [ObservableProperty] private bool _hasChosenApps;
     [ObservableProperty] private string _uninstallChosenLabel = ButtonNames.UninstallTicked;
 
+    internal bool IsWaitingForUninstaller => _stopUninstalling is not null;
+
     /// <summary>Stops waiting for an uninstaller and starts no further one. The open uninstaller itself is not ended, because that could leave half an app.</summary>
     internal void StopUninstalling() => _stopUninstalling?.Invoke();
 

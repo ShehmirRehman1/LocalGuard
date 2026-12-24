@@ -83,18 +83,6 @@ public sealed class AiBridgeAndReportTests
     }
 
     [Fact]
-    public void ComputeHealthScore_MatchesOverviewViewModelScore()
-    {
-        var snap = BuildRichSampleSnapshot();
-        var expected = DeviceReportBuilder.ComputeHealthScore(snap);
-
-        var vm = new OverviewViewModel((_, _, _) => Task.CompletedTask);
-        vm.UpdateFromSnapshot(snap);
-
-        Assert.Equal($"{expected}", vm.HealthRingText);
-    }
-
-    [Fact]
     public async Task ExecutePlanAsync_UsesSingleUacBatchForElevatedItemsAndEmitsProgress()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"lg-batch-test-{Guid.NewGuid():N}");
