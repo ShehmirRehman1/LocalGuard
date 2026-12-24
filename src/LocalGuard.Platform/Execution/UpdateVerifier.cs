@@ -140,7 +140,7 @@ public sealed class UpdateVerifier(LocalGuardDb db, ILocalGuardLogger logger, IO
     {
         if (result.Outcome != UpdateOutcome.Failed || result.Update.InstallFolder is not { } folder) return;
         if (!openApps.Find(folder).Any(a => a.StartedUtc < result.BatchStartedUtc)) return;
-        result.Details = $"{result.Details} {result.Update.Name} was running during the update, and that can be the reason. Quit it, also as a small icon next to the clock, then update it again.".Trim();
+        result.Details = $"{result.Details} {result.Update.Name} was running during the update, and that can be the reason. Quit it, also as a small icon next to the clock, or let LocalGuard close open apps, then update it again.".Trim();
     }
 
     /// <summary>Counts failed attempts, so that an update that never works is not retried forever.</summary>

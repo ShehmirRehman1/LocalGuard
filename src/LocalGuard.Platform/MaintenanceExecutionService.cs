@@ -56,8 +56,9 @@ public sealed class MaintenanceExecutionService
 
     /// <summary>Names of the apps among these updates that have a window open right now.</summary>
     public Task<List<string>> FindOpenAppsAsync(IReadOnlyList<PendingUpdateItem> updates) => Task.Run(() => updates
-        .Where(u => u.InstallFolder is { } folder && _openApps.Find(folder).Any(a => a.HasWindow))
-        .Select(u => u.Name)
+        .Select(u => (u.Name, Open: u.InstallFolder is { } folder ? _openApps.Find(folder).Where(a => a.IsVisible).ToList() : []))
+        .Where(u => u.Open.Count > 0)
+        .Select(u => u.Open.Exists(a => a.HasWindow) ? u.Name : $"{u.Name} (icon next to the clock)")
         .ToList());
 
     public async Task<BatchExecutionReport> ExecutePlanAsync(

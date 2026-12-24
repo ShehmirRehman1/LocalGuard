@@ -60,8 +60,8 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
         foreach (var result in results)
         {
             var open = result.Update.InstallFolder is { } folder && !ct.IsCancellationRequested ? openApps.Find(folder) : [];
-            var windows = open.Where(a => a.HasWindow).ToList();
-            if (windows.Count == 0)
+            var visible = open.Where(a => a.IsVisible).OrderByDescending(a => a.HasWindow).ToList();
+            if (visible.Count == 0)
             {
                 ready.Add(result);
                 continue;
@@ -72,7 +72,7 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
             var hasClosed = false;
             try
             {
-                hasClosed = await openApps.CloseAsync(windows, ct).ConfigureAwait(false);
+                hasClosed = await openApps.CloseAsync(visible, ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -80,8 +80,7 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
             }
 
             // An app that only hid its window is shown again too
-            var stillShown = hasClosed ? [] : openApps.Find(result.Update.InstallFolder!).Where(a => a.HasWindow).Select(a => a.ProgramFile).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            closed.AddRange(windows.DistinctBy(a => a.ProgramFile, StringComparer.OrdinalIgnoreCase).Where(a => !stillShown.Contains(a.ProgramFile)).Select(a => (result, a)));
+            closed.AddRange(visible.DistinctBy(a => a.ProgramFile, StringComparer.OrdinalIgnoreCase).Where(a => hasClosed || !IsOpenAsBefore(result, a)).Select(a => (result, a)));
             if (hasClosed)
             {
                 ready.Add(result);
@@ -90,7 +89,7 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
 
             if (ct.IsCancellationRequested) continue;
             result.Outcome = UpdateOutcome.Skipped;
-            result.Details = $"{result.Update.Name} is still open, so it was not updated. Close it yourself, then update it again.";
+            result.Details = $"{result.Update.Name} is still open, so it was not updated. Close it yourself, also as a small icon next to the clock, then update it again.";
             onLog?.Invoke("Warn", result.Details);
             Report(onProgress, result, results.Count, "Skipped", result.Details);
         }
@@ -98,12 +97,15 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
         return ready;
     }
 
+    private bool IsOpenAsBefore(UpdateItemResult result, OpenApp before) => openApps.Find(result.Update.InstallFolder!)
+        .Any(a => (a.HasWindow || !before.HasWindow) && a.ProgramFile.Equals(before.ProgramFile, StringComparison.OrdinalIgnoreCase));
+
     private void ReopenApps(List<(UpdateItemResult Result, OpenApp App)> closed, Action<string, string>? onLog)
     {
         foreach (var (result, app) in closed)
         {
             // Some installers open the app themselves
-            if (openApps.Find(result.Update.InstallFolder!).Any(a => a.HasWindow && a.ProgramFile.Equals(app.ProgramFile, StringComparison.OrdinalIgnoreCase))) continue;
+            if (IsOpenAsBefore(result, app)) continue;
             var outcome = result.Open(openApps, app);
             if (outcome == OpenOutcome.Opened) onLog?.Invoke("Info", $"Opened {result.Update.Name} again.");
             if (outcome != OpenOutcome.Failed) continue;

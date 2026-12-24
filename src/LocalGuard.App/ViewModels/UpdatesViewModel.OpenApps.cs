@@ -29,7 +29,7 @@ public sealed partial class UpdatesViewModel
         if (open.Count == 0) return string.Empty;
         var names = string.Join(", ", open);
         return CloseOpenApps
-            ? $" Open right now: {names}. LocalGuard asks each one to close, like pressing X, and opens it again after the updates. Nothing is closed by force: an app that stays open is not updated. Save your work first."
+            ? $" Open right now: {names}. LocalGuard asks each one to close, like pressing X or signing out of Windows, and opens it again after the updates. Nothing is closed by force: an app that stays open is not updated. Save your work first."
             : $" Open right now: {names}. They stay open, so you may have to close them and open them again to finish.";
     }
 }

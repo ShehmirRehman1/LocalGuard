@@ -8,6 +8,7 @@ using LocalGuard.Core.Storage;
 using LocalGuard.Platform;
 using LocalGuard.Platform.Adapters;
 using LocalGuard.Platform.Execution;
+using LocalGuard.Platform.Windows;
 using Xunit;
 
 namespace LocalGuard.Tests;
@@ -183,6 +184,92 @@ public sealed class OpenAppsTests : IDisposable
         Assert.Equal(expected, item.Details.Contains("next to the clock", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(true, "close notes", "update notes", "reopen notes")]
+    [InlineData(false, "update notes")] // a hidden helper or service, which nobody opened
+    public async Task AnAppThatIsOnlyAnIconNextToTheClock_IsQuitUpdatedAndOpenedAgain(bool hasClockIcon, params string[] expected)
+    {
+        var apps = new FakeOpenApps(_events) { Open = { ["notes"] = true }, HasWindow = false, HasClockIcon = hasClockIcon };
+
+        await Service(apps).ExecutePlanAsync(Plan("notes"), safeguards: new UpdateSafeguards(CloseOpenApps: true));
+
+        Assert.Equal(expected, _events);
+    }
+
+    [Fact]
+    public async Task WithoutPermission_AnIconNextToTheClockIsLeftAlone_ButNamedBefore()
+    {
+        var service = Service(new FakeOpenApps(_events) { Open = { ["notes"] = true }, HasWindow = false, HasClockIcon = true });
+        var plan = Plan("notes");
+
+        Assert.Equal(["notes (icon next to the clock)"], await service.FindOpenAppsAsync([plan.Items[0].Update]));
+        await service.ExecutePlanAsync(plan);
+
+        Assert.Equal(["update notes"], _events);
+    }
+
+    [Theory]
+    [InlineData(false, true, false, 0, true)] // only an icon from the start
+    [InlineData(true, true, false, 5, true)] // pressing X only hid it
+    [InlineData(true, true, false, 0, false)] // perhaps it is just ending
+    [InlineData(true, true, true, 5, false)] // its window is open, maybe with a question
+    [InlineData(true, false, false, 5, false)] // no icon, so nobody could quit it by hand either
+    public void AnAppIsAskedToQuit_OnlyWhileItHasNoWindow(bool hadWindow, bool hasClockIcon, bool hasWindowNow, int secondsHidden, bool expected) =>
+        Assert.Equal(expected, OpenApps.ShouldQuit(new OpenApp("a.exe", 1, DateTimeOffset.UtcNow, hadWindow, hasClockIcon), hasWindowNow, TimeSpan.FromSeconds(secondsHidden)));
+
+    [WindowsFact]
+    public void WindowsKnowsWhichProgramsHaveAnIcon()
+    {
+        const string icons = @"Control Panel\NotifyIconSettings";
+        var registry = new FakeRegistry()
+            .Set(RegistryArea.User, $@"{icons}\1", "ExecutablePath", @"{6D809377-6AF0-444B-8957-A3773F02200E}\Acme\acme.exe")
+            .Set(RegistryArea.User, $@"{icons}\2", "ExecutablePath", @"D:\Tools\notes.exe")
+            .Set(RegistryArea.User, $@"{icons}\3", "ExecutablePath", @"{00000000-0000-0000-0000-000000000001}\x.exe")
+            .Set(RegistryArea.User, $@"{icons}\4", "UID", "7");
+
+        var programs = ClockIcons.ReadPrograms(registry);
+
+        Assert.Equal([Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Acme", "acme.exe"), @"D:\Tools\notes.exe"], programs.Order(StringComparer.Ordinal));
+        Assert.Contains(@"d:\tools\NOTES.exe", programs);
+    }
+
+    [Theory]
+    [InlineData(1, true, "1:ask 2:ask 3:ask 1:end 2:end 3:end")]
+    [InlineData(0, false, "1:ask 2:ask 1:never mind 2:never mind")] // window 2 says no, for example because of unsaved work
+    [InlineData(null, false, "1:ask 2:ask 1:never mind 2:never mind")] // window 2 is frozen, or belongs to an administrator program
+    public void AProgramEndsOnlyWhenEveryWindowAgrees(int? answerOfTheSecond, bool expected, string messages)
+    {
+        var sent = new List<string>();
+
+        var agreed = PoliteQuit.Ask([1, 2, 3], (window, message, yes) =>
+        {
+            sent.Add($"{window}:{(message == PoliteQuit.MayYouEnd ? "ask" : yes == 1 ? "end" : "never mind")}");
+            return window == 2 ? answerOfTheSecond : 1;
+        });
+
+        Assert.Equal(expected, agreed);
+        Assert.Equal(messages, string.Join(' ', sent));
+    }
+
+    /// <summary>Command line programs can be in the middle of their work, and services belong to Windows. Neither is asked.</summary>
+    [WindowsFact]
+    public void AProgramWithoutAnyWindow_IsNeverAskedToQuit()
+    {
+        using var running = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "ping.exe"), "-n 30 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false })!;
+        try
+        {
+            var app = new OpenApp("ping.exe", running.Id, new DateTimeOffset(running.StartTime.ToUniversalTime()), false, true);
+
+            Assert.False(PoliteQuit.Ask(app, NullLocalGuardLogger.Instance));
+            Assert.False(running.WaitForExit(500));
+        }
+        finally
+        {
+            running.Kill();
+            running.WaitForExit(5000);
+        }
+    }
+
     [Fact]
     public async Task AnAppThatCannotBeOpenedAgain_IsReported()
     {
@@ -288,10 +375,11 @@ public sealed class OpenAppsTests : IDisposable
         public Dictionary<string, bool> Open { get; } = [];
         public bool CanReopen { get; init; } = true;
         public bool HasWindow { get; init; } = true;
+        public bool HasClockIcon { get; init; }
 
         public IReadOnlyList<OpenApp> Find(string folder) =>
             Open.ContainsKey(folder) || _reopened.Contains(folder)
-                ? [new OpenApp($"{folder}.exe", 1, _reopened.Contains(folder) ? DateTimeOffset.UtcNow.AddMinutes(1) : DateTimeOffset.UtcNow.AddHours(-1), HasWindow)]
+                ? [new OpenApp($"{folder}.exe", 1, _reopened.Contains(folder) ? DateTimeOffset.UtcNow.AddMinutes(1) : DateTimeOffset.UtcNow.AddHours(-1), HasWindow, HasClockIcon)]
                 : [];
 
         public Task<bool> CloseAsync(IReadOnlyList<OpenApp> apps, CancellationToken ct)

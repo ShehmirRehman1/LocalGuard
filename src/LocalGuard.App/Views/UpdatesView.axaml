@@ -206,7 +206,7 @@
 
       <CheckBox IsChecked="{Binding CloseOpenApps}"
                 IsVisible="{Binding HasPlanItems}"
-                ToolTip.Tip="LocalGuard asks each open app to close, like pressing X. It never closes an app by force. An app that stays open is not updated.">
+                ToolTip.Tip="LocalGuard asks each open app to close, like pressing X. Apps that only show an icon next to the clock are asked to quit. It never closes an app by force. An app that stays open is not updated.">
         <TextBlock Text="Close open apps for their update, then open them again" Classes="lg-body" />
       </CheckBox>
       <CheckBox IsChecked="{Binding GoBackWhenBroken}"
