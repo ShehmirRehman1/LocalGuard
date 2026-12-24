@@ -19,7 +19,6 @@ public sealed class MainWindowTests : IDisposable
     {
         Assert.Equal(AppGuide.Screens.Select(s => s.Name), Main.MenuTop.Concat(Main.MenuBottom).Select(m => m.Name));
         Assert.Equal(ScreenNames.Home, Assert.Single(Main.Menu, m => m.IsActive).Name);
-        Assert.True(Main.IsPage);
     }
 
     [Fact]

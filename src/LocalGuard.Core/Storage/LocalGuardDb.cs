@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Reports;
 using LocalGuard.Core.Security;
 using Microsoft.Data.Sqlite;
 
@@ -142,15 +143,16 @@ public sealed partial class LocalGuardDb
             insert.Transaction = tx;
             insert.CommandText = """
                 INSERT OR REPLACE INTO scan_snapshots
-                    (id, timestamp_utc, overall_status, app_count, finding_count, duration_ms, payload_json)
+                    (id, timestamp_utc, overall_status, app_count, finding_count, points, duration_ms, payload_json)
                 VALUES
-                    ($id, $ts, $status, $apps, $findings, $duration, $json);
+                    ($id, $ts, $status, $apps, $findings, $points, $duration, $json);
                 """;
             insert.Parameters.AddWithValue("$id", snapshot.Id);
             insert.Parameters.AddWithValue("$ts", snapshot.TimestampUtc.ToString("O", CultureInfo.InvariantCulture));
             insert.Parameters.AddWithValue("$status", (int)snapshot.OverallStatus);
             insert.Parameters.AddWithValue("$apps", snapshot.SoftwareInventory.Applications.Count);
             insert.Parameters.AddWithValue("$findings", snapshot.Findings.Count);
+            insert.Parameters.AddWithValue("$points", DeviceReportBuilder.ComputeHealthScore(snapshot));
             insert.Parameters.AddWithValue("$duration", snapshot.DurationMs);
             insert.Parameters.AddWithValue("$json", json);
             insert.ExecuteNonQuery();
@@ -177,7 +179,29 @@ public sealed partial class LocalGuardDb
 
     public DeviceScanSnapshot? GetLatestSnapshot() => GetRecentSnapshots(1).FirstOrDefault();
 
-    public List<DeviceScanSnapshot> GetRecentSnapshots(int limit = 20)
+    /// <summary>All saved scans, newest first, without reading what is in them.</summary>
+    public List<SavedScan> GetSavedScans()
+    {
+        Initialize();
+        var scans = new List<SavedScan>();
+        using var conn = OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT id, timestamp_utc, points, finding_count, app_count FROM scan_snapshots ORDER BY timestamp_utc DESC;";
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            scans.Add(new SavedScan(reader.GetString(0), DateTimeOffset.Parse(reader.GetString(1), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind), reader.GetInt32(2), reader.GetInt32(3), reader.GetInt32(4)));
+        }
+
+        return scans;
+    }
+
+    /// <summary>One saved scan, or null when it is no longer there or damaged.</summary>
+    public DeviceScanSnapshot? GetSnapshot(string id) => ReadSnapshots(1, id).FirstOrDefault();
+
+    public List<DeviceScanSnapshot> GetRecentSnapshots(int limit = 20) => ReadSnapshots(limit, null);
+
+    private List<DeviceScanSnapshot> ReadSnapshots(int limit, string? id)
     {
         Initialize();
         var results = new List<DeviceScanSnapshot>();
@@ -186,9 +210,11 @@ public sealed partial class LocalGuardDb
         cmd.CommandText = """
             SELECT payload_json
             FROM scan_snapshots
+            WHERE $id IS NULL OR id = $id
             ORDER BY timestamp_utc DESC
             LIMIT $limit;
             """;
+        cmd.Parameters.AddWithValue("$id", (object?)id ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$limit", Math.Max(0, limit));
 
         using var reader = cmd.ExecuteReader();

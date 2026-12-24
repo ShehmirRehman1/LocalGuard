@@ -89,7 +89,7 @@ public partial class App : Application
             var mainVm = _serviceProvider.GetRequiredService<MainViewModel>();
             var logger = _serviceProvider.GetRequiredService<ILocalGuardLogger>();
             win.DataContext = mainVm;
-            mainVm.Settings.CloseForInstaller = () => desktop.Shutdown();
+            mainVm.OwnUpdate.CloseForInstaller = () => desktop.Shutdown();
 #if DEBUG
             if (string.Equals(Environment.GetEnvironmentVariable("LOCALGUARD_DEMO_SNAPSHOT"), "1", StringComparison.Ordinal))
             {

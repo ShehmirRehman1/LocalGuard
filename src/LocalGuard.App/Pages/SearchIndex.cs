@@ -12,7 +12,7 @@ public static class SearchIndex
     private const int Most = 7;
 
     /// <summary>Shown before anything is typed.</summary>
-    private static readonly string[] Suggested = [ButtonNames.ScanPc, TabNames.BigFiles, ButtonNames.CreateRestorePoint, ButtonNames.CopyAiBrief, TabNames.Checks];
+    private static readonly string[] Suggested = [ButtonNames.ScanPc, TabNames.BigFiles, ButtonNames.CreateRestorePoint, ButtonNames.CopyReport, TabNames.Checks];
 
     public static IEnumerable<SearchResult> Find(string text, IEnumerable<TodoItem> problems, Action<string> open, Action scan)
     {

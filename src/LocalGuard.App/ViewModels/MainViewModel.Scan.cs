@@ -1,0 +1,119 @@
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.Input;
+using LocalGuard.App.Pages;
+using LocalGuard.Core.Concurrency;
+using LocalGuard.Core.Logging;
+using LocalGuard.Core.Models;
+
+namespace LocalGuard.App.ViewModels;
+
+/// <summary>Scanning, and making sure that only one thing runs at a time.</summary>
+public sealed partial class MainViewModel
+{
+    [RelayCommand]
+    private Task RunQuickLocalScanAsync() => ScanAsync(Settings.ScansOnline);
+
+    private Task RunOnlineUpdateScanAsync() => ScanAsync(isOnline: true);
+
+    private async Task ScanAsync(bool isOnline)
+    {
+        if (!TryAcquireBusy()) return;
+        _activeScanCts = new CancellationTokenSource();
+        var wasStopped = false;
+        try
+        {
+            await RunScanCoreAsync(isOnline, _activeScanCts.Token);
+            wasStopped = _activeScanCts.IsCancellationRequested;
+        }
+        finally
+        {
+            _activeScanCts.Dispose();
+            _activeScanCts = null;
+            ReleaseBusy();
+        }
+
+        if (isOnline && !wasStopped && Settings.CheckAppUpdatesOnOnlineScan) await OwnUpdate.CheckAsync(isQuiet: true);
+    }
+
+    private Task RefreshScanAsync() => RunScanCoreAsync(LooksOnlineAgain(Settings.ScansOnline, _shownSnapshot));
+
+    internal bool TryAcquireBusy()
+    {
+        const string IsBusy = "Another LocalGuard task is currently running. Please wait a moment.";
+        if (Interlocked.CompareExchange(ref _busyGate, 1, 0) != 0)
+        {
+            NotifyToast(IsBusy, ToastSeverity.Info);
+            return false;
+        }
+
+        var procLock = LocalGuardProcessLocks.TryAcquire(_maintenanceLockName, TimeSpan.Zero);
+        if (procLock is null)
+        {
+            Interlocked.Exchange(ref _busyGate, 0);
+            NotifyToast(IsBusy, ToastSeverity.Info);
+            return false;
+        }
+        _activeMaintenanceLock = procLock;
+        _activeOpStartedUtc = DateTimeOffset.UtcNow;
+        _minutesSoFar = 0;
+        ActiveOperationText = "Working…";
+        IsScanning = true;
+        return true;
+    }
+
+    internal void ReleaseBusy()
+    {
+        Interlocked.Exchange(ref _activeMaintenanceLock, null)?.Dispose();
+        Interlocked.Exchange(ref _busyGate, 0);
+        _activeOpStartedUtc = null;
+        ActiveOperationText = string.Empty;
+        IsScanning = false;
+    }
+
+    /// <summary>After a change, the scan looks for the same things as the one on the screen. Without the internet, every update that is still waiting would vanish from the list.</summary>
+    internal static bool LooksOnlineAgain(bool always, DeviceScanSnapshot? shown) => always || shown?.Updates.OnlineChecksPerformed == true;
+
+    private async Task RunScanCoreAsync(bool includeOnline, CancellationToken cancellationToken = default)
+    {
+        ActiveOperationText = includeOnline
+            ? "Looking at this PC and online…"
+            : "Looking at this PC…";
+
+        try
+        {
+            if (includeOnline) RememberOnlineCheck();
+            var (snapshot, diff) = await _orchestrator.RunScanAsync(
+                includeOnline,
+                Math.Clamp(Settings.RetentionCount, 5, 200),
+                msg => Dispatcher.UIThread.Post(() => ActiveOperationText = msg),
+                cancellationToken);
+
+            ApplySnapshot(snapshot, diff);
+            var (text, severity) = Summarize(snapshot);
+            NotifyToast(text, severity);
+            if (_logger.LostLines > 0) NotifyToast($"The log is not complete. {_logger.LastProblem}", ToastSeverity.Warning);
+        }
+        catch (OperationCanceledException)
+        {
+            RunContext.Log.Info("App", "The person stopped the scan");
+            NotifyToast("The scan was stopped.", ToastSeverity.Info);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Scan", "Device scan failed", ex);
+            NotifyToast($"The scan did not work: {ex.Message}", ToastSeverity.Error);
+        }
+    }
+
+    /// <summary>One sentence about the scan. It never says that all is well while checks are open.</summary>
+    internal static (string Text, ToastSeverity Severity) Summarize(DeviceScanSnapshot scan)
+    {
+        var closed = scan.SecurityPosture.ClosedHoles.Where(h => h.ClosedUtc == scan.TimestampUtc && h.Outcome != HoleOutcome.ListCorrected).ToList();
+        var good = closed.Count == 0 ? string.Empty : $" {PageParts.Count(closed.Sum(h => h.CveIds.Count), "known hole is", "known holes are")} closed now: {string.Join(", ", closed.Select(h => h.ProductName))}.";
+        return scan.Findings.Count > 0
+            ? ($"{PageParts.Count(scan.Findings.Count, "thing needs", "things need")} a look.{good}", scan.OverallStatus == HealthStatus.Critical ? ToastSeverity.Error : ToastSeverity.Warning)
+            : scan.Coverage.IsComplete
+                ? ($"No problem found.{good}", ToastSeverity.Success)
+                : ($"No problem found in what could be checked. {scan.Coverage.Headline}{good}", ToastSeverity.Info);
+    }
+}

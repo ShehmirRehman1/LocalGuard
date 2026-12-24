@@ -27,6 +27,7 @@ internal sealed class AppTestEnv : IDisposable
     public LocalGuardDb Db { get; }
     public StubOsHwProvider OsHw { get; } = new();
     public StubBrokerClient Broker { get; } = new();
+    public RotatingFileLogger Logger { get; }
     public MainViewModel Main { get; }
 
     public AppTestEnv(bool withDamagedDatabase = false, HoleFeed? list = null)
@@ -37,6 +38,7 @@ internal sealed class AppTestEnv : IDisposable
         if (withDamagedDatabase) File.WriteAllText(database, "this is not a database");
         Db = new LocalGuardDb(database);
         Db.SetUpdateWaitDays(0);
+        Logger = new RotatingFileLogger(Path.Combine(_tempDir, "logs"));
 
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var store = new HoleFeedStore(_tempDir, publicKeySpki: key.ExportSubjectPublicKeyInfo());
@@ -73,9 +75,9 @@ internal sealed class AppTestEnv : IDisposable
             registry,
             pipeline,
             Broker,
-            NullLocalGuardLogger.Instance,
+            Logger,
             $"LocalGuard.Test.Maint.{Guid.NewGuid():N}");
-        Main.IncludeOnlineChecks = true;
+        Main.Settings.ScansOnline = true;
     }
 
     public void Dispose()

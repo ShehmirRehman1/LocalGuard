@@ -74,7 +74,7 @@ public static class WebReport
         var lines = new List<string> { coverage.Headline };
         if (hints > 0) lines.Add(hints == 1 ? $"1 small hint is not shown here. It is in LocalGuard on {ScreenNames.Home}." : $"{hints} small hints are not shown here. They are in LocalGuard on {ScreenNames.Home}.");
         lines.Add(ScanCheckCatalog.NeverChecked[0]);
-        lines.Add($"This page shows only what needs you. {ButtonNames.ExportJson} saves everything.");
+        lines.Add($"This page shows only what needs you. {AppGuide.LinkTo("SaveEverythingForAi")} saves everything.");
         lines.Add(data.Privacy.HidesPersonalDetails ? "Personal details are hidden." : data.Privacy.Describe());
         return lines;
     }

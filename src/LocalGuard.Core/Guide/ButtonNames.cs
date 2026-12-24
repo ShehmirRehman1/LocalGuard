@@ -32,9 +32,6 @@ public static class ButtonNames
     public const string SavePlan = "Save";
     public const string TestAlert = "Send";
 
-    // Settings
-    public const string CheckForUpdates = "Check for Updates";
-
     // Security
     public const string MalwareScan = "Scan for Malware";
     public const string UpdateDefender = "Update List";
@@ -83,29 +80,29 @@ public static class ButtonNames
     public const string InstallOne = "Install";
 
     // Activity
-    public const string CopyAiBrief = "Copy AI Brief";
-    public const string ExportHtml = "Export HTML";
-    public const string ExportHtmlReport = "Export Interactive HTML Report";
-    public const string ExportAiBrief = "Export AI Brief (.json)";
-    public const string ExportJson = "Export Full Diagnostic JSON";
-    public const string ExportPdf = "Export PDF Report";
-    public const string ExportMarkdown = "Export Markdown";
-    public const string ExportPlainText = "Export Plain Text";
-    public const string ExportCsv = "Export CSV Inventory";
-    public const string ExportSetupList = "Export Setup List (.json)";
-    public const string ExportSupportBundle = "Export Support Bundle (.zip)";
-    public const string OpenFolder = "Open Folder";
-    public const string CompareWithLatestScan = "Compare with Latest";
+    public const string CopyReport = "Copy Report";
+    public const string SaveWebPage = "Web page";
+    public const string SavePdf = "PDF";
+    public const string SaveText = "Text";
+    public const string SaveMarkdown = "Markdown";
+    public const string SaveAppsTable = "Table of my apps";
+    public const string SaveShortForAi = "Short, for an AI";
+    public const string SaveEverythingForAi = "Everything, for an AI";
+    public const string SaveForSupport = "For support";
+    public const string SaveReport = "Save";
+    public const string SavedReports = "Saved reports";
     public const string ReadLogAgain = "Read Again";
-    public const string OnlyProblems = "Only warnings and errors";
+    public const string OnlyProblems = "Only Problems";
+    public const string OnlyChanges = "Only Changes";
+    public const string ShowAll = "Show All";
+    public const string LogFolder = "Log folder";
+    public const string ContactedServers = "Contacted servers";
+    public const string NeverChecked = "What is never checked";
 
     // Settings
-    public const string ManageScheduledTasks = "Manage Windows Scheduled Tasks →";
-    public const string ViewAllRules = "View all skipped, pinned & excluded →";
-    public const string AddSelected = "Add Selected";
-    public const string AddExclusion = "Add Exclusion";
-    public const string RemoveExclusion = "Remove";
-    public const string ViewReleaseNotes = "View release notes on GitHub →";
+    public const string CheckForUpdates = "Check for Updates";
+    public const string WhatIsNewInLocalGuard = "Versions of LocalGuard";
+    public const string MyData = "My data";
     public const string ActivateLicense = "Activate";
-    public const string RevertLicense = "Revert Personal";
+    public const string RemoveLicense = "Remove Key";
 }

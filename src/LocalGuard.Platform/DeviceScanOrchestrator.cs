@@ -182,12 +182,12 @@ public sealed class DeviceScanOrchestrator
             TimestampUtc = snapshot.TimestampUtc,
             Source = "Scanner",
             Action = includeOnlineChecks ? "DeviceScanOnline" : "DeviceScanOffline",
-            Target = snapshot.MachineName,
+            Target = "This PC",
             Reason = "User or automated device health scan",
             PrivilegeLevel = snapshot.IsElevated ? "Elevated" : "StandardUser",
-            Result = $"Status={snapshot.OverallStatus}; Apps={snapshot.SoftwareInventory.Applications.Count}; Findings={snapshot.Findings.Count}",
+            Result = $"{snapshot.SoftwareInventory.Applications.Count} apps, {(snapshot.Findings.Count == 1 ? "1 problem" : $"{snapshot.Findings.Count} problems")}",
             VerificationStatus = snapshot.Coverage.IsComplete ? "Verified" : "Partial",
-            Details = $"{snapshot.Coverage.Headline} Duration={snapshot.DurationMs}ms; Overlaps={snapshot.SoftwareInventory.Overlaps.Count}; PendingUpdates={snapshot.Updates.PendingUpdates.Count}; Advisories={security.AdvisoryMatches.Count}"
+            Details = $"{snapshot.Coverage.Headline} It took {snapshot.DurationMs / 1000.0:F1} seconds. Waiting updates: {snapshot.Updates.PendingUpdates.Count}. Apps installed twice: {snapshot.SoftwareInventory.Overlaps.Count}. Known holes: {security.AdvisoryMatches.Count}."
         });
 
         _logger.Log(new LogEvent(snapshot.Coverage.IsComplete ? LogLevel.Info : LogLevel.Warn, "scan.end", "Scanner", $"{snapshot.Coverage.Headline} {string.Join(" ", snapshot.Coverage.Gaps.Select(g => $"{g.Title}: {g.Reason}"))}".Trim())

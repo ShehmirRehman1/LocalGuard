@@ -122,7 +122,7 @@ public sealed partial class PcPages
         groups.AddGroup("Could not be installed", failed.Select(a => new TextRow(KeyOf(a), $"{a.Name}: {_lists.NoteOf(a)}")), Tone.Wait);
         groups.AddGroup("Missing here", missing.Select(a => new Row(KeyOf(a), a.Name)
         {
-            Picture = _pictures.For(a.Name, a.Id), Value = Converters.SourceIdToDisplayNameConverter.Format(a.Source), Button = a.CanAutoInstall ? _shell.RowButton(ButtonNames.InstallOne, () => _lists.InstallAsync([a])) : null
+            Picture = _pictures.For(a.Name, a.Id), Value = SourceNames.Title(a.Source), Button = a.CanAutoInstall ? _shell.RowButton(ButtonNames.InstallOne, () => _lists.InstallAsync([a])) : null
         }), most: 8, detail: $"{missing.Count}");
         groups.AddGroup("Get these from their makers", report.MissingManualApps.Select((a, i) => new Row($"{i}", a.Name) { Value = string.Join(", ", new[] { a.Publisher, a.Version }.Where(t => t.Length > 0)) }), most: 5, footer: "No source can install them.");
         groups.AddGroup("Other version here", report.VersionDrifts.Select(d => new Row($"{d.Source}:{d.Id}", d.Name) { Value = $"{d.BaselineVersion} in the list, {d.CurrentVersion} here" }), most: 4);

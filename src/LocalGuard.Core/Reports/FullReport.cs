@@ -54,7 +54,7 @@ public static class FullReport
         foreach (var action in actions?.AsArray() ?? [])
         {
             if (action?["details"]?.ToString() is { Length: > MostDetails } details)
-                action["details"] = $"{details[..MostDetails]} … {details.Length - MostDetails} more characters. {ScreenNames.Activity} → {TabNames.AuditTrail} shows the newest changes in full.";
+                action["details"] = $"{details[..MostDetails]} … {details.Length - MostDetails} more characters. {ScreenNames.Activity} → {TabNames.DoneByLocalGuard} shows the newest changes in full.";
         }
 
         return actions;

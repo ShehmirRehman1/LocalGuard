@@ -16,14 +16,6 @@ public sealed class AppTruthTests : IDisposable
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
     [Theory]
-    [InlineData("3 succeeded, 10 failed", ToastSeverity.Error)]
-    [InlineData("Finished with 20 errors", ToastSeverity.Error)]
-    [InlineData("5 succeeded, 0 failed", ToastSeverity.Success)]
-    [InlineData("Cleanup complete · 0 errors", ToastSeverity.Success)]
-    public void NumbersOfFailures_AreReadWhole(string message, ToastSeverity expected) =>
-        Assert.Equal(expected, BrokerErrorTranslator.ClassifyStatusMessage(message));
-
-    [Theory]
     [InlineData("KB5012235 could not be installed.")]
     [InlineData("The scan ended with code 5: Access is denied while reading a file.")]
     [InlineData("A timeout of the update server stopped the installation.")]
@@ -63,7 +55,6 @@ public sealed class AppTruthTests : IDisposable
         var message = BrokerErrorTranslator.ToUserMessage(BrokerActionId.DefenderQuickScan, BrokerClient.PermissionRefused);
         Assert.Contains("did not get administrator permission", message, StringComparison.Ordinal);
         Assert.DoesNotContain("cancel", message, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(ToastSeverity.Warning, BrokerErrorTranslator.ClassifyStatusMessage(message));
     }
 
     [Theory]

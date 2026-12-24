@@ -1,463 +1,126 @@
-using LocalGuard.Core.Logging;
-using System.Collections.ObjectModel;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Styling;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using LocalGuard.Core.Advisories;
 using LocalGuard.Core.Licensing;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Planning;
 using LocalGuard.Core.Storage;
-using LocalGuard.Core.Updates;
-using LocalGuard.Platform;
 
 namespace LocalGuard.App.ViewModels;
 
-/// <summary>One choice for how long brand-new versions wait.</summary>
-public sealed record UpdateWaitOption(int Days)
+/// <summary>What the person chose. Every choice is saved at once.</summary>
+public sealed class SettingsViewModel
 {
-    public string Label => Days switch
-    {
-        0 => "Don't wait",
-        1 => "1 day",
-        _ => $"{Days} days"
-    };
-}
+    public const int FewestScans = 5;
+    public const int MostScans = 200;
 
-public sealed partial class SettingsViewModel : ObservableObject, IDisposable
-{
     private readonly LocalGuardDb _db;
-    private readonly OfflineLicenseService _licenseService;
-    private readonly Action<string> _setShellStatus;
-    private readonly Action _onHistoryChanged;
-    private readonly Action _onExclusionsChanged;
-    private readonly Action<UpdateChoices> _onChoicesChanged;
-    private readonly Action<string, string?>? _onNavigate;
-    private readonly Action<bool>? _onTechnicalModeChanged;
-    private readonly AppUpdateService _appUpdateService;
-    private readonly bool _ownsAppUpdateService;
-    private readonly Func<ActionConfirmationSpec, Task<bool>>? _onConfirmSpec;
-    private readonly Action<string, ToastSeverity>? _onNotify;
-    private readonly Action<AppUpdateCheckResult>? _onAppUpdateAvailable;
-    private AppUpdateCheckResult? _availableAppUpdate;
+    private readonly OfflineLicenseService _licenses;
+    private readonly Shell _shell;
+    private readonly Action _planChanged;
 
-    [ObservableProperty] private string _licenseKeyInput = string.Empty;
-    [ObservableProperty] private LicenseEntitlement _currentEntitlement;
-    [ObservableProperty] private UpdateScope _selectedUpdateScope;
-    [ObservableProperty] private bool _includePreviews;
-    [ObservableProperty] private UpdateWaitOption _selectedUpdateWait;
-    [ObservableProperty] private bool _allowScheduledUpdatesOnMetered;
-    [ObservableProperty] private int _retentionCount;
-    [ObservableProperty] private bool _minimizeToTray;
-    [ObservableProperty] private bool _anonymizeAiExports;
-    [ObservableProperty] private bool _expandTechnicalByDefault;
-    [ObservableProperty] private int _backgroundCheckIntervalHours;
-    [ObservableProperty] private string _newExcludePackageId = string.Empty;
-    [ObservableProperty] private string? _selectedAppToExclude;
-    [ObservableProperty] private string _dataDirectoryPath = LocalGuardDb.GetDefaultDataDirectory();
-    [ObservableProperty] private string _advisoryCachePath;
-    [ObservableProperty] private string _currentAppVersionText = $"LocalGuard v{AppVersionInfo.CurrentVersion}";
-    [ObservableProperty] private string _appUpdateStatusText = "Not checked yet — stays offline until you check.";
-    [ObservableProperty] private bool _checkAppUpdatesOnOnlineScan;
-    [ObservableProperty] private bool _isCheckingAppUpdate;
-    [ObservableProperty] private bool _isDownloadingAppUpdate;
-    [ObservableProperty] private bool _hasAppUpdateAvailable;
-    [ObservableProperty] private string _availableAppUpdateSummary = string.Empty;
-
-    public int[] BackgroundCheckOptions { get; } = [0, 6, 12, 24];
-    public UpdateScope[] UpdateScopeOptions { get; } = Enum.GetValues<UpdateScope>();
-    public UpdateWaitOption[] UpdateWaitOptions { get; } = [.. UpdateHoldRules.WaitDayOptions.Select(d => new UpdateWaitOption(d))];
-    public ObservableCollection<string> ExcludedPackageIds { get; } = [];
-    public ObservableCollection<string> DiscoveredPackageIdChoices { get; } = [];
-
-    public SettingsViewModel(
-        LocalGuardDb db,
-        OfflineLicenseService licenseService,
-        LocalAdvisoryService advisories,
-        Action<string> setShellStatus,
-        Action onHistoryChanged,
-        Action onExclusionsChanged,
-        Action<UpdateChoices> onChoicesChanged,
-        Action<string, string?>? onNavigate = null,
-        Action<bool>? onTechnicalModeChanged = null,
-        AppUpdateService? appUpdateService = null,
-        Func<ActionConfirmationSpec, Task<bool>>? onConfirmSpec = null,
-        Action<string, ToastSeverity>? onNotify = null,
-        Action<AppUpdateCheckResult>? onAppUpdateAvailable = null)
+    /// <param name="planChanged">A choice decides which updates are installed.</param>
+    public SettingsViewModel(LocalGuardDb db, OfflineLicenseService licenses, Shell shell, Action planChanged)
     {
-        _db = db;
-        _licenseService = licenseService;
-        _advisoryCachePath = advisories.HoleFeed.FilePath;
-        _setShellStatus = setShellStatus;
-        _onHistoryChanged = onHistoryChanged;
-        _onExclusionsChanged = onExclusionsChanged;
-        _onChoicesChanged = onChoicesChanged;
-        _onNavigate = onNavigate;
-        _onTechnicalModeChanged = onTechnicalModeChanged;
-        _ownsAppUpdateService = appUpdateService is null;
-        _appUpdateService = appUpdateService ?? new AppUpdateService();
-        _onConfirmSpec = onConfirmSpec;
-        _onNotify = onNotify;
-        _onAppUpdateAvailable = onAppUpdateAvailable;
-
-        (_selectedUpdateScope, _includePreviews) = _db.GetUpdateChoices();
-        _selectedUpdateWait = new UpdateWaitOption(_db.GetUpdateWaitDays());
-        _allowScheduledUpdatesOnMetered = _db.GetAllowScheduledUpdatesOnMetered();
-        _retentionCount = int.TryParse(_db.GetSetting("ui.retention_count"), out var ret)
-            ? Math.Clamp(ret, 5, 200)
-            : 30;
-        _minimizeToTray = string.Equals(_db.GetSetting("ui.minimize_to_tray"), "true", StringComparison.OrdinalIgnoreCase);
-        _anonymizeAiExports = !string.Equals(_db.GetSetting("ui.anonymize_ai_exports"), "false", StringComparison.OrdinalIgnoreCase);
-        _expandTechnicalByDefault = string.Equals(_db.GetSetting("ui.technical_mode"), "true", StringComparison.OrdinalIgnoreCase);
-        _checkAppUpdatesOnOnlineScan = string.Equals(_db.GetSetting("ui.check_app_updates_on_online_scan"), "true", StringComparison.OrdinalIgnoreCase);
-        _backgroundCheckIntervalHours = int.TryParse(_db.GetSetting("ui.bg_check_hours"), out var hrs) ? hrs : 0;
-        _currentEntitlement = _licenseService.GetCurrentEntitlement();
-        ViewModelHelpers.ReplaceCollection(ExcludedPackageIds, _db.GetExcludedPackageIds());
-        ApplyTheme();
+        (_db, _licenses, _shell, _planChanged) = (db, licenses, shell, planChanged);
+        License = licenses.GetCurrentEntitlement();
+        if (Application.Current is { } app) app.RequestedThemeVariant = ThemeVariant.Dark;
     }
 
-    /// <summary>Starts the downloaded installer. Returns what went wrong, or null when it is ready and waits for LocalGuard to close.</summary>
-    internal Func<string, string, string?, Task<string?>> StartInstaller { get; init; } = OwnInstaller.StartAsync;
+    public event EventHandler? Changed;
 
-    /// <summary>Ends LocalGuard, because an installer cannot replace the files of a running program.</summary>
-    internal Action? CloseForInstaller { get; set; }
+    /// <summary>How many hours may pass between two checks by itself. 0 is never.</summary>
+    public static IReadOnlyList<int> BackgroundHours { get; } = [0, 6, 12, 24];
+    public static IReadOnlyList<int> ScansToKeep { get; } = [10, 30, 60, 90, MostScans];
 
-    /// <summary>True while a check or an update runs, which must not be cut off.</summary>
-    internal Func<bool> IsWorking { get; set; } = () => false;
-
-    /// <summary>Keeps other work from starting while the installer waits. False when something is running already.</summary>
-    internal Func<bool> TryBegin { get; set; } = () => true;
-
-    internal Action End { get; set; } = () => { };
-
-    partial void OnSelectedUpdateScopeChanged(UpdateScope value) => SaveUpdateChoices();
-
-    partial void OnIncludePreviewsChanged(bool value) => SaveUpdateChoices();
-
-    private void SaveUpdateChoices()
+    public UpdateScope UpdateScope
     {
-        var choices = new UpdateChoices(SelectedUpdateScope, IncludePreviews);
-        _db.SetUpdateChoices(choices);
-        _onChoicesChanged(choices);
+        get => _db.GetUpdateChoices().Scope;
+        set => ChangePlan(() => _db.SetUpdateChoices(_db.GetUpdateChoices() with { Scope = value }));
     }
 
-    partial void OnSelectedUpdateWaitChanged(UpdateWaitOption value)
+    public bool IncludePreviews
     {
-        if (value is null) return; // the list clears its selection while it is being rebuilt
-        _db.SetUpdateWaitDays(value.Days);
-        _onExclusionsChanged();
+        get => _db.GetUpdateChoices().IncludePreviews;
+        set => ChangePlan(() => _db.SetUpdateChoices(_db.GetUpdateChoices() with { IncludePreviews = value }));
     }
 
-    partial void OnAllowScheduledUpdatesOnMeteredChanged(bool value) => _db.SetAllowScheduledUpdatesOnMetered(value);
-
-    partial void OnRetentionCountChanged(int value)
+    /// <summary>One of <see cref="UpdateHoldRules.WaitDayOptions"/>.</summary>
+    public int WaitDays
     {
-        var clamped = Math.Clamp(value, 5, 200);
-        if (clamped != value)
-        {
-            RetentionCount = clamped;
-            return;
-        }
-        _db.SetSetting("ui.retention_count", clamped.ToString(CultureInfo.InvariantCulture));
+        get => _db.GetUpdateWaitDays();
+        set => ChangePlan(() => _db.SetUpdateWaitDays(value));
     }
 
-    partial void OnMinimizeToTrayChanged(bool value) => _db.SetSetting("ui.minimize_to_tray", value ? "true" : "false");
-    partial void OnAnonymizeAiExportsChanged(bool value) => _db.SetSetting("ui.anonymize_ai_exports", value ? "true" : "false");
-    partial void OnExpandTechnicalByDefaultChanged(bool value)
-    {
-        _db.SetSetting("ui.technical_mode", value ? "true" : "false");
-        _onTechnicalModeChanged?.Invoke(value);
-    }
-    partial void OnCheckAppUpdatesOnOnlineScanChanged(bool value) =>
-        _db.SetSetting("ui.check_app_updates_on_online_scan", value ? "true" : "false");
-    partial void OnBackgroundCheckIntervalHoursChanged(int value) => _db.SetSetting("ui.bg_check_hours", value.ToString(CultureInfo.InvariantCulture));
+    /// <summary>Every scan asks on the internet for new versions, not only the button for updates.</summary>
+    public bool ScansOnline { get => Is("ui.scan_online"); set => Set("ui.scan_online", value); }
 
-    partial void OnSelectedAppToExcludeChanged(string? value)
+    /// <summary>Closing the window leaves LocalGuard running beside the clock.</summary>
+    public bool MinimizeToTray { get => Is("ui.minimize_to_tray"); set => Set("ui.minimize_to_tray", value); }
+    public bool HidesPersonalDetails { get => Is("ui.anonymize_ai_exports", whenNotSet: true); set => Set("ui.anonymize_ai_exports", value); }
+    public bool ShowsTechnicalDetails { get => Is("ui.technical_mode"); set => Set("ui.technical_mode", value); }
+    public bool CheckAppUpdatesOnOnlineScan { get => Is("ui.check_app_updates_on_online_scan"); set => Set("ui.check_app_updates_on_online_scan", value); }
+    public int BackgroundCheckIntervalHours { get => Number("ui.bg_check_hours", 0); set => Set("ui.bg_check_hours", value); }
+
+    public int RetentionCount
     {
-        if (!string.IsNullOrWhiteSpace(value))
-        {
-            NewExcludePackageId = value;
-        }
+        get => Math.Clamp(Number("ui.retention_count", 30), FewestScans, MostScans);
+        set => Set("ui.retention_count", Math.Clamp(value, FewestScans, MostScans));
     }
 
-    public void UpdateAvailableAppChoices(IReadOnlyList<InstalledApplication> apps)
+    public string DataFolder { get; } = LocalGuardDb.GetDefaultDataDirectory();
+    public LicenseEntitlement License { get; private set; }
+
+    /// <summary>What is typed right now.</summary>
+    public string LicenseKey { get; set; } = string.Empty;
+
+    /// <summary>Why the last key was not accepted, or empty.</summary>
+    public string LicenseProblem { get; private set; } = string.Empty;
+
+    public void ActivateLicense()
     {
-        var ids = apps
-            .Select(a => string.IsNullOrWhiteSpace(a.PackageId) ? a.Name : a.PackageId!)
-            .Where(id => !string.IsNullOrWhiteSpace(id))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(id => id, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-        ViewModelHelpers.ReplaceCollection(DiscoveredPackageIdChoices, ids);
+        var result = _licenses.ActivateKey(LicenseKey ?? string.Empty);
+        LicenseProblem = result.IsValid ? string.Empty : result.StatusMessage;
+        License = _licenses.GetCurrentEntitlement();
+        if (result.IsValid) LicenseKey = string.Empty;
+        Remember("ActivateLicenseOffline", result.IsValid ? "Succeeded" : "Rejected", result.StatusMessage);
     }
 
-    [RelayCommand]
-    private void OpenUpdateRules() => _onNavigate?.Invoke("updates", "rules");
-
-    [RelayCommand]
-    private void OpenScheduledTasks() => _onNavigate?.Invoke("updates", "auto");
-
-    public void AddExclusionById(string packageId)
+    public void RemoveLicense()
     {
-        var id = (packageId ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(id)) return;
-        if (!ExcludedPackageIds.Contains(id, StringComparer.OrdinalIgnoreCase))
-        {
-            ExcludedPackageIds.Add(id);
-            _db.SetExcludedPackageIds(ExcludedPackageIds);
-            _onExclusionsChanged();
-            _setShellStatus($"Excluded '{id}' from automated update plans.");
-        }
+        _licenses.ClearLicense();
+        License = _licenses.GetCurrentEntitlement();
+        LicenseProblem = string.Empty;
+        Remember("RemoveLicense", "Succeeded", License.StatusMessage);
     }
 
-    [RelayCommand]
-    private void AddExclusion()
+    private void Remember(string action, string result, string details)
     {
-        var id = (NewExcludePackageId ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(id)) return;
-        NewExcludePackageId = string.Empty;
-        SelectedAppToExclude = null;
-        AddExclusionById(id);
+        _db.AppendAudit(new AuditRecord { Source = "Licensing", Action = action, Target = "LocalGuard", Reason = "Chosen in the settings", Result = result, Details = details });
+        _shell.HistoryChanged();
+        Tell();
     }
 
-    [RelayCommand]
-    private void RemoveExclusion(string? packageId)
+    private void ChangePlan(Action change)
     {
-        if (string.IsNullOrWhiteSpace(packageId)) return;
-        var match = ExcludedPackageIds.FirstOrDefault(x => x.Equals(packageId, StringComparison.OrdinalIgnoreCase));
-        if (match is not null)
-        {
-            ExcludedPackageIds.Remove(match);
-            _db.SetExcludedPackageIds(ExcludedPackageIds);
-            _onExclusionsChanged();
-            _setShellStatus($"Removed '{match}' from exclusions.");
-        }
+        change();
+        _planChanged();
+        Tell();
     }
 
-    [RelayCommand]
-    private void ActivateLicense()
+    private bool Is(string key, bool whenNotSet = false) => bool.TryParse(_db.GetSetting(key), out var value) ? value : whenNotSet;
+
+    private int Number(string key, int whenNotSet) => int.TryParse(_db.GetSetting(key), CultureInfo.InvariantCulture, out var value) ? value : whenNotSet;
+
+    private void Set(string key, bool value) => Save(key, value ? "true" : "false");
+
+    private void Set(string key, int value) => Save(key, value.ToString(CultureInfo.InvariantCulture));
+
+    private void Save(string key, string value)
     {
-        var result = _licenseService.ActivateKey(LicenseKeyInput ?? string.Empty);
-        CurrentEntitlement = result;
-        _setShellStatus(result.StatusMessage);
-        _db.AppendAudit(new AuditRecord
-        {
-            Source = "Licensing",
-            Action = "ActivateLicenseOffline",
-            Target = result.Tier.ToString(),
-            Reason = "User activated offline license key",
-            Result = result.IsValid ? "Succeeded" : "Rejected",
-            Details = result.StatusMessage
-        });
-        _onHistoryChanged();
+        _db.SetSetting(key, value);
+        Tell();
     }
 
-    [RelayCommand]
-    private void ClearLicense()
-    {
-        _licenseService.ClearLicense();
-        LicenseKeyInput = string.Empty;
-        CurrentEntitlement = _licenseService.GetCurrentEntitlement();
-        _setShellStatus(CurrentEntitlement.StatusMessage);
-    }
-
-    [RelayCommand]
-    private void OpenDataFolder()
-    {
-        try
-        {
-            Directory.CreateDirectory(DataDirectoryPath);
-            if (!ShellLauncher.OpenLocalPath(DataDirectoryPath, DataDirectoryPath, mustBeDirectory: true, out var error))
-            {
-                _setShellStatus($"Could not open data folder: {error}");
-            }
-        }
-        catch (Exception ex)
-        {
-            RunContext.Log.Error("Settings", "The data folder could not be opened", ex);
-            _setShellStatus($"Could not open data folder: {ex.Message}");
-        }
-    }
-
-    [RelayCommand]
-    private void CheckForAppUpdates() => _ = CheckForAppUpdatesAsync(silentIfUpToDate: false);
-
-    public async Task CheckForAppUpdatesAsync(bool silentIfUpToDate = false)
-    {
-        if (IsCheckingAppUpdate || IsDownloadingAppUpdate) return;
-        IsCheckingAppUpdate = true;
-        if (!silentIfUpToDate)
-        {
-            AppUpdateStatusText = "Checking GitHub Releases…";
-        }
-
-        try
-        {
-            var result = await _appUpdateService.CheckForUpdateAsync();
-            AppUpdateStatusText = result.StatusMessage;
-
-            if (result.IsUpdateAvailable)
-            {
-                _availableAppUpdate = result;
-                HasAppUpdateAvailable = true;
-                AvailableAppUpdateSummary = result.ReleaseNotesSummary ?? string.Empty;
-                _onAppUpdateAvailable?.Invoke(result);
-                if (!silentIfUpToDate)
-                {
-                    _setShellStatus(result.StatusMessage);
-                    _onNotify?.Invoke(result.StatusMessage, ToastSeverity.Info);
-                }
-            }
-            else
-            {
-                _availableAppUpdate = null;
-                HasAppUpdateAvailable = false;
-                AvailableAppUpdateSummary = string.Empty;
-                if (!silentIfUpToDate)
-                {
-                    _setShellStatus(result.StatusMessage);
-                    var sev = result.ErrorMessage is null ? ToastSeverity.Success : ToastSeverity.Warning;
-                    _onNotify?.Invoke(result.StatusMessage, sev);
-                }
-            }
-
-            _db.AppendAudit(new AuditRecord
-            {
-                Source = "AppUpdates",
-                Action = "CheckForAppUpdates",
-                Target = result.LatestVersion ?? AppVersionInfo.CurrentVersion,
-                Reason = silentIfUpToDate ? "Opt-in check during online scan" : "User checked for LocalGuard updates",
-                Result = result.ErrorMessage is not null ? "Failed" : result.IsUpdateAvailable ? "UpdateAvailable" : "UpToDate",
-                Details = result.StatusMessage
-            });
-            _onHistoryChanged();
-        }
-        finally
-        {
-            IsCheckingAppUpdate = false;
-        }
-    }
-
-    [RelayCommand]
-    private async Task DownloadAndInstallAppUpdateAsync()
-    {
-        var release = _availableAppUpdate;
-        if (release is null || !release.IsUpdateAvailable || IsDownloadingAppUpdate) return;
-
-        if (string.IsNullOrWhiteSpace(release.InstallerDownloadUrl) || string.IsNullOrWhiteSpace(release.ChecksumsDownloadUrl))
-        {
-            OpenAppReleaseNotes();
-            return;
-        }
-
-        if (IsWorking())
-        {
-            SayStillWorking();
-            return;
-        }
-
-        IsDownloadingAppUpdate = true;
-        AppUpdateStatusText = $"Downloading LocalGuard {release.LatestVersion}…";
-        try
-        {
-            var updatesDir = Path.Combine(DataDirectoryPath, "Updates");
-            var download = await _appUpdateService.DownloadAndVerifyInstallerAsync(release, updatesDir);
-            if (!download.Succeeded || string.IsNullOrWhiteSpace(download.VerifiedFilePath))
-            {
-                AppUpdateStatusText = download.ErrorMessage ?? "Update download failed.";
-                _setShellStatus(AppUpdateStatusText);
-                _onNotify?.Invoke(AppUpdateStatusText, ToastSeverity.Error);
-                return;
-            }
-
-            AppUpdateStatusText = $"LocalGuard {release.LatestVersion} is downloaded and checked.";
-
-            var spec = new ActionConfirmationSpec
-            {
-                Title = $"Update LocalGuard to {release.LatestVersion}",
-                Target = release.InstallerFileName ?? $"LocalGuard v{release.LatestVersion}",
-                Safety = SafetyClassification.Elevated,
-                WhatChanges = "Replaces the program files of LocalGuard. LocalGuard closes, a small window shows the progress, and LocalGuard opens again.",
-                WhatStaysUntouched = "Your reports, logs and saved setup lists. History and settings stay too, unless the new version stores them in another way. Then they start again empty.",
-                ElevationNote = "Administrator (UAC) prompt · ~30 seconds",
-                AdminPromptNote = AdminPrompt.ForFile(download.VerifiedFilePath),
-                UndoNote = "Previous installers remain available on GitHub Releases.",
-                ConfirmVerb = "Update LocalGuard"
-            };
-
-            var confirmed = _onConfirmSpec is not null && await _onConfirmSpec(spec);
-            if (!confirmed)
-            {
-                AppUpdateStatusText = $"LocalGuard was not updated. {release.LatestVersion} is still available.";
-                _setShellStatus(AppUpdateStatusText);
-                return;
-            }
-
-            if (!TryBegin())
-            {
-                SayStillWorking();
-                return;
-            }
-
-            AppUpdateStatusText = "Windows asks for your permission. LocalGuard closes when you choose Yes.";
-            if (await StartInstaller(download.VerifiedFilePath, updatesDir, download.ActualSha256) is { } launchErr)
-            {
-                End();
-                AppUpdateStatusText = $"LocalGuard was not updated. {launchErr}";
-                _setShellStatus(AppUpdateStatusText);
-                _onNotify?.Invoke(AppUpdateStatusText, ToastSeverity.Error);
-                return;
-            }
-
-            AppUpdateStatusText = $"LocalGuard {release.LatestVersion} is being installed.";
-            _setShellStatus(AppUpdateStatusText);
-            _db.AppendAudit(new AuditRecord
-            {
-                Source = "AppUpdates",
-                Action = "LaunchVerifiedInstaller",
-                Target = release.InstallerFileName ?? string.Empty,
-                Reason = $"User approved verified upgrade to v{release.LatestVersion}",
-                Result = "Succeeded",
-                Details = $"SHA-256 verified: {download.ActualSha256}"
-            });
-            _onHistoryChanged();
-            CloseForInstaller?.Invoke();
-        }
-        finally
-        {
-            IsDownloadingAppUpdate = false;
-        }
-    }
-
-    private void SayStillWorking()
-    {
-        AppUpdateStatusText = "LocalGuard is still working. Update it when that is done.";
-        _onNotify?.Invoke(AppUpdateStatusText, ToastSeverity.Info);
-    }
-
-    [RelayCommand]
-    private void OpenAppReleaseNotes()
-    {
-        var url = _availableAppUpdate?.ReleasePageUrl ?? AppUpdateService.ReleasesPageUrl;
-        if (!ShellLauncher.OpenHttpsUrl(url, out var error))
-        {
-            _setShellStatus($"Could not open release notes: {error}");
-        }
-    }
-
-    public void Dispose()
-    {
-        if (_ownsAppUpdateService)
-        {
-            _appUpdateService.Dispose();
-        }
-    }
-
-    private static void ApplyTheme()
-    {
-        if (Application.Current is null) return;
-        Application.Current.RequestedThemeVariant = ThemeVariant.Dark;
-    }
+    private void Tell() => Changed?.Invoke(this, EventArgs.Empty);
 }

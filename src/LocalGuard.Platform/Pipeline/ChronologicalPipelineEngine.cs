@@ -337,10 +337,10 @@ public sealed class ChronologicalPipelineEngine
             TimestampUtc = DateTimeOffset.UtcNow,
             Source = "Pipeline",
             Action = result.DryRun ? "ChronologicalPipelineDryRun" : "ChronologicalPipelineRun",
-            Target = result.PreScanSnapshot.MachineName,
-            Reason = $"Updates={result.Plan.Choices}; SafetyPassed={result.SafetyGuardPassed}",
+            Target = "This PC",
+            Reason = $"Chosen: {result.Plan.Choices}. {(result.SafetyGuardPassed ? "The PC was ready for updates." : "The PC was not ready for updates.")}",
             PrivilegeLevel = "LeastPrivilegeSingleBatch",
-            Result = result.Cancelled ? "Cancelled" : $"Status={result.OverallStatus}; Verified={result.VerificationItems.Count(v => v.VersionVerified)}/{result.VerificationItems.Count}",
+            Result = result.Cancelled ? "Cancelled" : $"{result.VerificationItems.Count(v => v.VersionVerified)} of {result.VerificationItems.Count} new versions are proven",
             VerificationStatus = verificationStatus,
             Details = string.Join(" | ", result.Stages.Select(s => $"{s.Stage}={s.Status}"))
         });

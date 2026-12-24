@@ -63,15 +63,20 @@ public static partial class AppGuide
             new(TabNames.Drivers, "drivers", "Installed device drivers, and saved copies of them."),
             new(TabNames.SetupLists, "lists", "Lists of installed apps, to install the same apps on another PC.")
         ]),
-        new(ScreenNames.Activity, "Activity", "What changed, what LocalGuard did, every check, and reports to save.",
+        new(ScreenNames.Activity, "activity", "What changed, what LocalGuard did, every check, and reports to save.",
         [
-            new(TabNames.Changes, "Diff", "What is different since the scan before."),
-            new(TabNames.AuditTrail, "Audit", "Everything LocalGuard did on this PC, with time and result."),
-            new(TabNames.ScanHistory, "History", "Saved scans to compare."),
-            new(TabNames.Checks, "Checks", "Every single check of the last scan with its result."),
-            new(TabNames.Log, "Log", "The technical log.")
+            new(TabNames.Changes, "changes", "What is different since the scan before."),
+            new(TabNames.DoneByLocalGuard, "did", "Everything LocalGuard did on this PC, with time and result."),
+            new(TabNames.EarlierScans, "scans", "Saved scans, to compare one with now."),
+            new(TabNames.Checks, "checks", "Every single check of the last scan with its result."),
+            new(TabNames.Reports, "reports", "Reports to copy into an AI, to print or to send."),
+            new(TabNames.Log, "log", "The technical log.")
         ]),
-        new(ScreenNames.Settings, "Settings", "How LocalGuard behaves, exclusions, stored data, its own updates and the license.", [])
+        new(ScreenNames.Settings, "settings", "Which updates to install, and how LocalGuard behaves.",
+        [
+            new(TabNames.AboutLocalGuard, "about", "Its version, its own updates and where it keeps its data."),
+            new(TabNames.License, "license", "The license key.")
+        ])
     ];
 
     public static IReadOnlyList<GuideEntry> Entries { get; } = [.. EveryDay(), .. OfApps(), .. OfStorage(), .. OfThisPc(), .. ReportsAndSettings()];
@@ -92,6 +97,9 @@ public static partial class AppGuide
         BrokerActionId.DisableSmbV1 => "Turns off SMBv1, an old way to share files that ransomware has used to spread. Very old network drives and printers may need it.",
         _ => Find(action)?.Purpose
     };
+
+    /// <summary>The button with its place, to name it in a sentence.</summary>
+    public static string LinkTo(string id) => $"\"{Get(id).Button}\" under {Get(id).Place}";
 
     /// <summary>The page with this button, as the app calls it.</summary>
     public static string PathTo(string id) => GuidePlace.To(Get(id)).Path!;

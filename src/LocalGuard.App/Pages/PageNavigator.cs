@@ -32,9 +32,6 @@ public sealed partial class PageNavigator : ObservableObject
         foreach (var source in sources) source.Changed += (_, _) => Refresh();
     }
 
-    /// <summary>Opens the parts of the app that are not described as pages yet. False when it does not know the path.</summary>
-    public Func<string, bool>? Elsewhere { get; init; }
-
     public string Path => _stops.Count == 0 ? string.Empty : _stops[^1].Path;
 
     /// <summary>The part of the app, which the side menu marks.</summary>
@@ -55,7 +52,6 @@ public sealed partial class PageNavigator : ObservableObject
 
     public void Open(string path)
     {
-        if (Elsewhere?.Invoke(path) == true) return;
         var page = Build(path);
         Remember();
         _stops.Add(new Stop(path, NameOf(path, page)));

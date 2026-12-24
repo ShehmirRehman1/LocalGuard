@@ -24,9 +24,6 @@ public static class ReportExporter
     public static string ExportAiBriefJson(ReportData data) => AiBrief.Build(data).ToJsonString(ReportData.JsonOptions);
     public static string ExportAiBriefPrompt(ReportData data) => AiBrief.ToPrompt(data);
 
-    public static string ExportManifest(DeviceScanSnapshot snapshot) =>
-        WorkstationManifestService.SerializeManifest(WorkstationManifestService.CreateFromSnapshot(snapshot));
-
     public static string ExportCsvInventory(ReportData data)
     {
         ArgumentNullException.ThrowIfNull(data);

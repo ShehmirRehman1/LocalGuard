@@ -31,8 +31,7 @@ public sealed class NothingHiddenTests
 
     private static readonly Dictionary<string, string> HiddenValues = new(StringComparer.Ordinal)
     {
-        ["DeviceScanSnapshot.Id"] = "Only names the scan in the database. The log page shows it with every line of that scan.",
-        ["DeviceScanSnapshot.OsPlatform"] = "The Hardware page shows the edition and version instead.",
+        ["DeviceScanSnapshot.OsPlatform"] = "The page about this PC shows the edition and version instead.",
         ["SecurityPosture.ExploitProtectionEnabled"] = "The page of this setting shows ExploitProtectionSummary, which says it in words.",
         ["DiagnosticFinding.Safety"] = "The confirmation window shows how safe the action itself is.",
         ["DiskHealthInfo.DriveKey"] = "Private fingerprint of the drive. It must never leave the database.",
@@ -46,9 +45,9 @@ public sealed class NothingHiddenTests
 
     private static readonly Dictionary<string, string> UnusedMembers = new(StringComparer.Ordinal)
     {
-        ["MainViewModel.get_StatusMessage"] = "A new message opens a pop-up, so nobody reads the property itself.",
         ["OfflineLicenseService.HasFeature"] = "Paid features are not switched on yet.",
         ["OfflineLicenseService.SignPayload"] = "Makes licence keys. Only the seller and the tests need it.",
+        ["ActionNames.IsKnown"] = "Lets the tests find an action without plain words.",
         ["ScanCheckCatalog.get_All"] = "Lets the tests compare the whole catalog with the scan."
     };
 

@@ -1,0 +1,120 @@
+using LocalGuard.App.Converters;
+using LocalGuard.Core.Coverage;
+using LocalGuard.Core.Guide;
+
+namespace LocalGuard.App.Pages;
+
+// Every check of the last scan, with its result
+public sealed partial class ActivityPages
+{
+    private const string Area = "activity/area/";
+    private const string OneCheck = "activity/check/";
+    private const string LeftOut = "activity/left-out";
+    private const string Servers = "activity/servers";
+    private const string Never = "activity/never";
+
+    private ScanCoverage Coverage => _activity.Scan?.Coverage ?? new ScanCoverage();
+
+    private static bool IsLeftOut(CheckRecord check) => check.Outcome is CheckOutcome.Skipped or CheckOutcome.NotApplicable;
+
+    private Page ChecksPage()
+    {
+        if (Coverage.Checks.Count == 0) return PageParts.Gone("Nothing was checked yet", "After a scan, every check is listed here with its result.");
+        var open = Coverage.Gaps.ToList();
+        var waiting = open.Count(ScanCheckCatalog.WaitsForPermission);
+        return new Page
+        {
+            Kind = PageKind.Hub, Title = open.Count == 0 ? $"All {Coverage.Expected} checks are done" : $"{Coverage.Answered} of {Coverage.Expected} checks done",
+            Lead = _shell.Lead(open.Count == 0 ? "Nothing was left open." : waiting == 0 ? $"{PageParts.Count(open.Count, "check")} could not be fully done." : waiting == 1 ? "One needs your permission." : $"{waiting} need your permission."),
+            Buttons = _shell.Buttons(waiting > 0 ? new PageButton(ButtonNames.ProbeFirmware, _checkAsAdministrator) : null), Search = _checkSearch, Groups = _checkSearch.IsEmpty ? CheckGroups(open) : FoundChecks()
+        };
+    }
+
+    private List<Group> CheckGroups(List<CheckRecord> open)
+    {
+        List<Group> groups = [];
+        groups.AddGroup("Not fully checked", open.Select(CheckRow), Tone.Wait, most: 5);
+        groups.AddGroup("Problems found", Coverage.Checks.Where(c => c.Outcome == CheckOutcome.Problem).Select(CheckRow), Tone.Wait, most: 5);
+        groups.AddGroup("Checked", Coverage.Checks.Where(c => c.IsAnswered).GroupBy(c => c.Area, StringComparer.Ordinal).Select(g => new Row(g.Key, g.Key) { Value = $"{g.Count()}", Path = Area + g.Key }), Tone.Good);
+
+        List<Row> more = [];
+        if (Coverage.Checks.Count(IsLeftOut) is > 0 and var left) more.Add(new Row("left", "Left out") { Value = $"{left}", Path = LeftOut });
+        more.Add(new Row("servers", ButtonNames.ContactedServers) { Value = $"{Coverage.NetworkContacts.Count}", Path = Servers });
+        more.Add(new Row("never", ButtonNames.NeverChecked) { Path = Never });
+        groups.Add(new Group(string.Empty, more));
+        if (_activity.Scan is { } scan)
+        {
+            groups.AddGroup("This scan", [PageParts.Fact("Looked at", PageParts.At(scan.TimestampUtc)), PageParts.Fact("Took", Details.Took(scan.DurationMs)), PageParts.Fact("Ran as", scan.IsElevated ? "Administrator" : "Normal user")]);
+        }
+
+        return groups;
+    }
+
+    private List<Group> FoundChecks()
+    {
+        var found = Coverage.Checks.Where(c => _checkSearch.Finds(c.Title, c.Area, c.Reason, c.Limit, c.HowToFix, CoverageText.Label(c.Outcome))).Select(CheckRow).ToList();
+        return [new Group(string.Empty, found.Count > 0 ? found : [new TextRow("none", "No check matches.")]) { Most = 12 }];
+    }
+
+    private static Row CheckRow(CheckRecord check) => new(check.Id, check.Title)
+    {
+        Value = CoverageText.Label(check.Outcome), Path = OneCheck + check.Id,
+        Tone = check.Outcome == CheckOutcome.Problem || check.IsGap ? Tone.Wait : Tone.Quiet
+    };
+
+    private Page AreaPage(string area)
+    {
+        var checks = Coverage.Checks.Where(c => c.IsAnswered && c.Area == area).ToList();
+        if (checks.Count == 0) return PageParts.Gone("Nothing here", "The last scan checked nothing of this kind.");
+        return new Page
+        {
+            Kind = PageKind.Hub, Title = area, Lead = $"{PageParts.Count(checks.Count, "check")} done.",
+            Groups = [new Group(string.Empty, checks.OrderBy(c => c.Outcome == CheckOutcome.Problem ? 0 : 1).ThenBy(c => c.Title, StringComparer.OrdinalIgnoreCase).Select(CheckRow)) { Most = 12 }]
+        };
+    }
+
+    private Page LeftOutPage()
+    {
+        var left = Coverage.Checks.Where(IsLeftOut).ToList();
+        if (left.Count == 0) return PageParts.Gone("Nothing was left out", "The last scan made every check.");
+        // Many of them have the same reason, such as a package manager that is not installed
+        return new Page
+        {
+            Kind = PageKind.Hub, Title = "Left out", Lead = "These do not count as open.",
+            Groups = [.. left.GroupBy(c => c.Reason, StringComparer.Ordinal).OrderByDescending(g => g.Count()).Select(g => new Group(g.Count() == 1 ? string.Empty : $"{g.Count()} for one reason", [new TextRow("why", g.Key.Length > 0 ? g.Key : "No reason was given."), .. g.Select(CheckRow)]) { Most = 4 })]
+        };
+    }
+
+    private Page CheckPage(string id)
+    {
+        if (Coverage.Checks.FirstOrDefault(c => c.Id == id) is not { } check) return PageParts.Gone("This check is no longer there", "The last scan did not make it.");
+        List<Group> groups = [];
+        groups.AddGroup("What was found", new[] { check.Reason }.Where(t => t.Length > 0).Select(t => new TextRow("reason", t)));
+        if (!check.IsAnswered && check.HowToFix.Length > 0) groups.Add(new Group("What helps", [new TextRow("fix", check.HowToFix)]));
+        if (check.Limit.Length > 0) groups.Add(new Group("What it does not see", [new TextRow("limit", check.Limit)]));
+
+        List<Row> facts = [PageParts.Fact("Belongs to", check.Area)];
+        if (check.Items is { } items) facts.Add(PageParts.Fact("Things read", $"{items}"));
+        if (check.Problems > 0) facts.Add(PageParts.Fact("Problems", $"{check.Problems}", Tone.Wait));
+        if (check.IsAnswered || check.IsGap) facts.Add(PageParts.Fact("Took", Details.Took(check.DurationMs)));
+        groups.Add(new Group(string.Empty, facts));
+        groups.AddTechnical(_shell, check.Errors.Select((e, i) => new TextRow($"{i}", e)));
+        return new Page
+        {
+            Kind = PageKind.One, Icon = check.Outcome == CheckOutcome.Problem || check.IsGap ? PageIcon.Warning : IsLeftOut(check) ? PageIcon.List : PageIcon.Checks, Title = check.Title, Lead = _shell.Lead($"{CoverageText.Label(check.Outcome)}."), Groups = groups,
+            Buttons = _shell.Buttons(ScanCheckCatalog.WaitsForPermission(check) ? new PageButton(ButtonNames.ProbeFirmware, _checkAsAdministrator) : null)
+        };
+    }
+
+    private Page ServersPage() => new()
+    {
+        Kind = PageKind.One, Icon = PageIcon.Network, Title = ButtonNames.ContactedServers, Lead = "By LocalGuard itself, during the last scan.",
+        Groups = [new Group(string.Empty, _activity.Scan is { } scan ? CoverageText.Contacts(scan).Select((text, i) => new TextRow($"{i}", text)) : [new TextRow("none", "Not looked yet.")])]
+    };
+
+    private static Page NeverPage() => new()
+    {
+        Kind = PageKind.One, Icon = PageIcon.Look, Title = ButtonNames.NeverChecked, Lead = "So you know what LocalGuard cannot tell you.",
+        Groups = [new Group(string.Empty, ScanCheckCatalog.NeverChecked.Select((text, i) => new TextRow($"{i}", text)))]
+    };
+}

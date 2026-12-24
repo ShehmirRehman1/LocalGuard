@@ -34,7 +34,7 @@ public sealed partial class AppsPages
         {
             var app = _apps.Find(copy);
             var isKept = ReferenceEquals(copy, keep);
-            return new Row($"{i}", $"{SourceIdToDisplayNameConverter.Format(copy.Source)} {copy.Version}")
+            return new Row($"{i}", $"{SourceNames.Title(copy.Source)} {copy.Version}")
             {
                 Path = app is null ? null : One + app.Key, Value = isKept ? "Keep" : string.Empty, Tone = isKept ? Tone.Good : Tone.Quiet, Busy = app is null ? string.Empty : _apps.Doing.GetValueOrDefault(app.Key, string.Empty),
                 Button = isKept || app is null || !_apps.CanUninstall(app) ? null : _shell.RowButton(ButtonNames.Uninstall, () => _apps.UninstallAsync(app.Key))

@@ -22,7 +22,7 @@ public sealed class LicenseEntitlement
     public string? LicenseId { get; set; }
     public DateTimeOffset? ExpiresUtc { get; set; }
     public bool IsValid { get; set; } = true;
-    public string StatusMessage { get; set; } = "Free Personal tier active (no account required).";
+    public string StatusMessage { get; set; } = "Free, without an account.";
 }
 
 public sealed class OfflineLicenseService
@@ -91,13 +91,13 @@ public sealed class OfflineLicenseService
     {
         if (string.IsNullOrWhiteSpace(licenseKey))
         {
-            return Invalid("License key cannot be empty.");
+            return Invalid("Type your key first.");
         }
 
         var parts = licenseKey.Trim().Split('.');
         if (parts.Length != 3 || !parts[0].Equals("LG1", StringComparison.Ordinal))
         {
-            return Invalid("License key format is invalid (expected LG1.<payload>.<signature>).");
+            return Invalid("This is not a key of LocalGuard. Those start with LG1.");
         }
 
         try
@@ -110,13 +110,13 @@ public sealed class OfflineLicenseService
 
             if (!ecdsa.VerifyData(payloadBytes, signatureBytes, HashAlgorithmName.SHA256))
             {
-                return Invalid("License signature verification failed.");
+                return Invalid("This key is not real, or a letter is wrong.");
             }
 
             var payload = JsonSerializer.Deserialize<LicensePayload>(payloadBytes, JsonOptions);
             if (payload is null || string.IsNullOrWhiteSpace(payload.LicenseId))
             {
-                return Invalid("License payload is unreadable.");
+                return Invalid("This key is damaged.");
             }
 
             if (payload.ExpiresUtc is not null && payload.ExpiresUtc.Value <= DateTimeOffset.UtcNow)
@@ -128,7 +128,7 @@ public sealed class OfflineLicenseService
                     LicenseId = payload.LicenseId,
                     ExpiresUtc = payload.ExpiresUtc,
                     IsValid = false,
-                    StatusMessage = $"License expired on {payload.ExpiresUtc.Value:yyyy-MM-dd}; reverted to Personal tier."
+                    StatusMessage = $"This license ended on {payload.ExpiresUtc.Value:yyyy-MM-dd}. LocalGuard keeps working as Personal."
                 };
             }
 
@@ -141,14 +141,14 @@ public sealed class OfflineLicenseService
                 ExpiresUtc = payload.ExpiresUtc,
                 IsValid = true,
                 StatusMessage = payload.ExpiresUtc is null
-                    ? $"{payload.Tier} perpetual license active for {resolvedHolder} (verified offline)."
-                    : $"{payload.Tier} license active until {payload.ExpiresUtc:yyyy-MM-dd} (verified offline)."
+                    ? $"{payload.Tier} license for {resolvedHolder}, without an end date."
+                    : $"{payload.Tier} license for {resolvedHolder}, until {payload.ExpiresUtc:yyyy-MM-dd}."
             };
         }
         catch (Exception ex) when (ex is FormatException or CryptographicException or JsonException)
         {
             // Quiet: the person sees that the key is not valid
-            return Invalid("License key could not be verified.");
+            return Invalid("This key is damaged, or a letter is wrong.");
         }
     }
 

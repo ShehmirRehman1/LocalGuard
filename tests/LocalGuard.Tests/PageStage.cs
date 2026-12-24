@@ -2,9 +2,11 @@ using LocalGuard.App.Pages;
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Advisories;
+using LocalGuard.Core.Licensing;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
+using LocalGuard.Core.Updates;
 using LocalGuard.Platform;
 using LocalGuard.Platform.Adapters;
 using LocalGuard.Platform.Uninstall;
@@ -53,6 +55,19 @@ internal sealed class PageStage : IDisposable
     public List<(BrokerActionId Action, string? Target, string? Previous)> Changes { get; } = [];
     public bool ChangeWorks { get; set; } = true;
     public bool ShowsTechnicalDetails { get; set; } = true;
+    public RotatingFileLogger Logger { get; }
+    public ActivityViewModel Activity { get; }
+    public ReportsViewModel Reports { get; }
+    public LogViewModel Log { get; }
+    public ActivityPages ActivityPages { get; }
+    public SettingsViewModel Settings { get; }
+    public OwnUpdateViewModel OwnUpdate { get; }
+    public SettingsPages SettingsPages { get; }
+    public string? Copied { get; private set; }
+    public byte[] LicensePublicKey { get; }
+    private readonly System.Security.Cryptography.ECDsa _licenseKey = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+    private readonly OwnReleases _releases;
+    private readonly AppUpdateService _ownUpdates;
 
     public PageStage(Func<LocalGuardDb, string, UninstallService>? uninstaller = null, params IPackageManagerAdapter[] managers)
     {
@@ -85,7 +100,24 @@ internal sealed class PageStage : IDisposable
         PcPages = new PcPages(Pc, PathFolders, Lists, pictures, Shell, _ => Problems);
         Security = new SecurityViewModel(new LocalAdvisoryService(Dir), Db, Shell, (action, target, previous, _) => { Changes.Add((action, target, previous)); return Task.FromResult(ChangeWorks); });
         SecurityPages = new SecurityPages(Security, pictures, Shell, _ => Problems);
+        Logger = new RotatingFileLogger(Path.Combine(Dir, "logs"));
+        Activity = new ActivityViewModel(Db);
+        Log = new LogViewModel(Logger);
+        LicensePublicKey = _licenseKey.ExportSubjectPublicKeyInfo();
+        Settings = new SettingsViewModel(Db, new OfflineLicenseService(Db, LicensePublicKey), Shell, () => Did.Add("plan"));
+        Reports = new ReportsViewModel(Db, Logger, Shell, () => Settings.HidesPersonalDetails, text => { Copied = text; return Task.FromResult(true); }, Path.Combine(Dir, "reports")) { OpenPath = (path, _, _) => Did.Add($"open {Path.GetFileName(path)}") };
+        ActivityPages = new ActivityPages(Activity, Reports, Log, Shell, () => Do("administrator"));
+        _releases = new OwnReleases(() => OwnVersion);
+        _ownUpdates = new AppUpdateService(httpHandler: _releases, currentVersionOverride: "0.7.0");
+        OwnUpdate = new OwnUpdateViewModel(Db, _ownUpdates, Shell, Dir) { StartInstaller = (_, _, _) => { Did.Add("installer"); return Task.FromResult<string?>("The person said no."); } };
+        SettingsPages = new SettingsPages(Settings, OwnUpdate, Shell, () => (true, 2));
     }
+
+    /// <summary>The newest version on the pretended page of LocalGuard.</summary>
+    public string OwnVersion { get; set; } = "0.7.0";
+
+    public string LicenseKey(DateTimeOffset? end = null) =>
+        OfflineLicenseService.SignPayload(new LicensePayload { LicenseId = "L-1", HolderName = "Example Person", Tier = LicenseTier.Pro, ExpiresUtc = end }, _licenseKey);
 
     private Task Do(string what)
     {
@@ -103,13 +135,18 @@ internal sealed class PageStage : IDisposable
         Lists.UpdateFromSnapshot(scan);
         Pc.UpdateFromSnapshot(scan);
         Security.UpdateFromSnapshot(scan);
+        Activity.Show(scan, null);
+        Reports.Show(scan, null);
     }
 
-    public Page At(string path) => new IPageSource[] { UpdatesPages, AppsPages, StoragePages, PcPages, SecurityPages }.Select(s => s.Build(path)).First(p => p is not null)!;
+    public Page At(string path) => new IPageSource[] { UpdatesPages, AppsPages, StoragePages, PcPages, SecurityPages, ActivityPages, SettingsPages }.Select(s => s.Build(path)).First(p => p is not null)!;
 
     public void Dispose()
     {
         Updates.Dispose();
+        _ownUpdates.Dispose();
+        _releases.Dispose();
+        _licenseKey.Dispose();
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         Directory.Delete(Dir, recursive: true);
     }

@@ -29,7 +29,7 @@ public static class AiBrief
             ["todo"] = AiGuide.Todo(data),
             ["updateDecisions"] = AiGuide.UpdateDecisions(data, MostUpdates),
             ["coverage"] = AiGuide.Coverage(scan),
-            ["changesMadeWithLocalGuard"] = AiGuide.List(data.Actions.Take(MostChanges).Select(a => $"{a.TimestampUtc.ToLocalTime():yyyy-MM-dd HH:mm} {a.Action} {a.Target}: {a.Result}")),
+            ["changesMadeWithLocalGuard"] = AiGuide.List(data.Actions.Take(MostChanges).Select(a => $"{a.TimestampUtc.ToLocalTime():yyyy-MM-dd HH:mm} {ActionNames.Of(a.Action)}, {a.Target}: {ActionNames.ResultOf(a)}")),
             ["appGuide"] = AiGuide.Pages(),
             ["leftOut"] = AiGuide.List(DescribeLeftOut(data))
         };
@@ -67,7 +67,7 @@ public static class AiBrief
     private static IEnumerable<string> DescribeLeftOut(ReportData data)
     {
         var scan = data.Scan;
-        yield return $"This is the short report. {ButtonNames.ExportJson} on the {ScreenNames.Activity} page saves everything.";
+        yield return $"This is the short report. {AppGuide.LinkTo("SaveEverythingForAi")} saves everything.";
         if (data.Actions.Count > MostChanges) yield return $"{data.Actions.Count - MostChanges} of {data.Actions.Count} changes made with LocalGuard";
         (int Count, string Name)[] lists =
         [

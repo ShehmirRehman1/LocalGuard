@@ -209,8 +209,8 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
             conn.Open();
             using var cmd = conn.CreateCommand();
             cmd.CommandText = """
-                INSERT INTO scan_snapshots (id, timestamp_utc, overall_status, app_count, finding_count, duration_ms, payload_json)
-                VALUES ('bad-snap', '2026-12-17T00:00:00Z', 0, 0, 0, 0, '{corrupt json');
+                INSERT INTO scan_snapshots (id, timestamp_utc, overall_status, app_count, finding_count, points, duration_ms, payload_json)
+                VALUES ('bad-snap', '2026-12-17T00:00:00Z', 0, 0, 0, 0, 0, '{corrupt json');
                 """;
             cmd.ExecuteNonQuery();
         }

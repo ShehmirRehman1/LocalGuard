@@ -126,10 +126,6 @@ public sealed class DiskHealthInfo
     /// <summary>Fingerprint that recognises this drive in the local history. Kept out of saved scans and exports.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string? DriveKey { get; set; }
-
-    public string CapacityDisplay => IsLogicalVolume
-        ? $"Free: {FreeSpaceGb:F1} / {TotalSizeGb:F1} GB"
-        : $"{TotalSizeGb:F1} GB total";
 }
 
 /// <summary>One day's health values of one drive.</summary>

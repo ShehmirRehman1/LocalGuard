@@ -67,7 +67,7 @@
       </Border>
 
       <!-- Pages -->
-      <Panel Grid.Column="1" IsVisible="{Binding IsPage}">
+      <Panel Grid.Column="1">
         <views:PageView DataContext="{Binding Pages}" />
         <Button Classes="lg-quiet back" Margin="20,14,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                 IsVisible="{Binding Pages.CanGoBack}" Command="{Binding Pages.BackCommand}" AutomationProperties.Name="{Binding Pages.BackText, StringFormat='Back to {0}'}">
@@ -77,29 +77,6 @@
           </StackPanel>
         </Button>
       </Panel>
-
-      <!-- The parts that still have a screen of their own -->
-      <Grid Grid.Column="1" RowDefinitions="34,Auto,*" IsVisible="{Binding !IsPage}">
-        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsScanning}" VerticalAlignment="Bottom" Height="2" />
-        <Border Grid.Row="1" Classes="lg-status-banner" IsVisible="{Binding IsScanning}">
-          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
-            <TextBlock Text="{Binding ActiveOperationText}" Classes="lg-muted" Foreground="{DynamicResource LgTextPrimary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="1" Text="{Binding ActiveOperationElapsedText}" Classes="lg-mono" VerticalAlignment="Center" />
-            <Button Grid.Column="2" Classes="lg-btn-ghost" AutomationProperties.Name="Cancel current operation" Content="Cancel" Command="{Binding CancelCurrentOperationCommand}" VerticalAlignment="Center" />
-          </Grid>
-        </Border>
-        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
-          <Border Padding="{StaticResource LgPagePadding}">
-            <StackPanel Spacing="18" MaxWidth="960" HorizontalAlignment="Stretch">
-              <TextBlock Text="{Binding OldScreenTitle}" Classes="lg-large-title" />
-              <Grid>
-                <views:ActivityView DataContext="{Binding Activity}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).OldScreen, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Activity}" />
-                <views:SettingsView DataContext="{Binding Settings}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).OldScreen, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Settings}" />
-              </Grid>
-            </StackPanel>
-          </Border>
-        </ScrollViewer>
-      </Grid>
     </Grid>
 
     <!-- Search -->

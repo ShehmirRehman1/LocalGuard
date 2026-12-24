@@ -1,0 +1,130 @@
+using LocalGuard.App.Pages;
+using LocalGuard.Core.Abstractions;
+using LocalGuard.Core.Guide;
+using LocalGuard.Core.Logging;
+using LocalGuard.Core.Models;
+using LocalGuard.Core.Storage;
+using LocalGuard.Platform;
+using LocalGuard.Platform.Universal;
+
+namespace LocalGuard.App.ViewModels;
+
+/// <summary>Asking the person first, and the actions of the administrator helper.</summary>
+public sealed partial class MainViewModel
+{
+    private Task<bool> ExecuteBrokerAndRescanAsync(BrokerActionId action, string? targetId, string reason) =>
+        ExecuteBrokerWithVersionAndRescanAsync(action, targetId, targetVersion: null, reason);
+
+    /// <summary>Without a window nobody can agree, so nothing happens then.</summary>
+    internal Task<bool> ConfirmAsync(ActionConfirmationSpec spec)
+    {
+        if (Ask is { } ask) return ask(spec);
+        NotifyToast("LocalGuard could not show its question, so nothing was changed.", ToastSeverity.Warning);
+        return Task.FromResult(false);
+    }
+
+    private Task<bool> ExecuteBrokerWithVersionAndRescanAsync(BrokerActionId action, string? targetId, string? targetVersion, string reason) =>
+        ExecuteBrokerInternalAsync(action, targetId, targetVersion, reason).ContinueWith(t => t.Result.Succeeded, TaskScheduler.Default);
+
+    internal Task<BrokerResult> ExecuteBrokerWithResultAsync(BrokerActionId action, string? targetId, string reason) =>
+        ExecuteBrokerInternalAsync(action, targetId, targetVersion: null, reason);
+
+    private async Task<BrokerResult> ExecuteBrokerInternalAsync(BrokerActionId action, string? targetId, string? targetVersion, string reason)
+    {
+        if (Volatile.Read(ref _busyGate) != 0)
+        {
+            return new BrokerResult { Succeeded = false, ExitCode = -1, Summary = "Another operation is currently running." };
+        }
+
+        var spec = ActionConfirmationSpec.FromBrokerAction(action, targetId, reason);
+        // Every one of these makes Windows ask for permission, so each is explained first
+        if (!await ConfirmAsync(spec))
+        {
+            NotifyToast("Nothing was changed.", ToastSeverity.Info);
+            return new BrokerResult { Succeeded = false, ExitCode = 1223, Summary = "Canceled by user." };
+        }
+
+        if (!TryAcquireBusy())
+        {
+            return new BrokerResult { Succeeded = false, ExitCode = -1, Summary = "Another operation is currently running." };
+        }
+
+        ActiveOperationText = $"{spec.Title}…";
+        try
+        {
+            var result = await _broker.ExecuteAsync(new BrokerRequest
+            {
+                Action = action,
+                TargetId = targetId,
+                TargetVersion = targetVersion,
+                Reason = reason
+            }, CancellationToken.None);
+
+            if (result.Succeeded)
+            {
+                if (action == BrokerActionId.CollectPrivilegedHardwareProbe)
+                {
+                    var probeJson = PrivilegedProbeApplier.ExtractJsonPayload(result.RedactedOutput);
+                    if (!string.IsNullOrWhiteSpace(probeJson))
+                    {
+                        _db.SavePrivilegedHardwareProbe(probeJson);
+                    }
+                }
+                await RefreshScanAsync();
+                NotifyToast(string.IsNullOrWhiteSpace(result.Summary) ? $"{ActionNames.Of(action.ToString())}." : result.Summary, ToastSeverity.Success);
+            }
+            else
+            {
+                var friendly = BrokerErrorTranslator.ToUserMessage(action, result.Summary);
+                NotifyToast(friendly, result.Summary == BrokerClient.PermissionRefused ? ToastSeverity.Warning : ToastSeverity.Error);
+            }
+
+            Activity.ReloadHistory();
+            return result;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Broker", $"Broker action {action} failed", ex);
+            var friendly = BrokerErrorTranslator.ToUserMessage(action, ex.Message);
+            NotifyToast(friendly, ToastSeverity.Error);
+            return new BrokerResult { Succeeded = false, ExitCode = -1, Summary = friendly };
+        }
+        finally
+        {
+            ReleaseBusy();
+        }
+    }
+
+    private async Task<ProcessRunResult> RunInstallerAsync(string file, IReadOnlyList<string> arguments, int timeoutMs, CancellationToken ct)
+    {
+        if (!TryAcquireBusy()) return new ProcessRunResult(false, -1, string.Empty, "Another operation is currently running.", false);
+        try
+        {
+            return await ProcessRunner.RunAsync(file, arguments, timeoutMs, ct);
+        }
+        finally
+        {
+            ReleaseBusy();
+        }
+    }
+
+    private async Task<BrokerBatchResult> ExecuteBrokerBatchCoreAsync(BrokerBatchRequest batchRequest, Action<BrokerStreamEvent>? onProgress, CancellationToken ct)
+    {
+        if (!TryAcquireBusy())
+        {
+            return new BrokerBatchResult { Succeeded = false, FailedCount = batchRequest.Steps.Count, FailureReason = "Another operation is running." };
+        }
+
+        ActiveOperationText = $"Doing {PageParts.Count(batchRequest.Steps.Count, "step")} as administrator…";
+        try
+        {
+            var result = await _broker.ExecuteBatchAsync(batchRequest, onProgress, ct);
+            Activity.ReloadHistory();
+            return result;
+        }
+        finally
+        {
+            ReleaseBusy();
+        }
+    }
+}

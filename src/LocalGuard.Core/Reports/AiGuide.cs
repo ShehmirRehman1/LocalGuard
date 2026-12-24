@@ -103,6 +103,6 @@ internal static class AiGuide
     private static List<string> Cut(IEnumerable<string> lines, int? most)
     {
         var all = lines.ToList();
-        return most is { } limit && all.Count > limit ? [.. all.Take(limit), $"… and {all.Count - limit} more. {ButtonNames.ExportJson} has all of them."] : all;
+        return most is { } limit && all.Count > limit ? [.. all.Take(limit), $"… and {all.Count - limit} more. {AppGuide.LinkTo("SaveEverythingForAi")} has all of them."] : all;
     }
 }

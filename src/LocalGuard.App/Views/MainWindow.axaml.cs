@@ -70,10 +70,8 @@ public partial class MainWindow : UrsaWindow
         if (DataContext is MainViewModel vm)
         {
             _currentVm = vm;
-            vm.ConfirmActionAsync = ShowConfirmActionAsync;
-            vm.ConfirmActionSpecAsync = ShowConfirmActionSpecAsync;
-            vm.ShowToast = ShowToastMessage;
-            vm.ShowTypedToast = ShowTypedToastNotification;
+            vm.Ask = ShowQuestionAsync;
+            vm.ShowToast = ShowToast;
             vm.Files = new FilePicker(this, text => vm.NotifyToast(text, ToastSeverity.Error));
             vm.PropertyChanged += OnViewModelPropertyChanged;
             _toastArmed = true;
@@ -111,7 +109,7 @@ public partial class MainWindow : UrsaWindow
             vm.CloseSearchCommand.Execute(null);
             e.Handled = true;
         }
-        else if ((e.Key == Key.Escape || (e.Key == Key.Left && e.KeyModifiers.HasFlag(KeyModifiers.Alt))) && vm is { IsPage: true, Pages.CanGoBack: true })
+        else if ((e.Key == Key.Escape || (e.Key == Key.Left && e.KeyModifiers.HasFlag(KeyModifiers.Alt))) && vm.Pages.CanGoBack)
         {
             vm.Pages.BackCommand.Execute(null);
             e.Handled = true;
@@ -126,7 +124,7 @@ public partial class MainWindow : UrsaWindow
     /// <summary>The back button on the side of a mouse.</summary>
     private void OnWindowPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (e.GetCurrentPoint(this).Properties.IsXButton1Pressed && DataContext is MainViewModel { IsPage: true, Pages.CanGoBack: true } vm) vm.Pages.BackCommand.Execute(null);
+        if (e.GetCurrentPoint(this).Properties.IsXButton1Pressed && DataContext is MainViewModel { Pages.CanGoBack: true } vm) vm.Pages.BackCommand.Execute(null);
     }
 
     private void OnSearchKeyDown(object? sender, KeyEventArgs e)
@@ -149,12 +147,7 @@ public partial class MainWindow : UrsaWindow
     private static void OnSearchPressed(object? sender, PointerPressedEventArgs e) =>
         e.Handled = true;
 
-    private void ShowToastMessage(string message, bool isError) =>
-        ShowTypedToastNotification(new ToastNotification(
-            message,
-            isError ? ToastSeverity.Warning : ToastSeverity.Success));
-
-    private void ShowTypedToastNotification(ToastNotification toast)
+    private void ShowToast(ToastNotification toast)
     {
         if (!_toastArmed || _toastManager is null || string.IsNullOrWhiteSpace(toast.Message)) return;
         var notificationType = toast.Severity switch
@@ -214,14 +207,7 @@ public partial class MainWindow : UrsaWindow
         }
     }
 
-    private Task<bool> ShowConfirmActionAsync(
-        string actionTitle,
-        string target,
-        SafetyClassification safety,
-        string reason) =>
-        ShowConfirmActionSpecAsync(ActionConfirmationSpec.FromBasic(actionTitle, target, safety, reason));
-
-    private Task<bool> ShowConfirmActionSpecAsync(ActionConfirmationSpec spec) =>
+    private Task<bool> ShowQuestionAsync(ActionConfirmationSpec spec) =>
         Dispatcher.UIThread.InvokeAsync(async () =>
         {
             if (!IsVisible || WindowState == WindowState.Minimized)

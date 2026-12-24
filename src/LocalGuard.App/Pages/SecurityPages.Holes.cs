@@ -57,7 +57,7 @@ public sealed partial class SecurityPages
     {
         List<Row> facts = [PageParts.Fact("Installed", hole.InstalledVersion.Length > 0 ? hole.InstalledVersion : NotKnown)];
         if (hole.FixedInVersion is { } better) facts.Add(PageParts.Fact("Fixed in", better, Tone.Good));
-        facts.Add(PageParts.Fact("How bad", hole.Severity switch { FindingSeverity.Critical => "Very bad", FindingSeverity.High => "Bad", FindingSeverity.Medium => "Medium", _ => "Small" }, hole.Severity >= FindingSeverity.High ? Tone.Bad : Tone.Wait));
+        facts.Add(PageParts.HowBad(hole.Severity));
         facts.Add(PageParts.Fact("How sure", hole.Confidence.ToString()));
         if (hole.FoundUtc is { } found) facts.Add(PageParts.Fact("On this PC since", Details.Day(found)));
         List<Group> groups = [];

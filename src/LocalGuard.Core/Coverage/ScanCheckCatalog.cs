@@ -22,6 +22,13 @@ public static class ScanCheckCatalog
     private const string Recovery = "Recovery";
 
     /// <summary>What no scan covers. Shown in every report, so that silence is never read as safety.</summary>
+    /// <summary>True for an open check that an administrator check would answer.</summary>
+    public static bool WaitsForPermission(CheckRecord check)
+    {
+        ArgumentNullException.ThrowIfNull(check);
+        return check.IsGap && check.HowToFix == AdminHint;
+    }
+
     public static IReadOnlyList<string> NeverChecked { get; } =
     [
         "Files are not searched for malware. That is the job of your antivirus, whose state LocalGuard checks.",

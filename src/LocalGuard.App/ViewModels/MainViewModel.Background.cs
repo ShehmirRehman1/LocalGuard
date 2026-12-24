@@ -1,6 +1,9 @@
 using System.Globalization;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Advisories;
+using LocalGuard.Core.Guide;
+using LocalGuard.Core.Storage;
+using LocalGuard.Core.Updates;
 
 namespace LocalGuard.App.ViewModels;
 
@@ -25,7 +28,7 @@ public sealed partial class MainViewModel
     public void ReportFailedAction(Exception problem)
     {
         ArgumentNullException.ThrowIfNull(problem);
-        NotifyToast($"This did not work: {problem.Message} Activity > Log has the details.", ToastSeverity.Error);
+        NotifyToast($"This did not work: {problem.Message} {AppGuide.PlaceOf(ScreenNames.Activity, TabNames.Log)} has the details.", ToastSeverity.Error);
     }
 
     // Written before the check, so one that fails is tried again after the interval and not every few minutes
@@ -34,7 +37,16 @@ public sealed partial class MainViewModel
     public async Task RunBackgroundCheckAsync()
     {
         var before = _lastScan;
-        await RunOnlineScanOnceAsync();
+        await RunOnlineUpdateScanAsync();
         if (_lastScan is { } scan && !ReferenceEquals(scan, before)) await _attackAlerts.AlertAsync(scan);
+    }
+
+    /// <summary>LocalGuard was opened again by its own installer.</summary>
+    public void ReportOwnUpdate()
+    {
+        AppUpdateService.RemoveInstallers(Path.Combine(LocalGuardDb.GetDefaultDataDirectory(), "Updates"));
+        var text = $"LocalGuard was updated to version {AppVersionInfo.CurrentVersion}.";
+        _db.AppendAudit(new AuditRecord { Source = "AppUpdates", Action = "OwnUpdateFinished", Target = AppVersionInfo.CurrentVersion, Reason = "Opened again by its own installer", Result = "Succeeded", VerificationStatus = "Verified", Details = text });
+        NotifyToast(text, ToastSeverity.Success);
     }
 }

@@ -6,6 +6,15 @@ namespace LocalGuard.App.Pages;
 /// <summary>Small helpers that every part of the app describes its pages with.</summary>
 internal static class PageParts
 {
+    public static Row HowBad(FindingSeverity severity) => Fact("How bad", severity switch
+    {
+        FindingSeverity.Critical => "Very bad",
+        FindingSeverity.High => "Bad",
+        FindingSeverity.Medium => "Medium",
+        FindingSeverity.Low => "Small",
+        _ => "Only a hint"
+    }, severity >= FindingSeverity.High ? Tone.Bad : severity == FindingSeverity.Medium ? Tone.Wait : Tone.Quiet);
+
     /// <summary>Adds the group unless it would be empty.</summary>
     public static void AddGroup(this List<Group> groups, string heading, IEnumerable<Row> rows, Tone sign = Tone.Quiet, int most = 0, string footer = "", string detail = "")
     {
@@ -71,6 +80,9 @@ internal static class PageParts
         < 7 and var days => $"{days} days ago",
         _ => time.LocalDateTime.ToString(time.LocalDateTime.Year == DateTime.Now.Year ? "MMMM d" : "MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)
     };
+
+    /// <summary>"Today, 20:14", as Windows writes times on this PC.</summary>
+    public static string At(DateTimeOffset time) => $"{Ago(time)}, {time.LocalDateTime.ToString("t", System.Globalization.CultureInfo.CurrentCulture)}";
 
     public static Tone ToneOf(HealthStatus status) => status switch
     {

@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Reports;
@@ -17,19 +16,7 @@ public enum ToastSeverity
 
 public sealed record ToastNotification(
     string Message,
-    ToastSeverity Severity,
-    string? Title = null);
-
-public enum ViewDataState
-{
-    NotScanned,
-    Scanning,
-    OfflineOnly,
-    EmptyClean,
-    EmptyFiltered,
-    Populated,
-    Error
-}
+    ToastSeverity Severity);
 
 public sealed record ActionConfirmationSpec
 {
@@ -41,7 +28,7 @@ public sealed record ActionConfirmationSpec
     public string ElevationNote { get; init; } = "May ask for Windows Administrator permission once.";
     /// <summary>What the Windows permission window will look like. Null when none is expected.</summary>
     public string? AdminPromptNote { get; init; }
-    public string UndoNote { get; init; } = "Recorded in Activity → Audit Trail.";
+    public string UndoNote { get; init; } = $"{ScreenNames.Activity} → {TabNames.DoneByLocalGuard} lists it.";
     public string ConfirmVerb { get; init; } = "Continue";
     public bool IsDestructive { get; init; }
 
@@ -137,7 +124,7 @@ public sealed record ActionConfirmationSpec
                 : guide?.Undo
                 ?? (isReadOnly ? "Nothing to undo. This only looks."
                     : isUninstall ? "Can be reinstalled anytime through its package manager."
-                    : "Changes are logged in Activity → Audit Trail."),
+                    : $"{ScreenNames.Activity} → {TabNames.DoneByLocalGuard} lists it."),
             ConfirmVerb = confirmVerb,
             IsDestructive = isDestructive
         };
@@ -195,24 +182,21 @@ public sealed record ActionConfirmationSpec
                 ? "Automatic backup saved — click Restore anytime to undo."
                 : safety == SafetyClassification.PotentiallyDisruptive && title.Contains("Cache", StringComparison.OrdinalIgnoreCase)
                     ? "Deleted caches are re-downloaded automatically if ever needed again."
-                    : "Every action is logged in Activity → Audit Trail.",
+                    : $"{ScreenNames.Activity} → {TabNames.DoneByLocalGuard} lists it.",
             ConfirmVerb = verb,
             IsDestructive = isDelete || safety == SafetyClassification.Destructive
         };
     }
 }
 
-public static partial class BrokerErrorTranslator
+public static class BrokerErrorTranslator
 {
-    [GeneratedRegex(@"(?<count>\d+) (failed|errors?)\b", RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
-    private static partial Regex CountedFailures();
-
     public static string ToUserMessage(BrokerActionId action, string? rawSummary)
     {
         var raw = (rawSummary ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(raw))
         {
-            return "The elevated action did not finish. Check Activity → Audit Trail for details.";
+            return $"This did not work. {ScreenNames.Activity} → {TabNames.DoneByLocalGuard} says more.";
         }
 
         if (raw.Contains("not found alongside the application", StringComparison.OrdinalIgnoreCase))
@@ -227,66 +211,5 @@ public static partial class BrokerErrorTranslator
         }
 
         return raw.Length > 180 ? raw[..177] + "…" : raw;
-    }
-
-    public static ToastSeverity ClassifyStatusMessage(string value)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return ToastSeverity.Info;
-
-        // "0 failed" is good news, "10 failed" is not
-        var failures = CountedFailures().Matches(value);
-        if (failures.Any(f => f.Groups["count"].Value.Trim('0').Length > 0)) return ToastSeverity.Error;
-        var hasZeroFailures = failures.Count > 0;
-
-        if (value.Contains("AttentionRequired", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("Needs Attention", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("Critical", StringComparison.OrdinalIgnoreCase))
-        {
-            return ToastSeverity.Warning;
-        }
-
-        if ((!hasZeroFailures && value.Contains("failed", StringComparison.OrdinalIgnoreCase)) ||
-            value.Contains("Action did not complete", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("Broker action failed", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("Scan error", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("denied", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("not in the", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("export failed", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("import failed", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("error:", StringComparison.OrdinalIgnoreCase))
-        {
-            return ToastSeverity.Error;
-        }
-
-        if (value.Contains("rejected", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("did not get administrator permission", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("cancelled", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("canceled", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("unable", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("not found", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("blocked", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("invalid", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("could not", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("unavailable", StringComparison.OrdinalIgnoreCase))
-        {
-            return ToastSeverity.Warning;
-        }
-
-        if (value.Contains("copied", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("succeeded", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("complete", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("finished", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("saved", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("cleaned", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("restored", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("verified", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("pinned", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("excluded", StringComparison.OrdinalIgnoreCase) ||
-            value.Contains("healthy", StringComparison.OrdinalIgnoreCase))
-        {
-            return ToastSeverity.Success;
-        }
-
-        return ToastSeverity.Info;
     }
 }

@@ -160,6 +160,30 @@ public sealed class WholeWindowTests
         Picture(window, "a-found");
     });
 
+    [Theory]
+    [InlineData("activity")]
+    [InlineData("activity/changes")]
+    [InlineData("activity/did")]
+    [InlineData("activity/scans")]
+    [InlineData("activity/checks")]
+    [InlineData("activity/check/test.security chip")]
+    [InlineData("activity/servers")]
+    [InlineData("activity/never")]
+    [InlineData("activity/reports")]
+    [InlineData("activity/log")]
+    [InlineData("settings")]
+    [InlineData("settings/about")]
+    [InlineData("settings/license")]
+    public Task ActivityAndSettings_AreDrawn(string path) => Opened((window, env, settle) =>
+    {
+        ActivityPagesTests.Fill(env);
+        var parts = path.Split('/', 2);
+        env.Main.Navigate(parts[0], parts.Length > 1 ? parts[1] : null);
+        settle();
+        Picture(window, "v-" + path.Replace('/', '-').Replace(' ', '-'));
+        Assert.Equal(path, env.Main.Pages.Path);
+    });
+
     internal static IEnumerable<T> Seen<T>(Window window) where T : Control => window.GetVisualDescendants().OfType<T>().Where(c => c.IsEffectivelyVisible);
 
     internal static void Picture(Window window, string name)

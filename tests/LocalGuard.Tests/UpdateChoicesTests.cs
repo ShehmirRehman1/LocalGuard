@@ -69,18 +69,6 @@ public sealed class UpdateChoicesTests
     }
 
     [Fact]
-    public void EveryScope_HasPlainWords()
-    {
-        foreach (var scope in Enum.GetValues<UpdateScope>())
-        {
-            var label = (string)UpdateScopeToLabelConverter.Instance.Convert(scope, typeof(string), null, System.Globalization.CultureInfo.InvariantCulture);
-            var description = (string)UpdateScopeToDescriptionConverter.Instance.Convert(scope, typeof(string), null, System.Globalization.CultureInfo.InvariantCulture);
-            Assert.NotEqual(scope.ToString(), label.Replace(" ", "", StringComparison.Ordinal));
-            Assert.True(description.Length > 20, scope.ToString());
-        }
-    }
-
-    [Fact]
     public void Plan_SaysWhatWasChosen()
     {
         Assert.Equal("everything", UpdatePlanner.BuildPlan(Scan(), new UpdateChoices()).Choices.ToString());

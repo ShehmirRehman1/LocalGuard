@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using LocalGuard.App.Converters;
 using LocalGuard.App.Pages;
 using LocalGuard.Core.Abstractions;
@@ -224,9 +225,9 @@ public sealed partial class AppsViewModel
     private static ActionConfirmationSpec PackageSpec(InstalledApplication app) => new()
     {
         Title = $"Uninstall {app.Name}?",
-        Target = $"{SourceIdToDisplayNameConverter.Format(app.Source)} · {(string.IsNullOrWhiteSpace(app.PackageId) ? app.Name : app.PackageId)}",
+        Target = $"{SourceNames.Title(app.Source)} · {(string.IsNullOrWhiteSpace(app.PackageId) ? app.Name : app.PackageId)}",
         Safety = SafetyClassification.Destructive,
-        WhatChanges = $"{SourceIdToDisplayNameConverter.Format(app.Source)} removes it.",
+        WhatChanges = $"{SourceNames.Title(app.Source)} removes it.",
         WhatStaysUntouched = "Your files and all other apps.",
         ElevationNote = "Windows may ask for permission.",
         AdminPromptNote = AdminPrompt.ForHelper(onlyIfNeeded: true),

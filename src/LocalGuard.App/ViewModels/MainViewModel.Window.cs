@@ -28,7 +28,6 @@ public sealed partial class MenuEntry(GuideScreen screen, LucideIconKind icon, I
 /// <summary>The side menu, the search and which page is open.</summary>
 public sealed partial class MainViewModel
 {
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsPage))] [NotifyPropertyChangedFor(nameof(OldScreenTitle))] private string _oldScreen = string.Empty;
     [ObservableProperty] private bool _isSearchOpen;
     [ObservableProperty] private string _searchText = string.Empty;
     [ObservableProperty] private SearchResult? _selectedResult;
@@ -36,9 +35,6 @@ public sealed partial class MainViewModel
     public HomePages Home { get; }
     public PageNavigator Pages { get; }
 
-    /// <summary>False for the parts that still have a screen of their own.</summary>
-    public bool IsPage => OldScreen.Length == 0;
-    public string OldScreenTitle => AppGuide.Screens.FirstOrDefault(s => s.Key == OldScreen)?.Name ?? string.Empty;
     public IReadOnlyList<MenuEntry> Menu => _menu ??= [.. AppGuide.Screens.Select(s => new MenuEntry(s, IconOf(s.Key), new RelayCommand(() => Navigate(s.Key))))];
     public IEnumerable<MenuEntry> MenuTop => Menu.Where(m => !IsAtTheBottom(m));
     public IEnumerable<MenuEntry> MenuBottom => Menu.Where(IsAtTheBottom);
@@ -56,7 +52,7 @@ public sealed partial class MainViewModel
         AppsPages.Root => LucideIconKind.LayoutGrid,
         StoragePages.Root => LucideIconKind.HardDrive,
         PcPages.Root => LucideIconKind.Laptop,
-        "Activity" => LucideIconKind.Clock,
+        ActivityPages.Root => LucideIconKind.Clock,
         _ => LucideIconKind.Settings
     };
 
@@ -70,39 +66,15 @@ public sealed partial class MainViewModel
     /// <summary>Opens a part of the app from its start, and then the page inside it.</summary>
     private void OpenPath(string path)
     {
-        if (OpenOldScreen(path)) return;
         var root = path.Split('/', 2)[0];
         Pages.OpenRoot(root);
         if (path != root) Pages.Open(path);
     }
 
-    // The parts that still have a screen of their own, such as "Activity/Log"
-    private bool OpenOldScreen(string path)
-    {
-        var parts = path.Split('/', 2);
-        IRelayCommand? open = parts[0] switch
-        {
-            "Activity" => Activity.SelectSubViewCommand,
-            _ => null
-        };
-        if (open is null && parts[0] != "Settings") return false;
-        OldScreen = parts[0];
-        if (parts.Length > 1) open?.Execute(parts[1]);
-        return true;
-    }
-
     private void OnPageOpened(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(PageNavigator.Root)) return;
-        OldScreen = string.Empty;
-        MarkMenu();
-    }
-
-    partial void OnOldScreenChanged(string value) => MarkMenu();
-
-    private void MarkMenu()
-    {
-        foreach (var entry in Menu) entry.IsActive = entry.Key == (IsPage ? Pages.Root : OldScreen);
+        foreach (var entry in Menu) entry.IsActive = entry.Key == Pages.Root;
     }
 
     private void ShowCounts()
@@ -117,7 +89,7 @@ public sealed partial class MainViewModel
 
     private bool CanStop => _activeScanCts is not null || Updates.IsRunning || Apps.IsWaitingForUninstaller || AppLists.IsInstalling;
 
-    private RunningWork? Work => IsScanning ? new RunningWork(ActiveOperationText, CanStop) : null;
+    private RunningWork? Work => IsScanning ? new RunningWork(_minutesSoFar == 0 ? ActiveOperationText : $"{ActiveOperationText} {PageParts.Count(_minutesSoFar, "minute")} so far.", CanStop) : null;
 
     private void ShowWork()
     {
@@ -125,11 +97,9 @@ public sealed partial class MainViewModel
         Pages.Refresh();
     }
 
-    internal bool ShowsTechnicalDetails { get; private set; }
-
     private Shell CreateShell() => new()
     {
-        Confirm = ConfirmActionSpecOrDefaultAsync,
+        Confirm = ConfirmAsync,
         TryBegin = TryAcquireBusy,
         End = ReleaseBusy,
         Say = text => ActiveOperationText = text,
@@ -142,8 +112,8 @@ public sealed partial class MainViewModel
         OpenFile = choice => Files?.OpenAsync(choice) ?? Task.FromResult<ChosenFile?>(null),
         SaveFile = (choice, content) => Files?.SaveAsync(choice, content) ?? Task.FromResult<string?>(null),
         RunManyAsAdmin = request => ExecuteBrokerBatchCoreAsync(request, null, CancellationToken.None),
-        ShowsTechnicalDetails = () => ShowsTechnicalDetails,
-        HistoryChanged = () => Activity.ReloadHistoryAndAudit(),
+        ShowsTechnicalDetails = () => Settings.ShowsTechnicalDetails,
+        HistoryChanged = () => Activity.ReloadHistory(),
         OpenPage = path => Pages.Open(path)
     };
 

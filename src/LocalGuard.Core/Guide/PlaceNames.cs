@@ -64,26 +64,32 @@ public static class TabNames
     public const string Drivers = "Drivers";
     public const string SetupLists = "List of my apps";
 
-    public const string Changes = "Changes";
-    public const string AuditTrail = "Audit Trail";
-    public const string ScanHistory = "Scan History";
-    public const string Checks = "Checks";
+    public const string Changes = "What changed";
+    public const string DoneByLocalGuard = "What LocalGuard did";
+    public const string EarlierScans = "Earlier scans";
+    public const string Checks = "What was checked";
+    public const string Reports = "Reports";
     public const string Log = "Log";
+
+    public const string AboutLocalGuard = "About LocalGuard";
+    public const string License = "License";
 }
 
 /// <summary>Switches and lists that have their name beside them.</summary>
 public static class SettingNames
 {
-    public const string WhatToUpdate = "What to Update";
-    public const string PreviewVersions = "Also Offer Preview Versions";
-    public const string WaitForNewVersions = "Wait Before Installing Brand-New Versions";
+    public const string WhatToUpdate = "What to update";
+    public const string PreviewVersions = "Offer unfinished versions";
+    public const string WaitForNewVersions = "Wait for brand-new versions";
     public const string MeteredInternet = "Use limited internet";
-    public const string ScansKept = "Scan History Kept";
-    public const string KeepInTray = "Keep Running in System Tray";
-    public const string Anonymize = "Anonymize AI Briefs & Reports";
-    public const string ExpandDetails = "Expand Technical Details by Default";
-    public const string RefreshInTray = "In-App Refresh While in Tray";
-    public const string CheckOwnUpdates = "Check for LocalGuard Updates During Online Scans";
+    public const string ScansKept = "Scans to keep";
+    public const string KeepInTray = "Keep running when closed";
+    public const string Anonymize = "Hide my name in reports";
+    public const string ExpandDetails = "Show technical details";
+    public const string RefreshInTray = "Check in the background";
+    public const string CheckOwnUpdates = "Look with every online scan";
+
+    public const string ScansOnline = "Every scan looks online";
 
     public const string RestorePointFirst = "Make a restore point first";
     public const string CloseOpenApps = "Close open apps and open them again";

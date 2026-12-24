@@ -17,46 +17,34 @@ namespace LocalGuard.Tests;
 public sealed class SelfUpdateTests : IDisposable
 {
     private const string Installer = "LocalGuard-Setup-0.7.1-win-x64.exe";
-    private static readonly byte[] Content = Encoding.UTF8.GetBytes("invented installer");
     private readonly string _folder = Directory.CreateTempSubdirectory("lg-self-").FullName;
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
-
-    private sealed class Releases : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            var address = request.RequestUri!.AbsoluteUri;
-            const string files = "https://github.com/ShehmirRehman1/LocalGuard/releases/download/v0.7.1/";
-            HttpContent answer = address.EndsWith(".exe", StringComparison.Ordinal) ? new ByteArrayContent(Content)
-                : address.EndsWith("checksums.txt", StringComparison.Ordinal) ? new StringContent($"{Convert.ToHexString(SHA256.HashData(Content))}  {Installer}")
-                : new StringContent($$"""[{"tag_name":"v0.7.1","assets":[{"name":"{{Installer}}","browser_download_url":"{{files}}{{Installer}}"},{"name":"checksums.txt","browser_download_url":"{{files}}checksums.txt"}]}]""");
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = answer, RequestMessage = request });
-        }
-    }
 
     private async Task<(bool Closed, string Asked, string Status)> RunAsync(string? problem = null, bool isWorking = false, bool isBusyLater = false)
     {
         var db = new LocalGuardDb(Path.Combine(_folder, "t.db"));
         db.Initialize();
-        using var releases = new Releases();
+        using var releases = new OwnReleases(() => "0.7.1");
         using var service = new AppUpdateService(httpHandler: releases, currentVersionOverride: "0.7.0");
-        var advisories = new LocalAdvisoryService(_folder);
         var (closed, asked, started, begun) = (false, string.Empty, false, 0);
-        using var settings = new SettingsViewModel(db, new OfflineLicenseService(db), advisories, _ => { }, () => { }, () => { }, _ => { }, appUpdateService: service,
-            onConfirmSpec: spec => { asked = $"{spec.WhatChanges} {spec.WhatStaysUntouched}"; return Task.FromResult(true); })
+        var shell = new Shell
+        {
+            Confirm = spec => { asked = $"{spec.WhatChanges} {spec.WhatStaysUntouched}"; return Task.FromResult(true); },
+            TryBegin = () => { if (!isBusyLater) begun++; return !isBusyLater; },
+            End = () => begun--
+        };
+        var own = new OwnUpdateViewModel(db, service, shell, _folder)
         {
             StartInstaller = (_, _, _) => { started = true; return Task.FromResult(problem); },
-            TryBegin = () => { if (!isBusyLater) begun++; return !isBusyLater; },
-            End = () => begun--,
             CloseForInstaller = () => closed = true,
             IsWorking = () => isWorking
         };
-        await settings.CheckForAppUpdatesAsync();
-        await settings.DownloadAndInstallAppUpdateCommand.ExecuteAsync(null);
+        await own.CheckAsync();
+        await own.InstallAsync();
         Assert.Equal(closed ? 1 : 0, begun); // nothing else can start until LocalGuard is closed
         Assert.False(isBusyLater && started);
-        return (closed, asked, settings.AppUpdateStatusText);
+        return (closed, asked, own.Status);
     }
 
     [Fact]

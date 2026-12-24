@@ -14,19 +14,6 @@ namespace LocalGuard.Tests;
 /// </summary>
 public sealed partial class AppGuideTests
 {
-    /// <summary>Tabs that are a view of their own.</summary>
-    private static readonly Dictionary<(string Screen, string Tab), string> TabViews = new()
-    {
-        [(ScreenNames.Activity, TabNames.Checks)] = "ChecksView",
-        [(ScreenNames.Activity, TabNames.Log)] = "LogView"
-    };
-
-    private static readonly Dictionary<string, string> Views = new(StringComparer.Ordinal)
-    {
-        [ScreenNames.SideMenu] = "MainWindow",
-        [ScreenNames.Activity] = "ActivityView", [ScreenNames.Settings] = "SettingsView"
-    };
-
     /// <summary>Buttons that only stop, close or confirm what is on the screen. A guide does not need them.</summary>
     private static readonly HashSet<string> NoGuideNeeded = ["Cancel", "Continue", "Dismiss", "Stop", "Cancel Check", "Esc", "Show Me"];
 
@@ -38,14 +25,16 @@ public sealed partial class AppGuideTests
         [ScreenNames.Apps] = WordsOf(AppsPagesTests.EveryPage()),
         [ScreenNames.Storage] = WordsOf(StoragePagesTests.EveryPage()),
         [ScreenNames.ThisPc] = WordsOf(PcPagesTests.EveryPage()),
-        [ScreenNames.Security] = WordsOf(SecurityPagesTests.EveryPage())
+        [ScreenNames.Security] = WordsOf(SecurityPagesTests.EveryPage()),
+        [ScreenNames.Activity] = WordsOf(ActivityPagesTests.EveryPage()),
+        [ScreenNames.Settings] = WordsOf(SettingsPagesTests.EveryPage())
     };
 
     private static (HashSet<string> Buttons, HashSet<string> Rows) WordsOf(IEnumerable<Page> pages)
     {
         var all = pages.ToList();
         var rows = all.SelectMany(p => p.Groups).SelectMany(g => g.Visible).ToList();
-        return ([.. all.SelectMany(p => p.Buttons).Select(b => b.Text), .. rows.Select(r => r.Button?.Text).OfType<string>()], [.. rows.Select(r => r.Title)]);
+        return ([.. all.SelectMany(p => p.Buttons).Select(b => b.Text), .. rows.Select(r => r.Button?.Text).OfType<string>()], [.. rows.Select(r => r.Title), .. rows.OfType<InputRow>().Select(r => r.Use.Text)]);
     }
 
     public static TheoryData<string> GuideIds() => [.. AppGuide.Entries.Select(e => e.Id)];
@@ -55,21 +44,14 @@ public sealed partial class AppGuideTests
     public void EveryGuidedButton_IsReallyThere(string id)
     {
         var entry = AppGuide.Entries.Single(e => e.Id == id);
-        if (Pages.TryGetValue(entry.Screen, out var words))
+        if (entry.Screen == ScreenNames.SideMenu)
         {
-            Assert.True(words.Buttons.Any(b => Says(b, entry.Button)) || words.Rows.Contains(entry.Button), $"No '{entry.Button}' on the pages of {entry.Screen}.");
+            Assert.Contains(View("MainWindow").Descendants(), e => Shows(e, entry.Button));
             return;
         }
 
-        var hasOwnView = entry.Tab is not null && TabViews.ContainsKey((entry.Screen, entry.Tab));
-        var view = View(hasOwnView ? TabViews[(entry.Screen, entry.Tab!)] : Views[entry.Screen]);
-        var places = view.Descendants().Where(e => Shows(e, entry.Button)).ToList();
-        Assert.True(places.Count > 0, $"No '{entry.Button}' on {entry.Place}.");
-        Assert.True(entry.IsInMenu == places.TrueForAll(p => p.Name.LocalName == "MenuItem"), $"'{entry.Button}': the guide is wrong about whether it is in a menu.");
-
-        if (entry.Tab is null || hasOwnView) return;
-        var key = TabKey(View(Views[entry.Screen]), entry.Tab);
-        Assert.True(places.Any(p => TabAround(p) is { } tab ? tab == key : entry.IsInHeader), $"'{entry.Button}' is not on the tab '{entry.Tab}'.");
+        var words = Pages[entry.Screen];
+        Assert.True(words.Buttons.Any(b => Says(b, entry.Button)) || words.Rows.Contains(entry.Button), $"No '{entry.Button}' on the pages of {entry.Screen}.");
     }
 
     [Fact]
@@ -120,14 +102,10 @@ public sealed partial class AppGuideTests
     }
 
     [Fact]
-    public void EveryTab_IsExplained()
+    public void EveryPageOfTheMenu_IsExplained()
     {
-        foreach (var screen in AppGuide.Screens.Where(s => !Pages.ContainsKey(s.Name)))
-        {
-            var tabs = View(Views[screen.Name]).Descendants().Where(e => e.Attribute("Command")?.Value == "{Binding SelectSubViewCommand}").Select(LabelOf);
-            Assert.Equal(tabs, screen.Tabs.Select(t => t.Name));
-            Assert.All(screen.Tabs, t => Assert.EndsWith(".", t.Purpose, StringComparison.Ordinal));
-        }
+        Assert.Equal(AppGuide.Screens.Select(s => s.Name).Order(StringComparer.Ordinal), Pages.Keys.Order(StringComparer.Ordinal));
+        Assert.All(AppGuide.Screens.SelectMany(s => s.Tabs), t => Assert.EndsWith(".", t.Purpose, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -191,15 +169,6 @@ public sealed partial class AppGuideTests
         return text.StartsWith('{') || text.Length < 3 ? null : text;
     }
 
-    private static string? TabKey(XElement view, string tab) =>
-        view.Descendants().First(e => e.Attribute("Command")?.Value == "{Binding SelectSubViewCommand}" && LabelOf(e) == tab).Attribute("CommandParameter")?.Value;
-
-    private static string? TabAround(XElement element) =>
-        element.Ancestors().Select(a => TabSwitch().Match(a.Attribute("IsVisible")?.Value ?? string.Empty)).FirstOrDefault(m => m.Success)?.Groups["key"].Value;
-
     [GeneratedRegex(@"^\{x:Static g:(?<type>\w+)\.(?<name>\w+)\}$", RegexOptions.ExplicitCapture, 1000)]
     private static partial Regex SharedName();
-
-    [GeneratedRegex(@"ActiveSubView.*ConverterParameter=(?<key>\w+)", RegexOptions.ExplicitCapture, 1000)]
-    private static partial Regex TabSwitch();
 }

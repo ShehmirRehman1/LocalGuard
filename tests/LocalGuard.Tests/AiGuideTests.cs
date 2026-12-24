@@ -111,7 +111,7 @@ public sealed class AiGuideTests
     {
         var brief = Report(full: false);
         Assert.Null(brief["scan"]);
-        Assert.Contains(ButtonNames.ExportJson, brief["leftOut"]!.ToJsonString(), StringComparison.Ordinal);
+        Assert.Contains(ButtonNames.SaveEverythingForAi, brief["leftOut"]!.ToJsonString(), StringComparison.Ordinal);
         Assert.Contains("Windows Firewall", brief["thisPc"]!["protectionsThatAreFine"]!.ToString(), StringComparison.Ordinal);
         Assert.True(ReportExporter.ExportAiBriefPrompt(Data()).Length < 45_000);
     }

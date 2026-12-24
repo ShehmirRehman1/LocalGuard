@@ -1,5 +1,6 @@
 using System.Text;
 using LocalGuard.Core.Coverage;
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
 
 namespace LocalGuard.Core.Reports;
@@ -56,7 +57,7 @@ public static class ShortReport
         }
 
         if (scan.TrendReport.Indicators.Count > 0) sections.Add(new("Over time", [.. scan.TrendReport.Indicators.Select(t => $"{t.Metric} ({t.Direction}): {t.Detail}")]));
-        sections.Add(new("Changes made with LocalGuard", OrNone(Cut(data.Actions.Select(a => $"{a.TimestampUtc.ToLocalTime():yyyy-MM-dd HH:mm} {a.Action} {a.Target}: {a.Result}").ToList(), MaxActions), "None.")));
+        sections.Add(new("Changes made with LocalGuard", OrNone(Cut(data.Actions.Select(a => $"{a.TimestampUtc.ToLocalTime():yyyy-MM-dd HH:mm} {ActionNames.Of(a.Action)}, {a.Target}: {ActionNames.ResultOf(a)}").ToList(), MaxActions), "None.")));
         sections.Add(new("Limits of these checks", OrNone(CoverageText.Limits(coverage), "None.")));
         sections.Add(new("What LocalGuard never checks", ScanCheckCatalog.NeverChecked));
         sections.Add(new("Internet servers contacted", [.. CoverageText.Contacts(scan)]));

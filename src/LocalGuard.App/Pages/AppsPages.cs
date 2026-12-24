@@ -175,7 +175,7 @@ public sealed partial class AppsPages : IPageSource
         var isBusy = _apps.Doing.TryGetValue(key, out var doing) || _updates.Doing.TryGetValue(key, out doing);
         List<Row> facts = [PageParts.Fact("Version", app.App.Version.Length > 0 ? app.App.Version : "Unknown")];
         if (app.App.Publisher is { Length: > 0 } maker) facts.Add(PageParts.Fact("Maker", maker));
-        facts.Add(PageParts.Fact("Comes from", SourceIdToDisplayNameConverter.Format(app.App.Source)));
+        facts.Add(PageParts.Fact("Comes from", SourceNames.Title(app.App.Source)));
 
         List<Row> more = [];
         if (app.App.InstallLocation is { Length: > 0 } folder && Directory.Exists(folder)) more.Add(_shell.Folder("folder", ButtonNames.OpenInstallFolder, folder));

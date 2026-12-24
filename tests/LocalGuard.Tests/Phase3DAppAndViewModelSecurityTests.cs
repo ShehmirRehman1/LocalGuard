@@ -29,7 +29,7 @@ public sealed class Phase3DAppAndViewModelSecurityTests
 
         env.Main.LoadSyntheticDemoSnapshot();
 
-        Assert.True(env.Main.Activity.Checks.HasChecks);
+        Assert.True(env.Main.Activity.Scan!.Coverage.Checks.Count > 0);
         Assert.NotEmpty(env.Main.Pc.Scan!.HardwareInfo.Disks);
         Assert.NotEmpty(env.Main.Security.Posture.Checks);
     }
@@ -52,16 +52,13 @@ public sealed class Phase3DAppAndViewModelSecurityTests
     public async Task MainViewModel_ConfirmAction_FailsClosedWhenDelegateIsNull()
     {
         using var env = new AppTestEnv();
-        env.Main.ConfirmActionAsync = null;
+        List<string> said = [];
+        env.Main.ShowToast = toast => said.Add(toast.Message);
 
-        var ok = await env.Main.ConfirmActionOrDefaultAsync(
-            "Run Elevated",
-            "Winget",
-            SafetyClassification.Elevated,
-            "Test fail-closed confirmation");
+        var ok = await env.Main.ConfirmAsync(new ActionConfirmationSpec());
 
         Assert.False(ok);
-        Assert.Contains("Confirmation dialog unavailable", env.Main.StatusMessage);
+        Assert.Contains("nothing was changed", Assert.Single(said), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -69,7 +66,7 @@ public sealed class Phase3DAppAndViewModelSecurityTests
     {
         using var env = new AppTestEnv();
         var asked = new List<ActionConfirmationSpec>();
-        env.Main.ConfirmActionSpecAsync = spec => { asked.Add(spec); return Task.FromResult(false); };
+        env.Main.Ask = spec => { asked.Add(spec); return Task.FromResult(false); };
 
         var actions = Enum.GetValues<BrokerActionId>();
         foreach (var action in actions)
@@ -91,11 +88,10 @@ public sealed class Phase3DAppAndViewModelSecurityTests
 
         Assert.True(env.Main.TryAcquireBusy());
         Assert.Equal("Working…", env.Main.ActiveOperationText);
-        env.Main.SetStatusWithAutoToast("The uninstaller of Acme Paint is open.");
-        Assert.Equal("The uninstaller of Acme Paint is open.", env.Main.ActiveOperationText);
+        env.Main.ActiveOperationText = "The uninstaller of Acme Paint is open.";
+        Assert.Equal("The uninstaller of Acme Paint is open.", env.Main.Pages.Current!.Lead);
 
         env.Main.ReleaseBusy();
-        env.Main.SetStatusWithAutoToast("Done.");
         Assert.Empty(env.Main.ActiveOperationText);
     }
 
@@ -103,11 +99,11 @@ public sealed class Phase3DAppAndViewModelSecurityTests
     public async Task MainViewModel_BusyGate_IsAtomicAndPostOperationRescanExecutes()
     {
         using var env = new AppTestEnv();
-        env.Main.ConfirmActionAsync = (_, _, _, _) => Task.FromResult(true);
+        env.Main.Ask = _ => Task.FromResult(true);
 
         Assert.True(env.Main.TryAcquireBusy());
         var said = new List<string>();
-        env.Main.ShowTypedToast = toast => said.Add(toast.Message);
+        env.Main.ShowToast = toast => said.Add(toast.Message);
         for (var click = 0; click < 2; click++)
         {
             said.Clear();
@@ -115,7 +111,7 @@ public sealed class Phase3DAppAndViewModelSecurityTests
             Assert.Contains("Another LocalGuard task", Assert.Single(said), StringComparison.Ordinal);
         }
 
-        env.Main.ShowTypedToast = null;
+        env.Main.ShowToast = null;
         env.Main.ReleaseBusy();
 
         Assert.Equal(0, env.OsHw.CallCount);
@@ -150,172 +146,6 @@ public sealed class Phase3DAppAndViewModelSecurityTests
     }
 
     [Fact]
-    public void MainViewModel_ScreensShareTheUpdateChoices()
-    {
-        using var env = new AppTestEnv();
-
-        env.Main.Settings.SelectedUpdateScope = UpdateScope.SecurityOnly;
-        env.Main.Settings.IncludePreviews = true;
-        Assert.Equal(new UpdateChoices(UpdateScope.SecurityOnly, IncludePreviews: true), env.Db.GetUpdateChoices());
-    }
-
-    [Fact]
-    public void MainViewModel_RetentionIsKeptWithinItsLimits()
-    {
-        using var env = new AppTestEnv();
-
-        env.Main.Settings.RetentionCount = 9999;
-        Assert.Equal(200, env.Main.Settings.RetentionCount);
-        Assert.Equal("200", env.Db.GetSetting("ui.retention_count"));
-
-        env.Main.Settings.RetentionCount = 1;
-        Assert.Equal(5, env.Main.Settings.RetentionCount);
-        Assert.Equal("5", env.Db.GetSetting("ui.retention_count"));
-    }
-
-    [Theory]
-    [InlineData("WinGet", "Git.Git", true)]
-    [InlineData("Chocolatey", "git", true)]
-    [InlineData("npm", "@openai/codex", true)]
-    [InlineData("pnpm", "typescript", true)]
-    [InlineData("Scoop", "main/ripgrep", true)]
-    [InlineData("npm", "attacker/repo", false)]
-    [InlineData("npm", "../evil-dir", false)]
-    [InlineData("npm", "--registry=https://evil.test", false)]
-    [InlineData("pnpm", "-g", false)]
-    [InlineData("Scoop", @"C:\evil\app.json", false)]
-    [InlineData("WinGet", "Git.Git --override evil", false)]
-    [InlineData("WinGet", "..\\evil", false)]
-    [InlineData("UnknownSource", "pkg", false)]
-    public void RecoveryViewModel_IsSafeManifestPackageId_BlocksTraversalGithubAndFlags(
-        string source,
-        string packageId,
-        bool expected)
-    {
-        Assert.Equal(expected, LocalGuard.Core.Manifests.WorkstationManifestService.CanInstall(source, packageId));
-    }
-
-    [Fact]
-    public async Task InstallingFromAList_AsksFirst_AndRefusesStrangeNames()
-    {
-        using var env = new AppTestEnv();
-        List<string> said = [];
-        env.Main.ShowTypedToast = toast => said.Add(toast.Message);
-        var confirmCalls = 0;
-        env.Main.ConfirmActionAsync = (_, _, _, _) =>
-        {
-            confirmCalls++;
-            return Task.FromResult(false);
-        };
-
-        await env.Main.AppLists.InstallAsync([new ManifestPackageEntry
-        {
-            Source = "npm",
-            Id = "attacker/repo",
-            Name = "Malicious"
-        }]);
-        Assert.Equal(0, confirmCalls);
-        Assert.Contains("is not a valid name", Assert.Single(said), StringComparison.Ordinal);
-
-        // Even safe WinGet ID requires confirmation and is blocked when declined
-        await env.Main.AppLists.InstallAsync([new ManifestPackageEntry
-        {
-            Source = "WinGet",
-            Id = "Git.Git",
-            Name = "Git"
-        }]);
-        Assert.Equal(1, confirmCalls);
-        Assert.Empty(env.Broker.SingleCalls);
-    }
-
-    [Fact]
-    public void ShellLauncher_BlocksNonHttpsUrlsAndPathTraversalAndExecutables()
-    {
-        Assert.True(ShellLauncher.TryValidateHttpsUrl("https://github.com/example/repo", out _, out _));
-        Assert.False(ShellLauncher.TryValidateHttpsUrl("http://example.com", out _, out _));
-        Assert.False(ShellLauncher.TryValidateHttpsUrl("file:///C:/Windows/System32/cmd.exe", out _, out _));
-        Assert.False(ShellLauncher.TryValidateHttpsUrl(@"\\server\share\file", out _, out _));
-        Assert.False(ShellLauncher.TryValidateHttpsUrl("https://example.com\n--flag", out _, out _));
-
-        var rootDir = Path.Combine(Path.GetTempPath(), $"lg-shell-test-{Guid.NewGuid():N}");
-        var subDir = Path.Combine(rootDir, "reports");
-        Directory.CreateDirectory(subDir);
-        var htmlFile = Path.Combine(subDir, "report.html");
-        var batFile = Path.Combine(subDir, "payload.bat");
-        var outsideFile = Path.Combine(Path.GetTempPath(), $"lg-outside-{Guid.NewGuid():N}.txt");
-        File.WriteAllText(htmlFile, "<html></html>");
-        File.WriteAllText(batFile, "@echo off");
-        File.WriteAllText(outsideFile, "outside");
-
-        try
-        {
-            Assert.True(ShellLauncher.TryValidateLocalPath(htmlFile, rootDir, mustBeDirectory: false, out _, out _));
-            Assert.True(ShellLauncher.TryValidateLocalPath(subDir, rootDir, mustBeDirectory: true, out _, out _));
-            Assert.False(ShellLauncher.TryValidateLocalPath(batFile, rootDir, mustBeDirectory: false, out _, out _));
-            Assert.False(ShellLauncher.TryValidateLocalPath(outsideFile, rootDir, mustBeDirectory: false, out _, out _));
-            Assert.False(ShellLauncher.TryValidateLocalPath(Path.Combine(rootDir, "..", Path.GetFileName(outsideFile)), rootDir, mustBeDirectory: false, out _, out _));
-        }
-        finally
-        {
-            try { if (Directory.Exists(rootDir)) Directory.Delete(rootDir, recursive: true); } catch { /* Cleanup */ }
-            try { if (File.Exists(outsideFile)) File.Delete(outsideFile); } catch { /* Cleanup */ }
-        }
-    }
-
-    [Fact]
-    public async Task UpdatesAndDiagnostics_RequireConfirmationBeforeMutations()
-    {
-        using var env = new AppTestEnv();
-        var prompts = 0;
-        env.Main.ConfirmActionAsync = (_, _, _, _) =>
-        {
-            prompts++;
-            return Task.FromResult(false);
-        };
-
-        await env.Main.RunQuickLocalScanCommand.ExecuteAsync(null);
-        await env.Main.PathFolders.CleanAsync();
-        await env.Main.PathFolders.PutBackAsync();
-        await env.Main.Updates.GoBackAsync(new PackageRollbackRecord { PackageName = "Git", PackageId = "Git.Git", Source = "WinGet", PreviousVersion = "2.48.0", NewVersion = "2.49.0" });
-        await env.Main.Updates.UpdateAllAsync();
-
-        Assert.Equal(4, prompts);
-        Assert.Empty(env.Broker.SingleCalls);
-        Assert.Empty(env.Broker.BatchCalls);
-    }
-
-    [Fact]
-    public async Task AFailedCopyOfDrivers_DoesNotRecordFailedBrokerRun()
-    {
-        using var env = new AppTestEnv();
-        env.Main.ConfirmActionAsync = (_, _, _, _) => Task.FromResult(true);
-        env.Broker.NextSingleResult = new BrokerResult
-        {
-            Succeeded = false,
-            ExitCode = 1,
-            Summary = "Simulated DISM export failure"
-        };
-
-        await env.Main.Pc.SaveDriversAsync();
-
-        Assert.Single(env.Broker.SingleCalls);
-        Assert.Empty(env.Db.GetDriverBackups());
-    }
-
-    [Fact]
-    public async Task ViewModels_HandleClearedNullSearchStringsWithoutThrowing()
-    {
-        using var env = new AppTestEnv();
-        await env.Main.RunQuickLocalScanCommand.ExecuteAsync(null);
-
-        env.Main.Activity.AuditSearchQuery = null!;
-        env.Main.Settings.NewExcludePackageId = null!;
-        env.Main.Settings.LicenseKeyInput = null!;
-        env.Main.Settings.AddExclusionCommand.Execute(null);
-        env.Main.Settings.ActivateLicenseCommand.Execute(null);
-    }
-
-    [Fact]
     public void Program_EvaluateCliUpdateExitCode_ReflectsCancelFailureAndSuccess()
     {
         Assert.Equal(130, LocalGuard.App.Program.EvaluateCliUpdateExitCode(new PipelineRunResult { Cancelled = true, SafetyGuardPassed = false }));
@@ -339,22 +169,6 @@ public sealed class Phase3DAppAndViewModelSecurityTests
             OverallStatus = HealthStatus.Healthy,
             Stages = [new PipelineStageState { Stage = PipelineStageId.Execute, Status = PipelineStageStatus.Succeeded }]
         }));
-    }
-
-    [Fact]
-    public void StatusConverters_ReuseStaticBrushInstances()
-    {
-        var h1 = HealthStatusToBrushConverter.Instance.Convert(HealthStatus.Healthy, typeof(object), null, CultureInfo.InvariantCulture);
-        var h2 = HealthStatusToBrushConverter.Instance.Convert(HealthStatus.Healthy, typeof(object), null, CultureInfo.InvariantCulture);
-        Assert.Same(h1, h2);
-
-        var s1 = SeverityToBrushConverter.Instance.Convert(FindingSeverity.Critical, typeof(object), null, CultureInfo.InvariantCulture);
-        var s2 = SeverityToBrushConverter.Instance.Convert(FindingSeverity.Critical, typeof(object), null, CultureInfo.InvariantCulture);
-        Assert.Same(s1, s2);
-
-        var p1 = PipelineStageStatusToBrushConverter.Instance.Convert(PipelineStageStatus.Succeeded, typeof(object), null, CultureInfo.InvariantCulture);
-        var p2 = PipelineStageStatusToBrushConverter.Instance.Convert(PipelineStageStatus.Succeeded, typeof(object), null, CultureInfo.InvariantCulture);
-        Assert.Same(p1, p2);
     }
 
     [Fact]

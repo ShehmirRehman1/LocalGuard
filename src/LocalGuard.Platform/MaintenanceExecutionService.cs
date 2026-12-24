@@ -195,15 +195,27 @@ public sealed class MaintenanceExecutionService
         Details = result.Details
     };
 
+    /// <summary>Every number that is not zero, so a failure is never left out.</summary>
+    internal static string Describe(BatchExecutionReport report)
+    {
+        (int Count, string Text)[] parts =
+        [
+            (report.SucceededCount, "installed"), (report.FailedCount, "failed"), (report.CancelledCount, "stopped"),
+            (report.DeferredCount, "put off"), (report.LeftForLaterCount, "left for later"), (report.SkippedCount, "left out")
+        ];
+        var said = parts.Where(p => p.Count > 0).Select(p => $"{p.Count} {p.Text}").ToList();
+        return said.Count == 0 ? "Nothing to install" : string.Join(", ", said);
+    }
+
     private void RecordPlanAudit(MaintenancePlan plan, BatchExecutionReport report, string status) =>
         _db.AppendAudit(new AuditRecord
         {
             Source = "MaintenanceExecution",
             Action = "ApplyUpdatePlan",
-            Target = $"{plan.Choices} ({plan.ApprovedCount} approved)",
-            Reason = "User executed maintenance update plan",
+            Target = plan.ApprovedCount == 1 ? "1 update" : $"{plan.ApprovedCount} updates",
+            Reason = $"The person started the updates. Chosen: {plan.Choices}.",
             PrivilegeLevel = "MixedStandardAndBroker",
-            Result = $"Succeeded={report.SucceededCount}; Failed={report.FailedCount}; Deferred={report.DeferredCount}; Skipped={report.SkippedCount}; LeftForLater={report.LeftForLaterCount}; Cancelled={report.CancelledCount}",
+            Result = Describe(report),
             VerificationStatus = status,
             Details = report.SafetyBlockedReason ?? string.Join(" ", report.SafetyWarnings)
         });

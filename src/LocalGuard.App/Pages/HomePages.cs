@@ -154,7 +154,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
 
     private IEnumerable<Row> FactsOf(DeviceScanSnapshot scan)
     {
-        yield return new Row("checks", ButtonNames.SeeEveryCheck) { Value = $"{scan.Coverage.Answered} of {scan.Coverage.Expected} done", Path = "Activity/Checks" };
+        yield return new Row("checks", ButtonNames.SeeEveryCheck) { Value = $"{scan.Coverage.Answered} of {scan.Coverage.Expected} done", Path = ActivityPages.ChecksPath };
         yield return new Row("more", MoreText()) { Path = More };
     }
 
@@ -176,7 +176,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
         if (_scan is { } scan)
         {
             groups.Add(new Group("This PC", StateOf(scan)));
-            groups.Add(new Group(string.Empty, [new Row("checks", ButtonNames.SeeEveryCheck) { Icon = PageIcon.Checks, Value = $"{scan.Coverage.Answered} of {scan.Coverage.Expected} done", Path = "Activity/Checks" }]));
+            groups.Add(new Group(string.Empty, [new Row("checks", ButtonNames.SeeEveryCheck) { Icon = PageIcon.Checks, Value = $"{scan.Coverage.Answered} of {scan.Coverage.Expected} done", Path = ActivityPages.ChecksPath }]));
         }
 
         return new Page { Kind = PageKind.Hub, Title = "More about this PC", Lead = _scan is null ? string.Empty : DeviceReportBuilder.DescribeScoreBasis(_scan), Groups = groups };
@@ -209,7 +209,10 @@ public sealed class HomePages(HomeActions actions) : IPageSource
         if (id == "coverage.gaps") groups.Add(new Group("Not known yet", _scan!.Coverage.Gaps.Select(g => new TextRow(g.Id, $"{g.Title}: {g.Reason}"))) { Most = 5 });
         if (fix is null && item.Steps.Count > 0) groups.Add(new Group("What to do", item.Steps.Select((step, i) => new TextRow($"{i}", step, i + 1))));
         if (item.Note.Length > 0) groups.Add(new Group("Good to know", [new TextRow("note", item.Note)]));
-        if (_scan?.Findings.Find(f => f.RuleId == id) is { TechnicalDetails.Length: > 0 } finding) groups.Add(new Group("Details", [new TextRow("details", finding.TechnicalDetails), new Row("kind", "Kind") { Value = finding.Category }]));
+        if (_scan?.Findings.Find(f => f.RuleId == id) is { } finding)
+        {
+            groups.AddGroup("Details", [PageParts.HowBad(finding.Severity), PageParts.Fact("Kind", finding.Category), .. finding.TechnicalDetails.Length > 0 ? [new TextRow("details", finding.TechnicalDetails)] : Array.Empty<Row>()]);
+        }
 
         return new Page
         {
