@@ -112,7 +112,7 @@ public sealed class HoleRange
     /// EPSS probability (0 to 1) that a hole is attacked in the next 30 days. Holes under 1% are left out,
     /// and <see cref="NotScored"/> marks those EPSS has not rated yet.
     /// </summary>
-    public Dictionary<string, double> Likelihood { get; set; } = [];
+    public Dictionary<string, double> Likelihood { get; set; } = new(StringComparer.Ordinal);
 
     public const double NotScored = -1;
 }

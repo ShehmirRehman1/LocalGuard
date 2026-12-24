@@ -268,7 +268,7 @@ public sealed class OpenAppsTests : IDisposable
     /// <summary>Open apps by folder. The value says whether the app closes when it is asked to.</summary>
     private sealed class FakeOpenApps(List<string> events) : IOpenApps
     {
-        private readonly HashSet<string> _reopened = [];
+        private readonly HashSet<string> _reopened = new(StringComparer.Ordinal);
         public Dictionary<string, bool> Open { get; } = [];
         public bool CanReopen { get; init; } = true;
 
