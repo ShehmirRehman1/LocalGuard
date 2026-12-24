@@ -288,7 +288,7 @@ public sealed class UninstallTests : IDisposable
         Assert.Equal([program, settings], found.Select(f => f.Path));
         Assert.Empty(await service.FindLeftoversAsync(entry, [new InstalledApplication { Name = "Acme Paint", Source = "Scoop" }]));
 
-        var report = await service.SetAsideAsync("Acme Paint", found);
+        var report = await service.SetAsideAsync(found);
         Assert.Equal((2, 0), (report.Done, report.Problems.Count));
         Assert.Equal((BrokerActionId.SetAsideProgramFolder, program), (broker.Steps.Single().Action, broker.Steps.Single().TargetId));
         Assert.False(Directory.Exists(settings));
@@ -299,7 +299,7 @@ public sealed class UninstallTests : IDisposable
         Assert.Contains("no longer there", await service.PutBackAsync(item), StringComparison.Ordinal);
 
         broker.Answers = false;
-        Assert.Single((await service.SetAsideAsync("Acme Paint", [found[0]])).Problems);
+        Assert.Single((await service.SetAsideAsync([found[0]])).Problems);
     }
 
     private sealed class RecordingBroker : IBrokerClient
@@ -330,7 +330,7 @@ public sealed class UninstallTests : IDisposable
         var messages = new List<string>();
         var page = new LeftoversViewModel(service, s => { specs.Add(s); return Task.FromResult(agrees); }, () => true, () => { }, (m, _) => messages.Add(m), () => { });
 
-        Assert.Equal(2, await page.LookForAsync(App("Acme Paint", "Acme"), []));
+        Assert.Equal(2, await page.LookForAsync([App("Acme Paint", "Acme")], []));
         Assert.Equal([true, false], page.Found.Select(f => f.IsChosen));
         await page.MoveAsideCommand.ExecuteAsync(null);
         Assert.Empty(broker.Steps);

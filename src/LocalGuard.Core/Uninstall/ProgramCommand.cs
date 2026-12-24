@@ -15,7 +15,7 @@ public sealed record ProgramCommand(string Program, string Arguments)
 
     /// <summary>
     /// Reads the command an installer left in the Windows list of apps. Returns null when it is not a plain local program.
-    /// The rules follow Bulk Crap Uninstaller (Apache 2.0), without its silent switches: people see the maker's own window.
+    /// The rules follow Bulk Crap Uninstaller (Apache 2.0). People see the maker's own window, see <see cref="QuietUninstall"/> for the other way.
     /// </summary>
     public static ProgramCommand? Parse(string? text, string systemFolder, Func<string, bool> fileExists)
     {

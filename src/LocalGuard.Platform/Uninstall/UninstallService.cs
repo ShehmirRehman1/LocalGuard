@@ -86,6 +86,35 @@ public sealed class UninstallService
         return entry is not null && (app.Source.Equals(Windows, StringComparison.OrdinalIgnoreCase) || IsFromWinGet(app)) ? CommandOf(entry) : null;
     }
 
+    /// <summary>How to remove several apps. The same app in two lists counts once, and LocalGuard does not remove itself here.</summary>
+    public async Task<UninstallPlan> PlanAsync(IReadOnlyList<InstalledApplication> apps, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(apps);
+        var (steps, notPossible) = (new List<UninstallStep>(), new List<string>());
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var folders = _registry is null ? [] : InstalledPrograms.ReadWithFolders(_registry).Select(a => (a.Key, Folder: InstallFolders.Clean(a.InstallFolder))).Where(a => a.Folder is not null).ToList();
+        foreach (var app in apps)
+        {
+            var entry = await FindEntryAsync(app, ct).ConfigureAwait(false);
+            if (entry is not null && !seen.Add(entry.Key)) continue;
+            var normal = OwnUninstaller(app, entry);
+            var isOnlyInWindowsList = app.Source.Equals(Windows, StringComparison.OrdinalIgnoreCase);
+            var folder = entry is null ? null : InstallFolders.Clean(entry.InstallFolder);
+            if ((isOnlyInWindowsList && normal is null) || (folder is not null && Environment.ProcessPath is { } self && InstallFolders.IsInside(self, folder)))
+            {
+                notPossible.Add(entry?.Name ?? app.Name);
+                continue;
+            }
+
+            var isOwn = folder is not null && !InstallFolders.IsShared(folder) &&
+                !folders.Exists(o => o.Key != entry!.Key && (o.Folder!.Equals(folder, StringComparison.OrdinalIgnoreCase) || InstallFolders.IsInside(o.Folder, folder)));
+            var quiet = normal is null ? null : QuietUninstall.Of(entry!, normal, Environment.SystemDirectory, File.Exists, NsisUninstaller.Is);
+            steps.Add(new UninstallStep(app, entry, quiet ?? normal, ShowsWindow: normal is not null && quiet is null, isOwn ? folder : null));
+        }
+
+        return new UninstallPlan([.. steps.OrderByDescending(s => s.ShowsWindow)], notPossible); // first what needs the person, then the rest runs alone
+    }
+
     private static bool IsFromWinGet(InstalledApplication app) => app.Source.Equals("WinGet", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>What is wrong when Chocolatey says an app is uninstalled, but Windows still lists it. Null when it is gone. WinGet checks its own work, and the other managers do not use that list.</summary>
@@ -96,12 +125,21 @@ public sealed class UninstallService
         return $"{app.Source} reported success, but {entry.Name} is still in the Windows list of apps. If its uninstaller is still open, finish it there, then scan again.";
     }
 
-    public async Task<UninstallResult> UninstallAsync(RemovableApp app, CancellationToken ct = default)
+    public async Task<UninstallResult> UninstallAsync(RemovableApp app, ProgramCommand command, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(app);
-        var result = _uninstaller is not null && CommandOf(app) is { } command
-            ? await Task.Run(() => _uninstaller.RunAsync(app, command, ct), ct).ConfigureAwait(false)
-            : new UninstallResult(UninstallOutcome.CouldNotStart, $"{app.Name} has no uninstaller that LocalGuard can start.");
+        if (_uninstaller is null) throw new PlatformNotSupportedException("Only Windows apps have an uninstaller.");
+        UninstallResult result;
+        try
+        {
+            result = await Task.Run(() => _uninstaller.RunAsync(app, command, ct), CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Quiet: the user canceled the waiting, and the result says so
+            result = new UninstallResult(UninstallOutcome.StillRunning, $"LocalGuard stopped waiting for the uninstaller of {app.Name}. It may still be open.");
+        }
+
         Record("Uninstall_Windows", app.Name, "User uninstalled an app with its own uninstaller", result.Outcome == UninstallOutcome.Removed, result.Message);
         return result;
     }
@@ -117,12 +155,12 @@ public sealed class UninstallService
         return _finder.Find(app, others);
     });
 
-    public async Task<LeftoverReport> SetAsideAsync(string appName, IReadOnlyList<Leftover> leftovers, CancellationToken ct = default)
+    public async Task<LeftoverReport> SetAsideAsync(IReadOnlyList<Leftover> leftovers, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(leftovers);
-        var problems = await Task.Run(() => leftovers.Where(l => !l.NeedsAdmin).Select(l => (l.Path, Problem: Try(() => SetAsideOwn(appName, l)))).ToList(), ct).ConfigureAwait(false);
+        var problems = await Task.Run(() => leftovers.Where(l => !l.NeedsAdmin).Select(l => (l.Path, Problem: Try(() => SetAsideOwn(l)))).ToList(), ct).ConfigureAwait(false);
         problems.AddRange(await RunHelperAsync(BrokerActionId.SetAsideProgramFolder, [.. leftovers.Where(l => l.NeedsAdmin).Select(l => (l.Path, l.Path))], ct).ConfigureAwait(false));
-        foreach (var (path, problem) in problems) Record("SetAsideLeftover", path, $"Left behind by {appName}", problem is null, problem ?? "Moved aside", leftovers.Any(l => l.NeedsAdmin && l.Path == path));
+        foreach (var (path, problem) in problems) Record("SetAsideLeftover", path, $"Left behind by {leftovers.First(l => l.Path == path).AppName}", problem is null, problem ?? "Moved aside", leftovers.Any(l => l.NeedsAdmin && l.Path == path));
         var failed = problems.Where(p => p.Problem is not null).Select(p => $"{p.Path}: {p.Problem}").ToList();
         return new LeftoverReport(problems.Count - failed.Count, failed);
     }
@@ -148,9 +186,9 @@ public sealed class UninstallService
         return problem;
     }
 
-    private void SetAsideOwn(string appName, Leftover leftover)
+    private void SetAsideOwn(Leftover leftover)
     {
-        var info = new SetAsideInfo { AppName = appName, Kind = leftover.Kind, OriginalPath = leftover.Path, SetAsideUtc = DateTimeOffset.UtcNow, SizeBytes = leftover.SizeBytes };
+        var info = new SetAsideInfo { AppName = leftover.AppName, Kind = leftover.Kind, OriginalPath = leftover.Path, SetAsideUtc = DateTimeOffset.UtcNow, SizeBytes = leftover.SizeBytes };
         if (leftover.Kind != LeftoverKind.RegistrySettings) _own.SetAside(info);
         else if (OperatingSystem.IsWindows()) SetAsideKey(info);
     }

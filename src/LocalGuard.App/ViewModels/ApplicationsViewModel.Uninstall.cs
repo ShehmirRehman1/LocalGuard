@@ -40,11 +40,11 @@ public sealed partial class ApplicationsViewModel
         try
         {
             if (command is not null) _setShellStatus($"The uninstaller of {app.Name} is open. LocalGuard waits until it is finished.");
-            var (succeeded, summary) = command is not null ? await RunMakerAsync(entry!) : await RunPackageAsync(app, entry);
+            var (succeeded, summary) = command is not null ? await RunMakerAsync(entry!, command) : await RunPackageAsync(app, entry);
             Notify(summary, succeeded ? ToastSeverity.Success : ToastSeverity.Error);
             if (!succeeded) return;
             await _refreshScan();
-            if (entry is not null) await ShowLeftoversAsync(entry);
+            if (entry is not null) await ShowLeftoversAsync([entry]);
         }
         catch (Exception ex)
         {
@@ -57,10 +57,19 @@ public sealed partial class ApplicationsViewModel
         }
     }
 
-    private async Task<(bool, string)> RunMakerAsync(RemovableApp entry)
+    private async Task<(bool, string)> RunMakerAsync(RemovableApp entry, ProgramCommand command)
     {
-        var result = await _uninstaller!.UninstallAsync(entry);
-        return (result.Outcome == UninstallOutcome.Removed, result.Message);
+        using var stop = new CancellationTokenSource();
+        _stopUninstalling = stop.Cancel;
+        try
+        {
+            var result = await _uninstaller!.UninstallAsync(entry, command, stop.Token);
+            return (result.Outcome == UninstallOutcome.Removed, result.Message);
+        }
+        finally
+        {
+            _stopUninstalling = null;
+        }
     }
 
     private async Task<(bool, string)> RunPackageAsync(InstalledApplication app, RemovableApp? entry)
@@ -69,9 +78,9 @@ public sealed partial class ApplicationsViewModel
         return (result.Succeeded, result.Summary);
     }
 
-    private async Task ShowLeftoversAsync(RemovableApp entry)
+    private async Task ShowLeftoversAsync(List<RemovableApp> removed)
     {
-        if (Leftovers is null || await Leftovers.LookForAsync(entry, _snapshot?.SoftwareInventory.Applications ?? []) is 0) return;
+        if (Leftovers is null || removed.Count == 0 || await Leftovers.LookForAsync(removed, _snapshot?.SoftwareInventory.Applications ?? []) is 0) return;
         ActiveSubView = "Leftovers";
     }
 

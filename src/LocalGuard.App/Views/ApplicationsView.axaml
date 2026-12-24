@@ -35,6 +35,10 @@
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Workspace" />
         </StackPanel>
       </Border>
+      <Button Classes="lg-btn-danger" Margin="0,0,12,8"
+              IsVisible="{Binding HasChosenApps}"
+              Content="{Binding UninstallChosenLabel}"
+              Command="{Binding UninstallChosenCommand}" />
       <TextBlock Text="{Binding AdapterCoverageSummaryText}" Classes="lg-caption" VerticalAlignment="Center" Margin="0,0,0,8" />
     </WrapPanel>
 
@@ -87,17 +91,20 @@
                    ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                    ScrollViewer.VerticalScrollBarVisibility="Auto"
                    ItemsSource="{Binding FilteredApplications}"
-                   SelectedItem="{Binding SelectedApplication}">
+                   SelectedItem="{Binding SelectedRow}">
             <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="models:InstalledApplication">
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
-                  <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Name}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding Publisher}" Classes="lg-caption" TextTrimming="CharacterEllipsis"
-                               IsVisible="{Binding Publisher, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <DataTemplate x:DataType="vm:InstalledAppRow">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                  <CheckBox Grid.Column="0" IsChecked="{Binding IsChosen}" VerticalAlignment="Center"
+                            AutomationProperties.Name="{Binding App.Name, StringFormat='Choose {0} to uninstall'}"
+                            ToolTip.Tip="Tick several apps to uninstall them in one go" />
+                  <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding App.Name}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding App.Publisher}" Classes="lg-caption" TextTrimming="CharacterEllipsis"
+                               IsVisible="{Binding App.Publisher, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   </StackPanel>
-                  <TextBlock Grid.Column="1" Text="{Binding Version}" Classes="lg-mono" VerticalAlignment="Center" />
-                  <TextBlock Grid.Column="2" Text="{Binding Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}"
+                  <TextBlock Grid.Column="2" Text="{Binding App.Version}" Classes="lg-mono" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="3" Text="{Binding App.Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}"
                              Classes="lg-caption" VerticalAlignment="Center" />
                 </Grid>
               </DataTemplate>

@@ -1,7 +1,7 @@
 namespace LocalGuard.Core.Uninstall;
 
 /// <summary>An entry of the Windows list of installed apps, with what is needed to remove it.</summary>
-public sealed record RemovableApp(string Key, string Name, string Version, string Publisher, string? InstallFolder, string? UninstallText, bool IsForAllUsers, string? IconFile = null);
+public sealed record RemovableApp(string Key, string Name, string Version, string Publisher, string? InstallFolder, string? UninstallText, bool IsForAllUsers, string? IconFile = null, string? QuietUninstallText = null);
 
 public enum UninstallOutcome
 {
@@ -34,7 +34,7 @@ public enum LeftoverKind
 }
 
 /// <summary>Something an uninstalled app left behind.</summary>
-public sealed record Leftover(LeftoverKind Kind, string Path, long? SizeBytes, bool NeedsAdmin)
+public sealed record Leftover(string AppName, LeftoverKind Kind, string Path, long? SizeBytes, bool NeedsAdmin)
 {
     /// <summary>Settings can hold saved games, accounts or documents, so the person decides about them.</summary>
     public bool IsSafeToSuggest => Kind is LeftoverKind.ProgramFolder or LeftoverKind.Shortcut;

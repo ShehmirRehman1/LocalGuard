@@ -61,6 +61,13 @@ public sealed class MaintenanceExecutionService
         .Select(u => u.Open.Exists(a => a.HasWindow) ? u.Name : $"{u.Name} (icon next to the clock)")
         .ToList());
 
+    /// <summary>Asks the app in this folder to close, never by force. False when it is still open afterwards.</summary>
+    public async Task<bool> CloseAppAsync(string folder, CancellationToken ct)
+    {
+        var open = await Task.Run(() => _openApps.Find(folder).Where(a => a.IsVisible).ToList(), ct).ConfigureAwait(false);
+        return open.Count == 0 || await _openApps.CloseAsync(open, ct).ConfigureAwait(false);
+    }
+
     public async Task<BatchExecutionReport> ExecutePlanAsync(
         MaintenancePlan plan,
         Action<BatchProgressEvent>? onProgress = null,

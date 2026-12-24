@@ -38,11 +38,11 @@ internal sealed class LeftoverFinder(LeftoverPlaces places, IRegistryReader regi
 
         var found = folders
             .Where(f => !InstallFolders.IsShared(f.Key) && !folders.Keys.Any(outer => InstallFolders.IsInside(f.Key, outer)))
-            .Select(f => new Leftover(f.Value, f.Key, SetAsideStore.SizeOf(f.Key), NeedsAdmin(f.Key)))
+            .Select(f => new Leftover(app.Name, f.Value, f.Key, SetAsideStore.SizeOf(f.Key), NeedsAdmin(f.Key)))
             .Where(f => !f.NeedsAdmin || ProgramFolderRules.FindProblem(f.Path, places.SharedPrograms, []) is null)
             .ToList();
-        if (ownFolder is not null) found.AddRange(DeadShortcuts(ownFolder));
-        found.AddRange(SettingsKeys(names));
+        if (ownFolder is not null) found.AddRange(DeadShortcuts(app.Name, ownFolder));
+        found.AddRange(SettingsKeys(app.Name, names));
         return [.. found.OrderBy(f => f.Kind).ThenBy(f => f.Path, StringComparer.OrdinalIgnoreCase)];
     }
 
@@ -60,12 +60,12 @@ internal sealed class LeftoverFinder(LeftoverPlaces places, IRegistryReader regi
         }
     }
 
-    private IEnumerable<Leftover> DeadShortcuts(string installFolder) => places.Shortcuts
+    private IEnumerable<Leftover> DeadShortcuts(string appName, string installFolder) => places.Shortcuts
         .SelectMany(place => List(place, Deep, (p, options) => Directory.EnumerateFiles(p, "*.lnk", options)))
         .Where(link => readShortcutTarget(link) is { } target && InstallFolders.IsInside(target, installFolder) && (!File.Exists(target)))
-        .Select(link => new Leftover(LeftoverKind.Shortcut, link, SetAsideStore.SizeOf(link), NeedsAdmin: false));
+        .Select(link => new Leftover(appName, LeftoverKind.Shortcut, link, SetAsideStore.SizeOf(link), NeedsAdmin: false));
 
-    private IEnumerable<Leftover> SettingsKeys(LeftoverNames names)
+    private IEnumerable<Leftover> SettingsKeys(string appName, LeftoverNames names)
     {
         const string software = "Software";
         foreach (var key in KeysOf(software))
@@ -77,7 +77,7 @@ internal sealed class LeftoverFinder(LeftoverPlaces places, IRegistryReader regi
             }
         }
 
-        static Leftover Key(string path) => new(LeftoverKind.RegistrySettings, path, SizeBytes: null, NeedsAdmin: false);
+        Leftover Key(string path) => new(appName, LeftoverKind.RegistrySettings, path, SizeBytes: null, NeedsAdmin: false);
     }
 
     // A slash is allowed in a key name, but it would be read as a folder

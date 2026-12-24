@@ -440,6 +440,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 // Quiet: the operation has already finished
             }
         }
+        Applications.StopUninstalling();
         if (Updates.IsBatchExecuting)
         {
             Updates.CancelBatchCommand.Execute(null);

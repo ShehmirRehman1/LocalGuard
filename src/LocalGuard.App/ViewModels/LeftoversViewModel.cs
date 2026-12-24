@@ -65,16 +65,17 @@ public sealed partial class LeftoversViewModel(
         _ => MbToHumanSizeConverter.FormatMb(bytes.Value / 1024.0 / 1024.0)
     };
 
-    /// <summary>Lists what one app left behind. Returns how many things that are.</summary>
-    public async Task<int> LookForAsync(RemovableApp app, IReadOnlyList<InstalledApplication> installed)
+    /// <summary>Lists what these apps left behind. Returns how many things that are.</summary>
+    public async Task<int> LookForAsync(IReadOnlyList<RemovableApp> apps, IReadOnlyList<InstalledApplication> installed)
     {
-        ArgumentNullException.ThrowIfNull(app);
-        var found = await service.FindLeftoversAsync(app, installed);
-        _appName = app.Name;
+        ArgumentNullException.ThrowIfNull(apps);
+        var found = new List<Leftover>();
+        foreach (var app in apps) found.AddRange((await service.FindLeftoversAsync(app, installed)).Where(l => !found.Exists(f => f.Path == l.Path)));
+        _appName = apps.Count == 1 ? apps[0].Name : $"{apps.Count} apps";
         ViewModelHelpers.ReplaceCollection(Found, found.Select(f => new LeftoverRow(f)));
-        FoundTitle = $"LEFT BEHIND BY {app.Name.ToUpperInvariant()}";
+        FoundTitle = $"LEFT BEHIND BY {_appName.ToUpperInvariant()}";
         FoundText = found.Count == 0
-            ? $"Nothing with the name of {app.Name} was found in the usual places."
+            ? $"Nothing with the name of {_appName} was found in the usual places."
             : "Only things with exactly the app's name are listed. Settings are not ticked, because they may hold something you want to keep.";
         UpdateLabels();
         return found.Count;
@@ -110,7 +111,7 @@ public sealed partial class LeftoversViewModel(
             ConfirmVerb = "Move Aside"
         }, async () =>
         {
-            var report = await service.SetAsideAsync(_appName, chosen);
+            var report = await service.SetAsideAsync(chosen);
             foreach (var row in Found.Where(f => chosen.Contains(f.Leftover) && !report.Problems.Any(p => p.StartsWith($"{f.Leftover.Path}: ", StringComparison.Ordinal))).ToList()) Found.Remove(row);
             return report.Problems.Count == 0 ? (true, $"{report.Done} item(s) moved aside.") : (false, $"{report.Done} moved aside, {report.Problems.Count} not. {string.Join(' ', report.Problems)}");
         });

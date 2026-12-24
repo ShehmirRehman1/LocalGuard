@@ -67,14 +67,19 @@ public sealed partial class ApplicationsViewModel : ObservableObject
     [ObservableProperty] private string _adapterCoverageSummaryText = "Package managers ready";
     [ObservableProperty] private string _activeSubView = "Installed";
     [ObservableProperty] private string _overlapsTabLabel = "Duplicates";
-    [ObservableProperty] private InstalledApplication? _selectedApplication;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelectedApplication))]
+    private InstalledAppRow? _selectedRow;
     [ObservableProperty] private bool _selectedAppHasInstallLocation;
     [ObservableProperty] private string _installedEmptyTitle = "Not scanned yet";
     [ObservableProperty] private string _installedEmptySubtitle = "Run a local scan from the sidebar to list your installed apps and developer tools.";
 
     public ObservableCollection<AdapterEcosystemStatusRow> AdapterStatuses { get; } = [];
     public ObservableCollection<AdapterHealthRecord> AdapterDiagnostics { get; } = [];
-    public ObservableCollection<InstalledApplication> FilteredApplications { get; } = [];
+    private List<InstalledAppRow> _rows = [];
+
+    public InstalledApplication? SelectedApplication => SelectedRow?.App;
+    public ObservableCollection<InstalledAppRow> FilteredApplications { get; } = [];
     public ObservableCollection<string> AppSources { get; } = ["All"];
     public ObservableCollection<SoftwareOverlap> Overlaps { get; } = [];
     public ObservableCollection<OverlapRowItem> OverlapRows { get; } = [];
@@ -127,9 +132,9 @@ public sealed partial class ApplicationsViewModel : ObservableObject
         RefreshFilteredApplications();
     }
 
-    partial void OnSelectedApplicationChanged(InstalledApplication? value)
+    partial void OnSelectedRowChanged(InstalledAppRow? value)
     {
-        SelectedAppHasInstallLocation = !string.IsNullOrWhiteSpace(value?.InstallLocation) && Directory.Exists(value.InstallLocation);
+        SelectedAppHasInstallLocation = !string.IsNullOrWhiteSpace(value?.App.InstallLocation) && Directory.Exists(value.App.InstallLocation);
     }
 
     [RelayCommand]
@@ -193,6 +198,8 @@ public sealed partial class ApplicationsViewModel : ObservableObject
         if (!sources.Contains(SelectedAppSource)) SelectedAppSource = "All";
 
         RefreshAdapterStatuses(snapshot);
+        _rows = [.. snapshot.SoftwareInventory.Applications.Select(a => new InstalledAppRow(a, CountChosenApps))];
+        CountChosenApps();
         RefreshFilteredApplications();
     }
 
@@ -373,7 +380,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject
         if (_snapshot is null)
         {
             FilteredApplications.Clear();
-            SelectedApplication = null;
+            SelectedRow = null;
             AppsCountDisplay = "0 apps";
             InstalledEmptyTitle = "Not scanned yet";
             InstalledEmptySubtitle = "Run a local scan from the sidebar to list your installed apps and developer tools.";
@@ -383,7 +390,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject
         var sourceFilter = string.IsNullOrWhiteSpace(SelectedAppSource) ? "All" : SelectedAppSource;
         var query = (AppSearchQuery ?? string.Empty).Trim();
         var prevKey = SelectedApplication is null ? null : $"{SelectedApplication.Source}:{SelectedApplication.PackageId}:{SelectedApplication.Name}";
-        var filtered = _snapshot.SoftwareInventory.Applications.Where(a =>
+        var filtered = _rows.Where(row => row.App is var a &&
             (sourceFilter == "All" || a.Source.Equals(sourceFilter, StringComparison.OrdinalIgnoreCase)) &&
             (string.IsNullOrEmpty(query) ||
              a.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
@@ -391,8 +398,8 @@ public sealed partial class ApplicationsViewModel : ObservableObject
              (a.Publisher?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false))).ToList();
 
         ViewModelHelpers.ReplaceCollection(FilteredApplications, filtered);
-        SelectedApplication = prevKey is not null
-            ? FilteredApplications.FirstOrDefault(a => $"{a.Source}:{a.PackageId}:{a.Name}".Equals(prevKey, StringComparison.OrdinalIgnoreCase)) ?? FilteredApplications.FirstOrDefault()
+        SelectedRow = prevKey is not null
+            ? FilteredApplications.FirstOrDefault(r => $"{r.App.Source}:{r.App.PackageId}:{r.App.Name}".Equals(prevKey, StringComparison.OrdinalIgnoreCase)) ?? FilteredApplications.FirstOrDefault()
             : FilteredApplications.FirstOrDefault();
 
         AppsCountDisplay = $"{filtered.Count} of {_snapshot.SoftwareInventory.Applications.Count}";
