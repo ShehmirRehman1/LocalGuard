@@ -125,7 +125,11 @@ public sealed class PhaseAAdapterParityTests
         Assert.Equal("22.14.0", miseOut[0].AvailableVersion);
 
         var storeApps = MicrosoftStoreAdapter.ParseAppxStoreJson("""[{"Name":"WindowsTerminal","PackageFamilyName":"Microsoft.WindowsTerminal_8wekyb3d8bbwe","Version":"1.22.10731.0"}]""");
-        Assert.Single(storeApps);
+        Assert.Equal("WindowsTerminal", Assert.Single(storeApps).Name);
+
+        // The name from the Start menu is the one people know
+        var named = Assert.Single(MicrosoftStoreAdapter.ParseAppxStoreJson("""{"Name":"Microsoft.ScreenSketch","PackageFamilyName":"Microsoft.ScreenSketch_8wekyb3d8bbwe","Version":"11.2","StartName":"Snipping Tool"}"""));
+        Assert.Equal(("Snipping Tool", "Microsoft.ScreenSketch_8wekyb3d8bbwe"), (named.Name, named.PackageId));
 
         var macUpdates = MacSoftwareUpdateAdapter.ParseSoftwareUpdateList("* Label: macOS Sequoia 15.4-24E248");
         Assert.Single(macUpdates);

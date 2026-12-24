@@ -14,6 +14,15 @@ public sealed class MicrosoftStoreAdapter : BasePackageAdapter
     // PowerShell 7 does not know the commands for Store apps on every Windows
     private const string WindowsPowerShell = "powershell";
 
+    // The Start menu knows the names people see. It also tells apps such as Outlook and Quick Assist, which come with Windows
+    // but not from the Store, from the helper packages that desktop programs install.
+    private const string ListScript =
+        "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; $names = @{}; " +
+        "try { Get-StartApps -ErrorAction Stop | Where-Object { $_.AppID -like '*!*' } | ForEach-Object { $family = $_.AppID.Split('!')[0]; if (-not $names[$family]) { $names[$family] = $_.Name } } } " +
+        "catch { [Console]::Error.WriteLine($_.Exception.Message) }; " +
+        "Get-AppxPackage | Where-Object { -not $_.IsFramework -and ($_.SignatureKind -eq 'Store' -or ($_.SignatureKind -eq 'Developer' -and $names[$_.PackageFamilyName])) } | " +
+        "Select-Object Name, PackageFamilyName, Version, @{ n = 'StartName'; e = { $names[$_.PackageFamilyName] } } | ConvertTo-Json -Compress";
+
     public MicrosoftStoreAdapter(ILocalGuardLogger logger) : base(logger) { }
 
     public override string Id => "MicrosoftStore";
@@ -30,12 +39,9 @@ public sealed class MicrosoftStoreAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        const string script =
-            "Get-AppxPackage | Where-Object { -not $_.IsFramework -and $_.SignatureKind -eq 'Store' } | " +
-            "Select-Object Name, PackageFamilyName, Version | ConvertTo-Json -Compress";
-
-        var res = await ProcessRunner.RunAsync(WindowsPowerShell, ["-NoProfile", "-Command", script], AnswerTimeoutMs, ct).ConfigureAwait(false);
+        var res = await ProcessRunner.RunAsync(WindowsPowerShell, ["-NoProfile", "-Command", ListScript], AnswerTimeoutMs, ct).ConfigureAwait(false);
         if (DescribeJsonCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
+        if (!string.IsNullOrWhiteSpace(res.StdErr)) RunContext.Log.Warn("MicrosoftStore", $"The names from the Start menu are missing: {res.StdErr.Trim()}");
         if (string.IsNullOrWhiteSpace(res.StdOut)) return result;
 
         result.Applications = ParseAppxStoreJson(res.StdOut);
@@ -76,7 +82,7 @@ public sealed class MicrosoftStoreAdapter : BasePackageAdapter
 
         list.Add(new InstalledApplication
         {
-            Name = name,
+            Name = TryGetJsonString(el, "StartName") is { } shown && !string.IsNullOrWhiteSpace(shown) ? shown.Trim() : name,
             PackageId = family,
             Version = ver,
             Source = "MicrosoftStore"

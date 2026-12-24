@@ -24,6 +24,7 @@ public sealed record LeftoverReport(int Done, IReadOnlyList<string> Problems);
 public sealed class UninstallService
 {
     private const string Windows = "WindowsRegistry";
+    private const string Store = "MicrosoftStore";
     private const string Chocolatey = "Chocolatey";
     private readonly IBrokerClient _broker;
     private readonly LocalGuardDb _db;
@@ -53,11 +54,11 @@ public sealed class UninstallService
     internal UninstallService(IBrokerClient broker, LocalGuardDb db, IRegistryReader registry, ProgramUninstaller uninstaller, LeftoverFinder finder, SetAsideStore own, SetAsideStore shared, Func<string, CancellationToken, Task<string?>>? findWinGetKey = null) =>
         (_broker, _db, _registry, _uninstaller, _finder, _own, _shared, _findWinGetKey) = (broker, db, registry, uninstaller, finder, own, shared, findWinGetKey ?? ((_, _) => Task.FromResult<string?>(null)));
 
-    /// <summary>The entry of an app in the Windows list, or null when there is none or it is not clear which one.</summary>
+    /// <summary>The entry of an app in the Windows list, or null when there is none or it is not clear which one. A Store app is never in that list, only a desktop app of the same name could be.</summary>
     public async Task<RemovableApp?> FindEntryAsync(InstalledApplication app, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(app);
-        if (_registry is null) return null;
+        if (_registry is null || app.Source.Equals(Store, StringComparison.OrdinalIgnoreCase)) return null;
         if (IsFromWinGet(app))
         {
             var key = await _findWinGetKey(app.PackageId ?? app.Name, ct).ConfigureAwait(false);
