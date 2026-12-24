@@ -1,6 +1,6 @@
 # LocalGuard features
 
-Everything LocalGuard does today, checked against the code on 2026-12-23. Planned work is not listed here.
+Everything LocalGuard does today, checked against the code on 2026-12-24. Planned work is not listed here.
 
 **Tested** means built and covered by automated tests.
 **Proven live** means the real change was run from start to finish on a clean Windows 11 test PC, and its result was checked there.
@@ -38,7 +38,7 @@ Programs that no package manager owns are listed, and can be uninstalled with th
 
 A driver that shares only its name with a bad one is not reported. Windows releases outside the list, such as Insider builds, are shown as not checked. Company PCs that take patches without restarting may be shown as missing patches they already have.
 
-The daily job that publishes the signed list has not run yet, so the app cannot download a list today.
+A job on GitHub renews the signed list every day. The app downloads it and checks its signature before using it: proven live.
 
 ## Check Windows protection
 
@@ -74,6 +74,7 @@ The daily job that publishes the signed list has not run yet, so the app cannot 
 | Stop retrying an update after 3 failures in a row, say why, and let you allow it again | Tested |
 | Show apps whose installed version WinGet cannot read, and leave the choice to you | Tested |
 | Name open apps before their update. If allowed, ask them to close, never by force, and open them again | Proven live: an app closed after its question was answered, was updated and opened again. An app that stayed open was left alone and named |
+| Quit apps that only show an icon next to the clock, update them and open them again. They are asked, never forced | Proven live |
 | Say when the old version of an app is still running after its update | Tested |
 | Name desktop apps that LocalGuard cannot update | Tested on a real PC |
 
@@ -95,13 +96,15 @@ Release dates come from each package source, so a publisher could state a wrong 
 | Clean developer caches, temporary files over 7 days old and crash dumps over 14 days old, with sizes first | Proven live. Browser and app caches: tested |
 | Empty the caches of Chrome, Edge, Brave, Vivaldi, Opera, Firefox and Thunderbird, and of apps such as Discord, Slack or VS Code. Only when the app is closed. Cookies, sign-ins, passwords and history are never in the list | Proven live with Edge, open and closed. The others are tested with test folders |
 | Empty prepared graphics of games, and old Windows error reports | Tested with test folders, sizes measured live |
-| Clean Windows temporary files, crash images, error reports and update leftovers, with administrator permission | Proven live. Only old files went; new files and everything behind links stayed |
+| Clean Windows temporary files, crash images, error reports, shared update copies and update downloads older than 30 days, with administrator permission | Proven live, except the update downloads: the test PC has none that old. Only old files went; new files and everything behind links stayed |
+| Show and empty the Recycle Bin of all drives, with its own button and warning | Proven live |
 | Remove the previous Windows after a big update, through Windows' own Disk Cleanup, and check that it is gone | Not proven live. The test PC never had an earlier Windows |
 | Find the biggest files and folders of an account or a drive. Nothing is deleted | Tested, works live |
 | Check after an update whether the app still starts, and put the old version back if not | Proven live with two apps that were broken on purpose during their update: one damaged, one crashing. A scheduled run only names the problem |
 | Name apps that crash since their update, from Windows' crash records | Tested, reading the records works live |
 | Updates from the maker's own server for 282 apps, with a check of content and signer | Proven live with one app. A file with other content and a file from another signer were refused |
 | Show the maker's release notes for WinGet and Chocolatey updates before installing | Tested, works live with WinGet |
+| Uninstall apps that come with Windows, such as Outlook or Weather, listed by the names people know | Listing: proven live. Uninstalling Store apps: proven live with another app |
 | Uninstall, for 19 of 26 Windows sources | Proven live with 18 of them. GitHub CLI extensions are not proven live, they need a GitHub login |
 | Uninstall of any other desktop app with its own uninstaller, and a check that it is gone | Proven live with three apps and three kinds of uninstallers |
 | Uninstall several apps in one go, without questions where that is certain | Proven live with six apps: Windows Installer, Inno Setup, NSIS, and one that shows its own window |
