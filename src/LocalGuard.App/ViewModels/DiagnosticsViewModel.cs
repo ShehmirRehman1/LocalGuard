@@ -434,9 +434,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
                 }
 
                 RepairFailed = !res.Succeeded;
-                RepairStatusSummary = res.Succeeded
-                    ? "Completed successfully."
-                    : BrokerErrorTranslator.ToUserMessage(action, res.Summary);
+                RepairStatusSummary = res.Succeeded ? res.Summary : BrokerErrorTranslator.ToUserMessage(action, res.Summary);
                 RepairStatusOutput = string.IsNullOrWhiteSpace(res.RedactedOutput)
                     ? string.Empty
                     : res.RedactedOutput;

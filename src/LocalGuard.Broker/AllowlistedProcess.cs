@@ -29,6 +29,7 @@ internal static class AllowlistedProcess
             }
         }
 
+        var startedLocal = DateTime.Now;
         var output = new StringBuilder();
         var truncated = false;
         var sync = new object();
@@ -131,7 +132,8 @@ internal static class AllowlistedProcess
             string redacted;
             lock (sync) redacted = output.ToString();
 
-            var (succeeded, summary) = ElevatedProcess.Judge(action, proc.ExitCode, ElevatedProcess.IsRestartPending());
+            var judged = ElevatedProcess.Judge(action, proc.ExitCode, ElevatedProcess.IsRestartPending());
+            var (succeeded, summary) = WindowsRepairFindings.Refine(action, judged, startedLocal, redacted, WindowsRepairFindings.ReadWindowsLog);
             return new BrokerResult { Succeeded = succeeded, ExitCode = proc.ExitCode, Summary = summary, RedactedOutput = redacted };
         }
         catch (Exception ex)

@@ -43,6 +43,9 @@ internal static class BrokerScripts
             "if ($res.ResultCode -ne 2) { exit 1 }; if ($res.RebootRequired) { exit 3010 }; exit 0";
     }
 
+    /// <param name="check">CheckHealth or ScanHealth. The state is printed as Healthy, Repairable or NonRepairable in every language.</param>
+    public static string ImageState(string check) => $"$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; [string](Repair-WindowsImage -Online -{check}).ImageHealthState";
+
     /// <summary>
     /// Windows silently skips a new restore point when one was made in the last 24 hours, so that case is accepted only
     /// when such a recent restore point really exists.

@@ -64,9 +64,9 @@ internal static class BrokerCommands
                     return (file, args, null, true, null);
                 }
                 case BrokerActionId.DismCheckHealth:
-                    return (dismExe, ["/Online", "/Cleanup-Image", "/CheckHealth"], null, true, null);
+                    return (powershellExe, ["-NoProfile", "-Command", BrokerScripts.ImageState("CheckHealth")], null, true, null);
                 case BrokerActionId.DismScanHealth:
-                    return (dismExe, ["/Online", "/Cleanup-Image", "/ScanHealth"], null, true, null);
+                    return (powershellExe, ["-NoProfile", "-Command", BrokerScripts.ImageState("ScanHealth")], null, true, null);
                 case BrokerActionId.DismRestoreHealth:
                     return (dismExe, ["/Online", "/Cleanup-Image", "/RestoreHealth"], null, true, null);
                 case BrokerActionId.DismStartComponentCleanup:
