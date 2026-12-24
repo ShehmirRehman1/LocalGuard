@@ -23,6 +23,8 @@ public sealed record LeftoverReport(int Done, IReadOnlyList<string> Problems);
 public sealed class UninstallService
 {
     private const string Windows = "WindowsRegistry";
+    private const string WinGet = "WinGet";
+    private const string Chocolatey = "Chocolatey";
     private readonly IBrokerClient _broker;
     private readonly LocalGuardDb _db;
     private readonly IRegistryReader? _registry;
@@ -65,6 +67,27 @@ public sealed class UninstallService
     {
         ArgumentNullException.ThrowIfNull(app);
         return ProgramCommand.Parse(app.UninstallText, Environment.SystemDirectory, File.Exists);
+    }
+
+    /// <summary>
+    /// The app's own uninstaller when LocalGuard should start it itself. That includes WinGet apps: WinGet starts the same program,
+    /// but reports success while its window is still asking. Null when a package manager has to do it.
+    /// </summary>
+    public static ProgramCommand? OwnUninstaller(InstalledApplication app, RemovableApp? entry)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        if (entry is null) return null;
+        var isSure = app.Source.Equals(Windows, StringComparison.OrdinalIgnoreCase) || (app.Source.Equals(WinGet, StringComparison.OrdinalIgnoreCase) && app.Version == entry.Version);
+        return isSure ? CommandOf(entry) : null;
+    }
+
+    /// <summary>What is wrong when a package manager says an app is uninstalled, but Windows still lists it. Null when it is gone, or when that list says nothing about it.</summary>
+    public async Task<string?> FindUninstallProblemAsync(InstalledApplication app, RemovableApp? entry, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        var isInWindowsList = app.Source.Equals(WinGet, StringComparison.OrdinalIgnoreCase) || app.Source.Equals(Chocolatey, StringComparison.OrdinalIgnoreCase);
+        if (_uninstaller is null || entry is null || !isInWindowsList || await _uninstaller.IsGoneSoonAsync(entry, ct).ConfigureAwait(false)) return null;
+        return $"{app.Source} reported success, but {entry.Name} is still in the Windows list of apps. If its uninstaller is still open, finish it there, then scan again.";
     }
 
     public async Task<UninstallResult> UninstallAsync(RemovableApp app, CancellationToken ct = default)

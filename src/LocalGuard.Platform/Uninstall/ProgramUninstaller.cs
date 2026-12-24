@@ -32,14 +32,22 @@ internal sealed class ProgramUninstaller(IRegistryReader registry, Func<IProgram
             await Task.Delay(waits.CheckEvery, ct).ConfigureAwait(false);
         }
 
+        return await IsGoneSoonAsync(app, ct).ConfigureAwait(false)
+            ? new UninstallResult(UninstallOutcome.Removed, $"{app.Name} was uninstalled.")
+            : new UninstallResult(UninstallOutcome.StillInstalled, $"{app.Name} is still installed. Its uninstaller was closed or did not finish.");
+    }
+
+    /// <summary>Windows needs a moment to take an app off its list.</summary>
+    public async Task<bool> IsGoneSoonAsync(RemovableApp app, CancellationToken ct)
+    {
         var waited = Stopwatch.StartNew();
         while (IsInstalled(app))
         {
-            if (waited.Elapsed > waits.ForTheList) return new UninstallResult(UninstallOutcome.StillInstalled, $"{app.Name} is still installed. Its uninstaller was closed or did not finish.");
+            if (waited.Elapsed > waits.ForTheList) return false;
             await Task.Delay(waits.CheckEvery, ct).ConfigureAwait(false);
         }
 
-        return new UninstallResult(UninstallOutcome.Removed, $"{app.Name} was uninstalled.");
+        return true;
     }
 
     public bool IsInstalled(RemovableApp app) => InstalledPrograms.Read(registry).Exists(a => a.Key.Equals(app.Key, StringComparison.OrdinalIgnoreCase));

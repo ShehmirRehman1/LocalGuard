@@ -22,7 +22,7 @@ public sealed partial class ApplicationsViewModel
         if (app is null) return;
         var entry = _uninstaller is null ? null : await Task.Run(() => _uninstaller.FindEntry(app));
         var isMaker = _uninstaller is not null && app.Source.Equals(WindowsList, StringComparison.OrdinalIgnoreCase);
-        var command = isMaker && entry is not null ? UninstallService.CommandOf(entry) : null;
+        var command = UninstallService.OwnUninstaller(app, entry);
         if (isMaker && command is null)
         {
             await OpenWindowsAppsAsync(app);
@@ -40,7 +40,7 @@ public sealed partial class ApplicationsViewModel
         try
         {
             if (command is not null) _setShellStatus($"The uninstaller of {app.Name} is open. LocalGuard waits until it is finished.");
-            var (succeeded, summary) = command is not null ? await RunMakerAsync(entry!) : await RunPackageAsync(app);
+            var (succeeded, summary) = command is not null ? await RunMakerAsync(entry!) : await RunPackageAsync(app, entry);
             Notify(summary, succeeded ? ToastSeverity.Success : ToastSeverity.Error);
             if (!succeeded) return;
             await _refreshScan();
@@ -63,9 +63,9 @@ public sealed partial class ApplicationsViewModel
         return (result.Outcome == UninstallOutcome.Removed, result.Message);
     }
 
-    private async Task<(bool, string)> RunPackageAsync(InstalledApplication app)
+    private async Task<(bool, string)> RunPackageAsync(InstalledApplication app, RemovableApp? entry)
     {
-        var result = await _executor.UninstallPackageAsync(app.Source, IdOf(app));
+        var result = await _executor.UninstallPackageAsync(app.Source, IdOf(app), ct => _uninstaller?.FindUninstallProblemAsync(app, entry, ct) ?? Task.FromResult<string?>(null));
         return (result.Succeeded, result.Summary);
     }
 

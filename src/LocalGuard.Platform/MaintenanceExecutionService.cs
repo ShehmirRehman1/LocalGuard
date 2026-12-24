@@ -203,6 +203,7 @@ public sealed class MaintenanceExecutionService
     public async Task<AdapterExecutionResult> UninstallPackageAsync(
         string source,
         string packageId,
+        Func<CancellationToken, Task<string?>>? findProblem = null,
         CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(source) || string.IsNullOrWhiteSpace(packageId))
@@ -230,6 +231,7 @@ public sealed class MaintenanceExecutionService
         try
         {
             res = await adapter.UninstallAsync(packageId, _broker, null, ct).ConfigureAwait(false);
+            if (res.Succeeded && findProblem is not null && await findProblem(ct).ConfigureAwait(false) is { } problem) (res.Succeeded, res.Summary) = (false, problem);
         }
         catch (OperationCanceledException)
         {

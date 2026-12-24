@@ -63,6 +63,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Database upgrade steps:** there is one schema. A file with another layout, or a damaged one, is deleted and a new one is started. No copy is kept.
 
 ### Fixed
+- **Uninstalled means gone:** WinGet reports success while the window of an uninstaller is still asking "Are you sure?". LocalGuard now starts the app's own uninstaller itself, waits for it, and says "uninstalled" only when Windows no longer lists the app. Apps from Chocolatey get the same check.
 - **Updates that fail because the app is running:** many installers refuse while their app runs, and only say "error". LocalGuard now names that as the likely reason, also for apps that only show a small icon next to the clock or run with administrator rights.
 - **Updates WinGet lists but refuses:** WinGet lists the newest version even when its installer cannot replace the installed app, as with Audacity 3 and 4. LocalGuard now offers the newest version that really gets installed, and names the newer one that needs a fresh install.
 - **Holes without an update:** when the installed version line gets no update, such as Python 3.13 on Windows, LocalGuard now names the newer line that still gets fixes. It used to say only that it found no update.
