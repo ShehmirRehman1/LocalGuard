@@ -124,19 +124,19 @@ public sealed class InfrastructureAndBrokerIpcTests
                 {
                     Action = BrokerActionId.DismCheckHealth,
                     Reason = "Subprocess test"
-                }, JsonOptions));
+                }, JsonOptions), TestContext.Current.CancellationToken);
 
                 var unpriv = await RunBrokerDllAsync(["--request", reqPath, "--result", resPath]);
                 Assert.Equal(5, unpriv.ExitCode);
                 Assert.True(File.Exists(resPath));
-                var res = JsonSerializer.Deserialize<BrokerResult>(await File.ReadAllTextAsync(resPath), JsonOptions);
+                var res = JsonSerializer.Deserialize<BrokerResult>(await File.ReadAllTextAsync(resPath, TestContext.Current.CancellationToken), JsonOptions);
                 Assert.NotNull(res);
                 Assert.False(res!.Succeeded);
                 Assert.Equal(5, res.ExitCode);
             }
 
             // Missing/invalid pipe rejected even before elevation or during batch validation
-            await File.WriteAllTextAsync(batchReqPath, "{corrupt-json");
+            await File.WriteAllTextAsync(batchReqPath, "{corrupt-json", TestContext.Current.CancellationToken);
             var invalidPipe = await RunBrokerDllAsync(["--batch-request", batchReqPath, "--pipe", "not-a-valid-pipe", "--result", batchResPath]);
             Assert.Equal(4, invalidPipe.ExitCode);
             Assert.False(File.Exists(batchReqPath));

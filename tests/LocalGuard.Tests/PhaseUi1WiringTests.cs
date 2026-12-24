@@ -41,7 +41,7 @@ public sealed class PhaseUi1WiringTests
                 SuggestedBrokerAction = null
             };
 
-            var res = await exec.UpgradeSingleItemAsync(item);
+            var res = await exec.UpgradeSingleItemAsync(item, ct: TestContext.Current.CancellationToken);
 
             Assert.Equal("Succeeded", res.Outcome);
             Assert.True(res.Verified);

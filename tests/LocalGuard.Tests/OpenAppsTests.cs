@@ -88,7 +88,7 @@ public sealed class OpenAppsTests : IDisposable
     {
         var apps = new FakeOpenApps(_events) { Open = { ["notes"] = true } };
 
-        var item = Assert.Single((await Service(apps).ExecutePlanAsync(Plan("notes"))).Items);
+        var item = Assert.Single((await Service(apps).ExecutePlanAsync(Plan("notes"), ct: TestContext.Current.CancellationToken)).Items);
 
         Assert.Equal(["update notes"], _events);
         Assert.True(item.Verified);
@@ -125,7 +125,7 @@ public sealed class OpenAppsTests : IDisposable
     {
         var plan = Plan("notes", "player");
         plan.Items.Add(new MaintenancePlanItem { Order = 9, Update = new PendingUpdateItem { Name = "later" }, Disposition = PlanItemDisposition.ExcludedByUser });
-        var report = await Service(new FakeOpenApps(_events) { Open = { ["notes"] = false } }).ExecutePlanAsync(plan, safeguards: new UpdateSafeguards(CloseOpenApps: true));
+        var report = await Service(new FakeOpenApps(_events) { Open = { ["notes"] = false } }).ExecutePlanAsync(plan, safeguards: new UpdateSafeguards(CloseOpenApps: true), ct: TestContext.Current.CancellationToken);
 
         Assert.EndsWith(": 1 updated, 1 not updated (notes), 1 left for later.", UpdatesViewModel.BuildBatchSummary(report, 0), StringComparison.Ordinal);
     }
@@ -135,7 +135,7 @@ public sealed class OpenAppsTests : IDisposable
     {
         var apps = new FakeOpenApps(_events) { Open = { ["notes"] = true } };
 
-        var item = Assert.Single((await Service(apps).ExecutePlanAsync(Plan("notes"), safeguards: new UpdateSafeguards(CloseOpenApps: true))).Items);
+        var item = Assert.Single((await Service(apps).ExecutePlanAsync(Plan("notes"), safeguards: new UpdateSafeguards(CloseOpenApps: true), ct: TestContext.Current.CancellationToken)).Items);
 
         Assert.Equal(["close notes", "update notes", "reopen notes"], _events);
         Assert.Equal("Succeeded", item.Outcome);
@@ -147,7 +147,7 @@ public sealed class OpenAppsTests : IDisposable
     {
         var apps = new FakeOpenApps(_events) { Open = { ["notes"] = false, ["player"] = true } };
 
-        var report = await Service(apps).ExecutePlanAsync(Plan("notes", "player"), safeguards: new UpdateSafeguards(CloseOpenApps: true));
+        var report = await Service(apps).ExecutePlanAsync(Plan("notes", "player"), safeguards: new UpdateSafeguards(CloseOpenApps: true), ct: TestContext.Current.CancellationToken);
 
         Assert.Equal(["close notes", "close player", "update player", "reopen player"], _events);
         var notes = report.Items.Single(i => i.Name == "notes");
@@ -162,7 +162,7 @@ public sealed class OpenAppsTests : IDisposable
     {
         var apps = new FakeOpenApps(_events) { Open = { ["notes"] = true } };
 
-        var item = Assert.Single((await Service(apps, fail: true).ExecutePlanAsync(Plan("notes"), safeguards: new UpdateSafeguards(CloseOpenApps: true))).Items);
+        var item = Assert.Single((await Service(apps, fail: true).ExecutePlanAsync(Plan("notes"), safeguards: new UpdateSafeguards(CloseOpenApps: true), ct: TestContext.Current.CancellationToken)).Items);
 
         Assert.Equal(["close notes", "update notes", "reopen notes"], _events);
         Assert.Equal("Failed", item.Outcome);
@@ -177,7 +177,7 @@ public sealed class OpenAppsTests : IDisposable
         var apps = new FakeOpenApps(_events) { HasWindow = false };
         if (isRunning) apps.Open["notes"] = false;
 
-        var item = Assert.Single((await Service(apps, fail: true).ExecutePlanAsync(Plan("notes"), safeguards: new UpdateSafeguards(CloseOpenApps: true))).Items);
+        var item = Assert.Single((await Service(apps, fail: true).ExecutePlanAsync(Plan("notes"), safeguards: new UpdateSafeguards(CloseOpenApps: true), ct: TestContext.Current.CancellationToken)).Items);
 
         Assert.Equal("Failed", item.Outcome);
         Assert.Equal(expected, item.Details.Contains("notes was running during the update", StringComparison.Ordinal));
@@ -191,7 +191,7 @@ public sealed class OpenAppsTests : IDisposable
     {
         var apps = new FakeOpenApps(_events) { Open = { ["notes"] = true }, HasWindow = false, HasClockIcon = hasClockIcon };
 
-        await Service(apps).ExecutePlanAsync(Plan("notes"), safeguards: new UpdateSafeguards(CloseOpenApps: true));
+        await Service(apps).ExecutePlanAsync(Plan("notes"), safeguards: new UpdateSafeguards(CloseOpenApps: true), ct: TestContext.Current.CancellationToken);
 
         Assert.Equal(expected, _events);
     }
@@ -203,7 +203,7 @@ public sealed class OpenAppsTests : IDisposable
         var plan = Plan("notes");
 
         Assert.Equal(["notes (icon next to the clock)"], await service.FindOpenAppsAsync([plan.Items[0].Update]));
-        await service.ExecutePlanAsync(plan);
+        await service.ExecutePlanAsync(plan, ct: TestContext.Current.CancellationToken);
 
         Assert.Equal(["update notes"], _events);
     }
@@ -275,7 +275,7 @@ public sealed class OpenAppsTests : IDisposable
     {
         var apps = new FakeOpenApps(_events) { Open = { ["notes"] = true }, CanReopen = false };
 
-        var item = Assert.Single((await Service(apps).ExecutePlanAsync(Plan("notes"), safeguards: new UpdateSafeguards(CloseOpenApps: true))).Items);
+        var item = Assert.Single((await Service(apps).ExecutePlanAsync(Plan("notes"), safeguards: new UpdateSafeguards(CloseOpenApps: true), ct: TestContext.Current.CancellationToken)).Items);
 
         Assert.Contains("could not be opened again", item.Details, StringComparison.Ordinal);
     }
@@ -285,7 +285,7 @@ public sealed class OpenAppsTests : IDisposable
     {
         var apps = new FakeOpenApps(_events) { Open = { ["notes"] = true } };
 
-        await Service(apps).UpgradeSingleItemAsync(Plan("notes").Items[0].Update, new UpdateSafeguards(CloseOpenApps: true));
+        await Service(apps).UpgradeSingleItemAsync(Plan("notes").Items[0].Update, new UpdateSafeguards(CloseOpenApps: true), TestContext.Current.CancellationToken);
 
         Assert.Equal(["close notes", "update notes", "reopen notes"], _events);
     }
@@ -296,7 +296,7 @@ public sealed class OpenAppsTests : IDisposable
         var plan = Plan("notes");
         plan.Items[0].Update.InstallFolder = null;
 
-        var item = Assert.Single((await Service(new FakeOpenApps(_events) { Open = { ["notes"] = true } }).ExecutePlanAsync(plan)).Items);
+        var item = Assert.Single((await Service(new FakeOpenApps(_events) { Open = { ["notes"] = true } }).ExecutePlanAsync(plan, ct: TestContext.Current.CancellationToken)).Items);
 
         Assert.False(item.NeedsReopen);
     }

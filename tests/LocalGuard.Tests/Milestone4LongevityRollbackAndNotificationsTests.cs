@@ -136,7 +136,7 @@ public sealed class Milestone4LongevityRollbackAndNotificationsTests
                 IncludeOnlineChecks = true,
                 CreateRestorePointBeforeChanges = false,
                 MinFreeSystemDriveGb = 1.0
-            });
+            }, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.True(runResult.SafetyGuardPassed);
             var records = db.GetRecentRollbackRecords(10);
@@ -145,7 +145,7 @@ public sealed class Milestone4LongevityRollbackAndNotificationsTests
             Assert.Equal("1.1.0", records[0].NewVersion);
             Assert.False(records[0].RolledBack);
 
-            var (ok, _) = await engine.RollbackRecordAsync(records[0]);
+            var (ok, _) = await engine.RollbackRecordAsync(records[0], TestContext.Current.CancellationToken);
             Assert.True(ok);
             Assert.Equal("1.0.0", stubAdapter.CurrentVersion);
 
@@ -246,7 +246,7 @@ public sealed class Milestone4LongevityRollbackAndNotificationsTests
             "Microsoft.CodeAnalysis.BannedApiAnalyzers",
             "Microsoft.NET.Test.Sdk",
             "SonarAnalyzer.CSharp",
-            "xunit",
+            "xunit.v3.mtp-off",
             "xunit.runner.visualstudio"
         };
 

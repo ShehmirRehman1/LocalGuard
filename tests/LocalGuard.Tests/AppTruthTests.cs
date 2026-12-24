@@ -159,7 +159,7 @@ public sealed class AppTruthTests : IDisposable
         using (ShowRequest.Listen(name, shown.Set))
         {
             Assert.True(ShowRequest.Send(name));
-            Assert.True(shown.Wait(TimeSpan.FromSeconds(10)));
+            Assert.True(shown.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
         }
 
         Assert.False(ShowRequest.Send(name));

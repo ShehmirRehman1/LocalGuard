@@ -41,7 +41,7 @@ public sealed class UpdateExecutionTrustTests : IDisposable
         var adapter = new FakeAdapter { ApplyUpgrades = false };
         adapter.Installed["alpha"] = "1.0.0";
 
-        var report = await Service(new FakeBroker(), adapter).ExecutePlanAsync(Plan(User("alpha")));
+        var report = await Service(new FakeBroker(), adapter).ExecutePlanAsync(Plan(User("alpha")), ct: TestContext.Current.CancellationToken);
 
         var item = Assert.Single(report.Items);
         Assert.False(item.Verified);
@@ -56,7 +56,7 @@ public sealed class UpdateExecutionTrustTests : IDisposable
         var adapter = new FakeAdapter();
         adapter.Installed["alpha"] = "1.0.0";
 
-        var report = await Service(new FakeBroker(), adapter).ExecutePlanAsync(Plan(User("alpha")));
+        var report = await Service(new FakeBroker(), adapter).ExecutePlanAsync(Plan(User("alpha")), ct: TestContext.Current.CancellationToken);
 
         Assert.True(Assert.Single(report.Items).Verified);
         Assert.Equal("Verified", LastAudit().VerificationStatus);
@@ -66,7 +66,7 @@ public sealed class UpdateExecutionTrustTests : IDisposable
     [Fact]
     public async Task ExecutePlan_InstalledVersionCannotBeRead_IsNotVerified()
     {
-        var report = await Service(new FakeBroker(), new FakeAdapter { ApplyUpgrades = false }).ExecutePlanAsync(Plan(User("alpha")));
+        var report = await Service(new FakeBroker(), new FakeAdapter { ApplyUpgrades = false }).ExecutePlanAsync(Plan(User("alpha")), ct: TestContext.Current.CancellationToken);
 
         Assert.False(Assert.Single(report.Items).Verified);
         Assert.Equal("Unverified", LastAudit().VerificationStatus);
@@ -78,7 +78,7 @@ public sealed class UpdateExecutionTrustTests : IDisposable
     {
         var broker = new FakeBroker();
 
-        await Service(broker, new FakeAdapter()).ExecutePlanAsync(Plan(Elevated("Microsoft.AppInstaller"), Elevated("alpha"), Elevated("beta")));
+        await Service(broker, new FakeAdapter()).ExecutePlanAsync(Plan(Elevated("Microsoft.AppInstaller"), Elevated("alpha"), Elevated("beta")), ct: TestContext.Current.CancellationToken);
 
         Assert.Equal(["alpha", "beta", "Microsoft.AppInstaller"], broker.Steps.Select(s => s.TargetId).OfType<string>());
     }
@@ -93,7 +93,7 @@ public sealed class UpdateExecutionTrustTests : IDisposable
         adapter.Installed["alpha"] = installed;
         var broker = new FakeBroker { ExitCode = unchecked((int)0x8A15002B) };
 
-        var report = await Service(broker, adapter).ExecutePlanAsync(Plan(Elevated("alpha")));
+        var report = await Service(broker, adapter).ExecutePlanAsync(Plan(Elevated("alpha")), ct: TestContext.Current.CancellationToken);
 
         var item = Assert.Single(report.Items);
         Assert.Equal(expected == nameof(UpdateOutcome.Succeeded), item.Verified);
@@ -106,7 +106,7 @@ public sealed class UpdateExecutionTrustTests : IDisposable
         if (!OperatingSystem.IsWindows()) return;
         var broker = new FakeBroker();
 
-        var report = await Service(broker, new FakeAdapter()).ExecutePlanAsync(Plan(Elevated("alpha")));
+        var report = await Service(broker, new FakeAdapter()).ExecutePlanAsync(Plan(Elevated("alpha")), ct: TestContext.Current.CancellationToken);
 
         Assert.Equal([BrokerActionId.CreateRestorePoint, BrokerActionId.WingetUpgradePackage], broker.Steps.Select(s => s.Action));
         Assert.Equal(1, broker.BatchCalls);
@@ -117,7 +117,7 @@ public sealed class UpdateExecutionTrustTests : IDisposable
     public async Task ExecutePlan_StandardUserUpdatesOnly_NeverAsksForAdmin()
     {
         var broker = new FakeBroker();
-        await Service(broker, new FakeAdapter()).ExecutePlanAsync(Plan(User("alpha")));
+        await Service(broker, new FakeAdapter()).ExecutePlanAsync(Plan(User("alpha")), ct: TestContext.Current.CancellationToken);
         Assert.Equal(0, broker.BatchCalls);
     }
 
@@ -127,7 +127,7 @@ public sealed class UpdateExecutionTrustTests : IDisposable
         var broker = new FakeBroker();
         var adapter = new FakeAdapter();
 
-        var report = await Service(broker, adapter, freeGb: 0.4).ExecutePlanAsync(Plan(Elevated("alpha"), User("beta")));
+        var report = await Service(broker, adapter, freeGb: 0.4).ExecutePlanAsync(Plan(Elevated("alpha"), User("beta")), ct: TestContext.Current.CancellationToken);
 
         Assert.False(string.IsNullOrWhiteSpace(report.SafetyBlockedReason));
         Assert.Equal(0, broker.BatchCalls);
@@ -139,7 +139,7 @@ public sealed class UpdateExecutionTrustTests : IDisposable
     public async Task ExecutePlan_BrokerOutputLines_AreNotReportedAsFailures()
     {
         var events = new List<BatchProgressEvent>();
-        await Service(new FakeBroker { EmitOutputLines = true }, new FakeAdapter()).ExecutePlanAsync(Plan(Elevated("alpha")), events.Add);
+        await Service(new FakeBroker { EmitOutputLines = true }, new FakeAdapter()).ExecutePlanAsync(Plan(Elevated("alpha")), events.Add, ct: TestContext.Current.CancellationToken);
         Assert.DoesNotContain(events, e => e.State == "Failed");
     }
 
@@ -166,7 +166,7 @@ public sealed class UpdateExecutionTrustTests : IDisposable
         adapter.Installed["alpha"] = "1.1.0";
         var broker = new FakeBroker { CancelAfterTarget = "alpha" };
 
-        var report = await Service(broker, adapter).ExecutePlanAsync(Plan(Elevated("alpha"), Elevated("beta")));
+        var report = await Service(broker, adapter).ExecutePlanAsync(Plan(Elevated("alpha"), Elevated("beta")), ct: TestContext.Current.CancellationToken);
 
         Assert.Equal(["Succeeded", "Cancelled"], report.Items.Select(i => i.Outcome));
         Assert.Equal("alpha", Assert.Single(_db.GetRecentRollbackRecords(10)).PackageId);
@@ -177,7 +177,7 @@ public sealed class UpdateExecutionTrustTests : IDisposable
     {
         var adapter = new FakeAdapter { ApplyUpgrades = false };
         adapter.Installed["alpha"] = "1.0.0";
-        var res = await Service(new FakeBroker(), adapter).UpgradeSingleItemAsync(User("alpha"));
+        var res = await Service(new FakeBroker(), adapter).UpgradeSingleItemAsync(User("alpha"), ct: TestContext.Current.CancellationToken);
         Assert.Equal("Succeeded", res.Outcome);
         Assert.False(res.Verified);
         Assert.Equal("Unverified", LastAudit().VerificationStatus);
@@ -204,7 +204,7 @@ public sealed class UpdateExecutionTrustTests : IDisposable
     {
         var adapter = new FakeAdapter { FailUpgrades = true };
         adapter.Installed["alpha"] = "1.0.0";
-        await Pipeline(new FakeBroker(), adapter, User("alpha")).RunAsync(new PipelineOptions { IncludeOnlineChecks = true });
+        await Pipeline(new FakeBroker(), adapter, User("alpha")).RunAsync(new PipelineOptions { IncludeOnlineChecks = true }, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Contains(_db.GetRecentAuditEvents(20), a => a is { Action: "ChronologicalPipelineRun", VerificationStatus: "PartialFailure" });
     }
 
@@ -213,7 +213,7 @@ public sealed class UpdateExecutionTrustTests : IDisposable
     {
         var adapter = new FakeAdapter { ApplyUpgrades = false };
         adapter.Installed["alpha"] = "1.0.0";
-        var res = await Pipeline(new FakeBroker(), adapter, User("alpha")).RunAsync(new PipelineOptions { IncludeOnlineChecks = true });
+        var res = await Pipeline(new FakeBroker(), adapter, User("alpha")).RunAsync(new PipelineOptions { IncludeOnlineChecks = true }, cancellationToken: TestContext.Current.CancellationToken);
         Assert.False(Assert.Single(res.VerificationItems).VersionVerified);
         Assert.Contains(_db.GetRecentAuditEvents(20), a => a is { Action: "ChronologicalPipelineRun", VerificationStatus: "Unverified" });
     }
@@ -255,7 +255,7 @@ public sealed class UpdateExecutionTrustTests : IDisposable
         var older = User("beta");
         older.ReleasedUtc = DateTimeOffset.UtcNow.AddDays(-10);
 
-        await Pipeline(new FakeBroker(), adapter, User("alpha"), older).RunAsync(new PipelineOptions { DryRun = false, IncludeOnlineChecks = true });
+        await Pipeline(new FakeBroker(), adapter, User("alpha"), older).RunAsync(new PipelineOptions { DryRun = false, IncludeOnlineChecks = true }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(["beta"], adapter.Upgraded);
     }

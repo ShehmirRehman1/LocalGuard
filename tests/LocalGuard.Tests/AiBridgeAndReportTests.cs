@@ -155,7 +155,7 @@ public sealed class AiBridgeAndReportTests
             };
 
             var progressEvents = new List<BatchProgressEvent>();
-            var report = await svc.ExecutePlanAsync(plan, evt => progressEvents.Add(evt));
+            var report = await svc.ExecutePlanAsync(plan, evt => progressEvents.Add(evt), ct: TestContext.Current.CancellationToken);
 
             Assert.Equal(1, broker.BatchCalls);
             Assert.Equal(0, broker.SingleCalls);

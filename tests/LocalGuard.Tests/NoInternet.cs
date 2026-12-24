@@ -32,7 +32,7 @@ public sealed class NoInternetTests
     public async Task ARequestFromATest_NeverLeavesThisComputer()
     {
         using var client = RecordedHttp.CreateClient("Test", TimeSpan.FromSeconds(5));
-        var problem = await Assert.ThrowsAnyAsync<HttpRequestException>(() => client.GetAsync(new Uri("https://example.com/")));
+        var problem = await Assert.ThrowsAnyAsync<HttpRequestException>(() => client.GetAsync(new Uri("https://example.com/"), TestContext.Current.CancellationToken));
         Assert.Contains(NoInternet.DeadEnd, problem.ToString(), StringComparison.Ordinal);
     }
 }

@@ -17,7 +17,7 @@ public sealed class HonestLogTests : IDisposable
     public void Lines_are_numbered_and_carry_the_session_run_and_check()
     {
         var logger = new RotatingFileLogger(_dir);
-        using (RunContext.Begin("run-1", logger))
+        using (RunContext.Begin("run-1", logger, stop: TestContext.Current.CancellationToken))
         {
             logger.Info("Scanner", "one");
             logger.Log(new LogEvent(LogLevel.Warn, "check.end", "Checks", "two") { Check = "os.identity", Outcome = "Partial", DurationMs = 12 });

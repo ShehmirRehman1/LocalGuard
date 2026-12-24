@@ -74,9 +74,9 @@ public sealed class ElevationTrustTests : IDisposable
     public async Task Installer_ChangedAfterVerification_IsNotLaunched()
     {
         var path = Path.Combine(_dir, "LocalGuard-Setup-9.9.9-win-x64.exe");
-        await File.WriteAllTextAsync(path, "verified bytes");
-        var hash = Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(path)));
-        await File.WriteAllTextAsync(path, "swapped bytes!");
+        await File.WriteAllTextAsync(path, "verified bytes", TestContext.Current.CancellationToken);
+        var hash = Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken)));
+        await File.WriteAllTextAsync(path, "swapped bytes!", TestContext.Current.CancellationToken);
 
         Assert.Contains("changed", await OwnInstaller.StartAsync(path, _dir, hash), StringComparison.OrdinalIgnoreCase);
         Assert.NotNull(await OwnInstaller.StartAsync(path, _dir, null));

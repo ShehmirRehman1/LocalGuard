@@ -45,7 +45,7 @@ public sealed class BrokenUpdateInPipelineTests : IDisposable
         var engine = new ChronologicalPipelineEngine(orchestrator, new Helper(this), new PackageAdapterRegistry([manager], NullLocalGuardLogger.Instance), _db, NullLocalGuardLogger.Instance);
         var said = new List<PipelineLogEntry>();
 
-        var result = await engine.RunAsync(new PipelineOptions { CreateRestorePointBeforeChanges = false, MinFreeSystemDriveGb = 1, Unattended = unattended }, onLog: said.Add);
+        var result = await engine.RunAsync(new PipelineOptions { CreateRestorePointBeforeChanges = false, MinFreeSystemDriveGb = 1, Unattended = unattended }, onLog: said.Add, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(versionAfterwards, _version);
         Assert.Contains(says, Assert.Single(result.VerificationItems).Details, StringComparison.Ordinal);

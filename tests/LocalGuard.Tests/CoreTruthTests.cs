@@ -43,7 +43,7 @@ public sealed class CoreTruthTests : IDisposable
     public void A_check_with_a_gap_is_not_made_whole_by_one_good_answer()
     {
         var ledger = new ScanLedger(CheckPlatforms.Windows);
-        using (RunContext.Begin("run", NullLocalGuardLogger.Instance, ledger)) Checks.Run("security.uac", check => check.Partly("One part gave no answer."));
+        using (RunContext.Begin("run", NullLocalGuardLogger.Instance, ledger, TestContext.Current.CancellationToken)) Checks.Run("security.uac", check => check.Partly("One part gave no answer."));
         ledger.ApplyResults(
         [
             new() { Id = "uac", Status = HealthStatus.Healthy },
@@ -140,7 +140,7 @@ public sealed class CoreTruthTests : IDisposable
         File.WriteAllText(service.OsvCacheFilePath, "{ broken");
         var inventory = new SoftwareInventory { Applications = [new() { Name = "left-pad", PackageId = "left-pad", Source = "npm", Version = "1.0.0" }] };
         var ledger = new ScanLedger(CheckPlatforms.Windows);
-        using (RunContext.Begin("run", NullLocalGuardLogger.Instance, ledger)) service.ApplyTo(new(), inventory, new(), new());
+        using (RunContext.Begin("run", NullLocalGuardLogger.Instance, ledger, TestContext.Current.CancellationToken)) service.ApplyTo(new(), inventory, new(), new());
         Assert.Equal(CheckOutcome.CouldNotCheck, ledger.ToCoverage().Checks.Single(c => c.Id == "security.holes.packages").Outcome);
     }
 
@@ -151,7 +151,7 @@ public sealed class CoreTruthTests : IDisposable
         var inventory = new SoftwareInventory { Applications = [new() { Name = "left-pad", PackageId = "left-pad", Source = "npm", Version = "1.0.0" }] };
         using var handler = new FixedAnswer("""{"results":[]}""");
         using var client = new HttpClient(handler);
-        Assert.False((await service.RefreshOsvAdvisoriesAsync(inventory, client)).Succeeded);
+        Assert.False((await service.RefreshOsvAdvisoriesAsync(inventory, client, TestContext.Current.CancellationToken)).Succeeded);
         Assert.False(File.Exists(service.OsvCacheFilePath));
     }
 

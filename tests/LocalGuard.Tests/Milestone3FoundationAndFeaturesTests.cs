@@ -184,7 +184,7 @@ public sealed class Milestone3FoundationAndFeaturesTests
             using var handler = new StubHttpMessageHandler(osvResponse);
             using var httpClient = new HttpClient(handler);
 
-            var (ok, osvCount, _) = await service.RefreshOsvAdvisoriesAsync(vulnInventory, httpClient);
+            var (ok, osvCount, _) = await service.RefreshOsvAdvisoriesAsync(vulnInventory, httpClient, TestContext.Current.CancellationToken);
             Assert.True(ok);
             Assert.Equal(1, osvCount);
 

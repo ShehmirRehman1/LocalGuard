@@ -390,9 +390,9 @@ public sealed class HoleFeedTests : IDisposable
     {
         var store = new HoleFeedStore(_dir, publicKeySpki: Spki);
         await Download(store, HoleFeedEnvelope.Pack(Feed(), _key));
-        var bytes = await File.ReadAllBytesAsync(store.FilePath);
+        var bytes = await File.ReadAllBytesAsync(store.FilePath, TestContext.Current.CancellationToken);
         bytes[^1] ^= 0x01;
-        await File.WriteAllBytesAsync(store.FilePath, bytes);
+        await File.WriteAllBytesAsync(store.FilePath, bytes, TestContext.Current.CancellationToken);
 
         Assert.Null(new HoleFeedStore(_dir, publicKeySpki: Spki).Current);
     }

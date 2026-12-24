@@ -163,10 +163,10 @@ public sealed class SaferUpdatesTests : IDisposable
     {
         _db.SetUpdateWaitDays(0);
         var adapter = new FakeAdapter { Fail = true };
-        for (var i = 0; i < 2; i++) await Service(adapter).ExecutePlanAsync(PlanFor(Update("alpha")));
+        for (var i = 0; i < 2; i++) await Service(adapter).ExecutePlanAsync(PlanFor(Update("alpha")), ct: TestContext.Current.CancellationToken);
         Assert.Equal(PlanItemDisposition.WillUpdate, Decide(Update("alpha"), _db.GetUpdateHoldRules()).Disposition);
 
-        await Service(adapter).ExecutePlanAsync(PlanFor(Update("alpha")));
+        await Service(adapter).ExecutePlanAsync(PlanFor(Update("alpha")), ct: TestContext.Current.CancellationToken);
 
         var held = Decide(Update("alpha"), _db.GetUpdateHoldRules());
         Assert.Equal(PlanItemDisposition.KeepsFailing, held.Disposition);
@@ -181,7 +181,7 @@ public sealed class SaferUpdatesTests : IDisposable
     public async Task ManagerClaimsSuccessButOldVersionStays_CountsAsAFailure()
     {
         var adapter = new FakeAdapter { Apply = false };
-        for (var i = 0; i < 3; i++) await Service(adapter).ExecutePlanAsync(PlanFor(Update("alpha")));
+        for (var i = 0; i < 3; i++) await Service(adapter).ExecutePlanAsync(PlanFor(Update("alpha")), ct: TestContext.Current.CancellationToken);
         Assert.Equal(PlanItemDisposition.KeepsFailing, Decide(Update("alpha"), _db.GetUpdateHoldRules()).Disposition);
     }
 
@@ -190,7 +190,7 @@ public sealed class SaferUpdatesTests : IDisposable
     {
         _db.RecordUpdateFailure(Update("alpha"), "boom", Now);
         _db.RecordUpdateFailure(Update("alpha"), "boom", Now);
-        await Service(new FakeAdapter()).ExecutePlanAsync(PlanFor(Update("alpha")));
+        await Service(new FakeAdapter()).ExecutePlanAsync(PlanFor(Update("alpha")), ct: TestContext.Current.CancellationToken);
         Assert.Equal(0, Assert.Single(_db.GetTrackedUpdates()).Failures);
     }
 

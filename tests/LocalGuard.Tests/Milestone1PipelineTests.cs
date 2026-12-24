@@ -69,7 +69,7 @@ public sealed class Milestone1PipelineTests
                 await writer.WriteLineAsync(JsonSerializer.Serialize(new BrokerStreamEvent { EventType = "StepStarted", StepId = "s1", Message = "Starting step 1" }, lineOptions));
                 await writer.WriteLineAsync(JsonSerializer.Serialize(new BrokerStreamEvent { EventType = "OutputLine", StepId = "s1", Message = "https://bob:pass123@proxy.local:8080" }, lineOptions));
                 await writer.WriteLineAsync(JsonSerializer.Serialize(new BrokerStreamEvent { EventType = "StepCompleted", StepId = "s1", Succeeded = true, ExitCode = 0, Message = "Done" }, lineOptions));
-                await writer.FlushAsync();
+                await writer.FlushAsync(TestContext.Current.CancellationToken);
             }
             validStream.Position = 0;
 
@@ -89,7 +89,7 @@ public sealed class Milestone1PipelineTests
             {
                 await writer.WriteLineAsync(JsonSerializer.Serialize(new BrokerStreamEvent { EventType = "Auth", Message = "attacker-token" }, lineOptions));
                 await writer.WriteLineAsync(JsonSerializer.Serialize(new BrokerStreamEvent { EventType = "OutputLine", Message = "Should not be read" }, lineOptions));
-                await writer.FlushAsync();
+                await writer.FlushAsync(TestContext.Current.CancellationToken);
             }
             badStream.Position = 0;
 
@@ -116,7 +116,7 @@ public sealed class Milestone1PipelineTests
                 IncludeOnlineChecks = true,
                 DryRun = true,
                 CreateRestorePointBeforeChanges = true
-            });
+            }, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.True(result.SafetyGuardPassed);
             Assert.Equal(PipelineStageStatus.Succeeded, result.Stages.First(s => s.Stage == PipelineStageId.Discover).Status);
@@ -148,7 +148,7 @@ public sealed class Milestone1PipelineTests
                 IncludeOnlineChecks = true,
                 DryRun = false,
                 MinFreeSystemDriveGb = 2.0
-            });
+            }, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.False(result.SafetyGuardPassed);
             Assert.Equal(PipelineStageStatus.Failed, result.Stages.First(s => s.Stage == PipelineStageId.Safeguard).Status);
@@ -177,7 +177,7 @@ public sealed class Milestone1PipelineTests
                 IncludeOnlineChecks = true,
                 DryRun = false,
                 CreateRestorePointBeforeChanges = true
-            });
+            }, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.True(result.SafetyGuardPassed);
             Assert.Equal(1, broker.BatchCallCount);

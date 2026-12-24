@@ -94,7 +94,7 @@ public sealed class PhaseFAppUpdatesAndGuiParityTests
         });
         using var svc = new AppUpdateService(httpHandler: handler, currentVersionOverride: "0.7.0");
 
-        var result = await svc.CheckForUpdateAsync();
+        var result = await svc.CheckForUpdateAsync(ct: TestContext.Current.CancellationToken);
         Assert.True(result.IsUpdateAvailable);
         Assert.Equal("0.8.0", result.LatestVersion);
         Assert.Equal("LocalGuard-Setup-0.8.0-win-x64.exe", result.InstallerFileName);
@@ -103,7 +103,7 @@ public sealed class PhaseFAppUpdatesAndGuiParityTests
         Assert.Contains("faster scans", result.ReleaseNotesSummary, StringComparison.OrdinalIgnoreCase);
 
         // When prereleases are excluded, beta release is ignored
-        var stableOnly = await svc.CheckForUpdateAsync(includePrereleases: false);
+        var stableOnly = await svc.CheckForUpdateAsync(includePrereleases: false, ct: TestContext.Current.CancellationToken);
         Assert.False(stableOnly.IsUpdateAvailable);
     }
 
@@ -144,7 +144,7 @@ public sealed class PhaseFAppUpdatesAndGuiParityTests
             }))
             using (var svc = new AppUpdateService(httpHandler: goodHandler, currentVersionOverride: "0.7.0"))
             {
-                var ok = await svc.DownloadAndVerifyInstallerAsync(release, tempDir);
+                var ok = await svc.DownloadAndVerifyInstallerAsync(release, tempDir, ct: TestContext.Current.CancellationToken);
                 Assert.True(ok.Succeeded);
                 Assert.NotNull(ok.VerifiedFilePath);
                 Assert.True(File.Exists(ok.VerifiedFilePath));
@@ -174,7 +174,7 @@ public sealed class PhaseFAppUpdatesAndGuiParityTests
             }))
             using (var svc = new AppUpdateService(httpHandler: badHandler, currentVersionOverride: "0.7.0"))
             {
-                var bad = await svc.DownloadAndVerifyInstallerAsync(release, mismatchDir);
+                var bad = await svc.DownloadAndVerifyInstallerAsync(release, mismatchDir, ct: TestContext.Current.CancellationToken);
                 Assert.False(bad.Succeeded);
                 Assert.Contains("SHA-256", bad.ErrorMessage, StringComparison.OrdinalIgnoreCase);
                 Assert.Empty(Directory.GetFiles(mismatchDir));
@@ -188,7 +188,7 @@ public sealed class PhaseFAppUpdatesAndGuiParityTests
             }))
             using (var svc = new AppUpdateService(httpHandler: missingHandler, currentVersionOverride: "0.7.0"))
             {
-                var missing = await svc.DownloadAndVerifyInstallerAsync(release, missingDir);
+                var missing = await svc.DownloadAndVerifyInstallerAsync(release, missingDir, ct: TestContext.Current.CancellationToken);
                 Assert.False(missing.Succeeded);
                 Assert.Empty(Directory.GetFiles(missingDir));
             }

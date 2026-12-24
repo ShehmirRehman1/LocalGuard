@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Xunit;
 
 namespace LocalGuard.Tests;
@@ -8,12 +9,14 @@ public sealed class WindowsFactAttribute : FactAttribute
 {
     internal const string Reason = "Only for Windows";
 
-    public WindowsFactAttribute() => Skip = OperatingSystem.IsWindows() ? null : Reason;
+    public WindowsFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber) => Skip = OperatingSystem.IsWindows() ? null : Reason;
 }
 
 /// <summary>Like <see cref="WindowsFactAttribute"/>, with data.</summary>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class WindowsTheoryAttribute : TheoryAttribute
 {
-    public WindowsTheoryAttribute() => Skip = OperatingSystem.IsWindows() ? null : WindowsFactAttribute.Reason;
+    public WindowsTheoryAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber) => Skip = OperatingSystem.IsWindows() ? null : WindowsFactAttribute.Reason;
 }

@@ -60,7 +60,7 @@ public sealed class AppFoldersTests
         try
         {
             var program = Path.Combine(dir.CreateSubdirectory("Acme").FullName, "acme.exe");
-            await File.WriteAllTextAsync(program, "x");
+            await File.WriteAllTextAsync(program, "x", TestContext.Current.CancellationToken);
             var registry = Placed(program).Set(RegistryArea.Machine, Entry, "DisplayName", "Acme Paint").Set(RegistryArea.Machine, Entry, "Publisher", "Acme Inc.").Set(RegistryArea.Machine, Entry, "DisplayVersion", "1.0");
             using var service = new MakerUpdateService(new LocalGuardDb(Path.Combine(dir.FullName, "t.db")), NullLocalGuardLogger.Instance, registry, _ => (true, "Acme Inc."), null, dir.FullName, null);
 

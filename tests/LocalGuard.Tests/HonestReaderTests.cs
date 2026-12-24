@@ -160,13 +160,13 @@ public sealed class HonestReaderTests
     {
         var log = new ListLog();
         var ledger = new ScanLedger(CheckPlatforms.Windows);
-        using (RunContext.Begin("run1", log, ledger))
+        using (RunContext.Begin("run1", log, ledger, TestContext.Current.CancellationToken))
         {
             using var answer = new HttpResponseMessage();
             using var handler = new Answering(answer);
             using var client = RecordedHttp.CreateClient("Test list", TimeSpan.FromSeconds(5), handler);
-            await client.GetAsync(new Uri("https://example.test/list?name=private"));
-            await Assert.ThrowsAsync<HttpRequestException>(() => client.GetAsync(new Uri("https://example.test/fail")));
+            await client.GetAsync(new Uri("https://example.test/list?name=private"), TestContext.Current.CancellationToken);
+            await Assert.ThrowsAsync<HttpRequestException>(() => client.GetAsync(new Uri("https://example.test/fail"), TestContext.Current.CancellationToken));
         }
 
         var contact = Assert.Single(ledger.ToCoverage().NetworkContacts);

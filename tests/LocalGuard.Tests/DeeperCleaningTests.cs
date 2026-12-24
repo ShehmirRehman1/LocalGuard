@@ -154,7 +154,7 @@ public sealed class DeeperCleaningTests : IDisposable
         foreach (var file in kept.Concat(gone))
         {
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            await File.WriteAllTextAsync(file, "x");
+            await File.WriteAllTextAsync(file, "x", TestContext.Current.CancellationToken);
         }
 
         foreach (var id in new[] { "scoop-cache", "bun-cache", "deno-cache" }) Assert.True((await CleanAsync(id)).IsComplete);
@@ -175,7 +175,7 @@ public sealed class DeeperCleaningTests : IDisposable
         Put(Path.Combine("local", "Google", "Chrome", "User Data", "Default", "Cache"), "b");
         var db = new LocalGuardDb(Path.Combine(_root, "db", "test.db"));
 
-        var (_, _, summary) = await new SafeCacheCleaner(db, () => CachePlaces.Find(_folders), NullLocalGuardLogger.Instance, _ => true).CleanSelectedCachesAsync(["pnpm-cache", "scoop-cache", "browser-cache-chrome"]);
+        var (_, _, summary) = await new SafeCacheCleaner(db, () => CachePlaces.Find(_folders), NullLocalGuardLogger.Instance, _ => true).CleanSelectedCachesAsync(["pnpm-cache", "scoop-cache", "browser-cache-chrome"], TestContext.Current.CancellationToken);
 
         Assert.Contains("2.0 MB freed in 1 place)", summary, StringComparison.Ordinal);
     }

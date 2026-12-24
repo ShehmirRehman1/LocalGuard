@@ -297,7 +297,7 @@ public sealed class Phase3C1PlatformProvidersSecurityTests : IDisposable
             registryZero,
             dbZero);
 
-        var blockedRun = await zeroDiskEngine.RunAsync(new PipelineOptions { MinFreeSystemDriveGb = 5.0 });
+        var blockedRun = await zeroDiskEngine.RunAsync(new PipelineOptions { MinFreeSystemDriveGb = 5.0 }, cancellationToken: TestContext.Current.CancellationToken);
         Assert.False(blockedRun.SafetyGuardPassed);
         Assert.Contains(blockedRun.SafetyWarnings, w => w.Contains("0.0 GB", StringComparison.OrdinalIgnoreCase));
 
@@ -340,7 +340,7 @@ public sealed class Phase3C1PlatformProvidersSecurityTests : IDisposable
             registryExec,
             dbExec);
 
-        var execRun = await execEngine.RunAsync(new PipelineOptions { CreateRestorePointBeforeChanges = false });
+        var execRun = await execEngine.RunAsync(new PipelineOptions { CreateRestorePointBeforeChanges = false }, cancellationToken: TestContext.Current.CancellationToken);
         Assert.True(execRun.SafetyGuardPassed);
 
         var elevatedVerif = execRun.VerificationItems.Single(v => v.Id == "KB5001");

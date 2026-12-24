@@ -121,19 +121,19 @@ public sealed class ElevatedProcessTests
 #pragma warning disable CA2025 // the reading is awaited below, before the pipe is closed
         await using var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
         await using var helper = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
-        await Task.WhenAll(server.WaitForConnectionAsync(), helper.ConnectAsync());
+        await Task.WhenAll(server.WaitForConnectionAsync(TestContext.Current.CancellationToken), helper.ConnectAsync(TestContext.Current.CancellationToken));
         using var stop = new CancellationTokenSource();
         var heard = new List<string>();
 
         var reading = BrokerClient.AuthenticateAndReadStreamAsync(server, "token", e => { heard.Add(e.EventType); if (e.EventType == "StepStarted") stop.Cancel(); }, stop.Token);
         await SendAsync("""{"eventType":"Auth","message":"token"}""");
         await SendAsync("""{"eventType":"StepStarted","stepId":"1","message":"a"}""");
-        while (!stop.IsCancellationRequested) await Task.Delay(10);
+        while (!stop.IsCancellationRequested) await Task.Delay(10, TestContext.Current.CancellationToken);
         // Nobody reading would make this wait for ever, and the helper could not write its result
-        await SendAsync("""{"eventType":"StepCompleted","stepId":"1","message":"b"}""").WaitAsync(TimeSpan.FromSeconds(5));
+        await SendAsync("""{"eventType":"StepCompleted","stepId":"1","message":"b"}""").WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         await helper.DisposeAsync();
 
-        Assert.True(await reading.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.True(await reading.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
         Assert.Equal(["StepStarted", "StepCompleted"], heard);
 #pragma warning restore CA2025
 

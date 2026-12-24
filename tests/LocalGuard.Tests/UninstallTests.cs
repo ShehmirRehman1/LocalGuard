@@ -258,15 +258,15 @@ public sealed class UninstallTests : IDisposable
         ProgramUninstaller With(FakeProcess process) => new(new ChangingRegistry(() => registry), () => process, Quick, NullLocalGuardLogger.Instance);
         var endless = Enumerable.Repeat<Action?>(null, 100_000).ToArray();
 
-        Assert.Equal(UninstallOutcome.Cancelled, (await With(new FakeProcess(StartResult.Cancelled)).RunAsync(app, command, default)).Outcome);
-        Assert.Equal(UninstallOutcome.CouldNotStart, (await With(new FakeProcess(StartResult.Failed)).RunAsync(app, command, default)).Outcome);
-        Assert.Equal(UninstallOutcome.StillInstalled, (await With(new FakeProcess(StartResult.Started, null, null)).RunAsync(app, command, default)).Outcome);
-        Assert.Equal(UninstallOutcome.StillRunning, (await With(new FakeProcess(StartResult.Started, endless)).RunAsync(app, command, default)).Outcome);
+        Assert.Equal(UninstallOutcome.Cancelled, (await With(new FakeProcess(StartResult.Cancelled)).RunAsync(app, command, TestContext.Current.CancellationToken)).Outcome);
+        Assert.Equal(UninstallOutcome.CouldNotStart, (await With(new FakeProcess(StartResult.Failed)).RunAsync(app, command, TestContext.Current.CancellationToken)).Outcome);
+        Assert.Equal(UninstallOutcome.StillInstalled, (await With(new FakeProcess(StartResult.Started, null, null)).RunAsync(app, command, TestContext.Current.CancellationToken)).Outcome);
+        Assert.Equal(UninstallOutcome.StillRunning, (await With(new FakeProcess(StartResult.Started, endless)).RunAsync(app, command, TestContext.Current.CancellationToken)).Outcome);
 
         // The app goes, but a feedback page stays open
         var steps = endless.ToArray();
         steps[2] = () => registry = new FakeRegistry();
-        Assert.Equal(UninstallOutcome.Removed, (await With(new FakeProcess(StartResult.Started, steps)).RunAsync(app, command, default)).Outcome);
+        Assert.Equal(UninstallOutcome.Removed, (await With(new FakeProcess(StartResult.Started, steps)).RunAsync(app, command, TestContext.Current.CancellationToken)).Outcome);
     }
 
     [WindowsFact]

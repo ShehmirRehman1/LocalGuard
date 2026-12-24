@@ -24,7 +24,7 @@ public sealed class LivePlatformSmokeTests
             var (osHw, sec, soft, upd, diag, rec, _, _) = PlatformServiceFactory.CreateProviders(db, NullLocalGuardLogger.Instance);
             var orchestrator = new DeviceScanOrchestrator(osHw, sec, soft, upd, diag, rec, advisories, db, NullLocalGuardLogger.Instance);
 
-            var (snapshot, _) = await orchestrator.RunScanAsync(includeOnlineChecks: false);
+            var (snapshot, _) = await orchestrator.RunScanAsync(includeOnlineChecks: false, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.False(string.IsNullOrWhiteSpace(snapshot.OsInfo.Platform));
             Assert.NotEqual(OsLifecycleStatus.Unknown, snapshot.OsInfo.LifecycleStatus);

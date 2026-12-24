@@ -256,13 +256,13 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
         if (OperatingSystem.IsWindows())
         {
             var batPath = Path.Combine(_tempRoot, "wrapper.cmd");
-            await File.WriteAllTextAsync(batPath, "@echo off\r\necho %1\r\n");
+            await File.WriteAllTextAsync(batPath, "@echo off\r\necho %1\r\n", TestContext.Current.CancellationToken);
 
-            var blocked = await ProcessRunner.RunAsync(batPath, ["safe&calc.exe"], timeoutMs: 60_000);
+            var blocked = await ProcessRunner.RunAsync(batPath, ["safe&calc.exe"], timeoutMs: 60_000, cancellationToken: TestContext.Current.CancellationToken);
             Assert.False(blocked.Started);
             Assert.Contains("metacharacters", blocked.StdErr, StringComparison.OrdinalIgnoreCase);
 
-            var allowed = await ProcessRunner.RunAsync(batPath, ["harmless-pkg"], timeoutMs: 60_000);
+            var allowed = await ProcessRunner.RunAsync(batPath, ["harmless-pkg"], timeoutMs: 60_000, cancellationToken: TestContext.Current.CancellationToken);
             Assert.True(allowed.Started);
             Assert.Equal(0, allowed.ExitCode);
         }
@@ -310,7 +310,7 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
             ]
         };
 
-        var report = await svc.ExecutePlanAsync(plan);
+        var report = await svc.ExecutePlanAsync(plan, ct: TestContext.Current.CancellationToken);
         Assert.Equal(1, report.SucceededCount);
         Assert.False(report.Items[0].Verified);
 
