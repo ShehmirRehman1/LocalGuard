@@ -157,7 +157,7 @@ public sealed class HomePagesTests
         _home.Show(Troubled(), null);
         _home.Show(Fine(), null);
         Assert.Equal("This is solved", _home.Build("home/security.firewall")!.Title);
-        Assert.Equal("This is solved", _home.Build("home/hint/0")!.Title);
+        Assert.Equal("This is solved", _home.Build("home/hint/gone")!.Title);
     }
 
     [Theory]

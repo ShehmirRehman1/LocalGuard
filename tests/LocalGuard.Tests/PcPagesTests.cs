@@ -125,10 +125,10 @@ public sealed class PcPagesTests : IDisposable
         _stage.Show(Scan(_stage.Dir));
 
         Assert.Equal("Not fully known", _stage.At("pc").Row(TabNames.Drives)!.Value);
-        Assert.Equal("Not read", _stage.At("pc/drive/1").Row("Used up")!.Value);
-        Assert.Equal("Not read", _stage.At("pc/drive/1").Row("Errors when writing")!.Value);
+        Assert.Equal("Not read", _stage.At("pc/drive/Example USB").Row("Used up")!.Value);
+        Assert.Equal("Not read", _stage.At("pc/drive/Example USB").Row("Errors when writing")!.Value);
 
-        var read = _stage.At("pc/drive/0");
+        var read = _stage.At("pc/drive/Example SSD");
         Assert.Equal(["4%", "97%", "Not reported", "0"], new[] { "Used up", "Spare room left", "Errors when reading", "Errors when writing" }.Select(f => read.Row(f)!.Value));
     }
 

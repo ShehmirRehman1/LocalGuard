@@ -10,7 +10,7 @@ namespace LocalGuard.App.ViewModels;
 
 /// <summary>Protection of Windows, known holes and what starts by itself. It switches protections on and puts them back.</summary>
 /// <param name="change">Asks, runs one action of the administrator helper and scans again. The third value is what an undo puts back.</param>
-public sealed class SecurityViewModel(LocalAdvisoryService advisories, LocalGuardDb db, Shell shell, Func<BrokerActionId, string?, string?, string, Task<bool>> change)
+public sealed class SecurityViewModel(LocalAdvisoryService advisories, LocalGuardDb db, Shell shell, Func<BrokerActionId, string?, string?, string, Task<BrokerResult>> change)
 {
     private Dictionary<BrokerActionId, ToolRun> _runs = ToolRun.ReadAll(db);
 
@@ -58,13 +58,13 @@ public sealed class SecurityViewModel(LocalAdvisoryService advisories, LocalGuar
     {
         // Saved before the change, so a crash in between can never lose the old value
         Remember(id, currentValue);
-        if (!await change(BrokerActionId.ProtectionTurnOn, id, null, $"Turn on: {setting.Title}")) Forget(id);
+        if (await change(BrokerActionId.ProtectionTurnOn, id, null, $"Turn on: {setting.Title}") is { Succeeded: false, IsAnswerMissing: false }) Forget(id);
     });
 
     public Task UndoAsync(string id) => ChangeAsync(id, async setting =>
     {
         if (db.GetProtectionUndo(id) is not { } previous) return;
-        if (await change(BrokerActionId.ProtectionUndo, id, previous, $"Undo: {setting.Title}")) db.RemoveProtectionUndo(id);
+        if ((await change(BrokerActionId.ProtectionUndo, id, previous, $"Undo: {setting.Title}")).Succeeded) db.RemoveProtectionUndo(id);
     });
 
     public Task UpdateHoleListAsync() => LookUpAsync("RefreshSecurityList", "The person updated the list of known holes", "Downloading the list of known holes…", async () =>

@@ -98,6 +98,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Database upgrade steps:** there is one schema. A file with another layout, or a damaged one, is deleted and a new one is started. No copy is kept.
 
 ### Fixed
+- **One thing at a time:** the Scan buttons on the pages could start while an update or a cleaning was running. Now only one thing runs, and a click in between says what is still going on. Quitting in the middle asks first.
+- **A page stays about its own entry:** pages of doors, drives, holes, drivers and other lists were found by their number, so after a new scan an open page could show another entry, with a button that acted on it.
+- **A lost answer is not a "no":** when the administrator helper ends without an answer, LocalGuard says that it does not know, and keeps the old value of a protection so it can still be put back.
+- **Plans that were only partly saved** say so, and name the part.
+- **The list of known holes** leaves out records that their maker disputes, and those of online services that no PC has. Very old ratings no longer count as critical, and a list with too few attack forecasts is not released.
 - **Each app is listed once, under its real name:** an app that WinGet and Windows both know used to count twice, and cut-off names such as "Microsoft Visual C++ 2015-2022 Redist…" are now complete.
 - **No network warning for Windows itself:** programs that wait for connections are listed once with all their ports, and those of Windows are apart. The warning now counts only other programs, so it no longer shows on every PC.
 - **An update held back by an open app can be tried again** after closing the app, without a new scan.
@@ -220,6 +225,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **macOS:** Elevated batches no longer fail their own pipe-name check, and installing one system update no longer installs all of them.
 
 ### Security & Privacy
+- Every GitHub Action that builds or checks LocalGuard is fixed to one exact version, so a changed one cannot slip in. The build script only accepts the libraries that the project names.
 - **Nothing of your account runs as administrator:** the helper drops settings that load code into .NET programs, lets PowerShell load modules only from folders that belong to the administrators, and refuses a Chocolatey that another account could have changed.
 - Names and versions that end in a line break are refused everywhere.
 - All exports go through one privacy filter. It now also hides the user name outside of folder paths, private network addresses anywhere, Windows account numbers and e-mail addresses, and the report says what was hidden.

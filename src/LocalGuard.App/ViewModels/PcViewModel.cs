@@ -27,13 +27,15 @@ public sealed class PcViewModel(LocalGuardDb db, Shell shell)
         Tell();
     }
 
-    public async Task<bool> RunToolAsync(BrokerActionId tool, string reason)
+    public async Task RunToolAsync(BrokerActionId tool, string reason) => await RunAsync(tool, null, reason);
+
+    private async Task<bool> RunAsync(BrokerActionId tool, string? target, string reason)
     {
         Running = tool;
         Tell();
         try
         {
-            return (await shell.RunAsAdmin(tool, null, reason)).Succeeded;
+            return (await shell.RunAsAdmin(tool, target, reason)).Succeeded;
         }
         finally
         {
@@ -50,8 +52,7 @@ public sealed class PcViewModel(LocalGuardDb db, Shell shell)
     public async Task SaveDriversAsync()
     {
         var id = $"drivers-{DateTime.UtcNow:yyyyMMdd-HHmmss}";
-        var result = await shell.RunAsAdmin(BrokerActionId.ExportDriversBackup, id, "Copy of the installed drivers");
-        if (!result.Succeeded) return;
+        if (!await RunAsync(BrokerActionId.ExportDriversBackup, id, "Copy of the installed drivers")) return;
 
         var folder = Path.Combine(DriversFolder, id);
         if (!Directory.Exists(folder))

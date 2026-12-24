@@ -76,7 +76,7 @@ public sealed class WholeWindowTests
     [InlineData("storage/bin")]
     [InlineData("pc")]
     [InlineData("pc/drives")]
-    [InlineData("pc/drive/0")]
+    [InlineData("pc/drive/Example SSD")]
     [InlineData("pc/crashes")]
     [InlineData("pc/windows")]
     [InlineData("pc/tool/SfcScanNow")]
@@ -95,7 +95,7 @@ public sealed class WholeWindowTests
         env.Main.Navigate(path.Split('/')[0], path.Contains('/', StringComparison.Ordinal) ? path[(path.IndexOf('/', StringComparison.Ordinal) + 1)..] : null);
         settle();
         Picture(window, "s-" + path.Replace('/', '-'));
-        Assert.Equal(path, env.Main.Pages.Path);
+        IsOpen(env, path);
     });
 
     [Theory]
@@ -106,15 +106,15 @@ public sealed class WholeWindowTests
     [InlineData("security/extra")]
     [InlineData("security/extra/folder-protection")]
     [InlineData("security/holes")]
-    [InlineData("security/hole/1")]
+    [InlineData("security/hole/Example Browser|1.0")]
     [InlineData("security/unchecked")]
     [InlineData("security/closed")]
     [InlineData("security/start")]
-    [InlineData("security/start/app/1")]
-    [InlineData("security/start/service/0")]
-    [InlineData("security/start/task/0")]
+    [InlineData("security/start/app/Odd helper|Winlogon")]
+    [InlineData("security/start/service/examplesvc")]
+    [InlineData(@"security/start/task/\Example\Updater")]
     [InlineData("security/addons")]
-    [InlineData("security/addon/0")]
+    [InlineData("security/addon/Edge|Default|abc")]
     [InlineData("security/drivers")]
     public Task TheSecurityPages_AreDrawn(string path) => Opened((window, env, settle) =>
     {
@@ -123,7 +123,7 @@ public sealed class WholeWindowTests
         env.Main.Navigate("security", path == "security" ? null : path["security/".Length..]);
         settle();
         Picture(window, "z-" + path.Replace('/', '-'));
-        Assert.Equal(path, env.Main.Pages.Path);
+        IsOpen(env, path);
     });
 
     [Theory]
@@ -134,11 +134,11 @@ public sealed class WholeWindowTests
     [InlineData("network/wifi")]
     [InlineData("network/router")]
     [InlineData("network/devices")]
-    [InlineData("network/device/2")]
+    [InlineData("network/device/02:00:5E:00:53:03")]
     [InlineData("network/live")]
     [InlineData("network/live/LocalGuard.CutOff.BA02105C0FD5F2F1")]
     [InlineData("network/doors")]
-    [InlineData("network/door/1")]
+    [InlineData(@"network/door/C:\APPS\CHAT\CHAT.EXE")]
     [InlineData("network/programs")]
     [InlineData("network/saved")]
     public Task TheNetworkPages_AreDrawn(string path) => Opened((window, env, settle) =>
@@ -149,7 +149,7 @@ public sealed class WholeWindowTests
         env.Main.Navigate("network", path == "network" ? null : path["network/".Length..]);
         settle();
         Picture(window, "n-" + path.Replace('/', '-'));
-        Assert.Equal(path, env.Main.Pages.Path);
+        IsOpen(env, path);
     });
 
     [Theory]
@@ -159,7 +159,7 @@ public sealed class WholeWindowTests
     [InlineData("apps/copies/git")]
     [InlineData("apps/dev")]
     [InlineData("apps/ai")]
-    [InlineData("apps/server/0")]
+    [InlineData("apps/server/Editor|files")]
     [InlineData("apps/left")]
     public Task TheAppsPages_AreDrawn(string path) => Opened((window, env, settle) =>
     {
@@ -169,7 +169,7 @@ public sealed class WholeWindowTests
         env.Main.Navigate("apps", path == "apps" ? null : path["apps/".Length..]);
         settle();
         Picture(window, "a-" + path.Replace('/', '-').Replace(':', '-'));
-        Assert.Equal(path, env.Main.Pages.Path);
+        IsOpen(env, path);
         if (path != "apps") return;
 
         // Typing goes on while the rows below change
@@ -206,7 +206,7 @@ public sealed class WholeWindowTests
         env.Main.Navigate(parts[0], parts.Length > 1 ? parts[1] : null);
         settle();
         Picture(window, "v-" + path.Replace('/', '-').Replace(' ', '-'));
-        Assert.Equal(path, env.Main.Pages.Path);
+        IsOpen(env, path);
     });
 
 #if DEBUG
@@ -261,8 +261,15 @@ public sealed class WholeWindowTests
 
     internal static IEnumerable<T> Seen<T>(Window window) where T : Control => window.GetVisualDescendants().OfType<T>().Where(c => c.IsEffectivelyVisible);
 
+    private static void IsOpen(AppTestEnv env, string path)
+    {
+        Assert.Equal(path, env.Main.Pages.Path);
+        Assert.NotEqual("It is no longer there", env.Main.Pages.Current!.Title);
+    }
+
     internal static void Picture(Window window, string name)
     {
+        name = string.Concat(name.Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '.' ? c : '-'));
         if (Environment.GetEnvironmentVariable("LOCALGUARD_PICTURES") is not { Length: > 0 } folder) return;
         for (var end = DateTime.UtcNow.AddSeconds(name.StartsWith("w-", StringComparison.Ordinal) ? 1.1 : 0.4); DateTime.UtcNow < end; Thread.Sleep(20)) Settle();
         using var picture = window.CaptureRenderedFrame();

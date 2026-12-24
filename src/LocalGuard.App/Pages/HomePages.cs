@@ -180,7 +180,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
     {
         List<Group> groups = [];
         if (NotKnown.Count > 0) groups.Add(new Group("Not known yet", NotKnown.Select(RowOf)));
-        if (_todo.SmallHints.Count > 0) groups.Add(new Group("Small hints", _todo.SmallHints.Select((h, i) => new Row($"{i}", h.Title) { Path = $"{Hint}{i}" })) { Most = 5 });
+        if (_todo.SmallHints.Count > 0) groups.Add(new Group("Small hints", Hints.Select(h => new Row(h.Key, h.Item.Title) { Path = Hint + h.Key })) { Most = 5 });
         if (_scan?.TrendReport is { } trends)
         {
             groups.Add(trends.Indicators.Count == 0
@@ -245,10 +245,11 @@ public sealed class HomePages(HomeActions actions) : IPageSource
     /// <summary>A button on a page leads to another part of the app.</summary>
     public Action<string>? Opened { get; set; }
 
-    private Page HintPage(string number)
+    private List<(string Key, DiagnosticFinding Item)> Hints => _todo.SmallHints.Keyed(h => h.RuleId);
+
+    private Page HintPage(string key)
     {
-        if (!int.TryParse(number, out var index) || index >= _todo.SmallHints.Count) return Solved();
-        var hint = _todo.SmallHints[index];
+        if (Hints.FirstOrDefault(h => h.Key == key).Item is not { } hint) return Solved();
         var place = ElsewherePath(FindingPlaces.For(hint, _scan!.SecurityPosture));
         return new Page
         {

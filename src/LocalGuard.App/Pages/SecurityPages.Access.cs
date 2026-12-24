@@ -16,21 +16,21 @@ public sealed partial class SecurityPages
 
     private Page Starts()
     {
-        var apps = Now.StartupEntries.Index().Where(a => _startSearch.Finds(a.Item.Name, a.Item.Publisher ?? string.Empty, a.Item.Command, a.Item.Location)).ToList();
-        var services = Now.ThirdPartyServices.Index().Where(s => _startSearch.Finds(s.Item.DisplayName, s.Item.Publisher ?? string.Empty, s.Item.ImagePath)).ToList();
-        var tasks = Now.ScheduledTasks.Index().Where(t => _startSearch.Finds(t.Item.TaskName, t.Item.Action, t.Item.Author)).ToList();
+        var apps = StartApps.Where(a => _startSearch.Finds(a.Item.Name, a.Item.Publisher ?? string.Empty, a.Item.Command, a.Item.Location)).ToList();
+        var services = Services.Where(s => _startSearch.Finds(s.Item.DisplayName, s.Item.Publisher ?? string.Empty, s.Item.ImagePath)).ToList();
+        var tasks = Tasks.Where(t => _startSearch.Finds(t.Item.TaskName, t.Item.Action, t.Item.Author)).ToList();
         List<Group> groups = [];
         groups.AddGroup("In an unusual place", apps.Where(a => a.Item.IsUnusual).Select(AppRow), Tone.Wait, most: 6);
         groups.AddGroup("Apps", apps.Where(a => a.Item is { IsUnusual: false, IsSwitchedOff: false }).Select(AppRow), most: 5);
-        groups.AddGroup("Services", services.Select(s => new Row($"{s.Index}", s.Item.DisplayName) { Picture = _pictures.For(s.Item.DisplayName, s.Item.ServiceName), Value = Signed(s.Item.IsAuthenticodeSigned), Tone = SignedTone(s.Item.IsAuthenticodeSigned), Path = $"{Service}{s.Index}" }), most: 5);
-        groups.AddGroup("Planned tasks", tasks.Select(t => new Row($"{t.Index}", t.Item.TaskName) { Picture = _pictures.For(t.Item.TaskName, t.Item.TaskName), Value = Signed(t.Item.IsAuthenticodeSigned), Tone = SignedTone(t.Item.IsAuthenticodeSigned), Path = $"{PlannedTask}{t.Index}" }), most: 5);
+        groups.AddGroup("Services", services.Select(s => new Row(s.Key, s.Item.DisplayName) { Picture = _pictures.For(s.Item.DisplayName, s.Item.ServiceName), Value = Signed(s.Item.IsAuthenticodeSigned), Tone = SignedTone(s.Item.IsAuthenticodeSigned), Path = Service + s.Key }), most: 5);
+        groups.AddGroup("Planned tasks", tasks.Select(t => new Row(t.Key, t.Item.TaskName) { Picture = _pictures.For(t.Item.TaskName, t.Item.TaskName), Value = Signed(t.Item.IsAuthenticodeSigned), Tone = SignedTone(t.Item.IsAuthenticodeSigned), Path = PlannedTask + t.Key }), most: 5);
         groups.AddGroup("Switched off", apps.Where(a => a.Item is { IsUnusual: false, IsSwitchedOff: true }).Select(AppRow), most: 3);
         var all = StartingCount();
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [all > 0 ? new TextRow("nothing", "Nothing has this name.") : PageParts.Empty(_security.Scan, "SecurityPosture.StartupEntries", "Nothing from other companies starts by itself.")]));
         var unsigned = Now.StartupEntries.Count(a => a is { IsAuthenticodeSigned: false, IsSwitchedOff: false }) + Now.ThirdPartyServices.Count(s => s.IsAuthenticodeSigned == false) + Now.ScheduledTasks.Count(t => t.IsAuthenticodeSigned == false);
         return new Page
         {
-            Kind = PageKind.Hub, Title = all > 0 ? $"{Words.Count(all, "program")} {(all == 1 ? "starts" : "start")} by themselves" : TabNames.StartsWithWindows, Search = all > 0 ? _startSearch : null, Groups = groups,
+            Kind = PageKind.Hub, Title = all > 0 ? $"{Words.Count(all, "program")} {(all == 1 ? "starts by itself" : "start by themselves")}" : TabNames.StartsWithWindows, Search = all > 0 ? _startSearch : null, Groups = groups,
             Lead = unsigned > 0 ? $"{unsigned} without a signature of the maker." : string.Empty
         };
     }
@@ -38,7 +38,7 @@ public sealed partial class SecurityPages
     /// <summary>Everything that starts by itself. What the user switched off in the Task Manager does not.</summary>
     private int StartingCount() => Now.StartupEntries.Count(a => !a.IsSwitchedOff) + Now.ThirdPartyServices.Count + Now.ScheduledTasks.Count;
 
-    private Row AppRow((int Index, StartupEntry Item) app) => new($"{app.Index}", app.Item.Name) { Picture = _pictures.For(app.Item.Name, app.Item.Name), Value = Signed(app.Item.IsAuthenticodeSigned), Tone = SignedTone(app.Item.IsAuthenticodeSigned), Path = $"{StartApp}{app.Index}" };
+    private Row AppRow((string Key, StartupEntry Item) app) => new(app.Key, app.Item.Name) { Picture = _pictures.For(app.Item.Name, app.Item.Name), Value = Signed(app.Item.IsAuthenticodeSigned), Tone = SignedTone(app.Item.IsAuthenticodeSigned), Path = StartApp + app.Key };
 
     private Row FolderOf(string command) => new("folder", ButtonNames.OpenInstallFolder) { Icon = PageIcon.Folder, Outside = () => _security.OpenFolderOf(command) };
 
@@ -88,7 +88,7 @@ public sealed partial class SecurityPages
 
     private Page AddOns()
     {
-        var all = Now.BrowserExtensions.Index().OrderBy(e => e.Item.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        var all = BrowserAddOns.OrderBy(e => e.Item.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         List<Group> groups = [];
         groups.AddGroup("Not from a store", all.Where(e => e.Item.IsOutsideStore).Select(AddOnRow), Tone.Wait);
         foreach (var browser in all.Where(e => !e.Item.IsOutsideStore).GroupBy(e => e.Item.Browser, StringComparer.OrdinalIgnoreCase)) groups.AddGroup(browser.Key, browser.Select(AddOnRow), most: 6);
@@ -96,11 +96,11 @@ public sealed partial class SecurityPages
         return new Page { Kind = PageKind.Hub, Title = all.Count > 0 ? Words.Count(all.Count, "browser add-on") : TabNames.BrowserAddOns, Groups = groups };
     }
 
-    private Row AddOnRow((int Index, BrowserExtension Item) addOn)
+    private Row AddOnRow((string Key, BrowserExtension Item) addOn)
     {
         var state = addOn.Item.IsOn switch { true => "On", false => "Off", null => NotKnown };
         var isInSeveralProfiles = Now.BrowserExtensions.Count(e => e.Id == addOn.Item.Id && e.Browser == addOn.Item.Browser) > 1;
-        return new Row($"{addOn.Index}", addOn.Item.Name) { Value = isInSeveralProfiles ? $"{addOn.Item.Profile}, {state}" : state, Path = $"{AddOn}{addOn.Index}" };
+        return new Row(addOn.Key, addOn.Item.Name) { Value = isInSeveralProfiles ? $"{addOn.Item.Profile}, {state}" : state, Path = AddOn + addOn.Key };
     }
 
     private Page AddOnPage(BrowserExtension addOn)
@@ -119,8 +119,8 @@ public sealed partial class SecurityPages
 
     private Page DriverFiles()
     {
-        var all = Now.KernelDrivers;
-        var found = all.Index().Where(d => _driverSearch.Finds(d.Item.Path)).OrderBy(d => Path.GetFileName(d.Item.Path), StringComparer.OrdinalIgnoreCase).ToList();
+        var all = AllDriverFiles;
+        var found = all.Where(d => _driverSearch.Finds(d.Item.Path)).OrderBy(d => Path.GetFileName(d.Item.Path), StringComparer.OrdinalIgnoreCase).ToList();
         List<Group> groups = [];
         groups.AddGroup("Running", found.Where(d => d.Item.IsRunning).Select(DriverFileRow), most: 6, detail: $"{found.Count(d => d.Item.IsRunning)}");
         groups.AddGroup("Not running", found.Where(d => !d.Item.IsRunning).Select(DriverFileRow), most: 4, detail: $"{found.Count(d => !d.Item.IsRunning)}");
@@ -128,7 +128,7 @@ public sealed partial class SecurityPages
         return new Page { Kind = PageKind.Hub, Title = all.Count > 0 ? Words.Count(all.Count, "driver file") : TabNames.DriverFiles, Search = all.Count > 0 ? _driverSearch : null, Groups = groups };
     }
 
-    private static Row DriverFileRow((int Index, KernelDriverFile Item) driver) => new($"{driver.Index}", Path.GetFileName(driver.Item.Path)) { Path = $"{DriverFile}{driver.Index}" };
+    private static Row DriverFileRow((string Key, KernelDriverFile Item) driver) => new(driver.Key, Path.GetFileName(driver.Item.Path)) { Path = DriverFile + driver.Key };
 
     private Page DriverFilePage(KernelDriverFile driver)
     {

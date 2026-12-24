@@ -53,8 +53,8 @@ public sealed partial class UpdatesPages : IPageSource
             "updates/history" => HistoryPage(),
             _ when path.StartsWith(One, StringComparison.Ordinal) => AppPage(path[One.Length..]),
             _ when path.StartsWith(News, StringComparison.Ordinal) => NewsPage(path[News.Length..]),
-            _ when path.StartsWith(Result, StringComparison.Ordinal) => ResultPage(path[Result.Length..]),
-            _ when path.StartsWith(Crash, StringComparison.Ordinal) => CrashPage(path[Crash.Length..]),
+            _ when path.StartsWith(Result, StringComparison.Ordinal) => Results.PageOf(path[Result.Length..], ResultPage),
+            _ when path.StartsWith(Crash, StringComparison.Ordinal) => Crashing.PageOf(path[Crash.Length..], CrashPage),
             _ when path.StartsWith(Back, StringComparison.Ordinal) => BackPage(path[Back.Length..]),
             _ when path.StartsWith(Maker, StringComparison.Ordinal) => MakerPage(path[Maker.Length..]),
             _ => null
@@ -68,8 +68,8 @@ public sealed partial class UpdatesPages : IPageSource
         var ready = _updates.Ready();
         var urgent = ready.Where(IsUrgent).ToList();
         List<Group> groups = [];
-        groups.AddGroup("Last updates", _updates.LastResults.Select(ResultRow), most: 4, footer: _updates.LastSummary);
-        groups.AddGroup("Crash since their update", Crashing.Select((c, i) => new Row($"crash{i}", c.Name) { Picture = _pictures.For(c.Name, null), Value = $"{Words.Count(c.Crashes, "crash", "crashes")}", Path = Crash + i }), Tone.Bad);
+        groups.AddGroup("Last updates", Results.Select(ResultRow), most: 4, footer: _updates.LastSummary);
+        groups.AddGroup("Crash since their update", Crashing.Select(c => new Row($"crash {c.Key}", c.Item.Name) { Picture = _pictures.For(c.Item.Name, null), Value = $"{Words.Count(c.Item.Crashes, "crash", "crashes")}", Path = Crash + c.Key }), Tone.Bad);
         groups.AddGroup("Fix now", urgent.Select(RowOf), Tone.Bad);
         var waiting = UpdateGroup.All.Where(g => In(g).Exists(i => UpdatesViewModel.IsReady(i) && !IsUrgent(i))).ToList();
         groups.AddGroup("Can wait", waiting.Select(GroupRow), Tone.Wait);
@@ -91,7 +91,9 @@ public sealed partial class UpdatesPages : IPageSource
         };
     }
 
-    private List<UpdateTrouble> Crashing => _updates.Scan?.Updates.CrashingSinceUpdate ?? [];
+    private List<(string Key, UpdateTrouble Item)> Crashing => (_updates.Scan?.Updates.CrashingSinceUpdate ?? []).Keyed(c => $"{c.Source}:{c.Name}");
+
+    private List<(string Key, BatchExecutionItem Item)> Results => _updates.LastResults.Keyed(r => $"{r.Source}:{r.Id}");
 
     private List<string> WithoutAnswer => _updates.HasLookedOnline ? _updates.Scan!.Updates.FailedChecks : [];
 
@@ -236,10 +238,10 @@ public sealed partial class UpdatesPages : IPageSource
         }
     };
 
-    private Row ResultRow(BatchExecutionItem result, int index)
+    private Row ResultRow((string Key, BatchExecutionItem Item) result)
     {
-        var (text, tone) = InShort(result);
-        return new Row($"result{index}", result.Name) { Picture = _pictures.For(result.Name, result.Id), Value = text, Tone = tone, Path = Result + index };
+        var (text, tone) = InShort(result.Item);
+        return new Row($"result {result.Key}", result.Item.Name) { Picture = _pictures.For(result.Item.Name, result.Item.Id), Value = text, Tone = tone, Path = Result + result.Key };
     }
 
     private static (string Text, Tone Tone) InShort(BatchExecutionItem result) => result switch

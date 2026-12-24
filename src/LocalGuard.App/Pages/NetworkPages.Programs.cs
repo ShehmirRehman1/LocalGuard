@@ -71,7 +71,7 @@ public sealed partial class NetworkPages
 
     private Page Doors()
     {
-        var all = Now.Doors.Index().ToList();
+        var all = AllDoors;
         var gone = all.Where(d => d.Item.IsGone).ToList();
         List<Group> groups = [];
         groups.AddGroup("New", all.Where(d => d.Item is { IsNew: true, IsGone: false }).Select(DoorRow), Tone.Wait, most: 6);
@@ -88,9 +88,9 @@ public sealed partial class NetworkPages
 
     private static string PublicLead(int all, int open) => open == 0 ? string.Empty : open == all ? "Also open in public networks." : $"{open} of them also in public networks.";
 
-    private Row DoorRow((int Index, FirewallDoor Item) door) => new($"{door.Index}", door.Item.Name)
+    private Row DoorRow((string Key, FirewallDoor Item) door) => new(door.Key, door.Item.Name)
     {
-        Picture = _pictures.For(door.Item.Name, door.Item.Name), Path = $"{Door}{door.Index}", Value = door.Item.Openings.Count == 1 ? door.Item.Openings[0] : Words.Count(door.Item.Openings.Count, "opening"),
+        Picture = _pictures.For(door.Item.Name, door.Item.Name), Path = Door + door.Key, Value = door.Item.Openings.Count == 1 ? door.Item.Openings[0] : Words.Count(door.Item.Openings.Count, "opening"),
         Button = door.Item is { IsNew: true, IsGone: false } ? _shell.RowButton(ButtonNames.IKnowIt, () => Known(door.Item)) : null
     };
 
@@ -137,13 +137,13 @@ public sealed partial class NetworkPages
 
     private Page WaitingPrograms()
     {
-        var all = Listeners.Index().OrderBy(l => l.Item.ProcessName, StringComparer.OrdinalIgnoreCase).ThenBy(l => l.Item.Port).GroupBy(l => l.Item.ProcessName, StringComparer.OrdinalIgnoreCase).ToList();
-        var outside = all.Where(p => p.Any(l => l.Item.IsExposedExternally)).ToList();
+        var all = Listeners.OrderBy(l => l.ProcessName, StringComparer.OrdinalIgnoreCase).ThenBy(l => l.Port).GroupBy(l => l.ProcessName, StringComparer.OrdinalIgnoreCase).ToList();
+        var outside = all.Where(p => p.Any(l => l.IsExposedExternally)).ToList();
         var changed = _network.Scan?.SecurityPosture.CustomHostsEntries ?? [];
         List<Group> groups = [];
         var apps = outside.Where(p => !WindowsParts.Has(p.Key)).ToList();
-        groups.AddGroup("From your network", apps.Select(p => ProgramRow([.. p.Where(l => l.Item.IsExposedExternally)])), most: 8);
-        groups.AddGroup("Parts of Windows", outside.Except(apps).Select(p => ProgramRow([.. p.Where(l => l.Item.IsExposedExternally)])), most: 3);
+        groups.AddGroup("From your network", apps.Select(p => ProgramRow([.. p.Where(l => l.IsExposedExternally)])), most: 8);
+        groups.AddGroup("Parts of Windows", outside.Except(apps).Select(p => ProgramRow([.. p.Where(l => l.IsExposedExternally)])), most: 3);
         groups.AddGroup("Only from this PC", all.Except(outside).Select(p => ProgramRow([.. p])), most: 4);
         if (all.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_network.Scan, "SecurityPosture.NetworkListeners", "No program waits for connections.")]));
         groups.Add(new Group("Changed web addresses", changed.Count > 0 ? changed.Select((h, i) => new TextRow($"{i}", h)) : [PageParts.Empty(_network.Scan, "SecurityPosture.CustomHostsEntries", "None.")]) { Most = 5 });
@@ -154,12 +154,12 @@ public sealed partial class NetworkPages
         };
     }
 
-    private Row ProgramRow(List<(int Index, NetworkListenerEntry Item)> ports)
+    private Row ProgramRow(List<NetworkListenerEntry> ports)
     {
-        var numbers = ports.Select(p => p.Item.Port).Distinct().Order().ToList();
-        return new Row($"{ports[0].Index}", NameOf(ports[0].Item))
+        var numbers = ports.Select(p => p.Port).Distinct().Order().ToList();
+        return new Row(ports[0].ProcessName, NameOf(ports[0]))
         {
-            Picture = _pictures.For(NameOf(ports[0].Item), ports[0].Item.ProcessName), Path = $"{Port}{ports[0].Index}",
+            Picture = _pictures.For(NameOf(ports[0]), ports[0].ProcessName), Path = Port + ports[0].ProcessName,
             Value = numbers.Count == 1 ? $"Port {numbers[0]}" : numbers.Count > 3 ? Words.Count(numbers.Count, "port") : $"Ports {string.Join(", ", numbers)}"
         };
     }

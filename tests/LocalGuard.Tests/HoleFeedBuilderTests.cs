@@ -150,6 +150,65 @@ public sealed class HoleFeedBuilderTests
     public void DisputedRecords_AreLeftOut() =>
         Assert.Empty(Build(Product("app", "acme:app"), Cve("CVE-2026-0011", "acme:app:*:*:*:*:*:*:*:*", Before2, "DISPUTED: The project says this is not a hole.")));
 
+    private static NvdCve With(NvdCve cve, params string[] tags)
+    {
+        cve.CveTags = [new NvdCveTag { Tags = [.. tags] }];
+        return cve;
+    }
+
+    [Theory]
+    [InlineData("disputed", 0)]
+    [InlineData("exclusively-hosted-service", 0)] // a hole in a website that no installed app has
+    [InlineData("unsupported-when-assigned", 1)] // an old version that is no longer cared for has the hole all the same
+    public void RecordsThatNvdMarksAsNotReal_AreLeftOut(string tag, int left) =>
+        Assert.Equal(left, Build(Product("app", "acme:app"), With(Cve("CVE-2026-0012", "acme:app:*:*:*:*:*:*:*:*", Before2), tag)).Count);
+
+    [Fact]
+    public void HolesThatWereWithdrawn_AreNotCalledLost()
+    {
+        var factory = new HoleFeedFactory([Product("app", "acme:app")]);
+        for (var i = 10; i < 30; i++)
+        {
+            var cve = Cve($"CVE-2026-00{i}", "acme:app:*:*:*:*:*:*:*:*", Before2);
+            factory.Add(i < 15 ? With(cve, "disputed") : cve);
+        }
+
+        HoleFeed Feed(int first) => new() { GeneratedUtc = Now, AbusedDrivers = EnoughDrivers(), MakerReleases = EnoughReleases(), Products = [new HoleProduct { Id = "app", Name = "App", Holes = [new HoleRange { Ids = [.. Enumerable.Range(first, 30 - first).Select(i => $"CVE-2026-00{i}")] }] }, Big()] };
+        Assert.Empty(factory.FindProblems(Feed(15), Now, 1800, 300_000, Feed(10)));
+        Assert.Contains("App lost", Assert.Single(factory.FindProblems(Feed(20), Now, 1800, 300_000, Feed(10))), StringComparison.Ordinal);
+    }
+
+    private static HoleProduct Big() => new() { Id = "big", Name = "Big", Holes = [new HoleRange { Ids = [.. Enumerable.Range(0, 5000).Select(i => $"CVE-2020-{i}")] }] };
+
+    [Theory]
+    [InlineData(10.0, null, FindingSeverity.High)] // the old scale has no "critical"
+    [InlineData(7.5, null, FindingSeverity.High)]
+    [InlineData(2.1, null, FindingSeverity.Low)]
+    [InlineData(10.0, 5.0, FindingSeverity.Medium)] // a newer score always wins
+    public void OldRecords_KeepTheirOldScore(double old, double? newer, FindingSeverity expected)
+    {
+        var cve = Cve("CVE-2009-0001", "acme:app:*:*:*:*:*:*:*:*", Before2, score: newer ?? 0);
+        if (newer is null) cve.Metrics.V31.Clear();
+        cve.Metrics.V2 = [new NvdMetric { CvssData = new NvdCvss { BaseScore = old } }];
+        Assert.Equal(expected, Assert.Single(Build(Product("app", "acme:app"), cve)).Severity);
+    }
+
+    [Fact]
+    public void TheTagsAndOldScoresOfARealRecord_AreRead()
+    {
+        var cve = JsonSerializer.Deserialize<NvdCve>("{\"id\":\"CVE-2009-0002\",\"cveTags\":[{\"sourceIdentifier\":\"cve@example.org\",\"tags\":[\"disputed\"]}],\"metrics\":{\"cvssMetricV2\":[{\"cvssData\":{\"baseScore\":9.3}}]}}", Options)!;
+        Assert.Equal("disputed", Assert.Single(Assert.Single(cve.CveTags).Tags));
+        Assert.Equal(9.3, Assert.Single(cve.Metrics.V2).CvssData.BaseScore);
+    }
+
+    [Theory]
+    [InlineData("2027-01-01", 2026)] // the file of the new year does not exist yet
+    [InlineData("2027-01-14", 2026)]
+    [InlineData("2027-01-16", 2027)]
+    [InlineData("2026-12-24", 2026)]
+    public void OnNewYearsDay_TheListIsStillBuilt(string newestSource, int lastYearNeeded) =>
+        Assert.Equal(lastYearNeeded, HoleFeedFactory.LastYearNeeded(DateTimeOffset.Parse(newestSource, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal)));
+
     [Fact]
     public void MozillaStyleRecords_ListSafeVersions_AndKeepReleaseAndLongTermApart()
     {
@@ -178,17 +237,17 @@ public sealed class HoleFeedBuilderTests
         product.MustHaveHoles = true;
         var factory = new HoleFeedFactory([product]);
         var feed = factory.Build(new HashSet<string>(), new Dictionary<string, double>(), Now);
-        Assert.Equal(5, factory.FindProblems(feed, Now.AddDays(-5), 10).Count);
+        Assert.Equal(6, factory.FindProblems(feed, Now.AddDays(-5), 10, 10).Count);
 
         factory.Add(Cve("CVE-2026-0010", "acme:app:*:*:*:*:*:*:*:*", Before2));
         feed = factory.Build(new HashSet<string>(), new Dictionary<string, double>(), Now);
         feed.AbusedDrivers = EnoughDrivers();
         feed.MakerReleases = EnoughReleases();
-        Assert.Empty(factory.FindProblems(feed, Now.AddDays(-1), 1800));
+        Assert.Empty(factory.FindProblems(feed, Now.AddDays(-1), 1800, 300_000));
 
         var yesterday = new HoleFeed { Products = [new HoleProduct { Id = "app", Holes = [new HoleRange { Ids = ["CVE-1", "CVE-2", "CVE-3"] }] }] };
-        Assert.All(factory.FindProblems(feed, Now.AddDays(-1), 1800, yesterday), p => Assert.Contains("lost", p, StringComparison.Ordinal));
-        Assert.NotEmpty(factory.FindProblems(feed, Now.AddDays(-1), 1800, yesterday));
+        Assert.All(factory.FindProblems(feed, Now.AddDays(-1), 1800, 300_000, yesterday), p => Assert.Contains("lost", p, StringComparison.Ordinal));
+        Assert.NotEmpty(factory.FindProblems(feed, Now.AddDays(-1), 1800, 300_000, yesterday));
     }
 
     [Fact]
@@ -206,9 +265,9 @@ public sealed class HoleFeedBuilderTests
             ]
         };
         var factory = new HoleFeedFactory([]);
-        Assert.Contains("Small", Assert.Single(factory.FindProblems(List(15), Now, 1800, List(20))), StringComparison.Ordinal);
-        Assert.Empty(factory.FindProblems(List(19), Now, 1800, List(20)));
-        Assert.Empty(factory.FindProblems(List(25), Now, 1800, List(20)));
+        Assert.Contains("Small", Assert.Single(factory.FindProblems(List(15), Now, 1800, 300_000, List(20))), StringComparison.Ordinal);
+        Assert.Empty(factory.FindProblems(List(19), Now, 1800, 300_000, List(20)));
+        Assert.Empty(factory.FindProblems(List(25), Now, 1800, 300_000, List(20)));
     }
 
     [Fact]

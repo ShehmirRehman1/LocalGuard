@@ -65,7 +65,7 @@ public sealed partial class AppsPages
         {
             Icon = PageIcon.Assistant, Value = string.Join(", ", new[] { t.Version, t.Manager }.Where(x => x.Length > 0)), Outside = ShowFile(t.ResolvedPath.Length > 0 ? t.ResolvedPath : t.Command)
         }), most: 6);
-        groups.AddGroup("Servers they use", ai.McpServers.Select((s, i) => new Row($"server{i}", s.Name) { Value = s.IsEnabled ? "On" : "Off", Path = Server + i.ToString(CultureInfo.InvariantCulture) }), most: 6);
+        groups.AddGroup("Servers they use", Servers.Select(s => new Row($"server {s.Key}", s.Item.Name) { Value = s.Item.IsEnabled ? "On" : "Off", Path = Server + s.Key }), most: 6);
         groups.AddGroup("Space they use", ai.DirectoryBloat.OrderByDescending(d => d.SizeMb).Select((d, i) => new Row($"space{i}", d.Name) { Icon = PageIcon.Folder, Value = $"{SizeText.OfMb(d.SizeMb)}, {Words.Count(d.FileCount, "file")}", Outside = OpenFolder(d.Path) }), most: 4);
         groups.AddGroup("Skills and add-ons", ai.SkillAndPluginDirs.Select(d => new Row(d, d) { Icon = PageIcon.Folder, Outside = OpenFolder(d) }), most: 4);
         return new Page
@@ -75,11 +75,10 @@ public sealed partial class AppsPages
         };
     }
 
-    private Page ServerPage(string number)
+    private List<(string Key, McpServerInfo Item)> Servers => Inventory.AiWorkspace.McpServers.Keyed(s => $"{s.SourceConfig}|{s.Name}");
+
+    private Page ServerPage(McpServerInfo server)
     {
-        var servers = Inventory.AiWorkspace.McpServers;
-        if (!int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var index) || index >= servers.Count) return PageParts.Gone("No longer there");
-        var server = servers[index];
         List<Group> groups =
         [
             new Group(string.Empty, [server.CanToggleInApp && _shell.Work() is null

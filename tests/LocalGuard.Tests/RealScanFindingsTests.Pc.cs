@@ -43,7 +43,7 @@ public sealed partial class RealScanFindingsTests
     public void AGraphicsCard_ShowsOnlyWhatIsKnown_AndPlainDates()
     {
         ShowPc(new HardwareInfo { Gpus = [new GpuInfo { Name = "Card", DriverVersion = "32.0", DriverDate = "2026-12-09" }] });
-        var facts = Facts(_stage.At("pc/graphics/0"));
+        var facts = Facts(_stage.At("pc/graphics/Card"));
 
         Assert.DoesNotContain("Unknown", facts.Values);
         Assert.Equal("Dec 9, 2026", facts["Driver from"]);
@@ -54,8 +54,8 @@ public sealed partial class RealScanFindingsTests
     {
         ShowPc(new HardwareInfo { NetworkAdapters = [new NetworkAdapterInfo { Name = "Ethernet", Status = "Up", IpAddresses = "fe80::1:2%20, 192.0.2.7" }, new NetworkAdapterInfo { Name = "Wi-Fi", Status = "Down", IpAddresses = "fe80::1:3%21" }] });
 
-        Assert.Equal("192.0.2.7", Facts(_stage.At("pc/network/0"))["Address"]);
-        var off = _stage.At("pc/network/1");
+        Assert.Equal("192.0.2.7", Facts(_stage.At("pc/network/Ethernet"))["Address"]);
+        var off = _stage.At("pc/network/Wi-Fi");
         Assert.Equal("Not connected.", off.Lead);
         Assert.DoesNotContain("Address", Facts(off).Keys);
     }

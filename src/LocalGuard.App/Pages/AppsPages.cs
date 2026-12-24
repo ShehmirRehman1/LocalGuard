@@ -55,7 +55,7 @@ public sealed partial class AppsPages : IPageSource
         _ when path.StartsWith(Copies, StringComparison.Ordinal) => CopiesPage(path[Copies.Length..]),
         _ when path.StartsWith(Aside, StringComparison.Ordinal) => AsidePage(path[Aside.Length..]),
         _ when path.StartsWith(Manager, StringComparison.Ordinal) => ManagerPage(path[Manager.Length..]),
-        _ when path.StartsWith(Server, StringComparison.Ordinal) => ServerPage(path[Server.Length..]),
+        _ when path.StartsWith(Server, StringComparison.Ordinal) => Servers.PageOf(path[Server.Length..], ServerPage),
         _ => null
     };
 
@@ -98,7 +98,7 @@ public sealed partial class AppsPages : IPageSource
         {
             Kind = PageKind.Hub, Title = _apps.Scan is null ? "Not looked yet" : Words.Count(apps, "app"), Search = _apps.Scan is null ? null : _search, Groups = groups,
             Lead = _shell.Lead(_apps.Scan is null ? string.Empty : WhyUnknown("SoftwareInventory.Applications") is { } why ? $"The list may not be complete. {why}" : string.Empty),
-            Buttons = _apps.Scan is null ? _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Rescan)) : _shell.Buttons()
+            Buttons = _apps.Scan is null ? _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Scan)) : _shell.Buttons()
         };
     }
 

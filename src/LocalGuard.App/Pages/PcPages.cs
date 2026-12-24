@@ -50,13 +50,13 @@ public sealed partial class PcPages : IPageSource
         "pc/restore" => RestorePoints(),
         "pc/drivers" => Drivers(),
         "pc/lists" => Lists(),
-        _ when After(path, Drive) is { } n => At(PhysicalDrives(), n, DrivePage),
-        _ when After(path, Crash) is { } n => At(AllCrashes(), n, CrashPage),
+        _ when After(path, Drive) is { } n => PhysicalDrives().Keyed(d => d.Name).PageOf(n, DrivePage),
+        _ when After(path, Crash) is { } n => AllCrashes.PageOf(n, CrashPage),
         _ when After(path, Tool) is { } name => ToolPage(name),
-        _ when After(path, Driver) is { } n => At(Hardware.Drivers, n, DriverPage),
+        _ when After(path, Driver) is { } n => AllDrivers.PageOf(n, DriverPage),
         _ when After(path, Copy) is { } id => CopyPage(id),
-        _ when After(path, Graphics) is { } n => At(Hardware.Gpus, n, GraphicsPage),
-        _ when After(path, Network) is { } n => At(Hardware.NetworkAdapters, n, NetworkPage),
+        _ when After(path, Graphics) is { } n => Hardware.Gpus.Keyed(g => g.Name).PageOf(n, GraphicsPage),
+        _ when After(path, Network) is { } n => Adapters.PageOf(n, NetworkPage),
         _ when After(path, ListPath) is { } id => ListPage(id),
         _ => null
     };
@@ -65,17 +65,21 @@ public sealed partial class PcPages : IPageSource
 
     private HardwareInfo Hardware => _pc.Scan?.HardwareInfo ?? new HardwareInfo();
 
-    private static string? After(string path, string start) => path.StartsWith(start, StringComparison.Ordinal) ? path[start.Length..] : null;
+    private List<(string Key, DriverInfo Item)> AllDrivers => Hardware.Drivers.Keyed(d => $"{d.DeviceName}|{d.Provider}");
+    private List<(string Key, NetworkAdapterInfo Item)> Adapters => Hardware.NetworkAdapters.Keyed(a => a.Name);
 
-    /// <summary>The page of one entry of a list. A new scan can have fewer.</summary>
-    private static Page At<T>(IReadOnlyList<T> all, string number, Func<T, Page> describe) =>
-        int.TryParse(number, out var i) && i >= 0 && i < all.Count ? describe(all[i]) : PageParts.Gone("It is no longer there");
+    /// <summary>One page for each app that crashed, and one for each time the PC went off.</summary>
+    private List<(string Key, ReliabilityEvent Item)> AllCrashes => Hardware.RecentCrashes.DistinctBy(c => c.ProductName, StringComparer.OrdinalIgnoreCase).Concat(Hardware.UnexpectedShutdownEvents).Keyed(KeyOf);
+
+    private static string KeyOf(ReliabilityEvent crash) => crash.ProductName.Length > 0 ? crash.ProductName : $"{crash.TimestampUtc.UtcTicks}";
+
+    private static string? After(string path, string start) => path.StartsWith(start, StringComparison.Ordinal) ? path[start.Length..] : null;
 
     private string? WhyUnknown(string fact) => _pc.Scan is null ? "The PC was not scanned yet." : _pc.Scan.Coverage.WhyUnknown(fact);
 
     private Page Hub()
     {
-        if (_pc.Scan is not { } scan) return new Page { Kind = PageKind.Hub, Title = ScreenNames.ThisPc, Lead = _shell.Lead("Not looked yet."), Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Rescan)), Groups = [new Group(string.Empty, [ListsRow()])] };
+        if (_pc.Scan is not { } scan) return new Page { Kind = PageKind.Hub, Title = ScreenNames.ThisPc, Lead = _shell.Lead("Not looked yet."), Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Scan)), Groups = [new Group(string.Empty, [ListsRow()])] };
 
         List<Group> groups = [.. _problems(ScreenNames.ThisPc)];
         List<Row> health =
@@ -119,7 +123,7 @@ public sealed partial class PcPages : IPageSource
     private Page Drives()
     {
         List<Group> groups = [];
-        groups.AddGroup(string.Empty, PhysicalDrives().Select((d, i) => new Row($"{i}", d.Name) { Icon = PageIcon.Drive, Value = d.HasDriveWarning ? "Reports a problem" : d.HealthStatusText, Tone = d.HasDriveWarning ? Tone.Bad : PageParts.ToneOf(d.Status), Path = $"{Drive}{i}" }));
+        groups.AddGroup(string.Empty, PhysicalDrives().Keyed(d => d.Name).Select(d => new Row(d.Key, d.Item.Name) { Icon = PageIcon.Drive, Value = d.Item.HasDriveWarning ? "Reports a problem" : d.Item.HealthStatusText, Tone = d.Item.HasDriveWarning ? Tone.Bad : PageParts.ToneOf(d.Item.Status), Path = Drive + d.Key }));
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_pc.Scan, "HardwareInfo.Disks", "No drive was found.")]));
         groups.AddGroup("Free space", StoragePages.VolumesOf(_pc.Scan).Select(StoragePages.VolumeRow));
         groups.AddGroup("Temperature", Hardware.ThermalReadings.Select((t, i) => new Row($"{i}", t.Sensor) { Value = $"{t.Celsius:0} °C" }));
@@ -137,7 +141,7 @@ public sealed partial class PcPages : IPageSource
         const string NotRead = "Not read";
         List<Row> facts =
         [
-            PageParts.Fact("Size", SizeText.OfMb(drive.TotalSizeGb * 1024)), PageParts.Fact("Kind", string.Join(", ", new[] { drive.MediaType, drive.BusType }.Where(t => t.Length > 0))),
+            PageParts.Fact("Size", drive.TotalSizeGb > 0 ? SizeText.OfMb(drive.TotalSizeGb * 1024) : "Unknown"), PageParts.Fact("Kind", string.Join(", ", new[] { drive.MediaType, drive.BusType }.Where(t => t.Length > 0))),
             PageParts.Fact("Used up", drive.WearPercent is { } wear ? $"{wear}%" : NotRead), PageParts.Fact("Temperature", drive.TemperatureCelsius is { } heat ? $"{heat} °C" : NotRead),
             PageParts.Fact("Running for", drive.PowerOnHours is { } hours ? $"{hours:N0} hours" : NotRead),
             PageParts.Fact("Errors when reading", drive.ReadErrorsUncorrected is { } reads ? $"{reads:N0}" : wasRead ? "Not reported" : NotRead), PageParts.Fact("Errors when writing", drive.WriteErrorsUncorrected is { } writes ? $"{writes:N0}" : wasRead ? "Not reported" : NotRead)
@@ -175,19 +179,17 @@ public sealed partial class PcPages : IPageSource
         };
     }
 
-    private List<ReliabilityEvent> AllCrashes() => [.. Hardware.RecentCrashes, .. Hardware.UnexpectedShutdownEvents];
-
     private string CrashesText() => WhyUnknown("HardwareInfo.RecentCrashes") is not null ? "Unknown" : Hardware.RecentCrashes.Count == 0 ? "None this week" : $"{Hardware.RecentCrashes.Count} this week";
 
     private Page Crashes()
     {
         List<Group> groups = [];
-        groups.AddGroup("Apps, last 7 days", Hardware.RecentCrashes.Index().GroupBy(c => c.Item.ProductName, StringComparer.OrdinalIgnoreCase).OrderByDescending(p => p.Count()).Select(p => new Row($"{p.First().Index}", NameOf(p.First().Item))
+        groups.AddGroup("Apps, last 7 days", Hardware.RecentCrashes.GroupBy(c => c.ProductName, StringComparer.OrdinalIgnoreCase).OrderByDescending(p => p.Count()).Select(p => new Row(p.Key, NameOf(p.First()))
         {
-            Picture = _pictures.For(ProgramOf(p.Key), ProgramOf(p.Key)), Path = $"{Crash}{p.First().Index}",
-            Value = p.Count() == 1 ? PageParts.Ago(p.First().Item.TimestampUtc) : $"{p.Count()} times, {PageParts.Ago(p.Max(c => c.Item.TimestampUtc)).ToLowerInvariant()}"
+            Picture = _pictures.For(ProgramOf(p.Key), ProgramOf(p.Key)), Path = Crash + p.Key,
+            Value = p.Count() == 1 ? PageParts.Ago(p.First().TimestampUtc) : $"{p.Count()} times, {PageParts.Ago(p.Max(c => c.TimestampUtc)).ToLowerInvariant()}"
         }), most: 6);
-        groups.AddGroup("Shutdowns nobody asked for, last 30 days", Hardware.UnexpectedShutdownEvents.Select((c, i) => new Row($"off{i}", NameOf(c)) { Icon = PageIcon.Restart, Value = PageParts.Ago(c.TimestampUtc), Path = $"{Crash}{Hardware.RecentCrashes.Count + i}" }), most: 6);
+        groups.AddGroup("Shutdowns nobody asked for, last 30 days", Hardware.UnexpectedShutdownEvents.Keyed(KeyOf).Select(c => new Row(c.Key, NameOf(c.Item)) { Icon = PageIcon.Restart, Value = PageParts.Ago(c.Item.TimestampUtc), Path = Crash + c.Key }), most: 6);
         if (Hardware.RecentCrashes.Count == 0) groups.Insert(0, new Group(string.Empty, [PageParts.Empty(_pc.Scan, "HardwareInfo.RecentCrashes", "No app crashed in the last 7 days.")]));
         if (Hardware.UnexpectedShutdownEvents.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_pc.Scan, "HardwareInfo.UnexpectedShutdownEvents", "No unexpected shutdown in the last 30 days.")]));
         return new Page { Kind = PageKind.Hub, Title = TabNames.Crashes, Groups = groups };

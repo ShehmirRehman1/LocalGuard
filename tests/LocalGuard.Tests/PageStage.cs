@@ -13,6 +13,7 @@ using LocalGuard.Platform.Uninstall;
 using LocalGuard.Platform.Universal;
 using LocalGuard.Platform.Windows;
 using LocalGuard.Platform.Windows.Network;
+using Xunit;
 
 namespace LocalGuard.Tests;
 
@@ -56,6 +57,10 @@ internal sealed class PageStage : IDisposable
     /// <summary>What the administrator helper was asked to change under Security. The third value is what an undo puts back.</summary>
     public List<(BrokerActionId Action, string? Target, string? Previous)> Changes { get; } = [];
     public bool ChangeWorks { get; set; } = true;
+
+    /// <summary>The helper went away before it said how it ended.</summary>
+    public bool IsAnswerLost { get; set; }
+    private bool _isBusy;
     public bool ShowsTechnicalDetails { get; set; } = true;
     public NetworkViewModel Network { get; }
     public NetworkPages NetworkPages { get; }
@@ -86,7 +91,8 @@ internal sealed class PageStage : IDisposable
         Db.SetUpdateWaitDays(0);
         Shell = new Shell
         {
-            Confirm = spec => { Asked = spec; return Task.FromResult(Agrees); }, LookOnline = () => Do("online"), Rescan = () => Do("scan"), Stop = () => Did.Add("stop"), Work = () => Work, ShowsTechnicalDetails = () => ShowsTechnicalDetails, OpenPage = path => Did.Add(path), OpenWindows = page => Did.Add($"windows {page.Address}"),
+            Confirm = spec => { Asked = spec; return Task.FromResult(Agrees); }, LookOnline = () => Do("online"), Scan = () => Do("scan"), TryBegin = () => !_isBusy && (_isBusy = true), End = () => _isBusy = false,
+            Rescan = () => { Assert.True(_isBusy, "This scan runs without the lock, so something else can start next to it."); return Do("scan again"); }, Stop = () => Did.Add("stop"), Work = () => Work, ShowsTechnicalDetails = () => ShowsTechnicalDetails, OpenPage = path => Did.Add(path), OpenWindows = page => Did.Add($"windows {page.Address}"),
             Notify = (text, _) => Did.Add(text), RunAsAdmin = (action, _, _) => { Did.Add($"{action}"); return Task.FromResult(new BrokerResult { Succeeded = true }); },
             RunManyAsAdmin = batch => { Batches.Add(batch); return Task.FromResult(new BrokerBatchResult { Succeeded = true, CompletedCount = batch.Steps.Count }); },
             OpenFile = _ => Task.FromResult(FileToOpen), SaveFile = (choice, content) => { Saved = content; return Task.FromResult<string?>($"{choice.Name}.{choice.Extension}"); }
@@ -109,7 +115,7 @@ internal sealed class PageStage : IDisposable
             (file, arguments, _, _) => { Did.Add($"{file} {string.Join(' ', arguments)}"); return Task.FromResult(new ProcessRunResult(false, 1, string.Empty, "No such app.", false)); }, () => { }), Shell);
         StoragePages = new StoragePages(Storage, Finder, Shell);
         PcPages = new PcPages(Pc, PathFolders, Lists, pictures, Shell, _ => Trouble);
-        Security = new SecurityViewModel(new LocalAdvisoryService(Dir), Db, Shell, (action, target, previous, _) => { Changes.Add((action, target, previous)); return Task.FromResult(ChangeWorks); });
+        Security = new SecurityViewModel(new LocalAdvisoryService(Dir), Db, Shell, (action, target, previous, _) => { Changes.Add((action, target, previous)); return Task.FromResult(new BrokerResult { Succeeded = ChangeWorks && !IsAnswerLost, IsAnswerMissing = IsAnswerLost }); });
         SecurityPages = new SecurityPages(Security, pictures, Shell, _ => Trouble, updates => { Did.Add($"update {string.Join(",", updates.Select(u => u.Id))}"); return Task.CompletedTask; });
         Network = new NetworkViewModel(Db, Shell, new NetworkTools
         {
@@ -158,6 +164,9 @@ internal sealed class PageStage : IDisposable
     }
 
     public Page At(string path) => new IPageSource[] { UpdatesPages, AppsPages, StoragePages, PcPages, SecurityPages, NetworkPages, ActivityPages, SettingsPages }.Select(s => s.Build(path)).First(p => p is not null)!;
+
+    /// <summary>The page behind a row, found by its title as a person does.</summary>
+    public Page Open(string list, string title) => At(At(list).Groups.SelectMany(g => g.Visible).OfType<Row>().First(r => r.Title == title && r.Path is not null).Path!);
 
     public void Dispose()
     {

@@ -66,22 +66,22 @@ public sealed class ScheduleViewModel(LocalGuardDb db, LocalNotificationService 
 
     public async Task SaveAsync()
     {
-        List<BrokerBatchStep> steps = [];
-        if (Scan != _savedScan) steps.Add(StepFor(Scan, BrokerActionId.ScheduleScanTask, BrokerActionId.RemoveScheduledScanTask));
-        if (Update != _savedUpdate) steps.Add(StepFor(Update, BrokerActionId.ScheduleUnattendedUpdateTask, BrokerActionId.RemoveAutoUpdateTask));
+        var (scan, update) = (Scan, Update);
+        var scanStep = scan == _savedScan ? null : StepFor(scan, BrokerActionId.ScheduleScanTask, BrokerActionId.RemoveScheduledScanTask);
+        var updateStep = update == _savedUpdate ? null : StepFor(update, BrokerActionId.ScheduleUnattendedUpdateTask, BrokerActionId.RemoveAutoUpdateTask);
+        List<BrokerBatchStep> steps = [.. new[] { scanStep, updateStep }.OfType<BrokerBatchStep>()];
         if (steps.Count == 0 || !await shell.Confirm(Ask())) return;
 
         var result = await shell.RunManyAsAdmin(new BrokerBatchRequest { Steps = steps });
-        if (!result.Succeeded)
-        {
-            shell.Notify($"The plan was not saved. {result.FailureReason ?? result.StepResults.Find(s => !s.Succeeded)?.Summary}".Trim(), ToastSeverity.Error);
-            return;
-        }
-
-        (_savedScan, _savedUpdate) = (Scan, Update);
-        if (_known is not null) _known.PlannedRuns = [.. new[] { Scan, Update }.OfType<PlannedRun>()];
+        // Each step counts by itself, because Windows can take one and refuse the other
+        bool IsDone(BrokerBatchStep? step) => step is not null && (result.Succeeded || result.StepResults.Exists(r => r.StepId == step.StepId && r.Succeeded));
+        if (IsDone(scanStep)) _savedScan = scan;
+        if (IsDone(updateStep)) _savedUpdate = update;
+        if (_known is not null && (IsDone(scanStep) || IsDone(updateStep))) _known.PlannedRuns = [.. new[] { _savedScan, _savedUpdate }.OfType<PlannedRun>()];
         Tell();
-        shell.Notify("The plan is saved.", ToastSeverity.Success);
+        var why = result.FailureReason ?? result.StepResults.Find(s => !s.Succeeded)?.Summary;
+        if (result.Succeeded) shell.Notify("The plan is saved.", ToastSeverity.Success);
+        else shell.Notify($"{(steps.Exists(IsDone) ? "Only a part of the plan was saved." : "The plan was not saved.")} {why}".Trim(), ToastSeverity.Error);
     }
 
     public async Task SendTestMessageAsync()

@@ -116,7 +116,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             LookOnline = RunOnlineUpdateScanAsync,
             Stop = CancelCurrentOperation,
             FixCheck = check => Security!.FixAsync(check),
-            Run = ExecuteBrokerAndRescanAsync,
+            Run = ExecuteBrokerWithResultAsync,
             Update = updates => Updates!.UpdateAsync([.. updates.Select(UpdatesViewModel.KeyOf)]),
             FixAll = problems => new ProblemFixer(Updates!, Security!).FixAsync(problems, _shownSnapshot!),
             Restart = RestartPcAsync,
@@ -137,9 +137,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Storage = new StorageViewModel(cacheCleaner, _db, _shell, recycleBin);
         Pc = new PcViewModel(_db, _shell);
         PathFolders = new PathViewModel(pathRepair, _shell);
-        Security = new SecurityViewModel(advisories, _db, _shell, ExecuteBrokerWithVersionAndRescanAsync);
+        Security = new SecurityViewModel(advisories, _db, _shell, ExecuteBrokerInternalAsync);
         Network = new NetworkViewModel(_db, _shell, networkTools ?? new NetworkTools(), ShowSettled);
-        AppLists = new AppListsViewModel(_db, new SetupInstaller(ExecuteBrokerBatchCoreAsync, RunInstallerAsync, ProcessRunner.PickUpNewPathFolders), _shell);
+        AppLists = new AppListsViewModel(_db, new SetupInstaller(_broker.ExecuteBatchAsync, (file, arguments, time, ct) => ProcessRunner.RunAsync(file, arguments, time, ct), ProcessRunner.PickUpNewPathFolders), _shell);
         Settings = new SettingsViewModel(_db, licenseService, _shell, () => Updates.RebuildPlan());
         OwnUpdate = new OwnUpdateViewModel(_db, _appUpdateService, _shell, Settings.DataFolder) { IsWorking = () => Volatile.Read(ref _busyGate) != 0 };
         OwnUpdate.Changed += (_, _) => Home.OwnUpdate = OwnUpdate.Newer?.StatusMessage ?? string.Empty;

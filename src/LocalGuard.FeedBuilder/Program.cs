@@ -78,12 +78,12 @@ internal static class Program
             WinGetIndexReader.Read(Path.Combine(args[1], "winget-index.db")),
             previous,
             DateOnly.FromDateTime(DateTime.UtcNow));
-        var problems = factory.FindProblems(feed, newestSource, exploited.Count, previous);
+        var problems = factory.FindProblems(feed, newestSource, exploited.Count, likelihood.Count, previous);
         problems.AddRange(SupportReader.Add(
             feed,
             await ReadAsync<List<SupportSource>>(Path.Combine(args[0], "support.json")).ConfigureAwait(false),
             await ReadAsync<EndOfLifeFile>(Path.Combine(args[1], "endoflife.json")).ConfigureAwait(false)));
-        problems.AddRange(HoleFeedFactory.FindMissingYears(years, newestSource.Year).Select(y => $"NVD data for {y} is missing."));
+        problems.AddRange(HoleFeedFactory.FindMissingYears(years, HoleFeedFactory.LastYearNeeded(newestSource)).Select(y => $"NVD data for {y} is missing."));
         if (makerRecords < withoutVersions.Count / 2) problems.Add($"The CVE list has only {makerRecords} of {withoutVersions.Count} records.");
         if (problems.Count > 0)
         {

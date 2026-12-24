@@ -19,6 +19,11 @@ public sealed record Shell
 
     /// <summary>A message in the corner of the window.</summary>
     public Action<string, ToastSeverity> Notify { get; init; } = (_, _) => { };
+
+    /// <summary>What the Scan button does.</summary>
+    public Func<Task> Scan { get; init; } = () => Task.CompletedTask;
+
+    /// <summary>Scans again after a change, as the last part of the same work. Only between <see cref="TryBegin"/> and <see cref="End"/>.</summary>
     public Func<Task> Rescan { get; init; } = () => Task.CompletedTask;
     public Func<Task> LookOnline { get; init; } = () => Task.CompletedTask;
     public Action Stop { get; init; } = () => { };
@@ -43,6 +48,20 @@ public sealed record Shell
 
     /// <summary>Opens a page of Windows, such as the startup apps. Says so when that is not possible.</summary>
     public Action<WindowsPage> OpenWindows { get; init; } = _ => { };
+
+    /// <summary>Scans again after work that has already ended.</summary>
+    public async Task LookAgainAsync()
+    {
+        if (!TryBegin()) return;
+        try
+        {
+            await Rescan();
+        }
+        finally
+        {
+            End();
+        }
+    }
 }
 
 /// <summary>What the window for choosing a file shows.</summary>

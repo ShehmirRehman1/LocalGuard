@@ -275,7 +275,7 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
         if (restorePointWarning is not null) onLog?.Invoke("Warn", restorePointWarning);
         var alsoDone = alsoDo.Select(s => completed.TryGetValue(s.StepId, out var done)
             ? new BrokerStepResult { StepId = s.StepId, Action = s.Action, TargetId = s.TargetId, Succeeded = done.Succeeded, Summary = done.Summary }
-            : new BrokerStepResult { StepId = s.StepId, Action = s.Action, TargetId = s.TargetId, Summary = missingStepDetails ?? (cancelled ? "Stopped before this step." : "The administrator helper ended before this step.") }).ToList();
+            : new BrokerStepResult { StepId = s.StepId, Action = s.Action, TargetId = s.TargetId, IsAnswerMissing = !cancelled, Summary = missingStepDetails ?? (cancelled ? "Stopped before this step." : "The administrator helper ended before this step.") }).ToList();
         return (cancelled, restorePointWarning, alsoDone);
     }
 

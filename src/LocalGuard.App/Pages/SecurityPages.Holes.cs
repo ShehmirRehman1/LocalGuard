@@ -16,10 +16,10 @@ public sealed partial class SecurityPages
 
     private Page Holes()
     {
-        var (holes, coverage) = (Now.AdvisoryMatches, Now.HoleCoverage);
+        var (holes, coverage) = (OpenHoles, Now.HoleCoverage);
         List<Group> groups = [];
-        groups.AddGroup("Used in attacks", holes.Index().Where(h => h.Item.ExploitedCveIds.Count > 0).Select(HoleRow), Tone.Bad, most: 6);
-        groups.AddGroup("Known", holes.Index().Where(h => h.Item.ExploitedCveIds.Count == 0).OrderByDescending(h => h.Item.AttackLikelihood ?? 0).ThenByDescending(h => h.Item.Severity).Select(HoleRow), Tone.Wait, most: 6);
+        groups.AddGroup("Used in attacks", holes.Where(h => h.Item.ExploitedCveIds.Count > 0).Select(HoleRow), Tone.Bad, most: 6);
+        groups.AddGroup("Known", holes.Where(h => h.Item.ExploitedCveIds.Count == 0).OrderByDescending(h => h.Item.AttackLikelihood ?? 0).ThenByDescending(h => h.Item.Severity).Select(HoleRow), Tone.Wait, most: 6);
 
         List<Row> list = [new("list", "List of known holes") { Icon = PageIcon.List, Value = coverage is null ? "Not here yet" : PageParts.Ago(coverage.ListGeneratedUtc), Tone = coverage?.IsOutdated(DateTimeOffset.UtcNow) == true ? Tone.Wait : Tone.Quiet, Button = _shell.RowButton(ButtonNames.UpdateSecurityList, _security.UpdateHoleListAsync) }];
         list.Add(new Row("packages", "Developer packages") { Icon = PageIcon.Terminal, Button = _shell.RowButton(ButtonNames.CheckPackagesOnline, _security.CheckPackagesOnlineAsync) });
@@ -36,7 +36,7 @@ public sealed partial class SecurityPages
         }
 
         groups.Add(new Group(string.Empty, [new Row("closed", "Gone in the last year") { Icon = PageIcon.Time, Value = Counted0("SecurityPosture.ClosedHoles", Now.ClosedHoles.Sum(h => h.CveIds.Count)), Path = "security/closed" }]));
-        var attacked = holes.Sum(h => h.ExploitedCveIds.Count);
+        var attacked = holes.Sum(h => h.Item.ExploitedCveIds.Count);
         return new Page
         {
             Kind = PageKind.Hub, Groups = groups, Buttons = _shell.Buttons(),
@@ -48,9 +48,9 @@ public sealed partial class SecurityPages
 
     private string Counted0(string fact, int count) => _security.Scan is null ? "Not looked yet" : Counted(fact, count, "None");
 
-    private Row HoleRow((int Index, VulnerabilityAdvisoryMatch Item) hole) => new($"{hole.Index}", hole.Item.ProductName)
+    private Row HoleRow((string Key, VulnerabilityAdvisoryMatch Item) hole) => new(hole.Key, hole.Item.ProductName)
     {
-        Picture = _pictures.For(hole.Item.ProductName, hole.Item.PackageId ?? hole.Item.ProductName), Path = $"{Hole}{hole.Index}",
+        Picture = _pictures.For(hole.Item.ProductName, hole.Item.PackageId ?? hole.Item.ProductName), Path = Hole + hole.Key,
         Value = hole.Item.CveIds.Count > 0 ? Words.Count(hole.Item.CveIds.Count, "hole") : hole.Item.InstalledVersion
     };
 
@@ -88,7 +88,7 @@ public sealed partial class SecurityPages
 
     private Page ClosedHoles()
     {
-        var closed = Now.ClosedHoles;
+        var closed = GoneHoles;
         if (closed.Count == 0)
         {
             var why = _security.Scan?.Coverage.WhyUnknown("SecurityPosture.ClosedHoles");
@@ -97,8 +97,8 @@ public sealed partial class SecurityPages
 
         return new Page
         {
-            Kind = PageKind.Hub, Title = $"{Words.Count(closed.Sum(h => h.CveIds.Count), "hole")} gone",
-            Groups = [new Group(string.Empty, closed.Select((h, i) => new Row($"{i}", h.ProductName) { Picture = _pictures.For(h.ProductName, h.ProductName), Value = $"{Words.Count(h.CveIds.Count, "hole")}, {PageParts.Ago(h.ClosedUtc)}", Path = $"{Closed}{i}" })) { Most = 10 }]
+            Kind = PageKind.Hub, Title = $"{Words.Count(closed.Sum(h => h.Item.CveIds.Count), "hole")} gone",
+            Groups = [new Group(string.Empty, closed.Select(h => new Row(h.Key, h.Item.ProductName) { Picture = _pictures.For(h.Item.ProductName, h.Item.ProductName), Value = $"{Words.Count(h.Item.CveIds.Count, "hole")}, {PageParts.Ago(h.Item.ClosedUtc)}", Path = Closed + h.Key })) { Most = 10 }]
         };
     }
 

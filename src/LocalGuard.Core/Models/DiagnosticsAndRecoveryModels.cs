@@ -211,5 +211,8 @@ public sealed class BrokerResult
     public int ExitCode { get; set; }
     public string Summary { get; set; } = string.Empty;
     public string RedactedOutput { get; set; } = string.Empty;
+
+    /// <summary>The helper went away before it said how it ended, so the change may have been made.</summary>
+    public bool IsAnswerMissing { get; set; }
     public DateTimeOffset CompletedUtc { get; set; } = DateTimeOffset.UtcNow;
 }

@@ -40,6 +40,9 @@ public sealed class BrokerStepResult
     public int ExitCode { get; set; }
     public string Summary { get; set; } = string.Empty;
     public string RedactedOutput { get; set; } = string.Empty;
+
+    /// <summary>The helper went away before it said how this step ended, so the change may have been made.</summary>
+    public bool IsAnswerMissing { get; set; }
 }
 
 public sealed class BrokerBatchResult

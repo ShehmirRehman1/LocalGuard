@@ -85,6 +85,13 @@ public sealed class NvdCve
     public List<NvdDescription> Descriptions { get; set; } = [];
     public NvdMetrics Metrics { get; set; } = new();
     public List<NvdConfiguration> Configurations { get; set; } = [];
+    public List<NvdCveTag> CveTags { get; set; } = [];
+}
+
+/// <summary>What NVD says about the record itself, such as <c>disputed</c>.</summary>
+public sealed class NvdCveTag
+{
+    public List<string> Tags { get; set; } = [];
 }
 
 public sealed class NvdDescription
@@ -103,6 +110,10 @@ public sealed class NvdMetrics
 
     [JsonPropertyName("cvssMetricV30")]
     public List<NvdMetric> V30 { get; set; } = [];
+
+    /// <summary>The only score of many holes from before 2016.</summary>
+    [JsonPropertyName("cvssMetricV2")]
+    public List<NvdMetric> V2 { get; set; } = [];
 }
 
 public sealed class NvdMetric

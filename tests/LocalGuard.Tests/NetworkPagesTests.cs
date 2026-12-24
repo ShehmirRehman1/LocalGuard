@@ -144,7 +144,7 @@ public sealed class NetworkPagesTests : IDisposable
         Assert.IsType<SwitchRow>(_stage.At("network").Row(SettingNames.OwnNetwork)).IsOn = true;
         await Task.Yield();
         Assert.True(_stage.Db.IsOwnNetwork("HOME"));
-        Assert.Contains("scan", _stage.Did);
+        Assert.Contains("scan again", _stage.Did);
 
         _stage.Show(Scan());
         Assert.IsType<SwitchRow>(_stage.At("network").Row(SettingNames.OwnNetwork)).IsOn = false;
@@ -181,7 +181,7 @@ public sealed class NetworkPagesTests : IDisposable
         await Press("network/doors", ButtonNames.CloseOldDoors);
         Assert.Equal([(BrokerActionId.TurnOffFirewallRule, "{00000000-0000-0000-0000-000000000001}"), (BrokerActionId.TurnOffFirewallRule, "{00000000-0000-0000-0000-000000000002}")], Assert.Single(_stage.Batches).Steps.Select(s => (s.Action, s.TargetId!)));
         Assert.Contains("Old Game", _stage.Asked!.WhatChanges, StringComparison.Ordinal);
-        Assert.Contains("scan", _stage.Did);
+        Assert.Contains("scan again", _stage.Did);
     }
 
     [Fact]

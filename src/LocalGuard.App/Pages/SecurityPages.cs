@@ -45,6 +45,15 @@ public sealed partial class SecurityPages : IPageSource
 
     private SecurityPosture Now => _security.Posture;
 
+    private List<(string Key, AsrRuleStatus Item)> AttackRules => Now.AsrRules.Keyed(r => r.RuleId);
+    private List<(string Key, VulnerabilityAdvisoryMatch Item)> OpenHoles => Now.AdvisoryMatches.Keyed(h => $"{h.ProductName}|{h.InstalledVersion}");
+    private List<(string Key, ClosedHoleGroup Item)> GoneHoles => Now.ClosedHoles.Keyed(h => $"{h.ProductName}|{h.FromVersion}|{h.ClosedUtc.UtcTicks}");
+    private List<(string Key, StartupEntry Item)> StartApps => Now.StartupEntries.Keyed(a => $"{a.Name}|{a.Location}");
+    private List<(string Key, ServiceSecurityEntry Item)> Services => Now.ThirdPartyServices.Keyed(s => s.ServiceName);
+    private List<(string Key, ScheduledTaskEntry Item)> Tasks => Now.ScheduledTasks.Keyed(t => t.Path);
+    private List<(string Key, BrowserExtension Item)> BrowserAddOns => Now.BrowserExtensions.Keyed(e => $"{e.Browser}|{e.Profile}|{e.Id}");
+    private List<(string Key, KernelDriverFile Item)> AllDriverFiles => Now.KernelDrivers.Keyed(d => d.Path);
+
     public IEnumerable<Thing> Things => Now.Checks.Select(c => new Thing(c.Title, ScreenNames.Security, Check + c.Id, PageIcon.Shield))
         .Concat(ProtectionCatalog.All.Where(p => p.IsExtra).Select(p => new Thing(p.Title, TabNames.ExtraProtection, Extra + p.Id, PageIcon.Protected)));
 
@@ -62,24 +71,20 @@ public sealed partial class SecurityPages : IPageSource
         "security/drivers" => DriverFiles(),
         _ when After(path, Check) is { } id => CheckPage(id),
         _ when After(path, Extra) is { } id => ExtraPage(id),
-        _ when After(path, Rule) is { } n => At(Now.AsrRules, n, RulePage),
-        _ when After(path, Hole) is { } n => At(Now.AdvisoryMatches, n, HolePage),
-        _ when After(path, Closed) is { } n => At(Now.ClosedHoles, n, ClosedPage),
-        _ when After(path, StartApp) is { } n => At(Now.StartupEntries, n, StartAppPage),
-        _ when After(path, Service) is { } n => At(Now.ThirdPartyServices, n, ServicePage),
-        _ when After(path, PlannedTask) is { } n => At(Now.ScheduledTasks, n, TaskPage),
-        _ when After(path, AddOn) is { } n => At(Now.BrowserExtensions, n, AddOnPage),
-        _ when After(path, DriverFile) is { } n => At(Now.KernelDrivers, n, DriverFilePage),
+        _ when After(path, Rule) is { } n => AttackRules.PageOf(n, RulePage),
+        _ when After(path, Hole) is { } n => OpenHoles.PageOf(n, HolePage),
+        _ when After(path, Closed) is { } n => GoneHoles.PageOf(n, ClosedPage),
+        _ when After(path, StartApp) is { } n => StartApps.PageOf(n, StartAppPage),
+        _ when After(path, Service) is { } n => Services.PageOf(n, ServicePage),
+        _ when After(path, PlannedTask) is { } n => Tasks.PageOf(n, TaskPage),
+        _ when After(path, AddOn) is { } n => BrowserAddOns.PageOf(n, AddOnPage),
+        _ when After(path, DriverFile) is { } n => AllDriverFiles.PageOf(n, DriverFilePage),
         _ => null
     };
 
     private void Tell() => Changed?.Invoke(this, EventArgs.Empty);
 
     private static string? After(string path, string start) => path.StartsWith(start, StringComparison.Ordinal) ? path[start.Length..] : null;
-
-    /// <summary>The page of one entry of a list. A new scan can have fewer.</summary>
-    private static Page At<T>(List<T> all, string number, Func<T, Page> describe) =>
-        int.TryParse(number, out var i) && i >= 0 && i < all.Count ? describe(all[i]) : PageParts.Gone("It is no longer there");
 
     private string Counted(string fact, int count, string none) => count > 0 ? $"{count}" : _security.Scan!.Coverage.WhyUnknown(fact) is null ? none : NotKnown;
 
@@ -89,7 +94,7 @@ public sealed partial class SecurityPages : IPageSource
 
     private Page Hub()
     {
-        if (_security.Scan is not { } scan) return new Page { Kind = PageKind.Hub, Title = ScreenNames.Security, Lead = _shell.Lead("Not looked yet."), Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Rescan)) };
+        if (_security.Scan is not { } scan) return new Page { Kind = PageKind.Hub, Title = ScreenNames.Security, Lead = _shell.Lead("Not looked yet."), Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Scan)) };
 
         List<Group> groups = [.. _problems(ScreenNames.Security)];
         var problems = groups.Sum(g => g.Count);
@@ -210,7 +215,7 @@ public sealed partial class SecurityPages : IPageSource
         groups.AddGroup("Not known", Extras().Where(e => e.State.IsOn is null).Select(e => ExtraRow(e.State, e.Setting)));
         groups.Add(new Group("Not sure?", [new Row("audit", ButtonNames.EnableAuditRules) { Icon = PageIcon.List, Button = _shell.RowButton(ButtonNames.TurnOn, _security.OnlyWriteDownAsync) }]));
         groups.Add(Now.AsrRules.Count > 0
-            ? new Group("Attack rules of Defender", Now.AsrRules.Select((r, i) => new Row($"{i}", r.RuleName) { Value = ModeOf(r), Path = $"{Rule}{i}" })) { Most = 5 }
+            ? new Group("Attack rules of Defender", AttackRules.Select(r => new Row(r.Key, r.Item.RuleName) { Value = ModeOf(r.Item), Path = Rule + r.Key })) { Most = 5 }
             : new Group("Attack rules of Defender", [PageParts.Empty(_security.Scan, "SecurityPosture.AsrRules", "None is set.")]));
         return new Page { Kind = PageKind.Hub, Title = TabNames.ExtraProtection, Lead = _shell.Lead($"{Extras().Count(e => e.State.IsOn == true)} of {Extras().Count()} are on."), Groups = groups, Buttons = _shell.Buttons() };
     }

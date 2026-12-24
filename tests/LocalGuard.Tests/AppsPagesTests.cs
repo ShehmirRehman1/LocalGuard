@@ -226,14 +226,14 @@ public sealed class AppsPagesTests : IDisposable
         var redrawn = 0;
         _stage.AppsPages.Changed += (_, _) => redrawn++;
 
-        ((SwitchRow)_stage.At("apps/server/0").Row(ButtonNames.ToggleAiServer)!).IsOn = false;
+        ((SwitchRow)_stage.At("apps/server/Editor|files").Row(ButtonNames.ToggleAiServer)!).IsOn = false;
         Assert.Equal(1, redrawn);
-        Assert.True(((SwitchRow)_stage.At("apps/server/0").Row(ButtonNames.ToggleAiServer)!).IsOn);
+        Assert.True(((SwitchRow)_stage.At("apps/server/Editor|files").Row(ButtonNames.ToggleAiServer)!).IsOn);
 
         _stage.Agrees = true;
-        ((SwitchRow)_stage.At("apps/server/0").Row(ButtonNames.ToggleAiServer)!).IsOn = false;
+        ((SwitchRow)_stage.At("apps/server/Editor|files").Row(ButtonNames.ToggleAiServer)!).IsOn = false;
         Assert.Contains("_disabledMcpServers", await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken), StringComparison.Ordinal);
-        Assert.IsNotType<SwitchRow>(_stage.At("apps/server/1").Row(ButtonNames.ToggleAiServer)); // that kind of file is only read
+        Assert.IsNotType<SwitchRow>(_stage.At("apps/server/Shell|web").Row(ButtonNames.ToggleAiServer)); // that kind of file is only read
     }
 
     [Fact]

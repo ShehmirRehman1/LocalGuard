@@ -86,7 +86,7 @@ public sealed partial class RealScanFindingsTests : IDisposable
     public void AService_CanBeSwitchedOffInWindows()
     {
         _stage.Show(Scan(new SecurityPosture { ThirdPartyServices = [new ServiceSecurityEntry { ServiceName = "svc", DisplayName = "Example Service", ImagePath = @"C:\Example\svc.exe" }] }));
-        _stage.At("security/start/service/0").Button(ButtonNames.OpenInWindows)!.Command.Execute(null);
+        _stage.At("security/start/service/svc").Button(ButtonNames.OpenInWindows)!.Command.Execute(null);
         Assert.Contains("windows services.msc", _stage.Did);
     }
 
@@ -95,7 +95,7 @@ public sealed partial class RealScanFindingsTests : IDisposable
     {
         var time = DateTime.Now.Date.AddDays(1).AddHours(22);
         _stage.Show(Scan(new SecurityPosture { ScheduledTasks = [new ScheduledTaskEntry { TaskName = "Example", Path = @"\Maker\Example", NextRun = time.ToString(System.Globalization.CultureInfo.CurrentCulture), Author = @"PC\somebody" }] }));
-        var page = _stage.At("security/start/task/0");
+        var page = _stage.At(@"security/start/task/\Maker\Example");
         var facts = page.Groups.SelectMany(g => g.Visible).OfType<Row>().ToDictionary(r => r.Title, r => r.Value, StringComparer.Ordinal);
 
         Assert.StartsWith("Tomorrow, ", facts["Next run"], StringComparison.Ordinal);

@@ -103,10 +103,8 @@ public sealed partial class UpdatesPages
         };
     }
 
-    private Page ResultPage(string number)
+    private Page ResultPage(BatchExecutionItem result)
     {
-        if (!int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var index) || index >= _updates.LastResults.Count) return PageParts.Gone("Not here any more");
-        var result = _updates.LastResults[index];
         var key = $"{result.Source}:{result.Id}";
         var canRetry = result.Outcome != "Succeeded" && _updates.Find(key) is not null;
         return new Page
@@ -117,10 +115,8 @@ public sealed partial class UpdatesPages
         };
     }
 
-    private Page CrashPage(string number)
+    private Page CrashPage(UpdateTrouble app)
     {
-        if (!int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var index) || index >= Crashing.Count) return PageParts.Gone("No longer crashes");
-        var app = Crashing[index];
         var record = _updates.History.FirstOrDefault(r => r.CanRollbackNow && r.PackageName.Equals(app.Name, StringComparison.OrdinalIgnoreCase) && r.NewVersion == app.NewVersion);
         return new Page
         {

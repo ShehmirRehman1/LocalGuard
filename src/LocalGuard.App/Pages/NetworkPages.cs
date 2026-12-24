@@ -40,8 +40,11 @@ public sealed partial class NetworkPages : IPageSource
     private NetworkInfo Now => _network.Now;
     private bool WasScanned => _network.Scan is not null;
 
-    public IEnumerable<Thing> Things => Now.Devices.Index().Where(d => d.Item.DeviceName.Length > 0).Select(d => new Thing(d.Item.DeviceName, TabNames.Devices, $"{Device}{d.Index}", PageIcon.Devices))
-        .Concat(Now.Doors.Index().Where(d => !d.Item.IsGone).Select(d => new Thing(d.Item.Name, TabNames.OpenDoors, $"{Door}{d.Index}", PageIcon.Door)));
+    private List<(string Key, NetworkDevice Item)> AllDevices => Now.Devices.Keyed(d => d.HardwareAddress.Length > 0 ? d.HardwareAddress : d.IpAddress);
+    private List<(string Key, FirewallDoor Item)> AllDoors => Now.Doors.Keyed(LocalGuardDb.KeyOf);
+
+    public IEnumerable<Thing> Things => AllDevices.Where(d => d.Item.DeviceName.Length > 0).Select(d => new Thing(d.Item.DeviceName, TabNames.Devices, Device + d.Key, PageIcon.Devices))
+        .Concat(AllDoors.Where(d => !d.Item.IsGone).Select(d => new Thing(d.Item.Name, TabNames.OpenDoors, Door + d.Key, PageIcon.Door)));
 
     public Page? Build(string path) => path switch
     {
@@ -57,17 +60,13 @@ public sealed partial class NetworkPages : IPageSource
         "network/programs" => WaitingPrograms(),
         "network/saved" => SavedWifis(),
         _ when After(path, OneProgram) is { } id => ProgramPage(id),
-        _ when After(path, Door) is { } n => At(Now.Doors, n, DoorPage),
-        _ when After(path, Device) is { } n => At(Now.Devices, n, DevicePage),
-        _ when After(path, Port) is { } n => At(Listeners, n, PortPage),
+        _ when After(path, Door) is { } n => AllDoors.PageOf(n, DoorPage),
+        _ when After(path, Device) is { } n => AllDevices.PageOf(n, DevicePage),
+        _ when After(path, Port) is { } n => Listeners.Keyed(l => l.ProcessName).PageOf(n, PortPage),
         _ => null
     };
 
     private static string? After(string path, string start) => path.StartsWith(start, StringComparison.Ordinal) ? path[start.Length..] : null;
-
-    /// <summary>The page of one entry of a list. A new scan can have fewer.</summary>
-    private static Page At<T>(List<T> all, string number, Func<T, Page> describe) =>
-        int.TryParse(number, out var i) && i >= 0 && i < all.Count ? describe(all[i]) : PageParts.Gone("It is no longer there");
 
     private bool IsUnknown(string fact) => _network.Scan is not { } scan || scan.Coverage.WhyUnknown(fact) is not null;
 
@@ -77,7 +76,7 @@ public sealed partial class NetworkPages : IPageSource
 
     private Page Hub()
     {
-        if (!WasScanned) return new Page { Kind = PageKind.Hub, Title = ScreenNames.Network, Lead = _shell.Lead(NotLooked), Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Rescan)) };
+        if (!WasScanned) return new Page { Kind = PageKind.Hub, Title = ScreenNames.Network, Lead = _shell.Lead(NotLooked), Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Scan)) };
 
         List<Group> groups = [.. _problems(ScreenNames.Network)];
         var problems = groups.Sum(g => g.Count);

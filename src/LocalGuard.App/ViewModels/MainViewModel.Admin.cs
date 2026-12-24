@@ -12,9 +12,6 @@ namespace LocalGuard.App.ViewModels;
 /// <summary>Asking the person first, and the actions of the administrator helper.</summary>
 public sealed partial class MainViewModel
 {
-    private Task<bool> ExecuteBrokerAndRescanAsync(BrokerActionId action, string? targetId, string reason) =>
-        ExecuteBrokerWithVersionAndRescanAsync(action, targetId, targetVersion: null, reason);
-
     /// <summary>Without a window nobody can agree, so nothing happens then.</summary>
     internal Task<bool> ConfirmAsync(Question spec)
     {
@@ -23,9 +20,6 @@ public sealed partial class MainViewModel
         return Task.FromResult(false);
     }
 
-    private Task<bool> ExecuteBrokerWithVersionAndRescanAsync(BrokerActionId action, string? targetId, string? targetVersion, string reason) =>
-        ExecuteBrokerInternalAsync(action, targetId, targetVersion, reason).ContinueWith(t => t.Result.Succeeded, TaskScheduler.Default);
-
     internal Task<BrokerResult> ExecuteBrokerWithResultAsync(BrokerActionId action, string? targetId, string reason) =>
         ExecuteBrokerInternalAsync(action, targetId, targetVersion: null, reason);
 
@@ -33,7 +27,8 @@ public sealed partial class MainViewModel
     {
         if (Volatile.Read(ref _busyGate) != 0)
         {
-            return new BrokerResult { Succeeded = false, ExitCode = -1, Summary = "Another operation is currently running." };
+            NotifyToast(IsBusy, ToastSeverity.Info);
+            return new BrokerResult { Succeeded = false, ExitCode = -1, Summary = IsBusy };
         }
 
         var spec = Question.For(action, targetId, reason);
@@ -46,7 +41,7 @@ public sealed partial class MainViewModel
 
         if (!TryAcquireBusy())
         {
-            return new BrokerResult { Succeeded = false, ExitCode = -1, Summary = "Another operation is currently running." };
+            return new BrokerResult { Succeeded = false, ExitCode = -1, Summary = IsBusy };
         }
 
         ActiveOperationText = $"{spec.Title.TrimEnd('?')}…";
@@ -56,7 +51,7 @@ public sealed partial class MainViewModel
             var batch = await _broker.ExecuteBatchAsync(new BrokerBatchRequest { Steps = [step] }, null, CancellationToken.None);
             var result = batch.StepResults is [var only]
                 ? new BrokerResult { Succeeded = only.Succeeded, ExitCode = only.ExitCode, Summary = only.Summary, RedactedOutput = only.RedactedOutput }
-                : new BrokerResult { Succeeded = false, ExitCode = -1, Summary = batch.FailureReason ?? "The administrator helper gave no answer." };
+                : new BrokerResult { Succeeded = false, ExitCode = -1, Summary = batch.FailureReason ?? "The administrator helper gave no answer.", IsAnswerMissing = !batch.Cancelled };
 
             if (result.Succeeded)
             {
@@ -85,7 +80,7 @@ public sealed partial class MainViewModel
             _logger.Error("Broker", $"Broker action {action} failed", ex);
             var friendly = BrokerErrorTranslator.ToUserMessage(action, ex.Message);
             NotifyToast(friendly, ToastSeverity.Error);
-            return new BrokerResult { Succeeded = false, ExitCode = -1, Summary = friendly };
+            return new BrokerResult { Succeeded = false, ExitCode = -1, Summary = friendly, IsAnswerMissing = true };
         }
         finally
         {
@@ -113,30 +108,17 @@ public sealed partial class MainViewModel
         if (problem is not null) NotifyToast($"The PC was not restarted: {problem}", ToastSeverity.Error);
     }
 
-    private async Task<ProcessRunResult> RunInstallerAsync(string file, IReadOnlyList<string> arguments, int timeoutMs, CancellationToken ct)
-    {
-        if (!TryAcquireBusy()) return new ProcessRunResult(false, -1, string.Empty, "Another operation is currently running.", false);
-        try
-        {
-            return await ProcessRunner.RunAsync(file, arguments, timeoutMs, ct);
-        }
-        finally
-        {
-            ReleaseBusy();
-        }
-    }
-
-    private async Task<BrokerBatchResult> ExecuteBrokerBatchCoreAsync(BrokerBatchRequest batchRequest, Action<BrokerStreamEvent>? onProgress, CancellationToken ct)
+    private async Task<BrokerBatchResult> ExecuteBrokerBatchAsync(BrokerBatchRequest batchRequest)
     {
         if (!TryAcquireBusy())
         {
-            return new BrokerBatchResult { Succeeded = false, FailedCount = batchRequest.Steps.Count, FailureReason = "Another operation is running." };
+            return new BrokerBatchResult { Succeeded = false, FailedCount = batchRequest.Steps.Count, Cancelled = true, FailureReason = IsBusy };
         }
 
         ActiveOperationText = $"Doing {Words.Count(batchRequest.Steps.Count, "step")} as administrator…";
         try
         {
-            var result = await _broker.ExecuteBatchAsync(batchRequest, onProgress, ct);
+            var result = await _broker.ExecuteBatchAsync(batchRequest, null, CancellationToken.None);
             Activity.ReloadHistory();
             return result;
         }

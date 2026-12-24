@@ -72,7 +72,7 @@ public sealed partial class NetworkPages
     {
         if (!WasScanned) return Unknown(PageIcon.Devices, TabNames.Devices);
         if (Now.Current is not { IsOwn: true }) return OnlyInYourOwn(PageIcon.Devices, TabNames.Devices, "LocalGuard then looks which devices are in your network and tells you when a new one appears. Leave it off in networks of others.");
-        var all = Now.Devices.Index().ToList();
+        var all = AllDevices;
         List<Group> groups = [];
         groups.AddGroup("New", all.Where(d => d.Item.IsNew).Select(d => DeviceRow(d, isNew: true)), Tone.Wait, most: 6);
         groups.AddGroup("Known", all.Where(d => !d.Item.IsNew).Select(d => DeviceRow(d, isNew: false)), most: 10);
@@ -80,12 +80,12 @@ public sealed partial class NetworkPages
         return new Page { Kind = PageKind.Hub, Title = all.Count > 0 ? Words.Count(all.Count, "device") : TabNames.Devices, Lead = _shell.Lead(all.Count > 0 ? "Devices that sleep are missing." : string.Empty), Groups = groups };
     }
 
-    private Row DeviceRow((int Index, NetworkDevice Item) device, bool isNew)
+    private Row DeviceRow((string Key, NetworkDevice Item) device, bool isNew)
     {
         var name = NameOf(device.Item);
-        return new Row($"{device.Index}", name)
+        return new Row(device.Key, name)
         {
-            Icon = device.Item.IsRouter ? PageIcon.Router : device.Item.IsThisPc ? PageIcon.Computer : PageIcon.Devices, Path = $"{Device}{device.Index}", Value = device.Item.HidesItsMaker && !device.Item.IsThisPc ? "Maker hidden" : device.Item.Maker.Length > 0 && device.Item.Maker != name ? device.Item.Maker : device.Item.IpAddress,
+            Icon = device.Item.IsRouter ? PageIcon.Router : device.Item.IsThisPc ? PageIcon.Computer : PageIcon.Devices, Path = Device + device.Key, Value = device.Item.HidesItsMaker && !device.Item.IsThisPc ? "Maker hidden" : device.Item.Maker.Length > 0 && device.Item.Maker != name ? device.Item.Maker : device.Item.IpAddress,
             Button = isNew ? _shell.RowButton(ButtonNames.IKnowIt, () => Known(device.Item)) : null
         };
     }

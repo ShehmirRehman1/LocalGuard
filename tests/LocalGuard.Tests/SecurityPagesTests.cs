@@ -99,7 +99,7 @@ public sealed class SecurityPagesTests : IDisposable
         Assert.Equal("4", _stage.At("security").Row(TabNames.StartsWithWindows)!.Value);
         Assert.Equal("Old tool", Assert.Single(page.Groups.Single(g => g.Heading == "Switched off").Visible).Title);
         Assert.Equal("1 without a signature of the maker.", page.Lead);
-        Assert.Equal("Switched off", _stage.At("security/start/app/2").Row("Now")!.Value);
+        Assert.Equal("Switched off", _stage.Open("security/start", "Old tool").Row("Now")!.Value);
     }
 
     [Fact]
@@ -179,7 +179,7 @@ public sealed class SecurityPagesTests : IDisposable
         Assert.Equal("Used in attacks", page.Groups[0].Heading);
         Assert.Equal("Example Browser", Assert.Single(page.Groups[0].Visible).Title);
 
-        var hole = _stage.At("security/hole/1");
+        var hole = _stage.Open("security/holes", "Example Browser");
         Assert.Equal("updates/app/WinGet:Example.Browser", hole.Row("Example Browser")!.Path);
         Assert.DoesNotContain(hole.Groups, g => g.Heading == "What to do"); // the button does it
         hole.Button(ButtonNames.Update)!.Command.Execute(null);

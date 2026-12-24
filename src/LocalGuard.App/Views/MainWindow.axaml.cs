@@ -10,6 +10,7 @@ namespace LocalGuard.App.Views;
 
 public partial class MainWindow : UrsaWindow
 {
+    private bool _mayClose;
     private DispatcherTimer? _freshnessTimer;
     private DispatcherTimer? _elapsedTimer;
     private MainViewModel? _currentVm;
@@ -128,12 +129,25 @@ public partial class MainWindow : UrsaWindow
 
     private void OnWindowClosing(object? sender, WindowClosingEventArgs e)
     {
-        if (DataContext is MainViewModel vm && GoesToTray(e.CloseReason, vm.Settings.MinimizeToTray))
+        if (DataContext is not MainViewModel vm || e.CloseReason != WindowCloseReason.WindowClosing || _mayClose) return;
+        if (GoesToTray(e.CloseReason, vm.Settings.MinimizeToTray))
         {
             e.Cancel = true;
             Question.Cancel();
             Hide();
         }
+        else if (vm.IsScanning)
+        {
+            e.Cancel = true;
+            _ = CloseAfterQuestionAsync(vm);
+        }
+    }
+
+    private async Task CloseAfterQuestionAsync(MainViewModel vm)
+    {
+        if (!await vm.MayQuitAsync()) return;
+        _mayClose = true;
+        Close();
     }
 
     private void OnWindowClosed(object? sender, EventArgs e)

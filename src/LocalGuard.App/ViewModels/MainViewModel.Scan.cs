@@ -38,9 +38,19 @@ public sealed partial class MainViewModel
 
     private Task RefreshScanAsync() => RunScanCoreAsync(LooksOnlineAgain(Settings.ScansOnline, _shownSnapshot));
 
+    private const string IsBusy = "Another LocalGuard task is currently running. Please wait a moment.";
+
+    /// <summary>Asks before LocalGuard ends in the middle of a change. A scan only looks, so it may end at any time.</summary>
+    internal async Task<bool> MayQuitAsync() =>
+        !IsScanning || _activeScanCts is not null || await ConfirmAsync(new Question
+        {
+            Title = "Quit in the middle of this?", Target = ActiveOperationText.TrimEnd('…', '.'), IsDestructive = true,
+            WhatChanges = "LocalGuard ends now and does not check how this turns out. An installer that is already open goes on by itself.", Stays = "Everything that is already done.",
+            Permission = "No permission needed.", Undo = "Open LocalGuard again and scan. It shows what is really installed.", Verb = "Quit"
+        });
+
     internal bool TryAcquireBusy()
     {
-        const string IsBusy = "Another LocalGuard task is currently running. Please wait a moment.";
         if (Interlocked.CompareExchange(ref _busyGate, 1, 0) != 0)
         {
             NotifyToast(IsBusy, ToastSeverity.Info);

@@ -84,7 +84,7 @@ public sealed partial class ActivityPages : IPageSource
         return new Page
         {
             Kind = PageKind.Hub, Title = ScreenNames.Activity, Lead = _shell.Lead(_activity.Scan is { } scan ? $"Last scan: {Lower(scan.TimestampUtc)}." : string.Empty),
-            Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Rescan)), Groups = groups
+            Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Scan)), Groups = groups
         };
     }
 

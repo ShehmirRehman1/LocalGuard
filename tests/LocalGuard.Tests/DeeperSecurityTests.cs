@@ -172,6 +172,6 @@ public sealed class DeeperSecurityTests
 
         var factory = new HoleFeedFactory([]);
         var feed = new HoleFeed { GeneratedUtc = Now, AbusedDrivers = drivers };
-        Assert.Contains(factory.FindProblems(feed, Now, 1500), p => p.Contains("driver", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(factory.FindProblems(feed, Now, 1500, 300_000), p => p.Contains("driver", StringComparison.OrdinalIgnoreCase));
     }
 }

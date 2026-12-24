@@ -33,7 +33,7 @@ public sealed class ProblemFixer(UpdatesViewModel updates, SecurityViewModel sec
             },
             alsoDone: results =>
             {
-                foreach (var step in steps.Where(s => s.Setting is not null && !results.Any(r => r.StepId == s.Order.StepId && r.Succeeded))) security.Forget(step.Setting!.Id);
+                foreach (var step in steps.Where(s => s.Setting is not null && results.Any(r => r.StepId == s.Order.StepId && r is { Succeeded: false, IsAnswerMissing: false }))) security.Forget(step.Setting!.Id);
             });
     }
 

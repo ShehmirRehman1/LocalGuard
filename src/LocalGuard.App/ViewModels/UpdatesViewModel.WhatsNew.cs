@@ -1,3 +1,4 @@
+using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Platform.Universal;
 
@@ -30,7 +31,16 @@ public sealed partial class UpdatesViewModel
 
     private async Task AskAsync(string key, PendingUpdateItem update)
     {
-        _news[key] = await ReadWhatsNew(update, CancellationToken.None);
+        try
+        {
+            _news[key] = await ReadWhatsNew(update, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            RunContext.Log.Warn("Updates", $"The notes about {update.Name} could not be read", ex);
+            _news[key] = new WhatsNew(null, null, $"The notes could not be read: {ex.Message}");
+        }
+
         Tell();
     }
 }

@@ -117,7 +117,7 @@ public sealed class StoragePagesTests : IDisposable
         _stage.Agrees = true;
         await _stage.Storage.CleanAsync();
         Assert.False(File.Exists(Path.Combine(folder, "old.tmp")));
-        Assert.Contains("scan", _stage.Did);
+        Assert.Contains("scan again", _stage.Did);
         Assert.Empty(_stage.Batches);
         Assert.NotEmpty(_stage.At("storage/done").Groups);
     }

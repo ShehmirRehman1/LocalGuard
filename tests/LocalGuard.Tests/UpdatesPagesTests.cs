@@ -184,7 +184,7 @@ public sealed class UpdatesPagesTests : IDisposable
         Assert.DoesNotContain("back papyrus", _stage.Did);
 
         _stage.Agrees = true;
-        await _stage.At("updates/crash/0").Button(ButtonNames.GoBack)!.Command.ExecuteAsync(null);
+        await _stage.At(_stage.At("updates").Groups.Single(g => g.Heading == "Crash since their update").Visible.OfType<Row>().Single().Path!).Button(ButtonNames.GoBack)!.Command.ExecuteAsync(null);
         Assert.Contains("back papyrus", _stage.Did);
         Assert.Contains("It is back.", _stage.Did);
     }

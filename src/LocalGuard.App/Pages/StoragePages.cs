@@ -47,7 +47,7 @@ public sealed class StoragePages : IPageSource
 
     private Page Hub()
     {
-        if (_storage.Scan is not { } scan) return new Page { Kind = PageKind.Hub, Title = "Not looked yet", Lead = _shell.Lead(string.Empty), Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Rescan)) };
+        if (_storage.Scan is not { } scan) return new Page { Kind = PageKind.Hub, Title = "Not looked yet", Lead = _shell.Lead(string.Empty), Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Scan)) };
 
         var cleanable = _storage.Cleanable.ToList();
         var canGo = cleanable.Sum(p => p.SizeMb ?? 0);

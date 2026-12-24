@@ -130,20 +130,20 @@ public sealed class NetworkViewModel(LocalGuardDb db, Shell shell, NetworkTools 
     // ---- what the person knows
 
     /// <summary>Only in their own network the router and the devices are looked at.</summary>
-    public async Task SetOwnAsync(bool isOwn)
+    public Task SetOwnAsync(bool isOwn) => TryAsync(async () =>
     {
         if (Scan is not { } scan || Now.Current is not { NetworkKey: { } key } current || current.IsOwn == isOwn) return;
         db.SetOwnNetwork(key, isOwn);
         current.IsOwn = isOwn;
         if (isOwn)
         {
-            await LookAgainAsync();
+            await shell.LookAgainAsync();
             return;
         }
 
         (scan.Network.Router, scan.Network.Devices) = (null, []);
         ShowAgain(scan);
-    }
+    });
 
     /// <param name="item">One device or door, or null for all of this kind.</param>
     public void Accept(string? item, params NetworkNews[] what)
@@ -233,7 +233,7 @@ public sealed class NetworkViewModel(LocalGuardDb db, Shell shell, NetworkTools 
     {
         if (!await shell.Confirm(question)) return;
         var result = await shell.RunManyAsAdmin(new BrokerBatchRequest { Steps = [.. steps.Select((s, i) => new BrokerBatchStep { StepId = $"network:{i}", Action = s.Action, TargetId = s.Target, DisplayName = s.Name, Reason = question.Title.TrimEnd('?') })] });
-        if (result.CompletedCount > 0) await LookAgainAsync();
+        if (result.CompletedCount > 0) await shell.LookAgainAsync();
         var why = result.FailureReason ?? result.StepResults.Find(s => !s.Succeeded)?.Summary ?? string.Empty;
         shell.Notify(result.Succeeded ? done : $"{(steps.Count == 1 ? "Nothing was changed." : $"{result.CompletedCount} of {steps.Count} changes were made.")} {why}".Trim(), result.Succeeded ? ToastSeverity.Success : ToastSeverity.Error);
     });
@@ -251,19 +251,6 @@ public sealed class NetworkViewModel(LocalGuardDb db, Shell shell, NetworkTools 
         }
 
         Tell();
-    }
-
-    private async Task LookAgainAsync()
-    {
-        if (!shell.TryBegin()) return;
-        try
-        {
-            await shell.Rescan();
-        }
-        finally
-        {
-            shell.End();
-        }
     }
 
     private void ShowAgain(DeviceScanSnapshot scan)

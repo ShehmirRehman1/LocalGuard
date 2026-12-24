@@ -36,8 +36,8 @@ public sealed partial class PcPages
         {
             Value = string.Join(", ", new[] { m.CapacityGb is { } gb ? $"{gb:0.#} GB" : null, m.SpeedMhz is { } mhz ? $"{mhz} MHz" : null, m.Manufacturer }.Where(t => !string.IsNullOrWhiteSpace(t)))
         })));
-        groups.Add(new Group("Graphics", Rows(pc.Gpus, "HardwareInfo.Gpus", "No graphics card was found.", (g, i) => new Row($"{i}", g.Name) { Path = $"{Graphics}{i}" })));
-        groups.Add(new Group("Network", Rows([.. pc.NetworkAdapters.Index().OrderBy(n => IsVirtual(n.Item)).ThenByDescending(n => IsUp(n.Item))], "HardwareInfo.NetworkAdapters", "No network adapter was found.", (n, _) => new Row($"{n.Index}", n.Item.Name) { Value = IsUp(n.Item) ? "Connected" : "Not connected", Path = $"{Network}{n.Index}" })) { Most = 5 });
+        groups.Add(new Group("Graphics", Rows(pc.Gpus.Keyed(g => g.Name), "HardwareInfo.Gpus", "No graphics card was found.", (g, _) => new Row(g.Key, g.Item.Name) { Path = Graphics + g.Key })));
+        groups.Add(new Group("Network", Rows([.. Adapters.OrderBy(n => IsVirtual(n.Item)).ThenByDescending(n => IsUp(n.Item))], "HardwareInfo.NetworkAdapters", "No network adapter was found.", (n, _) => new Row(n.Key, n.Item.Name) { Value = IsUp(n.Item) ? "Connected" : "Not connected", Path = Network + n.Key })) { Most = 5 });
         return new Page { Kind = PageKind.Hub, Title = Known(os.Edition), Lead = os.LifecycleNote, Groups = groups };
     }
 
@@ -82,8 +82,8 @@ public sealed partial class PcPages
 
     private Page Drivers()
     {
-        var all = Hardware.Drivers;
-        var found = all.Index().Where(d => _driverSearch.Finds(d.Item.DeviceName, d.Item.Provider, d.Item.Version)).ToList();
+        var all = AllDrivers;
+        var found = all.Where(d => _driverSearch.Finds(d.Item.DeviceName, d.Item.Provider, d.Item.Version)).ToList();
         List<Group> groups = [];
         if (_driverSearch.IsEmpty)
         {
@@ -103,7 +103,7 @@ public sealed partial class PcPages
         };
     }
 
-    private static Row DriverRow((int Index, DriverInfo Item) driver) => new($"{driver.Index}", driver.Item.DeviceName) { Value = driver.Item.Version, Path = $"{Driver}{driver.Index}" };
+    private static Row DriverRow((string Key, DriverInfo Item) driver) => new(driver.Key, driver.Item.DeviceName) { Value = driver.Item.Version, Path = Driver + driver.Key };
 
     private Row DeviceManager() => new("windows", ButtonNames.OpenDeviceManager) { Outside = () => _shell.OpenWindows(WindowsPages.DeviceManager) };
 

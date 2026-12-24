@@ -22,11 +22,11 @@ try {
         "Avalonia", "Avalonia.Desktop", "Avalonia.Fonts.Inter",
         "CommunityToolkit.Mvvm", "Irihi.Ursa", "Irihi.Ursa.Themes.Semi", "Lucide.Avalonia",
         "Microsoft.Data.Sqlite", "Microsoft.Extensions.DependencyInjection",
-        "Semi.Avalonia", "Semi.Avalonia.DataGrid", "System.Management"
+        "Semi.Avalonia", "System.Management"
     )
     $approvedBuildAndTestTools = @(
-        "coverlet.collector", "Meziantou.Analyzer", "Microsoft.CodeAnalysis.BannedApiAnalyzers",
-        "Microsoft.NET.Test.Sdk", "SonarAnalyzer.CSharp", "xunit", "xunit.runner.visualstudio"
+        "Avalonia.Headless", "coverlet.collector", "Meziantou.Analyzer", "Microsoft.CodeAnalysis.BannedApiAnalyzers",
+        "Microsoft.NET.Test.Sdk", "SonarAnalyzer.CSharp", "xunit.v3.mtp-off", "xunit.runner.visualstudio"
     )
 
     [xml]$packagesXml = Get-Content (Join-Path $repoRoot "Directory.Packages.props") -Raw

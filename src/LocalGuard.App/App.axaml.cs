@@ -126,7 +126,7 @@ public partial class App : Application
             var openItem = new NativeMenuItem("Open LocalGuard");
             openItem.Click += (_, _) => ShowWindow(win);
 
-            var scanItem = new NativeMenuItem("Run Online Scan Now");
+            var scanItem = new NativeMenuItem("Look for updates and problems");
             scanItem.Click += async (_, _) =>
             {
                 try
@@ -139,8 +139,11 @@ public partial class App : Application
                 }
             };
 
-            var exitItem = new NativeMenuItem("Exit LocalGuard");
-            exitItem.Click += (_, _) => desktop.Shutdown();
+            var exitItem = new NativeMenuItem("Quit LocalGuard");
+            exitItem.Click += async (_, _) =>
+            {
+                if (await vm.MayQuitAsync()) desktop.Shutdown();
+            };
 
             var trayMenu = new NativeMenu();
             trayMenu.Items.Add(openItem);
@@ -150,7 +153,7 @@ public partial class App : Application
 
             var tray = new TrayIcon
             {
-                ToolTipText = "LocalGuard — PC health, security and updates",
+                ToolTipText = "LocalGuard",
                 Icon = CreateEmbeddedShieldIcon(),
                 Menu = trayMenu,
                 IsVisible = true

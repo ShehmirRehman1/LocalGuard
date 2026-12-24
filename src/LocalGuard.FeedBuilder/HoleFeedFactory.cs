@@ -10,12 +10,22 @@ namespace LocalGuard.FeedBuilder;
 /// <summary>Turns public vulnerability records into the small per-app list LocalGuard downloads.</summary>
 public sealed partial class HoleFeedFactory
 {
+    /// <summary>All apps on earth have over 300,000 scored holes, so far fewer means that the file was cut off.</summary>
+    private const int FewestScores = 200_000;
+
+    /// <summary>The maker denies the hole, or it is in a website and not in an installed app.</summary>
+    private static readonly HashSet<string> NotRealTags = new(["disputed", "exclusively-hosted-service"], StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The old scale ends at "high" and gives 10 to much that is not critical today.</summary>
+    private const double HighestOldScore = 8.9;
+
     public const string Attribution =
         "Contains data from the NVD, the CVE Program, CISA KEV, FIRST EPSS, LOLDrivers (Apache 2.0) and endoflife.date (MIT). This product uses NVD data but is not endorsed or certified by the NVD.";
 
     private readonly List<ProductSource> _products;
     private readonly Dictionary<string, List<(ProductSource Product, string[] Editions)>> _byCpe = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<(string ProductId, AffectedRange Range), RangeData> _ranges = [];
+    private readonly HashSet<string> _withdrawn = new(StringComparer.OrdinalIgnoreCase);
 
     private sealed class RangeData
     {
@@ -63,7 +73,12 @@ public sealed partial class HoleFeedFactory
     public bool Add(NvdCve cve)
     {
         ArgumentNullException.ThrowIfNull(cve);
-        if (cve.VulnStatus.Equals("Rejected", StringComparison.OrdinalIgnoreCase)) return true;
+        if (cve.VulnStatus.Equals("Rejected", StringComparison.OrdinalIgnoreCase) || cve.CveTags.Exists(t => t.Tags.Exists(NotRealTags.Contains)))
+        {
+            _withdrawn.Add(cve.Id);
+            return true;
+        }
+
         if (cve.Configurations.Count == 0) return false;
 
         foreach (var match in cve.Configurations.Where(CanRunOnWindows).SelectMany(c => c.Nodes).SelectMany(n => n.CpeMatch).Where(m => m.Vulnerable))
@@ -144,7 +159,7 @@ public sealed partial class HoleFeedFactory
     }
 
     /// <summary>Reasons not to publish. An empty or stale list would tell people they are safe when we do not know.</summary>
-    public List<string> FindProblems(HoleFeed feed, DateTimeOffset newestSourceUtc, int exploitedCount, HoleFeed? previous = null)
+    public List<string> FindProblems(HoleFeed feed, DateTimeOffset newestSourceUtc, int exploitedCount, int scoredCount, HoleFeed? previous = null)
     {
         ArgumentNullException.ThrowIfNull(feed);
         var problems = new List<string>();
@@ -152,6 +167,7 @@ public sealed partial class HoleFeedFactory
         if (feed.AbusedDrivers.Sum(d => d.Hashes.Count) is var hashes && hashes < 1500) problems.Add($"The abused driver list has only {hashes} files.");
         if (feed.MakerReleases.Count < 150) problems.Add($"There are only {feed.MakerReleases.Count} releases from makers.");
         if (exploitedCount < 1000) problems.Add($"CISA KEV has only {exploitedCount} entries.");
+        if (scoredCount < FewestScores) problems.Add($"FIRST EPSS has only {scoredCount} entries.");
         problems.AddRange(_products
             .Where(p => p.MustHaveHoles && feed.Products.Find(f => f.Id == p.Id)!.Holes.Count == 0)
             .Select(p => $"{p.Name} has no holes, so its data is probably broken."));
@@ -164,7 +180,7 @@ public sealed partial class HoleFeedFactory
 
         foreach (var old in previous?.Products ?? [])
         {
-            var had = CountHoles(old);
+            var had = old.Holes.SelectMany(h => h.Ids).Distinct(StringComparer.OrdinalIgnoreCase).Count(id => !_withdrawn.Contains(id));
             var has = feed.Products.Find(p => p.Id == old.Id) is { } current ? CountHoles(current) : 0;
             if (had >= 10 && has < had * 0.9) problems.Add($"{old.Name} lost too many holes since the last list ({had} to {has}).");
         }
@@ -175,6 +191,9 @@ public sealed partial class HoleFeedFactory
     /// <summary>NVD publishes one file per year since 2002. A missing one would silently hide that year's holes.</summary>
     public static List<int> FindMissingYears(IReadOnlyCollection<int> years, int currentYear) =>
         [.. Enumerable.Range(2002, currentYear - 2002 + 1).Except(years)];
+
+    /// <summary>The file of a new year appears some days after New Year.</summary>
+    public static int LastYearNeeded(DateTimeOffset newestSourceUtc) => newestSourceUtc.AddDays(-14).Year;
 
     private static int CountHoles(HoleProduct product) => product.Holes.SelectMany(h => h.Ids).Distinct(StringComparer.OrdinalIgnoreCase).Count();
 
@@ -235,8 +254,12 @@ public sealed partial class HoleFeedFactory
         return LooseVersion.TryCompare(clean ?? string.Empty, "0", out _) ? clean : null;
     }
 
-    private static double Score(NvdMetrics metrics) =>
-        metrics.V40.Concat(metrics.V31).Concat(metrics.V30).Select(m => m.CvssData.BaseScore).DefaultIfEmpty(5).Max();
+    private static double Score(NvdMetrics metrics)
+    {
+        List<NvdMetric> scores = [.. metrics.V40, .. metrics.V31, .. metrics.V30];
+        if (scores.Count > 0) return scores.Max(m => m.CvssData.BaseScore);
+        return metrics.V2.Count > 0 ? Math.Min(metrics.V2.Max(m => m.CvssData.BaseScore), HighestOldScore) : 5;
+    }
 
     private static FindingSeverity ToSeverity(double score) => score switch
     {

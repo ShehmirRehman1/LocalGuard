@@ -108,7 +108,7 @@ public sealed class AppListsViewModel(LocalGuardDb db, SetupInstaller installer,
             return;
         }
 
-        if (!await shell.Confirm(AskAbout(apps))) return;
+        if (!await shell.Confirm(AskAbout(apps)) || !shell.TryBegin()) return;
         IsInstalling = true;
         using var cts = new CancellationTokenSource();
         _stop = cts.Cancel;
@@ -129,6 +129,7 @@ public sealed class AppListsViewModel(LocalGuardDb db, SetupInstaller installer,
         {
             _stop = null;
             IsInstalling = false;
+            shell.End();
             Tell();
         }
     }

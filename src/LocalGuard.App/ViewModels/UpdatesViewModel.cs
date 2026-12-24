@@ -215,6 +215,11 @@ public sealed partial class UpdatesViewModel : IDisposable
 
             _shell.Notify(message, severity);
         }
+        catch (OperationCanceledException)
+        {
+            RunContext.Log.Info("Updates", "The person stopped the update");
+            _shell.Notify($"The update of {update.Name} was stopped.", ToastSeverity.Info);
+        }
         catch (Exception ex)
         {
             RunContext.Log.Error("Updates", "An update failed", ex);

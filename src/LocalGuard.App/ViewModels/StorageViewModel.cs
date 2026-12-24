@@ -161,7 +161,7 @@ public sealed class StorageViewModel(SafeCacheCleaner cleaner, LocalGuardDb db, 
 
     private async Task FinishAsync(string summary, bool isComplete)
     {
-        await shell.Rescan();
+        await shell.LookAgainAsync();
         History = db.GetRecentCleanupHistory(50);
         shell.HistoryChanged();
         Tell();

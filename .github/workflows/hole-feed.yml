@@ -37,7 +37,8 @@ jobs:
           mkdir -p feed-input && cd feed-input
           fetch() { curl --fail --silent --show-error --location --retry 5 --retry-all-errors --max-time 600 --output "$1" "$2"; }
           for year in $(seq 2002 "$(date -u +%Y)"); do
-            fetch "nvdcve-2.0-$year.json.gz" "https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-$year.json.gz"
+            fetch "nvdcve-2.0-$year.json.gz" "https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-$year.json.gz" \
+              || { [ "$year" = "$(date -u +%Y)" ] && [ "$(date -u +%-j)" -le 14 ] && rm -f "nvdcve-2.0-$year.json.gz"; } # the file of a new year comes some days late
           done
           fetch kev.json https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json
           fetch epss.csv.gz https://epss.empiricalsecurity.com/epss_scores-current.csv.gz
