@@ -81,6 +81,17 @@ public sealed class WindowsUpdateOfferTests
         Assert.Null(WindowsUpdateAgentAdapter.ReadHistory(new[] { Entry(id, 2, now.AddDays(-2)) }, id, now)); // an older installation proves nothing about this one
     }
 
+    /// <summary>Right after a driver was installed, the list of Windows Update still says "not installed" for a while.</summary>
+    [Theory]
+    [InlineData(true, null, true)]
+    [InlineData(false, true, true)]
+    [InlineData(false, false, false)]
+    [InlineData(false, null, false)]
+    [InlineData(null, true, true)]
+    [InlineData(null, null, null)]
+    public void TheHistory_CountsMoreThanAListThatIsNotUpToDate(bool? list, bool? history, bool? expected) =>
+        Assert.Equal(expected, WindowsUpdateAgentAdapter.Decide(list, () => history));
+
     [Fact]
     public void ARunThatNeedsARestart_IsNotSimplyDone()
     {

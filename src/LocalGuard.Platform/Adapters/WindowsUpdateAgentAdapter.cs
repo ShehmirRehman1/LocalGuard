@@ -215,9 +215,11 @@ public abstract partial class WindowsUpdateAgentAdapter(ILocalGuardLogger logger
                     }
                 }
 
-                if (installed is not null) return installed;
-                historyObj = searcher.QueryHistory(0, Math.Min(50, (int)searcher.GetTotalHistoryCount()));
-                return historyObj is null ? null : ReadHistory(historyObj, id, DateTime.UtcNow);
+                return Decide(installed, () =>
+                {
+                    historyObj = searcher.QueryHistory(0, Math.Min(50, (int)searcher.GetTotalHistoryCount()));
+                    return historyObj is null ? null : ReadHistory(historyObj, id, DateTime.UtcNow);
+                });
             }
             catch (Exception ex)
             {
@@ -233,6 +235,9 @@ public abstract partial class WindowsUpdateAgentAdapter(ILocalGuardLogger logger
                 SafeReleaseCom(sessionObj);
             }
         }, AnswerLimit, () => null, ct);
+
+    /// <summary>Right after an installation the list can still say "not installed", so then the history counts more.</summary>
+    internal static bool? Decide(bool? list, Func<bool?> askHistory) => list == true ? true : askHistory() ?? list;
 
     /// <summary>Windows Update finds no trace of a driver once it is installed. Its history does, with the newest entry first.</summary>
     internal static bool? ReadHistory(dynamic entries, Guid id, DateTime nowUtc)
