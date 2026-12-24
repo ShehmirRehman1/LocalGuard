@@ -5,7 +5,9 @@ namespace LocalGuard.Broker;
 /// <summary>Checks a request, then runs its steps in order and reports each one.</summary>
 public static class BrokerExecutor
 {
-    public static async Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken ct = default)
+    public static Task<BrokerResult> ExecuteAsync(BrokerRequest request, CancellationToken ct = default) => ExecuteAsync(request, RunAsync, ct);
+
+    internal static async Task<BrokerResult> ExecuteAsync(BrokerRequest request, Func<BrokerBatchStep, Action<string>?, CancellationToken, Task<BrokerResult>> run, CancellationToken ct)
     {
         var (isValid, error) = BrokerRequestRules.ValidateRequest(request);
         if (!isValid)
@@ -19,30 +21,35 @@ public static class BrokerExecutor
             };
         }
 
-        if (WindowsCleanup.Handles(request.Action)) return await WindowsCleanup.RunAsync(request.Action, null, ct).ConfigureAwait(false);
-
-        if (ProgramFolderActions.Handles(request.Action)) return ProgramFolderActions.Run(request.Action, request.TargetId!);
-        if (FirewallRuleActions.Handles(request.Action)) return await FirewallRuleActions.RunAsync(request.Action, request.TargetId!, ct).ConfigureAwait(false);
-
-        var (file, args, extraEnv, osSupported, err) = BrokerCommands.ResolveCommand(request.Action, request.TargetId, request.TargetVersion, request.InstallerType);
-        if (!osSupported || file is null)
-        {
-            return new BrokerResult
-            {
-                Succeeded = false,
-                ExitCode = 3,
-                Summary = err ?? $"Action '{request.Action}' is not supported on this operating system.",
-                RedactedOutput = err ?? string.Empty
-            };
-        }
-
-        return await AllowlistedProcess.RunAllowlistedProcessAsync(file, args, request.Action, extraEnv, null, ct).ConfigureAwait(false);
+        return await run(new BrokerBatchStep { Action = request.Action, TargetId = request.TargetId, TargetVersion = request.TargetVersion, InstallerType = request.InstallerType }, null, ct).ConfigureAwait(false);
     }
 
-    public static async Task<BrokerBatchResult> ExecuteBatchAsync(
+    /// <summary>Runs one checked action. This is the only place that decides who does the work.</summary>
+    private static async Task<BrokerResult> RunAsync(BrokerBatchStep step, Action<string>? onLine, CancellationToken ct)
+    {
+        if (WindowsCleanup.Handles(step.Action)) return await WindowsCleanup.RunAsync(step.Action, onLine, ct).ConfigureAwait(false);
+        if (ProgramFolderActions.Handles(step.Action)) return ProgramFolderActions.Run(step.Action, step.TargetId!);
+        if (FirewallRuleActions.Handles(step.Action)) return await FirewallRuleActions.RunAsync(step.Action, step.TargetId!, ct).ConfigureAwait(false);
+
+        var (file, args, extraEnv, osSupported, err) = BrokerCommands.ResolveCommand(step.Action, step.TargetId, step.TargetVersion, step.InstallerType);
+        if (osSupported && file is not null) return await AllowlistedProcess.RunAllowlistedProcessAsync(file, args, step.Action, extraEnv, onLine, ct).ConfigureAwait(false);
+        return new BrokerResult
+        {
+            Succeeded = false,
+            ExitCode = 3,
+            Summary = err ?? $"Action '{step.Action}' is not supported on this operating system.",
+            RedactedOutput = err ?? string.Empty
+        };
+    }
+
+    public static Task<BrokerBatchResult> ExecuteBatchAsync(BrokerBatchRequest request, Action<BrokerStreamEvent>? emit, CancellationToken ct = default) =>
+        ExecuteBatchAsync(request, emit, RunAsync, ct);
+
+    internal static async Task<BrokerBatchResult> ExecuteBatchAsync(
         BrokerBatchRequest request,
         Action<BrokerStreamEvent>? emit,
-        CancellationToken ct = default)
+        Func<BrokerBatchStep, Action<string>?, CancellationToken, Task<BrokerResult>> run,
+        CancellationToken ct)
     {
         var batchResult = new BrokerBatchResult();
 
@@ -87,56 +94,7 @@ public static class BrokerExecutor
                 Message = $"Starting {label}..."
             });
 
-            BrokerResult stepRes;
-            if (WindowsCleanup.Handles(step.Action))
-            {
-                stepRes = await WindowsCleanup.RunAsync(
-                    step.Action,
-                    line => emit?.Invoke(new BrokerStreamEvent
-                    {
-                        EventType = "OutputLine",
-                        StepId = step.StepId,
-                        Message = line
-                    }),
-                    ct).ConfigureAwait(false);
-            }
-            else if (ProgramFolderActions.Handles(step.Action))
-            {
-                stepRes = ProgramFolderActions.Run(step.Action, step.TargetId!);
-            }
-            else if (FirewallRuleActions.Handles(step.Action))
-            {
-                stepRes = await FirewallRuleActions.RunAsync(step.Action, step.TargetId!, ct).ConfigureAwait(false);
-            }
-            else
-            {
-                var (file, args, extraEnv, osSupported, err) = BrokerCommands.ResolveCommand(step.Action, step.TargetId, step.TargetVersion, step.InstallerType);
-                if (!osSupported || file is null)
-                {
-                    stepRes = new BrokerResult
-                    {
-                        Succeeded = false,
-                        ExitCode = 3,
-                        Summary = err ?? $"Action '{step.Action}' is not supported on this operating system.",
-                        RedactedOutput = err ?? string.Empty
-                    };
-                }
-                else
-                {
-                    stepRes = await AllowlistedProcess.RunAllowlistedProcessAsync(
-                        file,
-                        args,
-                        step.Action,
-                        extraEnv,
-                        line => emit?.Invoke(new BrokerStreamEvent
-                        {
-                            EventType = "OutputLine",
-                            StepId = step.StepId,
-                            Message = line
-                        }),
-                        ct).ConfigureAwait(false);
-                }
-            }
+            var stepRes = await run(step, line => emit?.Invoke(new BrokerStreamEvent { EventType = "OutputLine", StepId = step.StepId, Message = line }), ct).ConfigureAwait(false);
 
             batchResult.StepResults.Add(new BrokerStepResult
             {
