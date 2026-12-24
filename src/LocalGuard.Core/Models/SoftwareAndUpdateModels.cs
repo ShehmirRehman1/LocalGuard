@@ -179,6 +179,17 @@ public sealed class PendingUpdateItem
 
     /// <summary>When this version came out, or null when its source does not say.</summary>
     public DateTimeOffset? ReleasedUtc { get; set; }
+
+    /// <summary>The newest version, when it cannot replace the installed one because it comes with another kind of installer. Otherwise null.</summary>
+    public string? FreshInstallVersion { get; set; }
+
+    /// <summary>No version can replace the installed one, so an update would always be refused.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool NeedsFreshInstall => FreshInstallVersion is not null && FreshInstallVersion.Equals(AvailableVersion, StringComparison.Ordinal);
+
+    /// <summary>The offered version fits, and an even newer one would need a fresh install.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasNewerByFreshInstall => FreshInstallVersion is not null && !NeedsFreshInstall;
 }
 
 /// <summary>What LocalGuard remembers about an offered version: when it first appeared and how often it failed to install.</summary>

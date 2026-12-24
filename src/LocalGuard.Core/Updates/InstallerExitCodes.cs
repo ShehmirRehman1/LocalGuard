@@ -32,6 +32,7 @@ public static class InstallerExitCodes
             0x8A150056 => "This app refuses to be installed with administrator rights.",
             NotAsAdministrator => "WinGet installs this app only without administrator rights.",
             0x8A150068 => "It is held back in WinGet itself (pinned).",
+            0x8A15008E => "The new version comes with a different kind of installer. Uninstall the app first, then install it again.",
             0x8A150101 or 0x8A150103 or 0x8A150111 => "The app is open. Close it, then try again.",
             0x8A150102 or 1618 => "Another installation is running. Wait until it is done, then try again.",
             0x8A150104 or 0x8A150110 => "Something that this app needs is missing or could not be installed.",

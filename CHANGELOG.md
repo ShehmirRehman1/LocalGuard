@@ -63,6 +63,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Database upgrade steps:** there is one schema. A file with another layout, or a damaged one, is deleted and a new one is started. No copy is kept.
 
 ### Fixed
+- **Updates WinGet lists but refuses:** WinGet lists the newest version even when its installer cannot replace the installed app, as with Audacity 3 and 4. LocalGuard now offers the newest version that really gets installed, and names the newer one that needs a fresh install.
 - **Holes without an update:** when the installed version line gets no update, such as Python 3.13 on Windows, LocalGuard now names the newer line that still gets fixes. It used to say only that it found no update.
 - **Updates failed on a new Windows:** found by the first real run on a clean Windows 11. WinGet was not told where an app comes from, so it also asked the Microsoft Store, and when the Store did not answer it installed nothing at all. Every WinGet command now names its source. That also keeps another source from handing out an app under the same id.
 - **Going back to an old version could install it twice:** WinGet sometimes picked another kind of installer, which put the old version next to the new one, and LocalGuard said the old version was back. It now names the kind of installer the app came from, and changes nothing when no fitting one exists. For every source it then reads which version is really installed before it says that going back worked.

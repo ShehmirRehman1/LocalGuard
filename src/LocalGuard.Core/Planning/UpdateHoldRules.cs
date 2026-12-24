@@ -36,6 +36,12 @@ public sealed record UpdateHoldRules(
                 "The installed version cannot be read, so LocalGuard cannot tell whether this update is needed. You can still install it yourself.");
         }
 
+        if (item.NeedsFreshInstall)
+        {
+            return (PlanItemDisposition.NeedsFreshInstall,
+                $"Version {item.AvailableVersion} comes with a different kind of installer, which cannot replace the installed one. Uninstall the app, then install it again. Check before that whether it keeps files or settings you need.");
+        }
+
         var tracked = FindTracked(item);
         if (tracked is { DoesNotStart: true })
         {

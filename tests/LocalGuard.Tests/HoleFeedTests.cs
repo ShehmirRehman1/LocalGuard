@@ -281,6 +281,17 @@ public sealed class HoleFeedTests : IDisposable
     }
 
     [Theory]
+    [InlineData("25.01", "25.01", "The update to 25.01 closes all of them. It needs a fresh install: uninstall the app first, then install it again.")]
+    [InlineData("25.00", "25.01", "Update to 25.00 anyway. 1 known hole is still open in that version. A fresh install of 25.01 closes all of them.")]
+    [InlineData("25.01", "26.00", "The update to 25.01 closes all of them.")]
+    public void AdviceNamesTheFreshInstall_WhenItIsNeededToCloseTheHole(string offered, string byFreshInstall, string advice)
+    {
+        var matches = Evaluate(App("7-Zip", "24.09", "7zip.7zip")).Matches;
+        HoleFixAnnotator.Annotate(matches, new UpdateSummary { OnlineChecksPerformed = true, PendingUpdates = [new PendingUpdateItem { Id = "7zip.7zip", Name = "7-Zip", AvailableVersion = offered, FreshInstallVersion = byFreshInstall }] }, Feed());
+        Assert.Equal(advice, Assert.Single(matches).Remediation);
+    }
+
+    [Theory]
     [InlineData("3.0.21", HoleFixState.UpdateClosesIt)]
     [InlineData("3.0.20", HoleFixState.UpdateIsNotEnough)]
     [InlineData("unknown", HoleFixState.UpdateMayCloseIt)]

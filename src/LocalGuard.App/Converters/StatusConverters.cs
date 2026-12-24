@@ -279,6 +279,7 @@ public sealed class DispositionToLabelConverter : IValueConverter
         PlanItemDisposition.KeepsFailing => "Does Not Work",
         PlanItemDisposition.UnknownVersion => "Version Unknown",
         PlanItemDisposition.OptionalDriver => "Optional Driver",
+        PlanItemDisposition.NeedsFreshInstall => "Fresh Install Needed",
         _ => "Pending"
     };
 

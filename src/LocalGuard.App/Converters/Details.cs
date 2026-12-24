@@ -29,6 +29,7 @@ public static class Details
     public static readonly IValueConverter ClosedHoleReason = Line<ClosedHoleGroup>(h => Join(h.DescribeReason(), $"first seen {Day(h.FoundUtc)}", $"gone {Day(h.ClosedUtc)}"));
     public static readonly IValueConverter ClosedHoleNumbers = Line<ClosedHoleGroup>(h => string.Join(", ", h.CveIds));
     public static readonly IValueConverter Released = Line<PendingUpdateItem>(u => $"{(u.ReleasedUtc is { } day ? day.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.CurrentCulture) : "Date not given by its source")}{(u.IsPreRelease ? " · test version" : string.Empty)}");
+    public static readonly IValueConverter NewerByFreshInstall = Line<PendingUpdateItem>(u => u.HasNewerByFreshInstall ? $"Version {u.FreshInstallVersion} exists too, but it cannot replace the installed one. To get it, uninstall the app first, then install it again." : string.Empty);
     public static readonly IValueConverter CrashingApp = Line<UpdateTrouble>(a => $"Crashed {a.Crashes} times since its update from {a.PreviousVersion} to {a.NewVersion} on {Day(a.UpdatedUtc)}, last {When(a.LastCrashUtc)}. Not once in the two weeks before.");
     public static readonly IValueConverter FromMaker = Line<MakerUpdate>(u => $"From {u.Server} · in the list since {u.FirstSeen.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)}");
     public static readonly IValueConverter Uncovered = Line<UncoveredApp>(a => a.Explain());

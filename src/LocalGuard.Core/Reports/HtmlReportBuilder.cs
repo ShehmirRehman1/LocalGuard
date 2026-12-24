@@ -258,7 +258,9 @@ public static class HtmlReportBuilder
             sb.AppendLine("<table id=\"updates-table\"><thead><tr><th>Application / Component</th><th>Source</th><th>Current</th><th>Available</th><th>Notes</th></tr></thead><tbody>");
             foreach (var u in snapshot.Updates.PendingUpdates)
             {
-                var note = u.IsBlockedByRunningProcess ? $"Paused ({u.BlockingReason ?? "App running"})" : "Ready";
+                var note = u.IsBlockedByRunningProcess ? $"Paused ({u.BlockingReason ?? "App running"})"
+                    : u.NeedsFreshInstall ? "Needs a fresh install. The new installer cannot replace the installed version."
+                    : u.HasNewerByFreshInstall ? $"Ready. Version {u.FreshInstallVersion} needs a fresh install." : "Ready";
                 var filterText = $"{u.Name} {u.Id} {u.Source}".ToLowerInvariant();
                 sb.AppendLine($"<tr data-filter=\"{Enc(filterText)}\"><td><strong>{Enc(u.Name)}</strong><div class=\"mono muted\">{Enc(u.Id)}</div></td><td>{Enc(u.Source)}</td><td class=\"mono\">{Enc(u.CurrentVersion)}</td><td class=\"mono accent\">{Enc(u.AvailableVersion)}</td><td>{Enc(note)}</td></tr>");
             }

@@ -339,6 +339,11 @@
                       Command="{Binding OpenWhatsNewPageCommand}" />
             </StackPanel>
 
+            <TextBlock Text="{Binding Update, Converter={x:Static conv:Details.NewerByFreshInstall}}"
+                       Classes="lg-muted"
+                       IsVisible="{Binding Update.HasNewerByFreshInstall}"
+                       TextWrapping="Wrap" />
+
             <TextBlock Text="{Binding Update.BlockingReason}"
                        Classes="lg-caption lg-text-warning"
                        IsVisible="{Binding Update.IsBlockedByRunningProcess}"
@@ -355,6 +360,7 @@
                     Content="Update This Package"
                     HorizontalAlignment="Stretch"
                     IsEnabled="{Binding !Update.IsBlockedByRunningProcess}"
+                    IsVisible="{Binding !Update.NeedsFreshInstall}"
                     Command="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext).UpgradePendingPackageCommand}"
                     CommandParameter="{Binding Update}" />
 

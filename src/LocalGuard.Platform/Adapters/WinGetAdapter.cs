@@ -126,7 +126,7 @@ public sealed partial class WinGetAdapter : BasePackageAdapter
             await ResolveTruncatedRowsAsync(parsed, ct).ConfigureAwait(false);
         }
 
-        await MarkAccountAppsAsync(parsed, ct).ConfigureAwait(false);
+        await Task.WhenAll(MarkAccountAppsAsync(parsed, ct), new WinGetInstallerKinds(_winget).CorrectAsync(parsed, ct)).ConfigureAwait(false);
 
         var gitRunning = runningLocks.Any(p =>
             p.ProcessName.Equals("bash", StringComparison.OrdinalIgnoreCase) ||

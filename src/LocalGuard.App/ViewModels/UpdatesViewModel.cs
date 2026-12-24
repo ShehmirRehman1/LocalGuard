@@ -34,7 +34,7 @@ public sealed partial class SelectablePlanItemViewModel : ObservableObject
 
     /// <summary>Shown on the row itself, so a held update never looks like it was forgotten.</summary>
     public bool ShowsHoldLabel => Disposition is PlanItemDisposition.WaitingForAge or PlanItemDisposition.KeepsFailing
-        or PlanItemDisposition.UnknownVersion or PlanItemDisposition.OptionalDriver;
+        or PlanItemDisposition.UnknownVersion or PlanItemDisposition.OptionalDriver or PlanItemDisposition.NeedsFreshInstall;
 
     [ObservableProperty] private bool _isSelected;
 

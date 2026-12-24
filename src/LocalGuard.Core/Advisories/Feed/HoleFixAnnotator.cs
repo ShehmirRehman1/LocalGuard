@@ -31,6 +31,8 @@ public static class HoleFixAnnotator
                     1 => (HoleFixState.UpdateIsNotEnough, $"Update to {version} anyway. 1 known hole is still open in that version."),
                     var left => (HoleFixState.UpdateIsNotEnough, $"Update to {version} anyway. {left} known holes are still open in that version.")
                 };
+            if (update is { NeedsFreshInstall: true }) advice += " It needs a fresh install: uninstall the app first, then install it again.";
+            else if (match.FixState == HoleFixState.UpdateIsNotEnough && update?.FreshInstallVersion is { } newer && HoleMatcher.CountHoles(product, newer) == 0) advice += $" A fresh install of {newer} closes all of them.";
             match.Remediation = maker is null ? advice : $"{advice} Only its maker offers it so far: see Updates, Newer at the maker.";
         }
     }

@@ -154,7 +154,10 @@ public enum PlanItemDisposition
     UnknownVersion = 7,
 
     /// <summary>A driver. Installed only when the user ticks it, never by a scheduled run.</summary>
-    OptionalDriver = 8
+    OptionalDriver = 8,
+
+    /// <summary>The new version comes with another kind of installer, which cannot replace the installed one.</summary>
+    NeedsFreshInstall = 9
 }
 
 public enum AdvisoryConfidence
