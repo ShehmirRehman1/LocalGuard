@@ -65,6 +65,13 @@ public sealed class LeftoverRulesTests
         Assert.True(names.IsMaker("Acme"));
         Assert.True(names.IsAppOfMaker(@"C:\Data\Acme\Paint"));
         Assert.False(names.IsAppOfMaker(@"C:\Data\Acme\Draw"));
+
+        // WinSCP 6 keeps its settings in "Martin Prikryl\WinSCP 2". Only the maker's folder makes such a number safe to ignore.
+        Assert.True(names.IsAppOfMaker(@"C:\Data\Acme\Paint 2"));
+        Assert.False(names.IsApp(@"C:\Data\Acme Paint 2"));
+        Assert.False(names.IsAppOfMaker(@"C:\Data\Acme\Paint2"));
+        Assert.False(names.IsAppOfMaker(@"C:\Data\Acme\Paint 2 Pro"));
+        Assert.False(new LeftoverNames(App("Acme Paint", "Acme Inc."), [App("Acme Paint 3", "Acme Inc.")]).IsAppOfMaker(@"C:\Data\Acme\Paint 3"));
     }
 
     [WindowsFact]

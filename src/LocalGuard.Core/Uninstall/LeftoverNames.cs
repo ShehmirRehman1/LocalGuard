@@ -75,10 +75,18 @@ public sealed class LeftoverNames
     private bool Fits(string path, bool isInMakerFolder)
     {
         var name = Path.GetFileName(path);
-        var key = AppNameKey.Of(UncoveredApps.CleanName(name));
+        var clean = UncoveredApps.CleanName(name);
+        var key = AppNameKey.Of(isInMakerFolder ? WithoutNumber(clean) : clean);
         if (key.Length < ShortestName || IsProtected(name)) return false;
         var isSame = key == _name || key == _folder || (isInMakerFolder && key == _shortName);
         return isSame && !IsNameUsedByOthers(key, isInMakerFolder) && !IsUsedByOthers(path);
+    }
+
+    /// <summary>"Paint 2" is "Paint". Apps number their settings that way, and the number is often older than the app.</summary>
+    private static string WithoutNumber(string name)
+    {
+        var end = name.TrimEnd("0123456789".ToCharArray());
+        return end.Length < name.Length && end.EndsWith(' ') ? end.TrimEnd() : name;
     }
 
     // "Example" stays when "Example Studio" is still there, and so does the folder of a maker with another app
