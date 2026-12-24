@@ -51,12 +51,15 @@ public static partial class PrivacyScrubber
         "admin", "administrator", "user", "users", "owner", "guest", "public", "default", "home", "work", "test", "root", "local", "system", "windows", "microsoft", "pc"
     };
 
+    /// <summary>Values of a scan that people choose themselves, often with their own name in it.</summary>
+    private static readonly HashSet<string> ChosenNames = new(StringComparer.OrdinalIgnoreCase) { "NetworkName", "NetworkKey", "DeviceName", "DoorName" };
+
     /// <summary>What each mark in a report stands for.</summary>
     public static IReadOnlyList<(string Mark, string Meaning)> Marks { get; } =
     [
         ("[USER]", "user name"), ("[DEVICE]", "PC name"), ("[REDACTED_IP]", "network address"), ("[REDACTED_MAC]", "hardware address of a network card"),
         ("[ACCOUNT_ID]", "Windows account number"), ("[EMAIL]", "e-mail address"), ("[REDACTED]", "password or token"), ("[REDACTED_KEY]", "access key"),
-        ("[REDACTED_PRIVATE_KEY]", "private key"), ("***:***", "sign-in inside a web address")
+        ("[NAME]", "name of a network or device"), ("[REDACTED_PRIVATE_KEY]", "private key"), ("***:***", "sign-in inside a web address")
     ];
 
     public static string Scrub(string? input, string? machineName = null, bool anonymizePersonalInfo = true, string? userName = null)
@@ -112,6 +115,7 @@ public static partial class PrivacyScrubber
                 {
                     if (propertyName.Equals("UserName", StringComparison.OrdinalIgnoreCase)) return "[USER]";
                     if (propertyName.Equals("MachineName", StringComparison.OrdinalIgnoreCase)) return "[DEVICE]";
+                    if (ChosenNames.Contains(propertyName)) return "[NAME]";
                     if (propertyName.EndsWith("Address", StringComparison.OrdinalIgnoreCase) || propertyName.Equals("CustomHostsEntries", StringComparison.OrdinalIgnoreCase)) text = ScrubNetworkValue(text);
                 }
 

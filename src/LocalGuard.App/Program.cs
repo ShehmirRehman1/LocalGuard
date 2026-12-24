@@ -154,7 +154,7 @@ internal static class Program
             var orchestrator = new DeviceScanOrchestrator(
                 bundle.OsHardware, bundle.Security, bundle.Software,
                 bundle.Updates, bundle.Diagnostics, bundle.Recovery,
-                advisories, db, logger);
+                advisories, db, logger, network: PlatformServiceFactory.CreateNetworkProvider(logger));
             var pipeline = new ChronologicalPipelineEngine(orchestrator, bundle.Broker, bundle.Registry, db, logger);
 
             var choices = cli.ChoicesOver(db.GetUpdateChoices());
@@ -260,7 +260,7 @@ internal static class Program
             var includeOnline = cli.Online || (cli.Scheduled && db.GetPlannedScansLookOnline());
             var notifyOnIssues = cli.Notify || (cli.Scheduled && db.GetTellAfterPlannedRuns());
             var (osHw, sec, soft, upd, diag, rec, _, _) = PlatformServiceFactory.CreateProviders(db, logger);
-            var orchestrator = new DeviceScanOrchestrator(osHw, sec, soft, upd, diag, rec, advisories, db, logger);
+            var orchestrator = new DeviceScanOrchestrator(osHw, sec, soft, upd, diag, rec, advisories, db, logger, network: PlatformServiceFactory.CreateNetworkProvider(logger));
 
             var (snapshot, diff) = await orchestrator.RunScanAsync(includeOnline, cancellationToken: cts.Token).ConfigureAwait(false);
             var reportsDir = Path.Combine(LocalGuardDb.GetDefaultDataDirectory(), "reports");

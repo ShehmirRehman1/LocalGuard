@@ -26,6 +26,7 @@ public sealed partial class AppGuideTests
         [ScreenNames.Storage] = WordsOf(StoragePagesTests.EveryPage()),
         [ScreenNames.ThisPc] = WordsOf(PcPagesTests.EveryPage()),
         [ScreenNames.Security] = WordsOf(SecurityPagesTests.EveryPage()),
+        [ScreenNames.Network] = WordsOf(NetworkPagesTests.EveryPage()),
         [ScreenNames.Activity] = WordsOf(ActivityPagesTests.EveryPage()),
         [ScreenNames.Settings] = WordsOf(SettingsPagesTests.EveryPage())
     };

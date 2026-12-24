@@ -8,7 +8,7 @@ using Microsoft.Win32;
 namespace LocalGuard.Broker;
 
 /// <summary>
-/// Turns off a firewall rule of a program that is gone, turns it on again, or deletes it for good.
+/// Turns off a firewall rule that lets others reach a program, turns it on again, or deletes it for good.
 /// What a rule was is kept inside Program Files, where only administrators can change it. The result is read back from Windows.
 /// </summary>
 internal sealed class FirewallRuleActions(SetAsideStore store, Func<string, string?> readRule, Func<string, bool> isGone, Func<string, string, Task<BrokerResult>> run)
@@ -16,13 +16,13 @@ internal sealed class FirewallRuleActions(SetAsideStore store, Func<string, stri
     private const string TurnOff = "Disable-NetFirewallRule", TurnOn = "Enable-NetFirewallRule", Remove = "Remove-NetFirewallRule";
     private const string RuleVariable = "LOCALGUARD_FIREWALL_RULE";
 
-    public static bool Handles(BrokerActionId action) => action is BrokerActionId.TurnOffFirewallRule or BrokerActionId.TurnOnFirewallRule or BrokerActionId.DeleteFirewallRule;
+    public static bool Handles(BrokerActionId action) => action is BrokerActionId.TurnOffFirewallRule or BrokerActionId.CloseFirewallDoor or BrokerActionId.TurnOnFirewallRule or BrokerActionId.DeleteFirewallRule;
 
     /// <summary>First look at a request, before anything runs.</summary>
     public static string? FindProblem(BrokerActionId action, string? targetId, string? targetVersion)
     {
         if (targetVersion is not null) return $"{action} takes no version.";
-        if (action == BrokerActionId.TurnOffFirewallRule) return FirewallRules.IsRuleId(targetId) ? null : $"{action} requires the exact id of one firewall rule.";
+        if (action is BrokerActionId.TurnOffFirewallRule or BrokerActionId.CloseFirewallDoor) return FirewallRules.IsRuleId(targetId) ? null : $"{action} requires the exact id of one firewall rule.";
         return SetAsideStore.IsId(targetId) ? null : $"{action} requires the id of something that was set aside.";
     }
 
@@ -50,7 +50,8 @@ internal sealed class FirewallRuleActions(SetAsideStore store, Func<string, stri
         try
         {
             if (Directory.Exists(store.Root) && BrokerProgramHelpers.HasReparsePointInPath(store.Root)) return Failed("The folder for things set aside is a link, so nothing was done.");
-            return action == BrokerActionId.TurnOffFirewallRule ? await TurnOffAsync(targetId).ConfigureAwait(false) : await ChangeSavedAsync(action, targetId).ConfigureAwait(false);
+            // Closing a door is a choice of the person, so the program may still be there. Cleaning up is only for programs that are gone
+            return action is BrokerActionId.TurnOffFirewallRule or BrokerActionId.CloseFirewallDoor ? await TurnOffAsync(targetId, action == BrokerActionId.CloseFirewallDoor ? _ => true : isGone).ConfigureAwait(false) : await ChangeSavedAsync(action, targetId).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
         {
@@ -59,10 +60,10 @@ internal sealed class FirewallRuleActions(SetAsideStore store, Func<string, stri
         }
     }
 
-    private async Task<BrokerResult> TurnOffAsync(string id)
+    private async Task<BrokerResult> TurnOffAsync(string id, Func<string, bool> mayGo)
     {
         var text = readRule(id);
-        if (FirewallRules.FindProblem(id, text, isGone) is { } problem) return Failed(problem);
+        if (FirewallRules.FindProblem(id, text, mayGo) is { } problem) return Failed(problem);
 
         var result = await run(TurnOff, id).ConfigureAwait(false);
         if (readRule(id) is not { } now || FirewallRules.IsActive(now)) return Failed($"Windows did not turn the firewall rule off. {result.Summary}");

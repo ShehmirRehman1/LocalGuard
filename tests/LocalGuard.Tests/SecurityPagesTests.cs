@@ -76,7 +76,7 @@ public sealed class SecurityPagesTests : IDisposable
         var pages = PageCrawler.Crawl(_stage.SecurityPages, "security");
 
         Assert.All(AppGuide.Screens.Single(s => s.Name == ScreenNames.Security).Tabs, tab => Assert.Contains($"security/{tab.Key}", pages.Keys));
-        Assert.True(pages.Count > 30, string.Join(", ", pages.Keys));
+        Assert.True(pages.Count > 25, string.Join(", ", pages.Keys));
     }
 
     [Fact]

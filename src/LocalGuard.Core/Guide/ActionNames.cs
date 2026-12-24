@@ -35,6 +35,7 @@ public static class ActionNames
         ["SetAsideLeftover"] = "Moved leftovers aside",
         ["DisableMcpServer"] = "Turned off a server for AI tools",
         ["EnableMcpServer"] = "Turned on a server for AI tools",
+        ["ForgetWifi"] = "Made Windows forget a Wi-Fi",
         ["RestartPc"] = "Restarted the PC",
         ["RefreshSecurityList"] = "Updated the list of known holes",
         ["RefreshOsv"] = "Checked developer packages online",
@@ -104,7 +105,16 @@ public static class ActionNames
         [nameof(BrokerActionId.DeleteSetAsideFolder)] = "Deleted a folder that was set aside",
         [nameof(BrokerActionId.TurnOffFirewallRule)] = "Turned off a firewall rule",
         [nameof(BrokerActionId.TurnOnFirewallRule)] = "Turned on a firewall rule",
-        [nameof(BrokerActionId.DeleteFirewallRule)] = "Deleted a firewall rule"
+        [nameof(BrokerActionId.DeleteFirewallRule)] = "Deleted a firewall rule",
+        [nameof(BrokerActionId.CloseFirewallDoor)] = "Closed a door in the firewall",
+        [nameof(BrokerActionId.BlockBadNetworks)] = "Blocked known attackers",
+        [nameof(BrokerActionId.UnblockBadNetworks)] = "Stopped blocking known attackers",
+        [nameof(BrokerActionId.LockPublicNetworks)] = "Locked this PC in public networks",
+        [nameof(BrokerActionId.UnlockPublicNetworks)] = "Unlocked this PC in public networks",
+        [nameof(BrokerActionId.SafeLookupsOn)] = "Turned on safer website lookups",
+        [nameof(BrokerActionId.SafeLookupsOff)] = "Put the website lookups back",
+        [nameof(BrokerActionId.CutOffProgram)] = "Cut a program off the network",
+        [nameof(BrokerActionId.GiveProgramInternet)] = "Gave a program its network back"
     };
 
     /// <summary>These only look, or save something for the person. Nothing on the PC works differently afterwards.</summary>

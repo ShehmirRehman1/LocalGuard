@@ -80,50 +80,6 @@ public sealed partial class SecurityPages
         return new Page { Kind = PageKind.One, Picture = _pictures.For(task.TaskName, task.TaskName), Icon = PageIcon.Time, Title = task.TaskName, Lead = _shell.Lead(string.Empty), Groups = groups, Buttons = _shell.Buttons(OpenWindows(WindowsPages.TaskScheduler)) };
     }
 
-    // ---- network
-
-    private Page Network()
-    {
-        var all = Now.NetworkListeners.Index().OrderBy(l => l.Item.ProcessName, StringComparer.OrdinalIgnoreCase).ThenBy(l => l.Item.Port).GroupBy(l => l.Item.ProcessName, StringComparer.OrdinalIgnoreCase).ToList();
-        var outside = all.Where(p => p.Any(l => l.Item.IsExposedExternally)).ToList();
-        List<Group> groups = [];
-        var apps = outside.Where(p => !WindowsParts.Has(p.Key)).ToList();
-        groups.AddGroup("From your network", apps.Select(p => ProgramRow([.. p.Where(l => l.Item.IsExposedExternally)])), most: 8);
-        groups.AddGroup("Parts of Windows", outside.Except(apps).Select(p => ProgramRow([.. p.Where(l => l.Item.IsExposedExternally)])), most: 3);
-        groups.AddGroup("Only from this PC", all.Except(outside).Select(p => ProgramRow([.. p])), most: 4);
-        if (all.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_security.Scan, "SecurityPosture.NetworkListeners", "No program waits for connections.")]));
-        groups.Add(new Group("Changed web addresses", Now.CustomHostsEntries.Count > 0 ? Now.CustomHostsEntries.Select((h, i) => new TextRow($"{i}", h)) : [PageParts.Empty(_security.Scan, "SecurityPosture.CustomHostsEntries", "None.")]) { Most = 5 });
-        return new Page
-        {
-            Kind = PageKind.Hub, Title = TabNames.NetworkAccess, Groups = groups,
-            Lead = _security.Scan is null || all.Count == 0 ? string.Empty : apps.Count == 0 ? "Only Windows itself waits for connections from other devices." : $"{Words.Count(apps.Count, "program")} {(apps.Count == 1 ? "waits" : "wait")} for connections from other devices."
-        };
-    }
-
-    private Row ProgramRow(List<(int Index, NetworkListenerEntry Item)> ports)
-    {
-        var numbers = ports.Select(p => p.Item.Port).Distinct().Order().ToList();
-        return new Row($"{ports[0].Index}", NameOf(ports[0].Item))
-        {
-            Picture = _pictures.For(NameOf(ports[0].Item), ports[0].Item.ProcessName), Path = $"{Port}{ports[0].Index}",
-            Value = numbers.Count == 1 ? $"Port {numbers[0]}" : numbers.Count > 3 ? Words.Count(numbers.Count, "port") : $"Ports {string.Join(", ", numbers)}"
-        };
-    }
-
-    private static string NameOf(NetworkListenerEntry listener) => listener.ProcessName.Length > 0 ? listener.ProcessName : "Unknown program";
-
-    private Page PortPage(NetworkListenerEntry listener)
-    {
-        var ports = Now.NetworkListeners.Where(l => l.ProcessName.Equals(listener.ProcessName, StringComparison.OrdinalIgnoreCase)).OrderBy(l => l.Port).ToList();
-        List<Group> groups = [];
-        groups.AddGroup("From your network", PortFacts(ports.Where(p => p.IsExposedExternally)), Tone.Wait, most: 8);
-        groups.AddGroup("Only from this PC", PortFacts(ports.Where(p => !p.IsExposedExternally)), most: 4);
-        groups.AddTechnical(_shell, ports.Select((p, i) => new TextRow($"{i}", $"{p.Protocol} {p.LocalAddress}, port {p.Port}, process number {p.ProcessId}")));
-        return new Page { Kind = PageKind.One, Picture = _pictures.For(NameOf(listener), listener.ProcessName), Icon = PageIcon.Network, Title = NameOf(listener), Groups = groups };
-
-        static IEnumerable<Row> PortFacts(IEnumerable<NetworkListenerEntry> entries) => entries.GroupBy(p => (p.Port, p.Protocol)).Select(p => PageParts.Fact($"Port {p.Key.Port}", p.Key.Protocol));
-    }
-
     // ---- browser add-ons and driver files
 
     private Page AddOns()

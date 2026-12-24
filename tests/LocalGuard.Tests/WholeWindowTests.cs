@@ -113,7 +113,6 @@ public sealed class WholeWindowTests
     [InlineData("security/start/app/1")]
     [InlineData("security/start/service/0")]
     [InlineData("security/start/task/0")]
-    [InlineData("security/network")]
     [InlineData("security/addons")]
     [InlineData("security/addon/0")]
     [InlineData("security/drivers")]
@@ -124,6 +123,32 @@ public sealed class WholeWindowTests
         env.Main.Navigate("security", path == "security" ? null : path["security/".Length..]);
         settle();
         Picture(window, "z-" + path.Replace('/', '-'));
+        Assert.Equal(path, env.Main.Pages.Path);
+    });
+
+    [Theory]
+    [InlineData("network")]
+    [InlineData("network/attackers")]
+    [InlineData("network/public")]
+    [InlineData("network/lookups")]
+    [InlineData("network/wifi")]
+    [InlineData("network/router")]
+    [InlineData("network/devices")]
+    [InlineData("network/device/2")]
+    [InlineData("network/live")]
+    [InlineData("network/live/LocalGuard.CutOff.BA02105C0FD5F2F1")]
+    [InlineData("network/doors")]
+    [InlineData("network/door/1")]
+    [InlineData("network/programs")]
+    [InlineData("network/saved")]
+    public Task TheNetworkPages_AreDrawn(string path) => Opened((window, env, settle) =>
+    {
+        var look = env.Main.Network.LookAsync(CancellationToken.None);
+        while (!look.IsCompleted) settle();
+        env.Main.ApplySnapshot(NetworkPagesTests.Scan(), null);
+        env.Main.Navigate("network", path == "network" ? null : path["network/".Length..]);
+        settle();
+        Picture(window, "n-" + path.Replace('/', '-'));
         Assert.Equal(path, env.Main.Pages.Path);
     });
 

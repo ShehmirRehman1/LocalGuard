@@ -29,6 +29,7 @@ public static class BrokerExecutor
     {
         if (WindowsCleanup.Handles(step.Action)) return await WindowsCleanup.RunAsync(step.Action, onLine, ct).ConfigureAwait(false);
         if (ProgramFolderActions.Handles(step.Action)) return ProgramFolderActions.Run(step.Action, step.TargetId!);
+        if (NetworkActions.Handles(step.Action)) return await NetworkActions.RunAsync(step.Action, step.TargetId, ct).ConfigureAwait(false);
         if (FirewallRuleActions.Handles(step.Action)) return await FirewallRuleActions.RunAsync(step.Action, step.TargetId!, ct).ConfigureAwait(false);
 
         var (file, args, extraEnv, osSupported, err) = BrokerCommands.ResolveCommand(step.Action, step.TargetId, step.TargetVersion, step.InstallerType);

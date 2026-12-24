@@ -48,6 +48,24 @@ public sealed class FixAllTests : IDisposable
     };
 
     [Fact]
+    public async Task DoorsOfProgramsThatAreGone_CloseToo_AndTheQuestionSaysWhereToOpenThem()
+    {
+        _env.Broker.NextBatchResult = r => Answer(r, _ => true);
+        _env.Main.Ask = q => { _asked.Add(q); return Task.FromResult(true); };
+        FirewallDoor Door(string name, string id, bool gone) => new() { Name = name, Program = $@"C:\Example\{name}.exe", RuleIds = [id], Openings = ["TCP, any port"], IsGone = gone };
+        var troubled = Troubled();
+        troubled.Network = new NetworkInfo { Doors = [Door("Old Game", "{00000000-0000-0000-0000-000000000001}", true), Door("Old Chat", "{00000000-0000-0000-0000-000000000002}", true), Door("Example Files", "{00000000-0000-0000-0000-000000000003}", false)] };
+        troubled.Findings = [new DiagnosticFinding { RuleId = "network.doors.gone", Title = "2 doors are open for programs that are gone", Severity = FindingSeverity.Medium, Category = "Network" }];
+        _env.Main.ApplySnapshot(troubled, null);
+
+        await _env.Main.Home.Build("home")!.Button(ButtonNames.FixAll)!.Command.ExecuteAsync(null);
+
+        var doors = Assert.Single(_env.Broker.BatchCalls).Steps.Where(s => s.Action == BrokerActionId.TurnOffFirewallRule).Select(s => s.TargetId);
+        Assert.Equal(["{00000000-0000-0000-0000-000000000001}", "{00000000-0000-0000-0000-000000000002}"], doors);
+        Assert.Contains(TabNames.Leftovers, Assert.Single(_asked).Undo, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task OneQuestion_AndOnePermission_ForSettingsAndUpdates()
     {
         _env.Broker.NextBatchResult = r => Answer(r, _ => true);

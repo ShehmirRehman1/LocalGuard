@@ -12,6 +12,7 @@ using LocalGuard.Platform.Adapters;
 using LocalGuard.Platform.Uninstall;
 using LocalGuard.Platform.Universal;
 using LocalGuard.Platform.Windows;
+using LocalGuard.Platform.Windows.Network;
 
 namespace LocalGuard.Tests;
 
@@ -56,6 +57,15 @@ internal sealed class PageStage : IDisposable
     public List<(BrokerActionId Action, string? Target, string? Previous)> Changes { get; } = [];
     public bool ChangeWorks { get; set; } = true;
     public bool ShowsTechnicalDetails { get; set; } = true;
+    public NetworkViewModel Network { get; }
+    public NetworkPages NetworkPages { get; }
+    public List<string> Forgotten { get; } = [];
+    public string? WhyNotForgotten { get; set; }
+    public List<string> AskedNames { get; } = [];
+    public int Looks { get; private set; }
+
+    /// <summary>The scan that was shown again after something in it was settled.</summary>
+    public DeviceScanSnapshot? ShownAgain { get; private set; }
     public RotatingFileLogger Logger { get; }
     public ActivityViewModel Activity { get; }
     public ReportsViewModel Reports { get; }
@@ -101,6 +111,12 @@ internal sealed class PageStage : IDisposable
         PcPages = new PcPages(Pc, PathFolders, Lists, pictures, Shell, _ => Trouble);
         Security = new SecurityViewModel(new LocalAdvisoryService(Dir), Db, Shell, (action, target, previous, _) => { Changes.Add((action, target, previous)); return Task.FromResult(ChangeWorks); });
         SecurityPages = new SecurityPages(Security, pictures, Shell, _ => Trouble, updates => { Did.Add($"update {string.Join(",", updates.Select(u => u.Id))}"); return Task.CompletedTask; });
+        Network = new NetworkViewModel(Db, Shell, new NetworkTools
+        {
+            ReadTraffic = () => { Looks++; return NetworkPagesTests.Traffic(); }, ForgetWifi = name => { if (WhyNotForgotten is null) Forgotten.Add(name); return WhyNotForgotten; },
+            FindNames = (addresses, _) => { AskedNames.AddRange(addresses); return Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>(StringComparer.Ordinal) { ["203.0.113.5"] = "chat.example.com" }); }
+        }, scan => ShownAgain = scan);
+        NetworkPages = new NetworkPages(Network, pictures, Shell, _ => Trouble);
         Logger = new RotatingFileLogger(Path.Combine(Dir, "logs"));
         Activity = new ActivityViewModel(Db);
         Log = new LogViewModel(Logger);
@@ -136,15 +152,17 @@ internal sealed class PageStage : IDisposable
         Lists.UpdateFromSnapshot(scan);
         Pc.UpdateFromSnapshot(scan);
         Security.UpdateFromSnapshot(scan);
+        Network.UpdateFromSnapshot(scan);
         Activity.Show(scan, null);
         Reports.Show(scan, null);
     }
 
-    public Page At(string path) => new IPageSource[] { UpdatesPages, AppsPages, StoragePages, PcPages, SecurityPages, ActivityPages, SettingsPages }.Select(s => s.Build(path)).First(p => p is not null)!;
+    public Page At(string path) => new IPageSource[] { UpdatesPages, AppsPages, StoragePages, PcPages, SecurityPages, NetworkPages, ActivityPages, SettingsPages }.Select(s => s.Build(path)).First(p => p is not null)!;
 
     public void Dispose()
     {
         Updates.Dispose();
+        Network.Dispose();
         _ownUpdates.Dispose();
         _releases.Dispose();
         _licenseKey.Dispose();

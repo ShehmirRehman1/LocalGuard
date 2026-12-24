@@ -16,6 +16,7 @@ public static class ScanCheckCatalog
     private const string Pc = "This PC";
     private const string Hardware = "Hardware";
     private const string SecurityArea = "Security";
+    private const string NetworkArea = "Network";
     private const string Software = "Software";
     private const string Updates = "Updates";
     private const string Environment = "Cleanup and environment";
@@ -35,7 +36,7 @@ public static class ScanCheckCatalog
         "Saved passwords, cookies and browsing history are not read. Browser extensions are listed with what they may do, but their code is not examined.",
         "Apps that run without being installed, for example from a USB stick or a downloads folder, are not listed.",
         "Other accounts on this PC are not checked, only the signed-in one and settings that apply to everyone.",
-        "Routers, printers and other devices in your network are not checked.",
+        "Other devices in your network are only listed, and only in a network you marked as yours. Whether they are safe is not checked.",
         "Open network ports are listed for TCP only, not for UDP.",
         "Security holes nobody has published yet cannot be found."
     ];
@@ -141,6 +142,16 @@ public static class ScanCheckCatalog
         {
             Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["SecurityPosture.AdvisoryMatches"], Rules = ["advisory.osv"], HowToFix = "Open Security, then Known holes, and click Check Online beside Developer packages."
         },
+
+        new("network.connection", "The network this PC is in", NetworkArea) { Facts = ["Network.Current"] },
+        new("network.wifi", "Lock of this Wi-Fi", NetworkArea) { IsJudged = true, Facts = ["Network.Wifi"], Rules = ["network.wifi"], Limit = "A fake Wi-Fi that copies the name, the password and the lock cannot be told apart." },
+        new("network.saved-wifi", "Saved Wi-Fis", NetworkArea) { IsJudged = true, Facts = ["Network.SavedWifis"], Rules = ["network.saved-wifi"] },
+        new("network.lookups", "Who finds websites for this PC", NetworkArea) { IsJudged = true, Facts = ["Network.Lookups"], Rules = ["network.lookups"], Limit = "Some browsers use their own servers. Those are not shown." },
+        new("network.proxy", "Detours of web traffic (proxy)", NetworkArea) { IsJudged = true, Facts = ["Network.Proxy"], Rules = ["network.proxy"] },
+        new("network.doors", "Open doors in the firewall", NetworkArea) { IsJudged = true, Facts = ["Network.Doors"], Rules = ["network.doors"] },
+        new("network.guard", "What LocalGuard blocks", NetworkArea) { IsJudged = true, Facts = ["Network.Guard"], Rules = ["network.guard"] },
+        new("network.router", "Doors in the router", NetworkArea) { IsJudged = true, Facts = ["Network.Router"], Rules = ["network.router"], Limit = "Only doors that devices opened by themselves (UPnP). Doors set by hand in the router are not shown by it." },
+        new("network.devices", "Devices in your network", NetworkArea) { IsJudged = true, Facts = ["Network.Devices"], Rules = ["network.devices"], Limit = "Devices that sleep or do not answer are missing." },
 
         new("software.windows-list", "Apps in the Windows list", Software) { Facts = ["SoftwareInventory.Applications"], Limit = "Entries that an installer marked as hidden parts of another app are counted but not listed." },
         new("software.python", "Python versions", Software) { Facts = ["SoftwareInventory.Applications"] },

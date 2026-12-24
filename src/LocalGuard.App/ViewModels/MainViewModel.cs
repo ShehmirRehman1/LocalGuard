@@ -47,6 +47,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private bool _isScanning;
     private DeviceScanSnapshot? _shownSnapshot;
+    private SnapshotDiff? _shownDiff;
     [ObservableProperty] private string _activeOperationText = string.Empty;
     private int _minutesSoFar;
 
@@ -64,6 +65,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public IFilePicker? Files { get; set; }
 
     public SecurityViewModel Security { get; }
+    public NetworkViewModel Network { get; }
     public UpdatesViewModel Updates { get; }
     public ScheduleViewModel Schedule { get; }
     public PcViewModel Pc { get; }
@@ -93,7 +95,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         AppUpdateService? appUpdateService = null,
         UninstallService? uninstaller = null,
         MakerUpdateService? makers = null,
-        RecycleBinCleaner? recycleBin = null)
+        RecycleBinCleaner? recycleBin = null,
+        NetworkTools? networkTools = null)
     {
         _orchestrator = orchestrator;
         _db = db;
@@ -135,6 +138,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Pc = new PcViewModel(_db, _shell);
         PathFolders = new PathViewModel(pathRepair, _shell);
         Security = new SecurityViewModel(advisories, _db, _shell, ExecuteBrokerWithVersionAndRescanAsync);
+        Network = new NetworkViewModel(_db, _shell, networkTools ?? new NetworkTools(), ShowSettled);
         AppLists = new AppListsViewModel(_db, new SetupInstaller(ExecuteBrokerBatchCoreAsync, RunInstallerAsync, ProcessRunner.PickUpNewPathFolders), _shell);
         Settings = new SettingsViewModel(_db, licenseService, _shell, () => Updates.RebuildPlan());
         OwnUpdate = new OwnUpdateViewModel(_db, _appUpdateService, _shell, Settings.DataFolder) { IsWorking = () => Volatile.Read(ref _busyGate) != 0 };
@@ -144,7 +148,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Pages = new PageNavigator(
         [
             Home, _updatesPages, new AppsPages(Apps, Updates, _updatesPages, pictures, _shell), new StoragePages(Storage, new SpaceFinderViewModel(), _shell),
-            new SecurityPages(Security, pictures, _shell, Home.ProblemsOf, updates => Updates.UpdateAsync([.. updates.Select(UpdatesViewModel.KeyOf)])), new PcPages(Pc, PathFolders, AppLists, pictures, _shell, Home.ProblemsOf),
+            new SecurityPages(Security, pictures, _shell, Home.ProblemsOf, updates => Updates.UpdateAsync([.. updates.Select(UpdatesViewModel.KeyOf)])), new NetworkPages(Network, pictures, _shell, Home.ProblemsOf), new PcPages(Pc, PathFolders, AppLists, pictures, _shell, Home.ProblemsOf),
             new ActivityPages(Activity, Reports, new LogViewModel(logger), _shell, Security.CheckAsAdministratorAsync, () => Home.Problems),
             new SettingsPages(Settings, OwnUpdate, _shell, () => (Schedule.SavedUpdate is not null, Updates.Rules.Count))
         ]);
@@ -233,8 +237,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Home.StorageWarning = _db.LastRecoveryWarning ?? string.Empty;
     }
 
+    /// <summary>The person settled something in the shown scan, so its problem goes away everywhere and stays away after a restart.</summary>
+    private void ShowSettled(DeviceScanSnapshot snapshot)
+    {
+        _db.SaveSnapshot(snapshot, Math.Clamp(Settings.RetentionCount, 5, 200));
+        ApplySnapshot(snapshot, _shownDiff);
+    }
+
     internal void ApplySnapshot(DeviceScanSnapshot snapshot, SnapshotDiff? diff)
     {
+        _shownDiff = diff;
         _shownSnapshot = snapshot;
         _lastScan = snapshot;
         var localTime = snapshot.TimestampUtc.ToLocalTime();
@@ -243,6 +255,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         Home.Show(snapshot, UpdatePlanner.ForThisPc(snapshot, _db));
         Security.UpdateFromSnapshot(snapshot);
+        Network.UpdateFromSnapshot(snapshot);
         Updates.UpdateFromSnapshot(snapshot);
         Schedule.UpdateFromSnapshot(snapshot);
         Pc.UpdateFromSnapshot(snapshot);
@@ -262,6 +275,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _activeMaintenanceLock?.Dispose();
         _activeMaintenanceLock = null;
         Updates.Dispose();
+        Network.Dispose();
         if (_ownsAppUpdateService)
         {
             _appUpdateService.Dispose();

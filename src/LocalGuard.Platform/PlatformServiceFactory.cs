@@ -7,6 +7,7 @@ using LocalGuard.Platform.Linux;
 using LocalGuard.Platform.MacOS;
 using LocalGuard.Platform.Universal;
 using LocalGuard.Platform.Windows;
+using LocalGuard.Platform.Windows.Network;
 
 namespace LocalGuard.Platform;
 
@@ -81,6 +82,9 @@ public static class PlatformServiceFactory
             broker,
             registry);
     }
+
+    /// <summary>Null on systems whose network LocalGuard cannot read.</summary>
+    public static INetworkProvider? CreateNetworkProvider(ILocalGuardLogger logger) => OperatingSystem.IsWindows() ? new WindowsNetworkProvider(logger) : null;
 
     private sealed class NullRecoveryProvider(string note) : IRecoveryProvider
     {

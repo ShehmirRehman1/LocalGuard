@@ -9,7 +9,7 @@ namespace LocalGuard.Core.Storage;
 /// </summary>
 public static class DatabaseSchema
 {
-    public const int Version = 12;
+    public const int Version = 13;
 
     private const string Tables = """
         CREATE TABLE scan_snapshots (
@@ -167,6 +167,16 @@ public static class DatabaseSchema
 
         CREATE UNIQUE INDEX idx_holes_open
             ON holes (product_id, cve_id) WHERE closed_utc IS NULL;
+
+        CREATE TABLE network_known (
+            scope TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            item TEXT NOT NULL,
+            value TEXT NOT NULL,
+            first_seen_utc TEXT NOT NULL,
+            is_accepted INTEGER NOT NULL,
+            PRIMARY KEY (scope, kind, item)
+        );
         """;
 
     /// <summary>Creates the tables in a new file. Returns false when the file has a different layout.</summary>

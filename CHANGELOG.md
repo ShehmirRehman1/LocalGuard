@@ -7,6 +7,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- **Network, a new part of the app:** what gets blocked, how safe the network you are in is, and which programs use it. Windows itself does the blocking, so it goes on while LocalGuard is closed. Each change asks first and can be undone.
+  - **Known attackers:** one click blocks the networks on the public DROP list of Spamhaus, which belong to criminals, in both directions. The list is checked line by line before it is used, and a list that is over a month old is a finding.
+  - **Lock in public networks:** in cafés and hotels no other device can reach the PC.
+  - **Safer website lookups:** Quad9 finds websites and refuses the harmful ones, encrypted where Windows can do it. Off until you turn it on. The page says that Quad9 then sees which websites you open. When Quad9 does not answer in a network, everything goes back by itself.
+  - **Online now:** which program talks to where at this moment, with a button that cuts it off from the network and one that gives it back.
+  - **Open doors:** programs that the firewall lets others reach. Doors of programs that are gone close with one click, also with *Fix All*. A new door is a finding.
+  - **This Wi-Fi, your router, devices:** how good the lock is, signs of a fake Wi-Fi, doors from the internet into your network, and every device with its maker. A new device is a finding. The router and the devices are only asked in a network that you marked as yours.
+  - **Saved Wi-Fis:** finds those without a password that the PC joins by itself. One click forgets them.
 - **What's New:** each WinGet and Chocolatey update can show the maker's own release notes before you install it, in all languages WinGet speaks. The old *Release Notes* button opened a general page about the package, so it is now called *Web Page*.
 - **Setup lists for a new PC:** *This PC > List of my apps* saves the apps of this PC to a file. On another PC, *Install All* installs the missing ones, and Windows asks for permission once. A new scan checks that each one is there. Apps no source can install are named too, so none is forgotten.
 - **Big files:** *Storage > Big files* shows the biggest files and folders of your account or a whole drive. It deletes nothing.
@@ -64,6 +72,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Drive health over time:** each scan records drive wear, temperature and errors, and warns when a drive gets worse. NVMe drives are read without administrator permission.
 
 ### Changed
+- **Programs that wait for connections** moved from *Security* to *Network*.
 - **A completely new window:** one column, bigger type, and a side menu with eight pages. Each page shows what is wrong first, then what can wait, and everything has a page of its own with its reason and one button. Questions appear inside the window, long lists start short, and *Search* finds every page, app, protection and setting, also by words from its explanation.
 - **Fix All:** Home installs the updates that are safe to install and turns on missing protections after one question.
 - **Open in Windows:** for what only Windows can change, a button opens the right settings page.

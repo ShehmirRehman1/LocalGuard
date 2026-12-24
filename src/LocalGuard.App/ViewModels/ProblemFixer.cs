@@ -16,14 +16,14 @@ public sealed class ProblemFixer(UpdatesViewModel updates, SecurityViewModel sec
     {
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(scan);
-        return item.Updates.Count > 0 || StepFor(item, scan) is not null;
+        return item.Updates.Count > 0 || StepsFor(item, scan).Count > 0;
     }
 
     public async Task FixAsync(IReadOnlyList<TodoItem> problems, DeviceScanSnapshot scan)
     {
         ArgumentNullException.ThrowIfNull(problems);
         // The restore point comes first, so that it is from before all changes
-        var steps = problems.Select(p => StepFor(p, scan)).OfType<Step>().OrderBy(s => s.Order.Action == BrokerActionId.CreateRestorePoint ? 0 : 1).ToList();
+        var steps = problems.SelectMany(p => StepsFor(p, scan)).OrderBy(s => s.Order.Action == BrokerActionId.CreateRestorePoint ? 0 : 1).ToList();
         var keys = problems.SelectMany(p => p.Updates).Select(UpdatesViewModel.KeyOf).ToList();
         await updates.FixAsync(keys, [.. steps.Select(s => s.Order)], waiting => AskAsync(problems, steps, waiting),
             agreed: () =>
@@ -40,6 +40,7 @@ public sealed class ProblemFixer(UpdatesViewModel updates, SecurityViewModel sec
     private async Task<Question> AskAsync(IReadOnlyList<TodoItem> problems, List<Step> steps, List<PendingUpdateItem> waiting)
     {
         var mayBreak = steps.Where(s => s.Setting is not null).Select(s => $"{s.Setting!.Title}: {s.Setting.MayBreak}").ToList();
+        var hasDoors = steps.Exists(s => s.Order.Action == BrokerActionId.TurnOffFirewallRule);
         var isAdmin = steps.Count > 0 || waiting.Exists(u => u.SuggestedBrokerAction.HasValue);
         return new Question
         {
@@ -52,12 +53,17 @@ public sealed class ProblemFixer(UpdatesViewModel updates, SecurityViewModel sec
             WindowsAsks = isAdmin ? AdminPrompt.ForHelper() : null,
             Undo = string.Join(' ', new[]
             {
-                steps.Count > 0 ? "Each protection has Undo on its page." : null,
+                steps.Exists(s => s.Order.Action != BrokerActionId.TurnOffFirewallRule) ? "Each protection has Undo on its page." : null,
+                hasDoors ? $"{AppGuide.PlaceOf(ScreenNames.Apps, TabNames.Leftovers)} opens a door again." : null,
                 waiting.Count > 0 ? $"{AppGuide.PlaceOf(ScreenNames.Updates, TabNames.InstalledLately)} puts an old version back where that is possible." : null
             }.OfType<string>()),
             Verb = ButtonNames.FixAll
         };
     }
+
+    private static List<Step> StepsFor(TodoItem item, DeviceScanSnapshot scan) => item.Id == "network.doors.gone"
+        ? [.. NetworkViewModel.StepsFor(scan.Network.Doors.Where(d => d.IsGone)).Select((s, i) => new Step(new BrokerBatchStep { StepId = $"fix:{item.Id}:{i}", Action = s.Action, TargetId = s.Target, DisplayName = $"Door of {s.Name}", Reason = "Fix All on Home" }, null, null))]
+        : StepFor(item, scan) is { } step ? [step] : [];
 
     private static Step? StepFor(TodoItem item, DeviceScanSnapshot scan)
     {

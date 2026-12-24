@@ -27,7 +27,7 @@ public sealed partial class FindingPlacesTests
     [InlineData("updates.pending", ScreenNames.Updates, null, ButtonNames.UpdateAll)]
     [InlineData("security.startup.unsigned", ScreenNames.Security, TabNames.StartsWithWindows, null)]
     [InlineData("security.defender.tamper", ScreenNames.Security, TabNames.Antivirus, null)]
-    [InlineData("security.hosts.custom", ScreenNames.Security, TabNames.NetworkAccess, null)]
+    [InlineData("security.hosts.custom", ScreenNames.Network, TabNames.NetworkAccess, null)]
     [InlineData("security.extensions.outside-store", ScreenNames.Security, TabNames.BrowserAddOns, null)]
     [InlineData("security.uac", ScreenNames.Security, TabNames.WindowsProtection, null)]
     [InlineData("reliability.after-update.git", ScreenNames.Updates, TabNames.InstalledLately, ButtonNames.GoBack)]

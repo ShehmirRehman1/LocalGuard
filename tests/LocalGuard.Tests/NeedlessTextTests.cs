@@ -17,6 +17,8 @@ public sealed partial class NeedlessTextTests
         ["Settings can hold saved games."] = "Warns before something is lost.",
         ["Reports contain your name and this PC's name."] = "Warns before something private is passed on. Only shown when they are not hidden.",
         ["Check Online sends package names to osv.dev."] = "Says what leaves the PC, before the click.",
+        ["Calls, games and some websites can be missing."] = "Nobody shall think that the list is complete.",
+        ["Devices that sleep are missing."] = "Nobody shall think that the list is complete.",
         ["LocalGuard works the same without one."] = "Nobody shall think that they have to buy a key."
     };
 
@@ -52,7 +54,16 @@ public sealed partial class NeedlessTextTests
         "Windows did not say what is in it.",
         "Its maker offers a newer version.",
         "Windows did not say what is planned.",
-        "It started to crash after its update."
+        "It started to crash after its update.",
+        "Cut off from the network.",
+        "It did not answer, so its doors are not known.",
+        "People nearby can see which websites you use.",
+        "Phones hide who made them, also your own.",
+        "They are locked in public networks.",
+        "This PC is in no network, or Windows did not answer.",
+        "This program is gone, but its door is still open.",
+        "Windows did not show its firewall.",
+        "Windows shows its lock only while location access is on."
     };
 
     [GeneratedRegex("""(?:\bLead = |\bFooter = |\bfooter: )(?<rest>[^;]{0,600})""", RegexOptions.ExplicitCapture, 2000)]
@@ -67,7 +78,7 @@ public sealed partial class NeedlessTextTests
         var folder = Path.Combine(HonestRecordsTests.RepositoryRoot(), "src", "LocalGuard.App", "Pages");
         var found = Directory.EnumerateFiles(folder, "*.cs").SelectMany(f => LinesBelow().Matches(File.ReadAllText(f)).SelectMany(m => FixedTexts().Matches(UpToTheNextPart(m.Groups["rest"].Value))).Select(t => t.Groups["text"].Value)).ToHashSet(StringComparer.Ordinal);
         Assert.True(found.Count > 10, "The search finds nothing any more.");
-        Assert.Empty(found.Where(t => !Allowed.ContainsKey(t) && !States.Contains(t)).Order(StringComparer.Ordinal));
+        Assert.Equal(string.Empty, string.Join('\n', found.Where(t => !Allowed.ContainsKey(t) && !States.Contains(t)).Order(StringComparer.Ordinal)));
         Assert.Empty(Allowed.Keys.Concat(States).Where(t => !found.Contains(t)).Order(StringComparer.Ordinal)); // no longer on a page
     }
 

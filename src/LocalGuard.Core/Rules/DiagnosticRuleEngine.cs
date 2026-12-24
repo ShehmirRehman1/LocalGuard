@@ -20,17 +20,24 @@ public static class DiagnosticRuleEngine
         EvaluateDiagnostics(snapshot.Diagnostics, findings);
         EvaluateUpdates(snapshot.Updates, findings);
         EvaluateRuntimeUpgrades(snapshot, findings);
+        findings.AddRange(NetworkRules.Evaluate(snapshot.Network, snapshot.TimestampUtc));
         findings.AddRange(DeclarativeRuleCatalog.Evaluate(snapshot));
 
-        findings = findings
-            .OrderByDescending(f => f.Severity)
-            .ThenBy(f => f.Category, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(f => f.Title, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
+        findings = InOrder(findings);
         var overall = DetermineOverallStatus(snapshot.SecurityPosture, findings);
         return (overall, findings);
     }
+
+    /// <summary>After the person settled something in the network, such as "I know this device". The rest of the scan stays as it was.</summary>
+    public static void EvaluateNetworkAgain(DeviceScanSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        snapshot.Findings = InOrder([.. snapshot.Findings.Where(f => f.Category != ScreenNames.Network), .. NetworkRules.Evaluate(snapshot.Network, snapshot.TimestampUtc)]);
+        snapshot.OverallStatus = DetermineOverallStatus(snapshot.SecurityPosture, snapshot.Findings);
+    }
+
+    private static List<DiagnosticFinding> InOrder(List<DiagnosticFinding> findings) =>
+        [.. findings.OrderByDescending(f => f.Severity).ThenBy(f => f.Category, StringComparer.OrdinalIgnoreCase).ThenBy(f => f.Title, StringComparer.OrdinalIgnoreCase)];
 
     private static void EvaluateSecurityChecks(SecurityPosture posture, List<DiagnosticFinding> findings)
     {
@@ -143,7 +150,7 @@ public static class DiagnosticRuleEngine
                 Title = Words.Count(exposedListeners.Select(l => (l.Port, l.ProcessId)).Distinct().Count(), "connection is open to your network", "connections are open to your network"),
                 PlainSummary = "These programs wait for connections from other devices, not only from this PC. The firewall decides who gets through.",
                 TechnicalDetails = string.Join(Environment.NewLine, exposedListeners.Select(l => $"{l.Protocol} {l.LocalAddress}:{l.Port} -> {l.ProcessName}[{l.ProcessId}]")),
-                Recommendation = $"Open {AppGuide.PlaceOf(ScreenNames.Security, TabNames.NetworkAccess)} and check that you know each program.",
+                Recommendation = $"Open {AppGuide.PlaceOf(ScreenNames.Network, TabNames.NetworkAccess)} and check that you know each program.",
                 Safety = SafetyClassification.ReadOnly
             });
         }

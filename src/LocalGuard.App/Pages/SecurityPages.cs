@@ -19,7 +19,6 @@ public sealed partial class SecurityPages : IPageSource
     private const string StartApp = "security/start/app/";
     private const string Service = "security/start/service/";
     private const string PlannedTask = "security/start/task/";
-    private const string Port = "security/port/";
     private const string AddOn = "security/addon/";
     private const string DriverFile = "security/driver/";
     private const string NotKnown = "Unknown";
@@ -59,7 +58,6 @@ public sealed partial class SecurityPages : IPageSource
         "security/unchecked" => Unchecked(),
         "security/closed" => ClosedHoles(),
         "security/start" => Starts(),
-        "security/network" => Network(),
         "security/addons" => AddOns(),
         "security/drivers" => DriverFiles(),
         _ when After(path, Check) is { } id => CheckPage(id),
@@ -70,7 +68,6 @@ public sealed partial class SecurityPages : IPageSource
         _ when After(path, StartApp) is { } n => At(Now.StartupEntries, n, StartAppPage),
         _ when After(path, Service) is { } n => At(Now.ThirdPartyServices, n, ServicePage),
         _ when After(path, PlannedTask) is { } n => At(Now.ScheduledTasks, n, TaskPage),
-        _ when After(path, Port) is { } n => At(Now.NetworkListeners, n, PortPage),
         _ when After(path, AddOn) is { } n => At(Now.BrowserExtensions, n, AddOnPage),
         _ when After(path, DriverFile) is { } n => At(Now.KernelDrivers, n, DriverFilePage),
         _ => null
@@ -108,7 +105,6 @@ public sealed partial class SecurityPages : IPageSource
         groups.Add(new Group("Access",
         [
             new Row("start", TabNames.StartsWithWindows) { Icon = PageIcon.Startup, Value = Counted("SecurityPosture.StartupEntries", starting, "Nothing"), Path = "security/start" },
-            new Row("network", TabNames.NetworkAccess) { Icon = PageIcon.Network, Value = Counted("SecurityPosture.NetworkListeners", Now.NetworkListeners.Where(l => l.IsExposedExternally && !WindowsParts.Has(l.ProcessName)).DistinctBy(l => l.ProcessName, StringComparer.OrdinalIgnoreCase).Count(), Now.NetworkListeners.Exists(l => l.IsExposedExternally) ? "Only Windows" : "Nothing"), Path = "security/network" },
             new Row("addons", TabNames.BrowserAddOns) { Icon = PageIcon.Web, Value = Counted("SecurityPosture.BrowserExtensions", Now.BrowserExtensions.Count, "None"), Path = "security/addons" },
             new Row("drivers", TabNames.DriverFiles) { Icon = PageIcon.Chip, Value = Counted("SecurityPosture.KernelDrivers", Now.KernelDrivers.Count, "None"), Path = "security/drivers" }
         ]));

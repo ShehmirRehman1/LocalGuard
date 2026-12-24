@@ -66,7 +66,7 @@
     "threshold": 5,
     "title": "Many programs accept connections from the network",
     "summaryTemplate": "{value} programs that are not part of Windows wait for connections from other devices.",
-    "recommendation": "Open Security → Reachable from your network and check that you know each program.",
+    "recommendation": "Open Network → Waiting programs and check that you know each program.",
     "safety": "ReadOnly"
   }
 ]

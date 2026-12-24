@@ -49,11 +49,29 @@ A job on GitHub renews the signed list every day. The app downloads it and check
 | Defender attack surface reduction rules, each with its current mode | Tested |
 | Startup programs, services and scheduled tasks, with signature checks. 54 kinds of places, with a warning for those that are empty on a normal PC | Tested |
 | List browser extensions of 17 Chromium browsers and versions and of Firefox, with their origin and far-reaching permissions. Their code is not examined | Tested, reading works live with Chrome and Edge |
-| Programs listening on the network, and custom hosts file entries | Tested |
 | Turn on: firewall, unwanted-app blocking, LSA protection, core attack surface rules in audit mode. Turn off SMBv1 | Proven live, except SMBv1, which was already off |
 | Fix 17 of these checks with one click, and undo it later | Proven live for 16. The Defender cloud check was already on |
 | Turn on 18 extra protections, each with what may stop working and an undo: dangerous websites, ransomware folder protection, AutoPlay, network name requests, script files, Remote Assistance, stricter Defender cloud check, lock screen messages, suggested hotspots, printer access, and 8 Defender attack rules (programs from email, Office files starting programs, script downloads, disguised scripts, sign-in secrets, drivers with known holes, unknown programs from USB sticks, ransomware) | Proven live: each one that was off was turned on and undone, and Windows had exactly the old values afterwards. What each protection then blocks was not tried |
 | Defender quick scan and signature update | Proven live. The signatures were already the newest |
+
+## Guard the network
+
+Windows does the blocking, so it works while LocalGuard is closed. LocalGuard has no driver of its own. It cannot stop a password typed into a new fake website, a brand-new server of attackers, or a router that is itself taken over.
+
+| Feature | State |
+| :--- | :--- |
+| Block the networks of known attackers (Spamhaus DROP list) in both directions, and stop it again | Tested. The real list was read, the firewall was not changed on a real PC yet |
+| Lock the PC in public networks, and open it again | Tested, not tried on a real PC yet |
+| Safer website lookups with Quad9, encrypted where Windows can do it. Goes back by itself when there is no answer, and with Undo | Tested, not tried on a real PC yet |
+| Programs that are online now and where they are connected, renewed every 3 seconds while the page is open | Reading works live |
+| Cut one program off from the network, and give it back | Tested, not tried on a real PC yet |
+| Doors in the firewall, with those of programs that are gone and new ones. Close them, and open them again under Leftovers | Reading works live. Turning rules off and on is proven live |
+| Lock of the Wi-Fi, a copy without a password nearby, a weaker lock or another router than before | Reading works live, noticing changes is tested |
+| Saved Wi-Fis without a password, and forgetting them | Reading works live, forgetting is tested |
+| Who finds websites for this PC, detours of web traffic (proxy), and a finding when either changes | Reading works live |
+| Doors in the router that devices opened by themselves (UPnP), its maker and model. Only in your own network | Tested, finding the router works live |
+| Devices in your network with their maker, and a finding for a new one. Only in your own network | Tested |
+| Programs that wait for connections, and changed web addresses (hosts file) | Tested |
 
 ## Update
 

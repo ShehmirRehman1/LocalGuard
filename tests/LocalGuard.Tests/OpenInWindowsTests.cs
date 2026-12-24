@@ -71,7 +71,7 @@ public sealed class OpenInWindowsTests : IDisposable
     [Fact]
     public void TheListOfAddresses_IsFixed_AndRunsNoOtherProgram()
     {
-        Assert.All(WindowsPages.All, p => Assert.Matches("^(ms-settings:[a-z]+|windowsdefender://[a-z]+|[A-Za-z]+\\.(exe|msc))$", p.Address));
+        Assert.All(WindowsPages.All, p => Assert.Matches("^(ms-settings:[a-z]+(-[a-z]+)?|windowsdefender://[a-z]+|[A-Za-z]+\\.(exe|msc))$", p.Address));
         Assert.Equal(WindowsPages.All.Count, WindowsPages.All.Select(p => p.Address).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         foreach (var program in WindowsPages.All.Where(p => p.IsProgram)) Assert.True(File.Exists(Path.Combine(Environment.SystemDirectory, program.Address)), program.Address);
         Assert.False(typeof(WindowsPage).GetConstructors().Length > 0, "Nobody else may make up an address.");

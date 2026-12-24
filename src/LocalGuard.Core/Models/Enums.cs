@@ -86,7 +86,18 @@ public enum BrokerActionId
     DeleteSetAsideFolder,
     TurnOffFirewallRule,
     TurnOnFirewallRule,
-    DeleteFirewallRule
+    DeleteFirewallRule,
+    CloseFirewallDoor,
+
+    // What Windows blocks in the network
+    BlockBadNetworks,
+    UnblockBadNetworks,
+    LockPublicNetworks,
+    UnlockPublicNetworks,
+    SafeLookupsOn,
+    SafeLookupsOff,
+    CutOffProgram,
+    GiveProgramInternet
 }
 
 public enum PipelineStageId

@@ -49,6 +49,7 @@ public sealed partial class MainViewModel
         HomePages.Root => LucideIconKind.House,
         UpdatesPages.Root => LucideIconKind.Download,
         SecurityPages.Root => LucideIconKind.Shield,
+        NetworkPages.Root => LucideIconKind.Wifi,
         AppsPages.Root => LucideIconKind.LayoutGrid,
         StoragePages.Root => LucideIconKind.HardDrive,
         PcPages.Root => LucideIconKind.Laptop,
@@ -73,6 +74,7 @@ public sealed partial class MainViewModel
 
     private void OnPageOpened(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(PageNavigator.Path)) Network.Watch(Pages.Path.StartsWith(NetworkPages.Live, StringComparison.Ordinal));
         if (e.PropertyName != nameof(PageNavigator.Root)) return;
         foreach (var entry in Menu) entry.IsActive = entry.Key == Pages.Root;
     }

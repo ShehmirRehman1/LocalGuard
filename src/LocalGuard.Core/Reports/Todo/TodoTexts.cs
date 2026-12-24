@@ -123,6 +123,19 @@ internal static class TodoTexts
         {
             InWindows = new(WindowsPages.WindowsUpdate, ["Back up your important files first.", "Install the newer version it offers."])
         }),
+        ("network.wifi.weaker", new(TodoIcon.Shield, "Leave this Wi-Fi, it may be a fake", "Its lock is weaker than before", LastStep: "If you changed the Wi-Fi yourself, click This Is Fine.")),
+        ("network.wifi.other-router", new(TodoIcon.Look, "Check whether this Wi-Fi is the right one", "Same name, but another router", LastStep: "If the router is new, click This Is Fine.")),
+        ("network.wifi.twin", new(TodoIcon.Look, "Watch out for a copy of this Wi-Fi", "One nearby has the same name and no password", LastStep: "Before you join, check that the Wi-Fi asks for its password.")),
+        ("network.wifi.no-lock", new(TodoIcon.Look, "Do nothing private in this Wi-Fi", "It has no password", LastStep: "Use another Wi-Fi or your phone's connection for anything private.")),
+        ("network.wifi.old-lock", new(TodoIcon.Shield, "Give the Wi-Fi a better lock", "People nearby can break this one", LastStep: "Open the settings of the router and choose WPA3 or WPA2.")),
+        ("network.saved-wifi.", new(TodoIcon.Shield, "Forget Wi-Fis without a password", "This PC joins them by itself")),
+        ("network.lookups.", new(TodoIcon.Look, "Check who finds websites for this PC", "It is not the same as before", LastStep: "If you changed it yourself, click This Is Fine. If not, scan for malware.")),
+        ("network.proxy.", new(TodoIcon.Look, "Check a new detour of your web traffic", "Somebody else could read along", LastStep: "If you know it, click This Is Fine. If not, turn it off in Windows.")),
+        ("network.guard.", new(TodoIcon.Update, "Update the list of known attackers", "It is more than a month old")),
+        ("network.doors.gone", new(TodoIcon.Shield, "Close doors nobody needs", "Their programs are gone")),
+        ("network.doors.new", new(TodoIcon.Look, "Check new doors in the firewall", "Others may reach more programs now", LastStep: "Close the ones you do not know. For the others, click I Know It.")),
+        ("network.router.", new(TodoIcon.Shield, "Close a risky door in your router", "The internet can reach a device", LastStep: "Turn off the door in the settings of the router, or in the program that opened it.")),
+        ("network.devices.", new(TodoIcon.Look, "Check a new device in your network", "It was not there before", LastStep: "Click I Know It if it is yours. If not, change the password of your Wi-Fi.")),
         ("decl.recovery.", new(TodoIcon.Shield, "Create a restore point", "There is none to go back to")),
         ("decl.drivers.", new(TodoIcon.Look, "Look at old device drivers", "Some are more than three years old", LastStep: "See which drivers are old.")),
         ("decl.security.", new(TodoIcon.Look, "Check what listens to your network", "Many programs wait for connections", LastStep: "Check that you know each program."))

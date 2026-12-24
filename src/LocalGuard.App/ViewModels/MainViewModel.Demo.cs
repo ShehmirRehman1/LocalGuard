@@ -16,7 +16,7 @@ public sealed partial class MainViewModel
             TimestampUtc = DateTimeOffset.UtcNow, MachineName = "DEMO-PC", UserName = "user", OsPlatform = "Windows", DurationMs = 4200, OverallStatus = HealthStatus.Critical,
             Coverage = new ScanCoverage
             {
-                Checks = [.. new[] { "os.identity", "os.uptime", "hardware.memory", "hardware.drives", "hardware.graphics", "security.firewall", "security.startup", "security.tasks", "software.ai-tools", "software.duplicates", "recovery.schedule" }.Select(id => ScanCheckCatalog.Find(id)!).Select(c => new CheckRecord { Id = c.Id, Title = c.Title, Area = c.Area, Limit = c.Limit, Outcome = CheckOutcome.Ok })]
+                Checks = [.. new[] { "os.identity", "os.uptime", "hardware.memory", "hardware.drives", "hardware.graphics", "security.firewall", "security.startup", "security.tasks", "software.ai-tools", "software.duplicates", "recovery.schedule", "network.connection", "network.wifi", "network.saved-wifi", "network.lookups", "network.proxy", "network.doors", "network.guard", "network.router", "network.devices" }.Select(id => ScanCheckCatalog.Find(id)!).Select(c => new CheckRecord { Id = c.Id, Title = c.Title, Area = c.Area, Limit = c.Limit, Outcome = CheckOutcome.Ok })]
             },
             OsInfo = new OsInfo { Platform = "Windows", Edition = "Windows 11 Pro", Version = "24H2", Build = "26100", Uptime = new TimeSpan(3, 42, 0), LifecycleStatus = OsLifecycleStatus.Supported },
             HardwareInfo = DemoHardware(),
@@ -55,6 +55,7 @@ public sealed partial class MainViewModel
                     }
                 ]
             },
+            Network = DemoNetwork(),
             SoftwareInventory = new SoftwareInventory
             {
                 DetectedManagers = ["WinGet", "Chocolatey", "npm"],
@@ -96,6 +97,24 @@ public sealed partial class MainViewModel
             ]
         }, null);
     }
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "S1313:Do not hardcode IP addresses", Justification = "Made-up devices of a made-up network, and the public address of Quad9.")]
+    private static NetworkInfo DemoNetwork() => new()
+    {
+        Current = new CurrentNetwork { NetworkName = "Maple Street", NetworkKey = "DEMO", IsWifi = true, IsOwn = true, IsPublic = false, RouterAddress = "192.168.1.1" },
+        Wifi = new WifiConnection { NetworkName = "Maple Street", Lock = WifiLock.Wpa3, SignalPercent = 88, HasOpenTwin = false },
+        SavedWifis = [new SavedWifi { NetworkName = "Maple Street", Lock = WifiLock.Wpa3, JoinsByItself = true }, new SavedWifi { NetworkName = "Office", Lock = WifiLock.Wpa2, JoinsByItself = true }],
+        Lookups = new LookupSettings { IsSafe = true, CanUndo = true, Servers = [new LookupServer { ServerAddress = "9.9.9.9", Owner = "Quad9", IsEncrypted = true }] }, Proxy = new ProxySettings(),
+        Doors = [new FirewallDoor { Name = "Orchard Music", Program = @"C:\Program Files\Orchard\music.exe", RuleIds = ["{00000000-0000-0000-0000-000000000001}"], Openings = ["TCP, port 5000"] }],
+        Guard = new NetworkGuard { IsPublicLocked = true, BadNetworks = new BadNetworksState(1860, DateOnly.FromDateTime(DateTime.UtcNow)) },
+        Router = new RouterInfo { DeviceName = "Home Router", Maker = "Example Networks", Model = "R1" },
+        Devices =
+        [
+            new NetworkDevice { DeviceName = "Home Router", Maker = "Example Networks", IpAddress = "192.168.1.1", HardwareAddress = "00:00:5E:00:53:01", IsRouter = true, FirstSeenUtc = DateTimeOffset.UtcNow.AddDays(-30) },
+            new NetworkDevice { DeviceName = "DEMO-PC", IpAddress = "192.168.1.9", HardwareAddress = "00:00:5E:00:53:02", IsThisPc = true, FirstSeenUtc = DateTimeOffset.UtcNow.AddDays(-30) },
+            new NetworkDevice { DeviceName = "Living Room TV", Maker = "Example Televisions", IpAddress = "192.168.1.30", HardwareAddress = "00:00:5E:00:53:04", FirstSeenUtc = DateTimeOffset.UtcNow.AddDays(-20) }
+        ]
+    };
 
     private static InstalledApplication DemoApp(string name, string version, string source) => new() { Name = name, PackageId = name, Version = version, Source = source, CanonicalId = name.ToLowerInvariant(), Publisher = "Example Ltd" };
 

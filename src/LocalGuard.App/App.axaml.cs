@@ -75,7 +75,8 @@ public partial class App : Application
                 bundle.Recovery,
                 advisories,
                 db,
-                logger);
+                logger,
+                network: PlatformServiceFactory.CreateNetworkProvider(logger));
         });
         collection.AddSingleton<ChronologicalPipelineEngine>();
         collection.AddSingleton<MainViewModel>();

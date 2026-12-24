@@ -57,6 +57,8 @@ LocalGuard performs **no** background telemetry. When a user explicitly refreshe
 | **[endoflife.date](https://endoflife.date/)** | MIT | Until when makers fix each version line |
 | **[Scoop Main](https://github.com/ScoopInstaller/Main) and [Extras](https://github.com/ScoopInstaller/Extras)** | Unlicense | Newest version, address and SHA-256 of installers on makers' own servers |
 | **[WinGet community catalog](https://github.com/microsoft/winget-pkgs)** | MIT | Names and makers of apps, to connect them with the records above |
+| **[Spamhaus DROP](https://www.spamhaus.org/blocklists/do-not-route-or-peer/)** | (c) The Spamhaus Project SLU, free of charge with its copyright and date kept | Networks of known attackers. The PC downloads the list after a click, and each firewall rule carries the date and the copyright |
+| **[IEEE Registration Authority](https://standards-oui.ieee.org/)** | Public register | Which maker a hardware address belongs to. A shortened copy is inside LocalGuard |
 | **[OSV.dev](https://osv.dev/)** | Apache-2.0 | Opt-in batch queries by package name + version only (zero device identifiers) |
 
 ---

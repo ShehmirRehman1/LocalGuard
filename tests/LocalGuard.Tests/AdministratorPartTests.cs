@@ -94,7 +94,7 @@ public sealed class AdministratorPartTests
                 continue;
             }
 
-            var handled = WindowsCleanup.Handles(action) || ProgramFolderActions.Handles(action) || FirewallRuleActions.Handles(action)
+            var handled = WindowsCleanup.Handles(action) || ProgramFolderActions.Handles(action) || FirewallRuleActions.Handles(action) || NetworkActions.Handles(action)
                 || known.Contains(action) || action == BrokerActionId.ExportDriversBackup; // makes its folder at once, so it is not built here
             Assert.True(handled, $"Nothing carries out {action}");
         }

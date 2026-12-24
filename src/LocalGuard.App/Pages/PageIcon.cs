@@ -42,5 +42,10 @@ public enum PageIcon
     Sound,
     Archive,
     Warning,
-    Chip
+    Chip,
+    Router,
+    Devices,
+    Live,
+    Door,
+    Block
 }

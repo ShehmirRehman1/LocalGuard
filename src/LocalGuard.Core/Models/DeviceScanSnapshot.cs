@@ -18,6 +18,7 @@ public sealed class DeviceScanSnapshot
     public OsInfo OsInfo { get; set; } = new();
     public HardwareInfo HardwareInfo { get; set; } = new();
     public SecurityPosture SecurityPosture { get; set; } = new();
+    public NetworkInfo Network { get; set; } = new();
     public SoftwareInventory SoftwareInventory { get; set; } = new();
     public DiagnosticsReport Diagnostics { get; set; } = new();
     public UpdateSummary Updates { get; set; } = new();

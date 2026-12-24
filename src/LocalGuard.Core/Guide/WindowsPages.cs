@@ -22,6 +22,9 @@ public static class WindowsPages
     public static readonly WindowsPage DeviceEncryption = new("ms-settings:deviceencryption");
     public static readonly WindowsPage RemoteDesktop = new("ms-settings:remotedesktop");
     public static readonly WindowsPage WindowsUpdate = new("ms-settings:windowsupdate");
+    public static readonly WindowsPage Network = new("ms-settings:network");
+    public static readonly WindowsPage Proxy = new("ms-settings:network-proxy");
+    public static readonly WindowsPage Location = new("ms-settings:privacy-location");
     public static readonly WindowsPage StartupApps = new("ms-settings:startupapps");
     public static readonly WindowsPage InstalledApps = new("ms-settings:appsfeatures");
     public static readonly WindowsPage AskBeforeChanges = new("UserAccountControlSettings.exe");
@@ -34,7 +37,7 @@ public static class WindowsPages
 
     public static IReadOnlyList<WindowsPage> All { get; } =
     [
-        Antivirus, AntivirusSettings, AppControl, CoreIsolation, ExploitProtection, DeviceEncryption, RemoteDesktop, WindowsUpdate, StartupApps, InstalledApps,
+        Antivirus, AntivirusSettings, AppControl, CoreIsolation, ExploitProtection, DeviceEncryption, RemoteDesktop, WindowsUpdate, Network, Proxy, Location, StartupApps, InstalledApps,
         AskBeforeChanges, SignIn, SystemRestore, DeviceManager, TaskScheduler, Services, ComputerManagement
     ];
 }

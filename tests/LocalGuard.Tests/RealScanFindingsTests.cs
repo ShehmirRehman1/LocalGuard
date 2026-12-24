@@ -63,7 +63,7 @@ public sealed partial class RealScanFindingsTests : IDisposable
     {
         NetworkListenerEntry At(int port, string address, bool outside = true) => new() { ProcessName = "server.exe", ProcessId = 7, Port = port, Protocol = "TCP", LocalAddress = address, IsExposedExternally = outside };
         _stage.Show(Scan(new SecurityPosture { NetworkListeners = [At(80, "0.0.0.0"), At(80, "::"), At(81, "0.0.0.0"), At(82, "0.0.0.0"), At(83, "0.0.0.0"), At(90, "127.0.0.1", false)] }));
-        var row = Assert.IsType<Row>(Assert.Single(In(_stage.At("security/network"), "From your network")));
+        var row = Assert.IsType<Row>(Assert.Single(In(_stage.At("network/programs"), "From your network")));
 
         Assert.Equal("4 ports", row.Value);
         Assert.Equal(["Port 80", "Port 81", "Port 82", "Port 83"], In(_stage.At(row.Path!), "From your network").OfType<Row>().Select(r => r.Title));
@@ -79,7 +79,7 @@ public sealed partial class RealScanFindingsTests : IDisposable
         Assert.Equal(isTold, Core.Rules.DiagnosticRuleEngine.Evaluate(scan).Findings.Exists(f => f.RuleId == "decl.security.exposed-programs"));
 
         _stage.Show(scan);
-        Assert.Equal(!isTold, _stage.At("security/network").Groups.Any(g => g.Heading == "Parts of Windows"));
+        Assert.Equal(!isTold, _stage.At("network/programs").Groups.Any(g => g.Heading == "Parts of Windows"));
     }
 
     [Fact]

@@ -76,7 +76,8 @@ internal sealed class AppTestEnv : IDisposable
             pipeline,
             Broker,
             Logger,
-            $"LocalGuard.Test.Maint.{Guid.NewGuid():N}");
+            $"LocalGuard.Test.Maint.{Guid.NewGuid():N}",
+            networkTools: new NetworkTools { ReadTraffic = NetworkPagesTests.Traffic, FindNames = (_, _) => Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>(StringComparer.Ordinal)), ForgetWifi = _ => null });
         Main.Settings.ScansOnline = true;
     }
 

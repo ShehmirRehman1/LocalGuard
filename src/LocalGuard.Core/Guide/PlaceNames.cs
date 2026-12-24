@@ -12,6 +12,7 @@ public static class ScreenNames
     public const string Home = "Home";
     public const string Updates = "Updates";
     public const string Security = "Security";
+    public const string Network = "Network";
     public const string Apps = "Apps";
     public const string Storage = "Storage";
     public const string ThisPc = "This PC";
@@ -39,9 +40,19 @@ public static class TabNames
     public const string ExtraProtection = "Extra protection";
     public const string KnownHoles = "Known holes";
     public const string StartsWithWindows = "Starts with Windows";
-    public const string NetworkAccess = "Reachable from your network";
     public const string BrowserAddOns = "Browser add-ons";
     public const string DriverFiles = "Driver files";
+
+    public const string ThisWifi = "This Wi-Fi";
+    public const string SavedWifis = "Saved Wi-Fis";
+    public const string WebsiteLookups = "Website lookups";
+    public const string YourRouter = "Your router";
+    public const string Devices = "Devices";
+    public const string OnlineNow = "Online now";
+    public const string OpenDoors = "Open doors";
+    public const string NetworkAccess = "Waiting programs";
+    public const string KnownAttackers = "Known attackers";
+    public const string PublicLock = "Lock in public networks";
 
     public const string AllApps = "All apps";
     public const string DeveloperTools = "Developer tools";
@@ -79,6 +90,7 @@ public static class TabNames
 public static class SettingNames
 {
     public const string WhatToUpdate = "What to update";
+    public const string OwnNetwork = "This is my network";
     public const string PreviewVersions = "Offer unfinished versions";
     public const string WaitForNewVersions = "Wait for brand-new versions";
     public const string MeteredInternet = "Use limited internet";

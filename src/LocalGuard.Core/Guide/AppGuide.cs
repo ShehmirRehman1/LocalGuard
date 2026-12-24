@@ -32,10 +32,10 @@ public static partial class AppGuide
             new(TabNames.ExtraProtection, "extra", "Protections that Windows leaves off, each with what may stop working."),
             new(TabNames.KnownHoles, "holes", "Installed apps with known security holes, and versions that no longer get fixes."),
             new(TabNames.StartsWithWindows, "start", "Apps, services and planned tasks that start by themselves."),
-            new(TabNames.NetworkAccess, "network", "Programs that wait for connections, and changed web addresses."),
             new(TabNames.BrowserAddOns, "addons", "Add-ons of the browsers, and what they may do."),
             new(TabNames.DriverFiles, "drivers", "Files of device drivers, which have full control over Windows.")
         ]),
+        NetworkScreen(),
         new(ScreenNames.Apps, "apps", "Installed apps and packages of all sources, with a search.",
         [
             new(TabNames.AllApps, "all", "Every installed app. Each has a page with its version, source and folder."),
@@ -79,7 +79,7 @@ public static partial class AppGuide
         ])
     ];
 
-    public static IReadOnlyList<GuideEntry> Entries { get; } = [.. EveryDay(), .. OfApps(), .. OfStorage(), .. OfThisPc(), .. ReportsAndSettings()];
+    public static IReadOnlyList<GuideEntry> Entries { get; } = [.. EveryDay(), .. OfNetwork(), .. OfApps(), .. OfStorage(), .. OfThisPc(), .. ReportsAndSettings()];
 
     private static readonly Dictionary<BrokerActionId, GuideEntry> ByAction = Entries.SelectMany(e => e.Actions.Select(a => (Action: a, Entry: e))).ToDictionary(p => p.Action, p => p.Entry);
 

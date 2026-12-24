@@ -108,7 +108,8 @@ Full list, including what is not yet proven on a real machine: **[docs/FEATURES.
 | :--- | :--- |
 | **Home** | A score, what to fix now and what can wait. *Fix All* does what it safely can, after one question. |
 | **Updates** | New versions from every package manager, Windows Update and app makers, grouped by where they come from. Choose, wait, skip or go back to the old version. |
-| **Security** | Known holes in your apps and in Windows, 33 protection checks with fix and undo, 18 extra protections, and lists of what starts with Windows, listens on the network, or sits in your browsers. |
+| **Security** | Known holes in your apps and in Windows, 33 protection checks with fix and undo, 18 extra protections, and lists of what starts with Windows, or sits in your browsers. |
+| **Network** | Blocks known attackers, locks the PC in public networks, shows which program talks to where and cuts it off, closes old doors in the firewall, and checks the Wi-Fi, the router and the devices in your network. |
 | **Apps** | Every installed app in one list. Uninstall one or several, find leftovers and copies, and look after developer and AI tools. |
 | **Storage** | What fills the drive, cleaning with sizes first, the Recycle Bin, and the biggest files. |
 | **This PC** | Drives, battery, crashes, repair of Windows files, PATH, restore points, driver copies, and a list of your apps for a new PC. |

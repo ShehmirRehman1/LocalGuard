@@ -4,7 +4,7 @@ using LocalGuard.Core.Identity;
 namespace LocalGuard.Core.Security;
 
 /// <summary>
-/// Which firewall rules may be turned off after an uninstall: only one that lets a program through that is gone.
+/// Which firewall rules may be turned off: after an uninstall only one that lets a program through that is gone, by hand also others.
 /// A rule that blocks something and the rules of Windows are never touched. The helper checks this itself.
 /// </summary>
 public static partial class FirewallRules
@@ -60,7 +60,7 @@ public static partial class FirewallRules
     private static string Plain(string text) => text.Replace("|Active=TRUE|", "|Active=FALSE|", StringComparison.Ordinal);
 
     // A field that is there twice is not trusted
-    private static string? Field(string text, string name)
+    internal static string? Field(string text, string name)
     {
         var values = text.Split('|').Where(f => f.StartsWith($"{name}=", StringComparison.Ordinal)).Take(2).ToList();
         return values.Count == 1 ? values[0][(name.Length + 1)..] : null;

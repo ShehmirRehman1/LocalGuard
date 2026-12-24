@@ -32,6 +32,7 @@ public sealed class DeviceScanOrchestrator
     private readonly LocalGuardDb _db;
     private readonly ILocalGuardLogger _logger;
     private readonly ICrashRecords _crashes;
+    private readonly INetworkProvider? _network;
 
     public DeviceScanOrchestrator(
         IOsAndHardwareProvider osHardware,
@@ -43,7 +44,8 @@ public sealed class DeviceScanOrchestrator
         LocalAdvisoryService advisories,
         LocalGuardDb db,
         ILocalGuardLogger? logger = null,
-        ICrashRecords? crashes = null)
+        ICrashRecords? crashes = null,
+        INetworkProvider? network = null)
     {
         _osHardware = osHardware;
         _security = security;
@@ -55,6 +57,7 @@ public sealed class DeviceScanOrchestrator
         _db = db;
         _logger = logger ?? NullLocalGuardLogger.Instance;
         _crashes = crashes ?? new WindowsCrashRecords(_logger);
+        _network = network;
     }
 
     public async Task<(DeviceScanSnapshot Snapshot, SnapshotDiff? Diff)> RunScanAsync(
@@ -99,13 +102,16 @@ public sealed class DeviceScanOrchestrator
         var diagTask = _diagnostics.CollectAsync(cancellationToken);
         var recTask = _recovery.CollectAsync(cancellationToken);
 
-        await Task.WhenAll(osTask, secTask, softTask, diagTask, recTask).ConfigureAwait(false);
+        var netTask = _network?.CollectAsync(_db.IsOwnNetwork, cancellationToken) ?? Task.FromResult(new NetworkInfo());
+
+        await Task.WhenAll(osTask, secTask, softTask, diagTask, recTask, netTask).ConfigureAwait(false);
 
         var (os, hardware) = await osTask.ConfigureAwait(false);
         var security = await secTask.ConfigureAwait(false);
         var software = await softTask.ConfigureAwait(false);
         var diagnostics = await diagTask.ConfigureAwait(false);
         var recovery = await recTask.ConfigureAwait(false);
+        var network = await netTask.ConfigureAwait(false);
 
         onProgress?.Invoke("Analyzing overlaps & security advisories…");
         Checks.Run("software.duplicates", check =>
@@ -151,6 +157,8 @@ public sealed class DeviceScanOrchestrator
         snapshot.OsInfo = os;
         snapshot.HardwareInfo = hardware;
         snapshot.SecurityPosture = security;
+        snapshot.Network = network;
+        if (_network is not null) _db.RememberNetwork(network, snapshot.TimestampUtc);
         snapshot.SoftwareInventory = software;
         snapshot.Diagnostics = diagnostics;
         snapshot.Updates = updates;

@@ -11,7 +11,7 @@ public static class FindingPlaces
     private static readonly GuidePlace Antivirus = new(ScreenNames.Security, TabNames.Antivirus);
     private static readonly GuidePlace Windows = new(ScreenNames.Security, TabNames.WindowsProtection);
     private static readonly GuidePlace Startup = new(ScreenNames.Security, TabNames.StartsWithWindows);
-    private static readonly GuidePlace Network = new(ScreenNames.Security, TabNames.NetworkAccess);
+    private static readonly GuidePlace Network = new(ScreenNames.Network, TabNames.NetworkAccess);
     private static readonly GuidePlace Drives = new(ScreenNames.ThisPc, TabNames.Drives);
     private static readonly GuidePlace Drivers = new(ScreenNames.ThisPc, TabNames.Drivers);
     private static readonly GuidePlace Path = new(ScreenNames.ThisPc, TabNames.PathFolders);
@@ -36,6 +36,15 @@ public static class FindingPlaces
         ("security.defender.", Antivirus),
         ("security.av.", Antivirus),
         ("security.", Windows),
+        ("network.wifi.", new(ScreenNames.Network, TabNames.ThisWifi)),
+        ("network.saved-wifi.", GuidePlace.To(AppGuide.Get("ForgetOpenWifis"))),
+        ("network.lookups.", new(ScreenNames.Network, TabNames.WebsiteLookups)),
+        ("network.proxy.", new(ScreenNames.Network, TabNames.WebsiteLookups)),
+        ("network.guard.", GuidePlace.To(AppGuide.Get("UpdateAttackers"))),
+        ("network.doors.gone", GuidePlace.To(AppGuide.Get("CloseOldDoors"))),
+        ("network.doors.", new(ScreenNames.Network, TabNames.OpenDoors)),
+        ("network.router.", new(ScreenNames.Network, TabNames.YourRouter)),
+        ("network.devices.", new(ScreenNames.Network, TabNames.Devices)),
         ("os.lifecycle.", WindowsUpdate),
         ("os.pending-reboot", Restart),
         ("hardware.disk.low-space.", GuidePlace.To(AppGuide.Get("CleanSelected"))),

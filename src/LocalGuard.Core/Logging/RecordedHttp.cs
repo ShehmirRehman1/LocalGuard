@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Net;
+using LocalGuard.Core.Network;
 
 namespace LocalGuard.Core.Logging;
 
@@ -14,6 +16,22 @@ public static class RecordedHttp
 #pragma warning disable CA2000 // The client owns and disposes its handlers
         return new HttpClient(new Recorder(purpose, inner ?? new HttpClientHandler()), disposeHandler: inner is null) { Timeout = timeout };
 #pragma warning restore CA2000
+    }
+
+    /// <summary>For the router and the devices in the person's own network. It can reach nothing else, so it is no contact with the internet.</summary>
+    public static HttpClient CreateHomeClient(TimeSpan timeout, long mostBytes)
+    {
+#pragma warning disable CA2000 // The client owns and disposes its handlers
+        return new HttpClient(new OnlyAtHome(new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false, UseCookies = false, ConnectTimeout = timeout })) { Timeout = timeout, MaxResponseContentBufferSize = mostBytes };
+#pragma warning restore CA2000
+    }
+
+    private sealed class OnlyAtHome(HttpMessageHandler inner) : DelegatingHandler(inner)
+    {
+        // An address and not a name, because a name could lead anywhere
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            IPAddress.TryParse(request.RequestUri?.Host.Trim('[', ']'), out var address) && HomeNetwork.IsLocal(address)
+                ? base.SendAsync(request, cancellationToken) : throw new HttpRequestException("This address is not in the own network, so it was not asked.");
     }
 
     private sealed class Recorder(string purpose, HttpMessageHandler inner) : DelegatingHandler(inner)
