@@ -75,7 +75,9 @@ public sealed class DotnetToolAdapter : BasePackageAdapter
         CancellationToken ct) =>
         !IsSafePackageId(packageId) ? Task.FromResult(InvalidTargetResult(".NET tool ID", packageId))
         : !IsSafeVersion(targetVersion) ? Task.FromResult(InvalidTargetResult(".NET tool version", targetVersion))
-        : RunProcessExecutionAsync("dotnet", ["tool", "update", "-g", packageId.Trim(), "--version", targetVersion.Trim()], $"dotnet tool rollback {packageId.Trim()}@{targetVersion.Trim()}", onOutputLine, ct);
+        : RunProcessExecutionAsync("dotnet", GoBackArguments(packageId.Trim(), targetVersion.Trim()), $"dotnet tool rollback {packageId.Trim()}@{targetVersion.Trim()}", onOutputLine, ct);
+
+    internal static string[] GoBackArguments(string id, string version) => ["tool", "update", "-g", id, "--version", version, "--allow-downgrade"];
 
     public override Task<AdapterExecutionResult> UninstallAsync(
         string packageId,

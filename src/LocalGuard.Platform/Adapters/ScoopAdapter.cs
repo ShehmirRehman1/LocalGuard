@@ -7,7 +7,11 @@ namespace LocalGuard.Platform.Adapters;
 
 public sealed class ScoopAdapter : BasePackageAdapter
 {
-    public ScoopAdapter(ILocalGuardLogger logger) : base(logger) { }
+    private readonly Func<IReadOnlyList<string>, int, CancellationToken, Task<ProcessRunResult>> _scoop;
+
+    public ScoopAdapter(ILocalGuardLogger logger) : this(logger, (arguments, timeoutMs, ct) => ProcessRunner.RunAsync("scoop", arguments, timeoutMs, ct)) { }
+
+    internal ScoopAdapter(ILocalGuardLogger logger, Func<IReadOnlyList<string>, int, CancellationToken, Task<ProcessRunResult>> scoop) : base(logger) => _scoop = scoop;
 
     public override string Id => "Scoop";
     public override string DisplayName => "Scoop";
@@ -23,7 +27,7 @@ public sealed class ScoopAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync("scoop", ["list"], 20000, ct).ConfigureAwait(false);
+        var res = await _scoop(["list"], 20000, ct).ConfigureAwait(false);
         if (DescribeCheckFailure(DisplayName, res) is { } failure) return FailedDiscovery(failure);
 
         var pastHeader = false;
@@ -44,7 +48,7 @@ public sealed class ScoopAdapter : BasePackageAdapter
         CancellationToken ct)
     {
         var result = new AdapterUpdateCheckResult { AdapterId = Id };
-        var res = await ProcessRunner.RunAsync("scoop", ["status"], 20000, ct).ConfigureAwait(false);
+        var res = await _scoop(["status"], 20000, ct).ConfigureAwait(false);
         if (DescribeCheckFailure("Scoop", res) is { } failure) return FailedCheck(failure);
         result.PendingUpdates.AddRange(ParseStatus(res.StdOut));
         result.Note = DescribeOldList(res.StdOut);
@@ -73,6 +77,21 @@ public sealed class ScoopAdapter : BasePackageAdapter
             .Select(cells => new PendingUpdateItem { Name = cells[0], Id = cells[0], CurrentVersion = cells[1], AvailableVersion = cells[2], Source = "Scoop" })];
     }
 
+    /// <summary>Scoop ends with code 0 even when it did nothing, so its own list decides whether the change happened.</summary>
+    private async Task<AdapterExecutionResult> ChangeAsync(string[] arguments, string label, string app, Func<string?, bool> isDone, Action<string>? onOutputLine, CancellationToken ct)
+    {
+        var answer = await _scoop(arguments, ChangeTimeoutMs, ct).ConfigureAwait(false);
+        var result = ToExecutionResult(answer, label, onOutputLine);
+        if (!result.Succeeded) return result;
+
+        var now = await DiscoverInstalledAsync(ct).ConfigureAwait(false);
+        if (now.DiscoveryFailed || isDone(now.Applications.Find(a => app.Trim().Equals(a.PackageId, StringComparison.OrdinalIgnoreCase))?.Version)) return result;
+        result.Succeeded = false;
+        result.Summary = $"{label} changed nothing. Scoop said: {result.RedactedOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault() ?? "nothing"}";
+        Logger.Warn(Id, result.Summary);
+        return result;
+    }
+
     public override Task<AdapterExecutionResult> UpgradeAsync(
         PendingUpdateItem item,
         IBrokerClient broker,
@@ -80,7 +99,7 @@ public sealed class ScoopAdapter : BasePackageAdapter
         CancellationToken ct) =>
         !IsSafePackageId(item.Id)
             ? Task.FromResult(InvalidTargetResult("Scoop package ID", item.Id))
-            : RunProcessExecutionAsync("scoop", ["update", item.Id.Trim()], $"Scoop update {item.Id.Trim()}", onOutputLine, ct);
+            : ChangeAsync(["update", item.Id.Trim()], $"Scoop update {item.Id.Trim()}", item.Id, now => now is not null && now != item.CurrentVersion, onOutputLine, ct);
 
     public override Task<AdapterExecutionResult> RollbackAsync(
         string packageId,
@@ -90,7 +109,7 @@ public sealed class ScoopAdapter : BasePackageAdapter
         CancellationToken ct) =>
         !IsSafePackageId(packageId) ? Task.FromResult(InvalidTargetResult("Scoop package ID", packageId))
         : !IsSafeVersion(targetVersion) ? Task.FromResult(InvalidTargetResult("Scoop version", targetVersion))
-        : RunProcessExecutionAsync("scoop", ["reset", $"{packageId.Trim()}@{targetVersion.Trim()}"], $"Scoop reset {packageId.Trim()}@{targetVersion.Trim()}", onOutputLine, ct);
+        : ChangeAsync(["reset", $"{packageId.Trim()}@{targetVersion.Trim()}"], $"Scoop reset {packageId.Trim()}@{targetVersion.Trim()}", packageId, now => now == targetVersion.Trim(), onOutputLine, ct);
 
     public override Task<AdapterExecutionResult> UninstallAsync(
         string packageId,
@@ -99,7 +118,7 @@ public sealed class ScoopAdapter : BasePackageAdapter
         CancellationToken ct) =>
         !IsSafePackageId(packageId)
             ? Task.FromResult(InvalidTargetResult("Scoop package ID", packageId))
-            : RunProcessExecutionAsync("scoop", ["uninstall", packageId.Trim()], $"Scoop uninstall {packageId.Trim()}", onOutputLine, ct);
+            : ChangeAsync(["uninstall", packageId.Trim()], $"Scoop uninstall {packageId.Trim()}", packageId, now => now is null, onOutputLine, ct);
 
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
@@ -112,7 +131,7 @@ public sealed class ScoopAdapter : BasePackageAdapter
             var r = await ProcessRunner.RunAsync(cli, ["--version"], 8000, ct).ConfigureAwait(false);
             return r.Started && r.ExitCode == 0;
         }
-        var res = await ProcessRunner.RunAsync("scoop", ["list", id], 10000, ct).ConfigureAwait(false);
+        var res = await _scoop(["list", id], 10000, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0;
     }
 }

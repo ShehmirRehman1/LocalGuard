@@ -150,7 +150,7 @@ public sealed partial class PowerShellModuleAdapter : BasePackageAdapter
     public override Task<AdapterExecutionResult> RollbackAsync(string packageId, string targetVersion, IBrokerClient broker, Action<string>? onOutputLine, CancellationToken ct) =>
         !IsSafeModuleName(packageId) ? Task.FromResult(InvalidTargetResult("PowerShell module name", packageId))
         : !IsSafePsVersion(targetVersion) ? Task.FromResult(InvalidTargetResult("PowerShell module version", targetVersion))
-        : ChangeAsync(packageId.Trim(), targetVersion.Trim(), PowerShellModuleScripts.GoBack(packageId, targetVersion), BrokerActionId.PowerShellRollbackModule, $"Rollback PowerShell module {packageId.Trim()} to {targetVersion.Trim()}", broker, onOutputLine, ct);
+        : ChangeAsync(packageId.Trim(), targetVersion.Trim(), PowerShellModuleScripts.GoBack(packageId, targetVersion, forEveryone: false), BrokerActionId.PowerShellRollbackModule, $"Rollback PowerShell module {packageId.Trim()} to {targetVersion.Trim()}", broker, onOutputLine, ct);
 
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {

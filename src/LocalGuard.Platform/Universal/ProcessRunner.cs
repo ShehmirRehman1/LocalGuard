@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Diagnostics;
 using System.Text;
+using System.Text.RegularExpressions;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Security;
 using LocalGuard.Core.Updates;
@@ -10,7 +11,7 @@ namespace LocalGuard.Platform.Universal;
 
 public sealed record ProcessRunResult(bool Started, int ExitCode, string StdOut, string StdErr, bool TimedOut);
 
-public static class ProcessRunner
+public static partial class ProcessRunner
 {
     private const int MaxRetainedOutputChars = 2_097_152;
     private static readonly SearchValues<char> CmdMetacharacters = SearchValues.Create("&|<>^%!\"\r\n");
@@ -222,7 +223,7 @@ public static class ProcessRunner
                     errText = stderr.ToString();
                 }
 
-                return new ProcessRunResult(true, process.ExitCode, outText, errText, false);
+                return new ProcessRunResult(true, process.ExitCode, WithoutColours(outText), WithoutColours(errText), false);
             }
             catch (OperationCanceledException)
             {
@@ -240,7 +241,7 @@ public static class ProcessRunner
                     errText = stderr.ToString();
                 }
 
-                return new ProcessRunResult(true, -1, outText, errText, true);
+                return new ProcessRunResult(true, -1, WithoutColours(outText), WithoutColours(errText), true);
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -255,6 +256,12 @@ public static class ProcessRunner
             return new ProcessRunResult(false, -1, string.Empty, ex.Message, false);
         }
     }
+
+    /// <summary>Some programs colour their answers even when nobody sees them, and the colour codes then stand in the middle of names and versions.</summary>
+    internal static string WithoutColours(string text) => text.Contains('\u001b', StringComparison.Ordinal) ? ColourCodeRegex().Replace(text, string.Empty) : text;
+
+    [GeneratedRegex(@"\x1b\[[0-9;?]*[A-Za-z]", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 2000)]
+    private static partial Regex ColourCodeRegex();
 
     private static void TryKillTreeAndDrain(Process process)
     {

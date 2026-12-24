@@ -134,7 +134,7 @@ internal static class BrokerCommands
                 case BrokerActionId.PowerShellUpdateModule:
                     return ForModule(targetId!, PowerShellModuleScripts.Update(targetId!), powershellExe);
                 case BrokerActionId.PowerShellRollbackModule:
-                    return ForModule(targetId!, PowerShellModuleScripts.GoBack(targetId!, targetVersion!), powershellExe);
+                    return ForModule(targetId!, PowerShellModuleScripts.GoBack(targetId!, targetVersion!, forEveryone: true), powershellExe);
                 case BrokerActionId.PowerShellUninstallModule:
                     return ForModule(targetId!, PowerShellModuleScripts.Uninstall(targetId!), powershellExe);
                 case BrokerActionId.EnableLsaRunAsPpl:

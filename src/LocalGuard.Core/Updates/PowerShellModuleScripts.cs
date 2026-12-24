@@ -11,8 +11,8 @@ public static class PowerShellModuleScripts
     public static string Uninstall(string name) => $"$ErrorActionPreference = 'Stop'; Uninstall-Module -Name '{Clean(name)}' -AllVersions -Force";
 
     /// <summary>PowerShell always loads the newest version that is there, so the old one is back only when the newer ones are gone.</summary>
-    public static string GoBack(string name, string version) =>
-        $"{Start}Install-Module -Name '{Clean(name)}' -RequiredVersion '{Clean(version)}' -Force -AllowClobber @more; " +
+    public static string GoBack(string name, string version, bool forEveryone) =>
+        $"{Start}Install-Module -Name '{Clean(name)}' -RequiredVersion '{Clean(version)}' -Scope {(forEveryone ? "AllUsers" : "CurrentUser")} -Force -AllowClobber @more; " +
         $"Get-InstalledModule -Name '{Clean(name)}' -AllVersions | Where-Object {{ [version]($_.Version -replace '-.*') -gt [version]'{Clean(version).Split('-')[0]}' }} | Uninstall-Module -Force";
 
     private static string Clean(string value)

@@ -126,7 +126,7 @@ public sealed class PackageSourceAnswerTests : IDisposable
     [Fact]
     public void GoingBackToAnOldModule_RemovesTheNewerOne()
     {
-        var script = PowerShellModuleScripts.GoBack("PSReadLine", "2.3.5");
+        var script = PowerShellModuleScripts.GoBack("PSReadLine", "2.3.5", forEveryone: true);
         Assert.Contains("Uninstall-Module", script, StringComparison.Ordinal);
         Assert.Contains("-gt [version]'2.3.5'", script, StringComparison.Ordinal);
     }

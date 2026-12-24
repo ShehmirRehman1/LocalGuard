@@ -8,10 +8,14 @@ namespace LocalGuard.Platform.Adapters;
 
 public sealed partial class DenoAdapter : BasePackageAdapter
 {
-    [GeneratedRegex(@"Found latest version\s+v?(?<ver>[0-9]+\.[0-9]+\.[0-9]+[^\s]*)", RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"Found latest (stable )?version\s+v?(?<ver>[0-9]+\.[0-9]+\.[0-9]+[^\s]*)", RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
     private static partial Regex DenoLatestRegex();
 
-    public DenoAdapter(ILocalGuardLogger logger) : base(logger) { }
+    private readonly Func<IReadOnlyList<string>, int, CancellationToken, Task<ProcessRunResult>> _deno;
+
+    public DenoAdapter(ILocalGuardLogger logger) : this(logger, (arguments, timeoutMs, ct) => ProcessRunner.RunAsync("deno", arguments, timeoutMs, ct)) { }
+
+    internal DenoAdapter(ILocalGuardLogger logger, Func<IReadOnlyList<string>, int, CancellationToken, Task<ProcessRunResult>> deno) : base(logger) => _deno = deno;
 
     public override string Id => "deno";
     public override string DisplayName => "Deno Runtime";
@@ -25,7 +29,7 @@ public sealed partial class DenoAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync("deno", ["--version"], 8000, ct).ConfigureAwait(false);
+        var res = await _deno(["--version"], 8000, ct).ConfigureAwait(false);
         if (DescribeCheckFailure("Deno", res) is { } failure) return FailedDiscovery(failure);
         var first = res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim() ?? "";
         var parts = first.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -42,12 +46,13 @@ public sealed partial class DenoAdapter : BasePackageAdapter
         var installed = await DiscoverInstalledAsync(ct).ConfigureAwait(false);
         var currentVer = installed.Applications.FirstOrDefault()?.Version ?? string.Empty;
 
-        var res = await ProcessRunner.RunAsync("deno", ["upgrade", "--dry-run"], 12000, ct).ConfigureAwait(false);
+        var res = await _deno(["upgrade", "--dry-run"], 12000, ct).ConfigureAwait(false);
         if (installed.DiscoveryFailed) return FailedCheck(installed.Note ?? "Deno could not be started.");
         if (DescribeCheckFailure("Deno", res) is { } failure) return FailedCheck(failure);
 
         var combined = $"{res.StdOut}\n{res.StdErr}";
         var latest = ParseLatestVersion(combined);
+        if (latest is null && !combined.Contains("most recent", StringComparison.OrdinalIgnoreCase)) return FailedCheck("Deno gave an answer that LocalGuard cannot read.");
         if (!string.IsNullOrWhiteSpace(latest) && PackageRegistryHttpClient.IsNewerVersion(currentVer, latest))
         {
             result.PendingUpdates.Add(new PendingUpdateItem

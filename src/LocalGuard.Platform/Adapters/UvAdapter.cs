@@ -7,7 +7,11 @@ namespace LocalGuard.Platform.Adapters;
 
 public sealed class UvAdapter : BasePackageAdapter
 {
-    public UvAdapter(ILocalGuardLogger logger) : base(logger) { }
+    private readonly Func<IReadOnlyList<string>, int, CancellationToken, Task<ProcessRunResult>> _uv;
+
+    public UvAdapter(ILocalGuardLogger logger) : this(logger, (arguments, timeoutMs, ct) => ProcessRunner.RunAsync("uv", arguments, timeoutMs, ct)) { }
+
+    internal UvAdapter(ILocalGuardLogger logger, Func<IReadOnlyList<string>, int, CancellationToken, Task<ProcessRunResult>> uv) : base(logger) => _uv = uv;
 
     public override string Id => "uv";
     public override string DisplayName => "uv Python Tools";
@@ -22,7 +26,7 @@ public sealed class UvAdapter : BasePackageAdapter
     public override async Task<AdapterDiscoveryResult> DiscoverInstalledAsync(CancellationToken ct)
     {
         var result = new AdapterDiscoveryResult { AdapterId = Id, IsAvailable = true };
-        var res = await ProcessRunner.RunAsync("uv", ["tool", "list"], 15000, ct).ConfigureAwait(false);
+        var res = await _uv(["tool", "list"], 15000, ct).ConfigureAwait(false);
         if (DescribeCheckFailure("uv", res) is { } failure) return FailedDiscovery(failure);
 
         result.Applications = ParseUvToolList(res.StdOut);
@@ -56,6 +60,26 @@ public sealed class UvAdapter : BasePackageAdapter
             null, ct).ConfigureAwait(false);
     }
 
+    private async Task<AdapterExecutionResult> ChangeAsync(string[] arguments, Action<string>? onOutputLine, CancellationToken ct) =>
+        ToExecutionResult(await _uv(arguments, ChangeTimeoutMs, ct).ConfigureAwait(false), $"uv {string.Join(' ', arguments)}", onOutputLine);
+
+    /// <summary>uv holds a tool at the version it was installed with by number, as after going back. Its "upgrade" then does nothing and still ends with code 0.</summary>
+    private async Task<AdapterExecutionResult> UpgradeAsync(string id, string oldVersion, Action<string>? onOutputLine, CancellationToken ct)
+    {
+        var result = await ChangeAsync(["tool", "upgrade", id], onOutputLine, ct).ConfigureAwait(false);
+        if (!result.Succeeded) return result;
+
+        var tools = await _uv(["tool", "list", "--show-version-specifiers", "--show-with"], 15000, ct).ConfigureAwait(false);
+        var line = Array.Find(tools.StdOut.Split('\n', StringSplitOptions.TrimEntries), l => l.StartsWith($"{id} v{oldVersion} ", StringComparison.OrdinalIgnoreCase));
+        if (line?.Contains("[required:", StringComparison.Ordinal) != true) return result;
+        if (!line.Contains("[with:", StringComparison.Ordinal)) return await ChangeAsync(["tool", "install", $"{id}@latest"], onOutputLine, ct).ConfigureAwait(false);
+
+        result.Succeeded = false;
+        result.Summary = $"uv holds {id} at version {oldVersion}. It was installed together with extra packages, which a new installation would lose. Install it again yourself with 'uv tool install {id}@latest --with ...'.";
+        Logger.Warn(Id, result.Summary);
+        return result;
+    }
+
     public override Task<AdapterExecutionResult> UpgradeAsync(
         PendingUpdateItem item,
         IBrokerClient broker,
@@ -63,7 +87,7 @@ public sealed class UvAdapter : BasePackageAdapter
         CancellationToken ct) =>
         !IsSafePackageId(item.Id)
             ? Task.FromResult(InvalidTargetResult("uv tool ID", item.Id))
-            : RunProcessExecutionAsync("uv", ["tool", "upgrade", item.Id.Trim()], $"uv tool upgrade {item.Id.Trim()}", onOutputLine, ct);
+            : UpgradeAsync(item.Id.Trim(), item.CurrentVersion, onOutputLine, ct);
 
     public override Task<AdapterExecutionResult> RollbackAsync(
         string packageId,
@@ -73,7 +97,7 @@ public sealed class UvAdapter : BasePackageAdapter
         CancellationToken ct) =>
         !IsSafePackageId(packageId) ? Task.FromResult(InvalidTargetResult("uv tool ID", packageId))
         : !IsSafeVersion(targetVersion) ? Task.FromResult(InvalidTargetResult("uv version", targetVersion))
-        : RunProcessExecutionAsync("uv", ["tool", "install", $"{packageId.Trim()}=={targetVersion.Trim()}", "--force"], $"uv tool rollback {packageId.Trim()}=={targetVersion.Trim()}", onOutputLine, ct);
+        : ChangeAsync(["tool", "install", $"{packageId.Trim()}=={targetVersion.Trim()}", "--force"], onOutputLine, ct);
 
     public override Task<AdapterExecutionResult> UninstallAsync(
         string packageId,
@@ -82,12 +106,12 @@ public sealed class UvAdapter : BasePackageAdapter
         CancellationToken ct) =>
         !IsSafePackageId(packageId)
             ? Task.FromResult(InvalidTargetResult("uv tool ID", packageId))
-            : RunProcessExecutionAsync("uv", ["tool", "uninstall", packageId.Trim()], $"uv tool uninstall {packageId.Trim()}", onOutputLine, ct);
+            : ChangeAsync(["tool", "uninstall", packageId.Trim()], onOutputLine, ct);
 
     public override async Task<bool> VerifySmokeAsync(string packageId, CancellationToken ct)
     {
         if (!IsSafePackageId(packageId)) return false;
-        var res = await ProcessRunner.RunAsync("uv", ["tool", "list"], 8000, ct).ConfigureAwait(false);
+        var res = await _uv(["tool", "list"], 8000, ct).ConfigureAwait(false);
         return res.Started && res.ExitCode == 0 &&
                ParseUvToolList(res.StdOut).Any(a => a.PackageId?.Equals(packageId.Trim(), StringComparison.OrdinalIgnoreCase) == true);
     }
