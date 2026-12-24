@@ -26,40 +26,6 @@ public sealed class UpdateCheckFailureTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void UpdatesViewModel_ShowsUpToDateOnlyWhenEveryCheckAnswered(bool failed)
-    {
-        var dir = Path.Combine(Path.GetTempPath(), $"lg-check-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(dir);
-        try
-        {
-            var db = new LocalGuardDb(Path.Combine(dir, "t.db"));
-            db.Initialize();
-            var registry = new PackageAdapterRegistry([], NullLocalGuardLogger.Instance);
-            using var vm = new UpdatesViewModel(
-                new MaintenanceExecutionService(new NoBroker(), registry, db), db,
-                (_, _, _) => Task.FromResult(true), (_, _, _, _) => Task.FromResult(true),
-                () => [], _ => { }, () => true, () => { }, () => Task.CompletedTask, _ => { }, _ => { });
-
-            vm.UpdateFromSnapshot(new DeviceScanSnapshot
-            {
-                Updates = new UpdateSummary { OnlineChecksPerformed = true, FailedChecks = failed ? ["WinGet"] : [] }
-            });
-
-            Assert.Equal(!failed, vm.ShowUpToDateBanner);
-            Assert.Equal(failed, vm.ShowCheckFailedBanner);
-            Assert.Equal(failed, vm.CheckFailedText.Contains("WinGet", StringComparison.Ordinal));
-            Assert.Equal(!failed, vm.PlanSummaryText.Contains("up to date", StringComparison.OrdinalIgnoreCase));
-        }
-        finally
-        {
-            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-            try { Directory.Delete(dir, recursive: true); } catch { /* Cleanup */ }
-        }
-    }
-
-    [Theory]
     [InlineData(false, 0, false, true)]
     [InlineData(true, 0, true, true)]
     [InlineData(true, 1, false, true)]

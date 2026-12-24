@@ -88,8 +88,7 @@ public static class PlatformServiceFactory
             Task.FromResult(new RecoveryInfo
             {
                 SystemRestoreEnabled = null,
-                SystemRestoreSummary = note,
-                ScheduledScanSummary = "Use cron or launchd for scheduled local scans."
+                SystemRestoreSummary = note
             });
     }
 }

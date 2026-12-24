@@ -51,9 +51,9 @@ public sealed partial class TodoListTests
 
         var item = Assert.Single(TodoList.Build(scan, null).Items);
 
-        Assert.Equal(["Open Updates.", "Tick Papyrus.", "Click Update Selected."], item.Steps);
-        Assert.Equal(ButtonNames.UpdateSelected, item.Place?.Entry?.Button);
-        Assert.Equal(("Papyrus", "1.0 → 2.0", true), (item.RowName, item.RowDetail, item.IsTicked));
+        Assert.Equal(["Open Updates.", "Choose Apps.", "Select Papyrus.", "Click Update."], item.Steps);
+        Assert.Equal("updates/apps", item.Place?.Path);
+        Assert.Equal(("Papyrus", "1.0 → 2.0"), (item.RowName, item.RowDetail));
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed partial class TodoListTests
 
         var item = Assert.Single(TodoList.Build(scan, Plan(update, PlanItemDisposition.SkippedByPolicy, "Version pinned by user at 1.0.")).Items);
 
-        Assert.Equal(ButtonNames.UpdateThisPackage, item.Place?.Entry?.Button);
+        Assert.Equal(ButtonNames.Update, item.Place?.Entry?.Button);
         Assert.Contains("pinned by user", item.Note, StringComparison.Ordinal);
     }
 
@@ -141,7 +141,7 @@ public sealed partial class TodoListTests
         var items = TodoList.Build(scan, null).Items;
 
         Assert.Equal(["Turn on Windows Firewall", "Let Windows ask before big changes"], items.Select(i => i.Title));
-        Assert.Equal(["Open Security.", "Select Windows Firewall.", "Click Fix This Setting."], items[0].Steps);
+        Assert.Equal(["Open Security.", "Choose Posture.", "Select Windows Firewall.", "Click Fix This Setting."], items[0].Steps);
         Assert.Null(items[1].Place);
         Assert.True(items[1].Steps.Count >= 3);
     }
@@ -184,7 +184,7 @@ public sealed partial class TodoListTests
     public void AScanWithoutInternet_DoesNotLookUpToDate()
     {
         var item = Assert.Single(TodoList.Build(new DeviceScanSnapshot(), null).Items);
-        Assert.Equal((TodoUrgency.NotChecked, ButtonNames.CheckOnlineForUpdates), (item.Urgency, item.Place?.Entry?.Button));
+        Assert.Equal((TodoUrgency.NotChecked, ButtonNames.LookForUpdates), (item.Urgency, item.Place?.Entry?.Button));
     }
 
     [Fact]

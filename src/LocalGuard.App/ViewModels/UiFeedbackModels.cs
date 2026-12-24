@@ -52,11 +52,6 @@ public sealed record ActionConfirmationSpec
             return FromProtection(protection, isUndo: action == BrokerActionId.ProtectionUndo);
         }
 
-        if (action is BrokerActionId.ScheduleScanTask or BrokerActionId.ScheduleUnattendedUpdateTask && targetId is not null)
-        {
-            return FromSchedule(targetId, isUpdate: action == BrokerActionId.ScheduleUnattendedUpdateTask);
-        }
-
         var guide = AppGuide.Find(action);
         var title = action switch
         {
@@ -83,8 +78,6 @@ public sealed record ActionConfirmationSpec
             BrokerActionId.WindowsDriverInstall => "Install Driver",
             BrokerActionId.WslUpdate => "Update WSL Kernel",
             BrokerActionId.WslDistroUpdate => "Update Linux Packages in WSL",
-            BrokerActionId.RemoveScheduledScanTask => "Remove Scheduled Scan Task",
-            BrokerActionId.RemoveAutoUpdateTask => "Remove Scheduled Auto-Update Task",
             BrokerActionId.WingetUpgradePackage or BrokerActionId.ChocoUpgradePackage => "Update Package",
             BrokerActionId.WingetInstallPackage or BrokerActionId.ChocoInstallPackage => "Install Package",
             BrokerActionId.WingetUninstallPackage or BrokerActionId.ChocoUninstallPackage => "Uninstall Package",
@@ -147,34 +140,6 @@ public sealed record ActionConfirmationSpec
                     : "Changes are logged in Activity → Audit Trail."),
             ConfirmVerb = confirmVerb,
             IsDestructive = isDestructive
-        };
-    }
-
-    /// <param name="spec">As built by the Recovery page, such as WEEKLY:SUN@10:00|NOTIFY,CLEANUP,ONLY:WinGet+npm.</param>
-    private static ActionConfirmationSpec FromSchedule(string spec, bool isUpdate)
-    {
-        var parts = spec.Split('|', 2);
-        var options = parts.Length > 1 ? parts[1].Split(',') : [];
-        var (rhythm, time) = (parts[0].Split('@')[0], parts[0].Split('@')[^1]);
-        var day = Enum.GetValues<DayOfWeek>().Where(d => rhythm.EndsWith($":{d.ToString()[..3]}", StringComparison.OrdinalIgnoreCase)).Select(d => d.ToString()).FirstOrDefault() ?? "day";
-        const string only = "ONLY:";
-        var sources = options.FirstOrDefault(o => o.StartsWith(only, StringComparison.OrdinalIgnoreCase));
-        return new ActionConfirmationSpec
-        {
-            Title = isUpdate ? "Schedule Automatic Safe Updates" : "Schedule Automatic LocalGuard Scans",
-            Target = $"Every {day} at {time}",
-            Safety = SafetyClassification.Elevated,
-            WhatChanges = isUpdate
-                ? "LocalGuard installs updates by itself at this time. When one needs administrator rights, Windows asks for permission at that moment. Without an answer that app keeps its old version. " +
-                  "On battery the updates wait for the next time." +
-                  (sources is null ? string.Empty : $" Only from: {sources[only.Length..].Replace("+", ", ", StringComparison.Ordinal)}.") +
-                  (options.Contains("CLEANUP", StringComparer.OrdinalIgnoreCase) ? " Afterwards it empties the ticked caches." : string.Empty)
-                : "LocalGuard checks this PC by itself at this time and saves a report. It installs nothing.",
-            WhatStaysUntouched = "Your personal files, documents and saved passwords are not touched.",
-            ElevationNote = "Requires Windows Admin permission (1 prompt) to save the schedule · Est. ~10 sec",
-            AdminPromptNote = AdminPrompt.ForHelper(),
-            UndoNote = "Reversible. You can remove the schedule on this page at any time.",
-            ConfirmVerb = "Save Schedule"
         };
     }
 

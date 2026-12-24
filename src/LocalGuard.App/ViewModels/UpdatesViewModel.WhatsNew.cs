@@ -1,49 +1,36 @@
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using LocalGuard.Core.Models;
 using LocalGuard.Platform.Universal;
 
 namespace LocalGuard.App.ViewModels;
 
-/// <summary>The maker's words about a new version, read when the person asks for them.</summary>
+/// <summary>The maker's words about a new version, read when the person opens the page about it.</summary>
 public sealed partial class UpdatesViewModel
 {
-    [ObservableProperty] private string _whatsNewText = string.Empty;
-    [ObservableProperty] private string? _whatsNewPage;
-    [ObservableProperty] private bool _canReadWhatsNew;
+    private static readonly WhatsNew StillAsking = new(null, null, null);
+    private readonly Dictionary<string, WhatsNew> _news = new(StringComparer.OrdinalIgnoreCase);
 
     internal Func<PendingUpdateItem, CancellationToken, Task<WhatsNew>> ReadWhatsNew { get; set; } = WhatsNewReader.ReadAsync;
 
-    partial void OnSelectedPlanItemChanged(MaintenancePlanItem? value)
+    /// <summary>Null while the answer is on its way. The first call asks.</summary>
+    public WhatsNew? NewsAbout(PendingUpdateItem update)
     {
-        WhatsNewText = string.Empty;
-        WhatsNewPage = null;
-        CanReadWhatsNew = WhatsNewReader.CanRead(value?.Update.Source);
+        var key = $"{KeyOf(update)}@{update.AvailableVersion}";
+        if (_news.TryGetValue(key, out var known)) return ReferenceEquals(known, StillAsking) ? null : known;
+        _news[key] = StillAsking;
+        _ = AskAsync(key, update);
+        return null;
     }
 
-    [RelayCommand]
-    private async Task ShowWhatsNewAsync(PendingUpdateItem? item)
+    /// <summary>After a failure, so that the next look asks again.</summary>
+    public void AskAgain(PendingUpdateItem update)
     {
-        if (item is null) return;
-        CanReadWhatsNew = false;
-        WhatsNewText = "Asking for the release notes…";
-        var found = await ReadWhatsNew(item, CancellationToken.None);
-        if (SelectedPlanItem?.Update != item) return; // another update was chosen in the meantime
-
-        WhatsNewPage = found.Page;
-        CanReadWhatsNew = found.Problem is not null;
-        WhatsNewText = found switch
-        {
-            { Problem: { } problem } => problem,
-            { Text: { } text } => text,
-            { Page: not null } => "The maker describes this version on a web page.",
-            _ => "The maker gave no release notes for this version."
-        };
+        _news.Remove($"{KeyOf(update)}@{update.AvailableVersion}");
+        Tell();
     }
 
-    [RelayCommand]
-    private void OpenWhatsNewPage()
+    private async Task AskAsync(string key, PendingUpdateItem update)
     {
-        if (!ShellLauncher.OpenHttpsUrl(WhatsNewPage, out var error)) Notify(error ?? "This page could not be opened.", ToastSeverity.Info);
+        _news[key] = await ReadWhatsNew(update, CancellationToken.None);
+        Tell();
     }
 }

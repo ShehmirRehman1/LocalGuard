@@ -256,33 +256,25 @@ public sealed class SaferUpdatesTests : IDisposable
     // ---- Drivers ----
 
     [Fact]
-    public void DriverUpdate_IsNeverInstalledUnlessTheUserTicksIt()
+    public void DriverUpdate_IsNeverInstalledUnlessThePersonAsksForIt()
     {
         using var vm = ViewModel(new FakeAdapter());
         vm.UpdateFromSnapshot(Snapshot(Driver(), Update("alpha")));
 
-        var row = vm.FilteredPlanRows.Single(r => r.Update.Id == DriverId);
-        Assert.Equal(PlanItemDisposition.OptionalDriver, row.Disposition);
-        Assert.True(row.CanSelect);
-        Assert.False(row.IsSelected);
-        vm.SelectAllApprovedCommand.Execute(null);
-        Assert.False(vm.FilteredPlanRows.Single(r => r.Update.Id == DriverId).IsSelected);
+        Assert.Equal(PlanItemDisposition.OptionalDriver, vm.Find($"WindowsDriver:{DriverId}")!.Disposition);
+        Assert.Equal(["alpha"], vm.Ready().Select(i => i.Update.Id));
     }
 
     [Fact]
-    public async Task TickedDriver_IsInstalledWithARestorePointFirst_AndStaysTickedWhileSearching()
+    public async Task ChosenDriver_IsInstalledWithARestorePointFirst()
     {
         if (!OperatingSystem.IsWindows()) return;
         var broker = new FakeBroker();
         ActionConfirmationSpec? shown = null;
         using var vm = ViewModel(new FakeAdapter(), broker, spec => { shown = spec; return Task.FromResult(true); });
         vm.UpdateFromSnapshot(Snapshot(Driver()));
-        vm.FilteredPlanRows[0].IsSelected = true;
-        vm.UpdateSearchQuery = "nothing";
-        vm.UpdateSearchQuery = string.Empty;
-        Assert.True(vm.FilteredPlanRows[0].IsSelected);
 
-        await vm.ApplyUpdatePlanCommand.ExecuteAsync(null);
+        await vm.UpdateAsync([$"WindowsDriver:{DriverId}"]);
 
         Assert.Equal([BrokerActionId.CreateRestorePoint, BrokerActionId.WindowsDriverInstall], broker.Steps.Select(s => s.Action));
         Assert.Contains("driver", shown!.WhatChanges, StringComparison.OrdinalIgnoreCase);
@@ -310,16 +302,17 @@ public sealed class SaferUpdatesTests : IDisposable
     // ---- The page ----
 
     [Fact]
-    public void TryAgain_PutsAFailingUpdateBackInTheReadyList()
+    public async Task TryAgain_InstallsAFailingUpdateOnceMore()
     {
         for (var i = 0; i < 3; i++) _db.RecordUpdateFailure(Update("alpha"), "boom", DateTimeOffset.UtcNow.AddDays(-9));
-        using var vm = ViewModel(new FakeAdapter());
+        using var vm = ViewModel(new FakeAdapter(), confirm: _ => Task.FromResult(true));
         vm.UpdateFromSnapshot(Snapshot(Update("alpha")));
-        Assert.Equal(PlanItemDisposition.KeepsFailing, vm.PlanItems[0].Disposition);
+        Assert.Equal(PlanItemDisposition.KeepsFailing, vm.Find("fake-manager:alpha")!.Disposition);
 
-        vm.TryUpdateAgainCommand.Execute(vm.PlanItems[0].Update);
+        await vm.TryAgainAsync("fake-manager:alpha");
 
-        Assert.Equal(PlanItemDisposition.WillUpdate, vm.PlanItems[0].Disposition);
+        Assert.Equal("Succeeded", Assert.Single(vm.LastResults).Outcome);
+        Assert.Equal(PlanItemDisposition.WillUpdate, vm.Find("fake-manager:alpha")!.Disposition);
     }
 
     private MaintenancePlanItem Decide(PendingUpdateItem item, UpdateHoldRules rules) =>
@@ -353,12 +346,10 @@ public sealed class SaferUpdatesTests : IDisposable
     private static MaintenancePlan PlanFor(PendingUpdateItem update) => new() { Items = [new MaintenancePlanItem { Order = 1, Update = update }] };
 
     private MaintenanceExecutionService Service(FakeAdapter adapter, IBrokerClient? broker = null) =>
-        new(broker ?? new FakeBroker(), new PackageAdapterRegistry([adapter], NullLocalGuardLogger.Instance), _db, freeSystemDriveGb: () => 100);
+        new(broker ?? new FakeBroker(), new PackageAdapterRegistry([adapter, new WindowsDriverAdapter(NullLocalGuardLogger.Instance)], NullLocalGuardLogger.Instance), _db, freeSystemDriveGb: () => 100);
 
-    private UpdatesViewModel ViewModel(FakeAdapter adapter, FakeBroker? broker = null, Func<ActionConfirmationSpec, Task<bool>>? confirm = null) => new(
-        Service(adapter, broker), _db,
-        (_, _, _) => Task.FromResult(true), (_, _, _, _) => Task.FromResult(true),
-        () => [], _ => { }, () => true, () => { }, () => Task.CompletedTask, _ => { }, _ => { }, onConfirmSpec: confirm);
+    private UpdatesViewModel ViewModel(FakeAdapter adapter, FakeBroker? broker = null, Func<ActionConfirmationSpec, Task<bool>>? confirm = null) =>
+        new(Service(adapter, broker), _db, confirm is null ? new Shell() : new Shell { Confirm = confirm });
 
     private sealed class FakeBroker : IBrokerClient
     {

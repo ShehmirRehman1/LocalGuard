@@ -101,7 +101,7 @@ public static partial class TodoList
         var updates = scan.Updates;
         if (!updates.OnlineChecksPerformed || updates.FailedChecks.Count > 0)
         {
-            var place = GuidePlace.To(AppGuide.Get("CheckOnlineForUpdates"));
+            var place = GuidePlace.To(AppGuide.Get(updates.OnlineChecksPerformed ? "LookAgain" : "LookForUpdates"));
             yield return new TodoItem
             {
                 Id = "updates.unknown", Urgency = TodoUrgency.NotChecked, Icon = TodoIcon.Update, Title = "Look for updates",
@@ -160,8 +160,7 @@ public static partial class TodoList
     {
         if (place?.AppScreen is not { } screen) return [];
         var steps = new List<string> { $"Open {screen.Name}." };
-        var isFirstTab = place.Tab is null || screen.Tabs.Count == 0 || screen.Tabs[0].Name == place.Tab;
-        if (!isFirstTab) steps.Add($"Choose {place.Tab}.");
+        if (place.Tab is not null) steps.Add($"Choose {place.Tab}.");
         if (row is not null) steps.Add($"{verb} {row}.");
         if (place.Entry is { IsInMenu: true }) steps.Add("Click ⋯ at the top.");
         if (place.Entry is { } entry) steps.Add($"Click {entry.Button.TrimEnd('…')}.");

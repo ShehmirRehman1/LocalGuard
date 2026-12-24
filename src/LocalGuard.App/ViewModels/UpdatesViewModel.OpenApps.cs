@@ -1,23 +1,20 @@
-using CommunityToolkit.Mvvm.ComponentModel;
 using LocalGuard.Core.Models;
 
 namespace LocalGuard.App.ViewModels;
 
-/// <summary>What happens to apps that are open while they are updated.</summary>
+/// <summary>What happens before and after every update.</summary>
 public sealed partial class UpdatesViewModel
 {
-    [ObservableProperty] private bool _closeOpenApps;
+    public bool RestorePointFirst { get => _db.GetRestorePointFirst(); set => _db.SetRestorePointFirst(value); }
 
-    partial void OnCloseOpenAppsChanged(bool value) => _db.SetCloseOpenAppsForUpdates(value);
+    public bool CloseOpenApps { get => _db.GetCloseOpenAppsForUpdates(); set => _db.SetCloseOpenAppsForUpdates(value); }
 
-    [ObservableProperty] private bool _openToTest;
-    [ObservableProperty] private bool _goBackWhenBroken;
+    public bool OpenToTest { get => _db.GetOpenToTestAfterUpdates(); set => _db.SetOpenToTestAfterUpdates(value); }
 
-    partial void OnOpenToTestChanged(bool value) => _db.SetOpenToTestAfterUpdates(value);
+    public bool GoBackWhenBroken { get => _db.GetGoBackWhenBroken(); set => _db.SetGoBackWhenBroken(value); }
 
-    partial void OnGoBackWhenBrokenChanged(bool value) => _db.SetGoBackWhenBroken(value);
+    public bool CleanUpAfterwards { get => _db.GetCleanUpAfterUpdates(); set => _db.SetCleanUpAfterUpdates(value); }
 
-    /// <summary>What happens after the updates, for the confirmation window.</summary>
     private string DescribeStartCheck() =>
         (OpenToTest ? " Each updated app is opened for a moment to see whether it starts." : string.Empty) +
         (GoBackWhenBroken ? " If an app provably no longer starts, its old version is put back, and Windows may ask for permission again." : string.Empty);

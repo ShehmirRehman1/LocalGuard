@@ -18,21 +18,21 @@ public sealed partial class FindingPlacesTests
     }
 
     [Theory]
-    [InlineData("advisory.CVE-2026-1.gimp", ScreenNames.Updates, TabNames.Available, ButtonNames.UpdateSelected)]
+    [InlineData("advisory.CVE-2026-1.gimp", ScreenNames.Updates, null, ButtonNames.UpdateAll)]
     [InlineData("advisory.NO-MORE-FIXES.net", ScreenNames.Security, TabNames.Vulnerabilities, null)]
     [InlineData("software.overlap.git", ScreenNames.Applications, TabNames.Duplicates, ButtonNames.Uninstall)]
     [InlineData("diagnostics.path.missing", ScreenNames.Cleanup, TabNames.PathAndEnvironment, ButtonNames.CleanPath)]
     [InlineData("diagnostics.path.shadowing", ScreenNames.Cleanup, TabNames.PathAndEnvironment, null)] // cleaning does not solve this
     [InlineData("maintenance.cache.large", ScreenNames.Cleanup, TabNames.CacheCleanup, ButtonNames.CleanSelected)]
-    [InlineData("updates.pending", ScreenNames.Updates, TabNames.Available, ButtonNames.UpdateSelected)]
+    [InlineData("updates.pending", ScreenNames.Updates, null, ButtonNames.UpdateAll)]
     [InlineData("security.startup.unsigned", ScreenNames.Security, TabNames.StartupAndNetwork, null)]
     [InlineData("security.uac", ScreenNames.Security, TabNames.Posture, null)]
-    [InlineData("reliability.after-update.git", ScreenNames.Recovery, TabNames.RollbackHistory, ButtonNames.RollBack)]
-    public void AFinding_LeadsToTheRightPlace(string ruleId, string screen, string tab, string? button)
+    [InlineData("reliability.after-update.git", ScreenNames.Updates, TabNames.InstalledLately, ButtonNames.GoBack)]
+    public void AFinding_LeadsToTheRightPlace(string ruleId, string screen, string? tab, string? button)
     {
         var place = FindingPlaces.For(new DiagnosticFinding { RuleId = ruleId, Title = "PATH restart cache" }, new());
-        Assert.Equal((screen, tab, button), (place!.Screen, place.Tab!, place.Entry?.Button));
-        Assert.Contains(place.AppScreen!.Tabs, t => t.Name == tab);
+        Assert.Equal((screen, tab, button), (place!.Screen, place.Tab, place.Entry?.Button));
+        Assert.True(tab is null || place.AppScreen!.Tabs.Any(t => t.Name == tab));
     }
 
     [Fact]

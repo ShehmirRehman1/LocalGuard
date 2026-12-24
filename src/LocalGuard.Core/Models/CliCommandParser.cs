@@ -19,6 +19,9 @@ public sealed class CliInvocation
     public bool Online { get; set; }
     public bool Notify { get; set; }
 
+    /// <summary>A planned scan. It follows the choices saved in LocalGuard.</summary>
+    public bool Scheduled { get; set; }
+
     /// <summary>Opened by LocalGuard's own installer after an update.</summary>
     public bool IsAfterUpdate { get; set; }
     public bool Cleanup { get; set; }
@@ -83,6 +86,7 @@ public static class CliCommandParser
             else if (arg.Equals("--yes", StringComparison.OrdinalIgnoreCase) || arg.Equals("-y", StringComparison.OrdinalIgnoreCase)) inv.Yes = true;
             else if (arg.Equals("--online", StringComparison.OrdinalIgnoreCase)) inv.Online = true;
             else if (arg.Equals("--notify", StringComparison.OrdinalIgnoreCase)) inv.Notify = true;
+            else if (arg.Equals("--scheduled", StringComparison.OrdinalIgnoreCase)) inv.Scheduled = true;
             else if (arg.Equals("--updated", StringComparison.OrdinalIgnoreCase)) inv.IsAfterUpdate = true;
             else if (arg.Equals("--cleanup", StringComparison.OrdinalIgnoreCase)) inv.Cleanup = true;
             else if (arg.Equals("--security-only", StringComparison.OrdinalIgnoreCase)) inv.SecurityOnly = true;

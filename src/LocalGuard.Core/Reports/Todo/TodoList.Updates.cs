@@ -10,10 +10,21 @@ public static partial class TodoList
     private const double LikelyAttack = 0.1;
     private const string NoMoreFixes = "NO-MORE-FIXES";
 
+    /// <summary>Whether a hole can wait. Home, the reports and the Updates page all go by this.</summary>
+    public static TodoUrgency UrgencyOf(VulnerabilityAdvisoryMatch hole)
+    {
+        ArgumentNullException.ThrowIfNull(hole);
+        return hole.ExploitedCveIds.Count > 0 || hole.Severity == FindingSeverity.Critical || hole.AttackLikelihood >= LikelyAttack ? TodoUrgency.FixNow : TodoUrgency.FixSoon;
+    }
+
     /// <summary>Known security holes and waiting updates. An update that closes a hole is only mentioned with the hole.</summary>
     private sealed class UpdateAdvice(DeviceScanSnapshot scan, MaintenancePlan? plan)
     {
+        private static readonly GuidePlace All = GuidePlace.To(AppGuide.Get("UpdateAll"));
         private readonly HashSet<PendingUpdateItem> _mentioned = [];
+
+        /// <summary>The list with this update. Every list has the same button.</summary>
+        private static GuidePlace PlaceOf(PendingUpdateItem update) => new(ScreenNames.Updates, UpdateGroup.Of(update).Name, AppGuide.Get("UpdateThis"));
 
         public IEnumerable<TodoItem> Holes()
         {
@@ -26,7 +37,7 @@ public static partial class TodoList
             // Twenty apps with the same three clicks are one thing to do
             foreach (var group in items.GroupBy(i => (i.Urgency, i.Place?.Entry?.Id)).ToList())
             {
-                if (group.Key.Id != "UpdateSelected" || group.Count() <= MostSingleUpdates)
+                if (group.Key.Id != "UpdateThis" || group.Count() <= MostSingleUpdates)
                 {
                     foreach (var item in group) yield return item;
                     continue;
@@ -37,8 +48,7 @@ public static partial class TodoList
                 {
                     Id = $"holes.{group.Key.Urgency}", Title = $"Update {names.Count} apps",
                     Why = $"The new versions close known security holes in {string.Join(", ", names)}.",
-                    Steps = ["Open Updates.", "Leave these apps ticked.", $"Click {ButtonNames.UpdateSelected}."],
-                    RowDetail = $"and {names.Count - 1} more"
+                    Steps = StepsTo(All, null, "Select"), Place = All, RowName = null, RowDetail = null
                 };
             }
         }
@@ -52,7 +62,7 @@ public static partial class TodoList
             var item = new TodoItem
             {
                 Id = $"advisory.{hole.AdvisoryId}.{name}",
-                Urgency = isAttacked || hole.Severity == FindingSeverity.Critical || hole.AttackLikelihood >= LikelyAttack ? TodoUrgency.FixNow : TodoUrgency.FixSoon,
+                Urgency = UrgencyOf(hole),
                 Icon = TodoIcon.Update, Title = $"Update {name}",
                 Reason = isAttacked ? "Attackers use a hole in it" : hole.CveIds.Count == 1 ? "It has a known security hole" : "It has known security holes",
                 Why = isAttacked ? $"Attackers already use a hole in this version. {hole.Summary}" : hole.Summary,
@@ -89,13 +99,13 @@ public static partial class TodoList
             if (scan.Updates.FromMakers.Exists(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
             {
                 var maker = AppGuide.Get("UpdateFromMaker");
-                return item with { Place = GuidePlace.To(maker), Steps = ["Open Updates.", $"Go to Newer at the Maker and find {name}.", "Click Update beside it."], Note = $"Follow the window of the installer. {maker.Undo}" };
+                return item with { Place = GuidePlace.To(maker), Steps = StepsTo(GuidePlace.To(maker), name, "Find"), Note = $"Follow the window of the installer. {maker.Undo}" };
             }
 
             // Without a look at the internet nobody knows yet whether there is an update
             return scan.Updates.OnlineChecksPerformed
                 ? item with { Steps = [$"If {name} has a menu, look there for updates, often under Help.", "Otherwise get the newest version from its maker's own web page.", $"Click {ButtonNames.ScanPc} in LocalGuard to check."], Note = hole.Remediation, RowName = null }
-                : item with { Place = GuidePlace.To(AppGuide.Get("CheckOnlineForUpdates")), LastButton = AppGuide.Get("UpdateSelected"), Steps = [.. StepsTo(GuidePlace.To(AppGuide.Get("CheckOnlineForUpdates")), null, "Select"), $"Tick {name} and click {ButtonNames.UpdateSelected}."], Note = hole.Remediation, RowName = null };
+                : item with { Place = GuidePlace.To(AppGuide.Get("LookForUpdates")), LastButton = AppGuide.Get("UpdateThis"), Steps = [.. StepsTo(GuidePlace.To(AppGuide.Get("LookForUpdates")), null, "Select"), $"Click {ButtonNames.Update} beside {name}."], Note = hole.Remediation, RowName = null };
         }
 
         private TodoItem WithUpdate(TodoItem item, PendingUpdateItem update)
@@ -104,11 +114,10 @@ public static partial class TodoList
             var decision = plan?.Items.Find(i => i.Update.Id == update.Id && i.Update.Source == update.Source);
             if (decision is null or { Disposition: PlanItemDisposition.WillUpdate })
             {
-                var place = GuidePlace.To(AppGuide.Get("UpdateSelected"));
-                return row with { Place = place, IsTicked = true, Steps = StepsTo(place, update.Name, "Tick") };
+                return row with { Place = PlaceOf(update), Steps = StepsTo(PlaceOf(update), update.Name, "Select") };
             }
 
-            var entry = GuidePlace.To(AppGuide.Get(decision.Disposition == PlanItemDisposition.NeedsFreshInstall ? "Uninstall" : "UpdateThisPackage"));
+            var entry = decision.Disposition == PlanItemDisposition.NeedsFreshInstall ? GuidePlace.To(AppGuide.Get("Uninstall")) : PlaceOf(update);
             return row with { Place = entry, Steps = StepsTo(entry, update.Name, "Select"), Note = $"Why LocalGuard does not install it by itself: {decision.Reason}" };
         }
 
@@ -118,16 +127,15 @@ public static partial class TodoList
             var held = others.Where(u => plan?.Items.Find(i => i.Update.Id == u.Id && i.Update.Source == u.Source) is { Disposition: not PlanItemDisposition.WillUpdate }).ToList();
             var ready = others.Except(held).ToList();
             if (ready.Count == 0) yield break;
-            var place = GuidePlace.To(AppGuide.Get("UpdateSelected"));
             yield return new TodoItem
             {
                 Id = "updates.pending", Urgency = TodoUrgency.FixSoon, Icon = TodoIcon.Update,
                 Title = $"Install {ready.Count} {(_mentioned.Count > 0 ? "more " : string.Empty)}update{(ready.Count == 1 ? string.Empty : "s")}",
                 Reason = "New versions fix errors and holes",
                 Why = $"Waiting: {string.Join(", ", ready.Take(10).Select(u => u.Name))}{(ready.Count > 10 ? $" and {ready.Count - 10} more" : string.Empty)}.",
-                Steps = ["Open Updates.", "Leave the ready ones ticked.", $"Click {ButtonNames.UpdateSelected}."],
-                Note = held.Count == 0 ? "Files and settings stay as they are." : $"{held.Count} more {(held.Count == 1 ? "is" : "are")} held back. The reason is beside each one.",
-                Place = place, RowName = ready[0].Name, RowDetail = $"{ready[0].CurrentVersion} → {ready[0].AvailableVersion}", IsTicked = true
+                Steps = StepsTo(All, null, "Select"),
+                Note = held.Count == 0 ? "Files and settings stay as they are." : $"{held.Count} more {(held.Count == 1 ? "is" : "are")} held back. The page of each one says why.",
+                Place = All
             };
         }
     }

@@ -28,11 +28,6 @@ public static class Details
     public static readonly IValueConverter ClosedHoles = Line<ClosedHoleGroup>(h => $"{h.CveIds.Count} security hole{(h.CveIds.Count == 1 ? string.Empty : "s")} {(h.Outcome == HoleOutcome.ListCorrected ? "taken back" : "closed")}{(h.ExploitedCveIds.Count == 0 ? string.Empty : $", {h.ExploitedCveIds.Count} used in attacks")}");
     public static readonly IValueConverter ClosedHoleReason = Line<ClosedHoleGroup>(h => Join(h.DescribeReason(), $"first seen {Day(h.FoundUtc)}", $"gone {Day(h.ClosedUtc)}"));
     public static readonly IValueConverter ClosedHoleNumbers = Line<ClosedHoleGroup>(h => string.Join(", ", h.CveIds));
-    public static readonly IValueConverter Released = Line<PendingUpdateItem>(u => $"{(u.ReleasedUtc is { } day ? day.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.CurrentCulture) : "Date not given by its source")}{(u.IsPreRelease ? " · test version" : string.Empty)}");
-    public static readonly IValueConverter NewerByFreshInstall = Line<PendingUpdateItem>(u => u.HasNewerByFreshInstall ? $"Version {u.FreshInstallVersion} exists too, but it cannot replace the installed one. To get it, uninstall the app first, then install it again." : string.Empty);
-    public static readonly IValueConverter CrashingApp = Line<UpdateTrouble>(a => $"Crashed {a.Crashes} times since its update from {a.PreviousVersion} to {a.NewVersion} on {Day(a.UpdatedUtc)}, last {When(a.LastCrashUtc)}. Not once in the two weeks before.");
-    public static readonly IValueConverter FromMaker = Line<MakerUpdate>(u => $"From {u.Server} · in the list since {u.FirstSeen.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)}");
-    public static readonly IValueConverter Uncovered = Line<UncoveredApp>(a => a.Explain());
     public static readonly IValueConverter Distro = Line<WslDistroInfo>(d => Join($"WSL v{d.Version}", d.IsDefault ? "Default" : null));
     public static readonly IValueConverter AiTool = Line<AiToolInfo>(t => Join(t.Command, t.ResolvedPath));
     public static readonly IValueConverter McpServer = Line<McpServerInfo>(s => Join($"{s.ArgCount} argument(s)", $"{s.EnvVarCount} setting(s) passed to it, never read"));
@@ -53,7 +48,7 @@ public static class Details
 
     public static string When(DateTimeOffset time) => (string)UtcToLocalDisplayConverter.Instance.Convert(time, typeof(string), null, CultureInfo.CurrentCulture);
 
-    private static string Day(DateTimeOffset time) => time.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.CurrentCulture);
+    public static string Day(DateTimeOffset time) => time.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.CurrentCulture);
 
     public static string WhenExactly(DateTimeOffset time) => time.ToLocalTime().ToString("MMM d, h:mm:ss tt", CultureInfo.CurrentCulture);
 

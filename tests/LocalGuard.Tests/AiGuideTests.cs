@@ -43,11 +43,11 @@ public sealed class AiGuideTests
     {
         var first = Report(full)["todo"]!["items"]![0]!;
         Assert.Equal("Update Papyrus", first["title"]!.ToString());
-        Assert.Equal("Updates → Available", first["where"]!.ToString());
-        Assert.Equal(ButtonNames.UpdateSelected, first["button"]!.ToString());
+        Assert.Equal("Updates → Apps", first["where"]!.ToString());
+        Assert.Equal(ButtonNames.Update, first["button"]!.ToString());
         Assert.NotEmpty(first["why"]!.ToString());
-        Assert.Contains("Rollback History", first["undo"]!.ToString(), StringComparison.Ordinal);
-        Assert.Equal(3, first["steps"]!.AsArray().Count);
+        Assert.Contains("Installed lately", first["undo"]!.ToString(), StringComparison.Ordinal);
+        Assert.Equal(4, first["steps"]!.AsArray().Count);
     }
 
     [Fact]
@@ -58,10 +58,10 @@ public sealed class AiGuideTests
 
         var item = JsonNode.Parse(ReportExporter.ExportJson(ReportData.Create(scan, [])))!["todo"]!["items"]![0]!;
 
-        Assert.Contains(ButtonNames.CheckOnlineForUpdates, item["steps"]!.ToJsonString(), StringComparison.Ordinal);
-        Assert.Equal(ButtonNames.UpdateSelected, item["button"]!.ToString());
+        Assert.Contains(ButtonNames.LookForUpdates, item["steps"]!.ToJsonString(), StringComparison.Ordinal);
+        Assert.Equal(ButtonNames.Update, item["button"]!.ToString());
         Assert.Equal("Maybe", item["windowsAsksForPermission"]!.ToString());
-        Assert.Contains("Rollback History", item["undo"]!.ToString(), StringComparison.Ordinal);
+        Assert.Contains("Installed lately", item["undo"]!.ToString(), StringComparison.Ordinal);
     }
 
     [Theory]

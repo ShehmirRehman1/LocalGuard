@@ -31,7 +31,7 @@ public sealed record GuideEntry(string Id, string Screen, string? Tab, string Bu
     /// <summary>What the administrator helper does for this button.</summary>
     public IReadOnlyList<BrokerActionId> Actions { get; init; } = [];
 
-    /// <summary>Where it is, such as "Updates → Available".</summary>
+    /// <summary>Where it is, such as "Updates → Apps".</summary>
     public string Place => AppGuide.PlaceOf(Screen, Tab);
 }
 
@@ -48,6 +48,9 @@ public sealed record GuidePlace(string Screen, string? Tab = null, GuideEntry? E
 
     /// <summary>Null for a place outside LocalGuard, such as the Windows settings.</summary>
     public GuideScreen? AppScreen => AppGuide.Screens.FirstOrDefault(s => s.Name == Screen);
+
+    /// <summary>What the app calls the page, such as "updates/auto". Null for a place outside LocalGuard.</summary>
+    public string? Path => AppScreen is not { } screen ? null : screen.Tabs.FirstOrDefault(t => t.Name == Tab) is { } tab ? $"{screen.Key}/{tab.Key}" : screen.Key;
 
     public static GuidePlace To(GuideEntry entry) => new(entry.Screen, entry.Tab, entry);
 }

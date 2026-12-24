@@ -145,7 +145,7 @@ public sealed class ChronologicalPipelineEngine
 
         // 3. PLAN
         UpdateStage(PipelineStageId.Plan, PipelineStageStatus.Running, $"Building the update plan ({options.Choices})...");
-        var plan = UpdatePlanner.BuildPlan(preScan, options.Choices, options.ExcludedPackageIds, _db.GetPinnedPackages(), _db.GetSkippedVersions(), options.OnlySources, _db.GetUpdateHoldRules());
+        var plan = UpdatePlanner.BuildPlan(preScan, options.Choices, options.ExcludedPackageIds, _db.GetPinnedPackages(), _db.GetSkippedVersions(), options.OnlySources, _db.GetUpdateHoldRules(), options.OnlySources.Count > 0 ? [] : _db.GetUpdateSourcesLeftOut());
         result.Plan = plan;
         UpdateStage(PipelineStageId.Plan, PipelineStageStatus.Succeeded,
             $"Plan ready: {plan.ApprovedCount} approved, {plan.DeferredCount} deferred, {plan.SkippedCount} skipped.");
@@ -325,18 +325,6 @@ public sealed class ChronologicalPipelineEngine
             RollbackVersion = canRollback ? update.CurrentVersion : null,
             Details = result.Details
         };
-    }
-
-    public async Task<(bool Succeeded, string Message)> RollbackPackageAsync(
-        PipelineVerificationItem item,
-        CancellationToken ct = default)
-    {
-        if (!item.CanRollback || string.IsNullOrWhiteSpace(item.RollbackVersion))
-        {
-            return (false, "Rollback target version is unavailable for this item.");
-        }
-
-        return await _rollback.RunAsync(item.Source, item.Id, item.RollbackVersion, "The person chose the old version after an update", ct).ConfigureAwait(false);
     }
 
     public Task<(bool Succeeded, string Message)> RollbackRecordAsync(PackageRollbackRecord record, CancellationToken ct = default) =>

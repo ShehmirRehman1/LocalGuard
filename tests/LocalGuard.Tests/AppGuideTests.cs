@@ -17,7 +17,6 @@ public sealed partial class AppGuideTests
     /// <summary>Tabs that are a view of their own.</summary>
     private static readonly Dictionary<(string Screen, string Tab), string> TabViews = new()
     {
-        [(ScreenNames.Updates, TabNames.Pipeline)] = "PipelineView",
         [(ScreenNames.Applications, TabNames.Leftovers)] = "LeftoversView",
         [(ScreenNames.Cleanup, TabNames.BigFiles)] = "SpaceFinderView",
         [(ScreenNames.Activity, TabNames.Checks)] = "ChecksView",
@@ -26,7 +25,7 @@ public sealed partial class AppGuideTests
 
     private static readonly Dictionary<string, string> Views = new(StringComparer.Ordinal)
     {
-        [ScreenNames.SideMenu] = "MainWindow", [ScreenNames.Updates] = "UpdatesView",
+        [ScreenNames.SideMenu] = "MainWindow",
         [ScreenNames.Security] = "SecurityView", [ScreenNames.Applications] = "ApplicationsView", [ScreenNames.Hardware] = "HardwareView",
         [ScreenNames.Cleanup] = "DiagnosticsView", [ScreenNames.Recovery] = "RecoveryView", [ScreenNames.Activity] = "ActivityView",
         [ScreenNames.Settings] = "SettingsView"
@@ -35,8 +34,8 @@ public sealed partial class AppGuideTests
     /// <summary>Labels that count something, so a view model writes them.</summary>
     private static readonly Dictionary<string, string> CountingLabels = new(StringComparer.Ordinal)
     {
-        [ButtonNames.UpdateSelected] = "ApprovedActionLabel", [ButtonNames.UninstallTicked] = "UninstallChosenLabel",
-        [ButtonNames.CleanSelected] = "CleanPrimaryButtonLabel", [TabNames.Available] = "PendingTabLabel", [TabNames.Rules] = "RulesTabLabel",
+        [ButtonNames.UninstallTicked] = "UninstallChosenLabel",
+        [ButtonNames.CleanSelected] = "CleanPrimaryButtonLabel",
         [TabNames.Duplicates] = "OverlapsTabLabel", [TabNames.Leftovers] = "Leftovers.TabLabel"
     };
 
@@ -46,7 +45,8 @@ public sealed partial class AppGuideTests
     /// <summary>The words of the parts that are described as pages, on every page that can be reached.</summary>
     private static readonly Dictionary<string, (HashSet<string> Buttons, HashSet<string> Rows)> Pages = new(StringComparer.Ordinal)
     {
-        [ScreenNames.Home] = WordsOf(HomePagesTests.Crawl(HomePagesTests.Make([]), HomePagesTests.Troubled()).Values)
+        [ScreenNames.Home] = WordsOf(HomePagesTests.Crawl(HomePagesTests.Make([]), HomePagesTests.Troubled()).Values),
+        [ScreenNames.Updates] = WordsOf(UpdatesPagesTests.EveryPage())
     };
 
     private static (HashSet<string> Buttons, HashSet<string> Rows) WordsOf(IEnumerable<Page> pages)
@@ -65,7 +65,7 @@ public sealed partial class AppGuideTests
         var entry = AppGuide.Entries.Single(e => e.Id == id);
         if (Pages.TryGetValue(entry.Screen, out var words))
         {
-            Assert.True(words.Buttons.Contains(entry.Button) || words.Rows.Contains(entry.Button), $"No '{entry.Button}' on the pages of {entry.Screen}.");
+            Assert.True(words.Buttons.Any(b => b == entry.Button || b.StartsWith(entry.Button + " (", StringComparison.Ordinal)) || words.Rows.Contains(entry.Button), $"No '{entry.Button}' on the pages of {entry.Screen}.");
             return;
         }
 
@@ -106,6 +106,7 @@ public sealed partial class AppGuideTests
     {
         var sources = string.Concat(Directory.EnumerateFiles(Path.Combine(HonestRecordsTests.RepositoryRoot(), "src", "LocalGuard.App"), "*.*", SearchOption.AllDirectories)
             .Where(f => (f.EndsWith(".axaml", StringComparison.Ordinal) || f.EndsWith(".cs", StringComparison.Ordinal)) && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Append(Path.Combine(HonestRecordsTests.RepositoryRoot(), "src", "LocalGuard.Core", "Planning", "UpdateGroups.cs")) // the rows of the Updates page
             .Select(File.ReadAllText));
         var unused = Fields().Where(f => f.DeclaringType != typeof(ScreenNames) && !Regex.IsMatch(sources, $@"\b{f.DeclaringType!.Name}\.{f.Name}\b", RegexOptions.None, TimeSpan.FromSeconds(5)))
             .Select(f => $"{f.DeclaringType!.Name}.{f.Name}").ToList();

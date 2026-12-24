@@ -13,20 +13,16 @@
       <StackPanel Orientation="Horizontal" Spacing="2">
         <Button Classes="lg-segment"
                 Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Restore}"
-                Content="{x:Static g:TabNames.RestoreAndSchedule}"
+                Content="{x:Static g:TabNames.RestorePoints}"
                 Command="{Binding SelectSubViewCommand}" CommandParameter="Restore" />
         <Button Classes="lg-segment"
                 Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Baselines}"
                 Content="{x:Static g:TabNames.SetupLists}"
                 Command="{Binding SelectSubViewCommand}" CommandParameter="Baselines" />
-        <Button Classes="lg-segment"
-                Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Rollback}"
-                Content="{x:Static g:TabNames.RollbackHistory}"
-                Command="{Binding SelectSubViewCommand}" CommandParameter="Rollback" />
       </StackPanel>
     </Border>
 
-    <!-- Sub-View 1: System Restore & Windows Scheduled Tasks -->
+    <!-- Sub-View 1: System Restore -->
     <StackPanel Spacing="18"
                 IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Restore}">
       <StackPanel Spacing="0">
@@ -81,167 +77,6 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-          </StackPanel>
-        </Border>
-      </StackPanel>
-
-      <StackPanel Spacing="0">
-        <TextBlock Text="WINDOWS SCHEDULED TASKS (RUNS EVEN WHEN CLOSED)" Classes="lg-group-label" />
-        <Border Classes="lg-inset-group">
-          <StackPanel Spacing="0">
-            <Border Classes="lg-inset-row">
-              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgInfoTintBg}">
-                  <LucideIcon Kind="Calendar" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                  <TextBlock Text="{x:Static g:SettingNames.ScheduleFrequency}" Classes="lg-body" FontWeight="Medium" />
-                  <TextBlock Text="{Binding ScheduledScanSummaryText}" Classes="lg-caption" TextWrapping="Wrap" />
-                </StackPanel>
-                <ComboBox Grid.Column="2" Classes="lg-combo-uniform"
-                          ItemsSource="{Binding ScheduleFrequencyOptions}"
-                          SelectedItem="{Binding SelectedScheduleFrequency}">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="x:String">
-                      <TextBlock Text="{Binding Converter={x:Static conv:ScheduleFrequencyToLabelConverter.Instance}}" />
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
-              </Grid>
-            </Border>
-
-            <Border Classes="lg-inset-row">
-              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgInfoTintBg}">
-                  <LucideIcon Kind="Calendar" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                  <TextBlock Text="Preferred Day" Classes="lg-body" FontWeight="Medium" />
-                  <TextBlock Text="Day of week for weekly background maintenance" Classes="lg-caption" />
-                </StackPanel>
-                <ComboBox Grid.Column="2" Classes="lg-combo-uniform"
-                          ItemsSource="{Binding ScheduleDayOptions}"
-                          SelectedItem="{Binding SelectedScheduleDay}">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="x:String">
-                      <TextBlock Text="{Binding Converter={x:Static conv:ScheduleDayToLabelConverter.Instance}}" />
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
-              </Grid>
-            </Border>
-
-            <Border Classes="lg-inset-row">
-              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgSuccessTintBg}">
-                  <LucideIcon Kind="Clock" Size="14" Foreground="{DynamicResource LgSuccess}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                  <TextBlock Text="Run Time (24-hour, HH:mm)" Classes="lg-body" FontWeight="Medium" />
-                  <TextBlock Text="Local time when scheduled tasks run (e.g., 10:00)" Classes="lg-caption" />
-                </StackPanel>
-                <TextBox Grid.Column="2" Text="{Binding ScheduleTimeText}" PlaceholderText="10:00"
-                         MinWidth="200" HorizontalAlignment="Right" VerticalAlignment="Center" />
-              </Grid>
-            </Border>
-
-            <Border Classes="lg-inset-row">
-              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgInfoTintBg}">
-                  <LucideIcon Kind="Globe" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                  <TextBlock Text="{x:Static g:SettingNames.ScheduleOnline}" Classes="lg-body" FontWeight="Medium" />
-                  <TextBlock Text="Turns online update checks on or off for background scans" Classes="lg-caption" />
-                </StackPanel>
-                <ToggleSwitch Grid.Column="2"
-                              IsChecked="{Binding ScheduleScanOnline}"
-                              OnContent="On" OffContent="Off"
-                              HorizontalAlignment="Right" VerticalAlignment="Center" />
-              </Grid>
-            </Border>
-
-            <Border Classes="lg-inset-row">
-              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgAccentTintBg}">
-                  <LucideIcon Kind="Bell" Size="14" Foreground="{DynamicResource LgAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                  <TextBlock Text="{x:Static g:SettingNames.ScheduleAlert}" Classes="lg-body" FontWeight="Medium" />
-                  <TextBlock Text="Shows a local desktop notification when scheduled tasks detect issues" Classes="lg-caption" />
-                </StackPanel>
-                <ToggleSwitch Grid.Column="2"
-                              IsChecked="{Binding ScheduleNotifyOnFindings}"
-                              OnContent="On" OffContent="Off"
-                              HorizontalAlignment="Right" VerticalAlignment="Center" />
-              </Grid>
-            </Border>
-
-            <Border Classes="lg-inset-row">
-              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                <Border Grid.Column="0" Classes="lg-icon-box" Background="{DynamicResource LgWarningTintBg}">
-                  <LucideIcon Kind="Trash" Size="14" Foreground="{DynamicResource LgWarning}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                  <TextBlock Text="{x:Static g:SettingNames.ScheduleClean}" Classes="lg-body" FontWeight="Medium" />
-                  <TextBlock Text="Automatically clears selected safe package caches after scheduled updates" Classes="lg-caption" />
-                </StackPanel>
-                <ToggleSwitch Grid.Column="2"
-                              IsChecked="{Binding ScheduleAutoUpdateCleanup}"
-                              OnContent="On" OffContent="Off"
-                              HorizontalAlignment="Right" VerticalAlignment="Center" />
-              </Grid>
-            </Border>
-
-            <Border Classes="lg-inset-row"
-                    IsVisible="{Binding ScheduleEcosystemFilters.Count, Converter={x:Static conv:IntGreaterThanZeroToBoolConverter.Instance}}">
-              <Expander Classes="lg-disclosure" HorizontalAlignment="Stretch" Header="Limit scheduled auto-update to specific managers">
-                <StackPanel Spacing="10" Margin="0,6,0,0">
-                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <TextBlock Grid.Column="0" Text="{Binding ScheduleOnlySummaryText}" Classes="lg-caption" VerticalAlignment="Center" />
-                    <Button Grid.Column="1" Classes="lg-btn-subtle lg-btn-compact"
-                            Content="{x:Static g:ButtonNames.ClearFilter}"
-                            Command="{Binding ClearScheduleEcosystemFilterCommand}" />
-                  </Grid>
-                  <ItemsControl ItemsSource="{Binding ScheduleEcosystemFilters}">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate>
-                        <UniformGrid Columns="3" />
-                      </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="vm:SelectableEcosystemItem">
-                        <CheckBox Content="{Binding DisplayName}"
-                                  IsChecked="{Binding IsSelected}"
-                                  Margin="0,4,12,4" />
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                </StackPanel>
-              </Expander>
-            </Border>
-
-            <Border Classes="lg-inset-row-last">
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                  <Button Classes="lg-btn-primary lg-btn-uniform" Content="{x:Static g:ButtonNames.ScheduleScan}" Command="{Binding EnableScheduledScanCommand}" Margin="0,0,8,0" />
-                  <Button Classes="lg-btn-subtle lg-btn-uniform" Content="{x:Static g:ButtonNames.SafeAutoUpdate}" Command="{Binding ScheduleAutoUpdateCommand}" Margin="0,0,8,0" />
-                  <Button Classes="lg-btn-subtle lg-btn-uniform" Content="{x:Static g:ButtonNames.TestAlert}" Command="{Binding SendTestNotificationCommand}" />
-                </WrapPanel>
-
-                <Button Grid.Column="1" Classes="lg-btn-subtle"
-                        AutomationProperties.Name="Remove scheduled tasks"
-                        VerticalAlignment="Center">
-                  <LucideIcon Kind="Ellipsis" Size="15" />
-                  <Button.Flyout>
-                    <MenuFlyout Placement="BottomEdgeAlignedRight">
-                      <MenuItem Header="{x:Static g:ButtonNames.RemoveScheduledScan}" Command="{Binding DisableScheduledScanCommand}" />
-                      <MenuItem Header="{x:Static g:ButtonNames.RemoveAutoUpdateTask}" Command="{Binding DisableAutoUpdateTaskCommand}" />
-                    </MenuFlyout>
-                  </Button.Flyout>
-                </Button>
-              </Grid>
-            </Border>
           </StackPanel>
         </Border>
       </StackPanel>
@@ -396,64 +231,6 @@
           </StackPanel>
         </Border>
       </StackPanel>
-    </StackPanel>
-
-    <!-- Sub-View 3: Package Rollback History -->
-    <StackPanel Spacing="0"
-                IsVisible="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Rollback}">
-      <StackPanel Spacing="0" Margin="0,0,0,18"
-                  IsVisible="{Binding CrashingApps.Count, Converter={x:Static conv:IntGreaterThanZeroToBoolConverter.Instance}}">
-        <TextBlock Text="CRASHING SINCE THEIR UPDATE" Classes="lg-group-label" />
-        <Border Classes="lg-inset-group">
-          <ItemsControl ItemsSource="{Binding CrashingApps}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="models:UpdateTrouble">
-                <Border Classes="lg-inset-row">
-                  <StackPanel Spacing="2">
-                    <TextBlock Text="{Binding Name}" Classes="lg-body" FontWeight="Medium" />
-                    <TextBlock Text="{Binding Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-caption" />
-                    <TextBlock Text="{Binding Converter={x:Static conv:Details.CrashingApp}}" Classes="lg-caption" TextWrapping="Wrap" />
-                  </StackPanel>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </Border>
-      </StackPanel>
-      <TextBlock Text="PACKAGE ROLLBACK HISTORY" Classes="lg-group-label" />
-      <Border Classes="lg-inset-group">
-        <StackPanel Spacing="0">
-          <Border Classes="lg-inset-row-last"
-                  IsVisible="{Binding RollbackHistory.Count, Converter={x:Static conv:IntZeroToBoolConverter.Instance}}">
-            <TextBlock Text="No package updates with rollback history have run yet." Classes="lg-muted" />
-          </Border>
-
-          <ItemsControl ItemsSource="{Binding RollbackHistory}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="models:PackageRollbackRecord">
-                <Border Classes="lg-inset-row">
-                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
-                    <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding PackageName}" Classes="lg-body" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Text="{Binding Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-caption" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding PreviousVersion}" Classes="lg-mono" />
-                      <TextBlock Text="→" Classes="lg-caption" />
-                      <TextBlock Text="{Binding NewVersion}" Classes="lg-mono" />
-                    </StackPanel>
-                    <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact"
-                            Content="{x:Static g:ButtonNames.RollBack}"
-                            IsVisible="{Binding CanRollbackNow}"
-                            Command="{Binding $parent[UserControl].((vm:RecoveryViewModel)DataContext).RollbackHistoryItemCommand}"
-                            CommandParameter="{Binding}" />
-                  </Grid>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </Border>
     </StackPanel>
   </StackPanel>
 

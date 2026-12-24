@@ -49,7 +49,7 @@ public sealed partial class PageNavigator : ObservableObject
     {
         var page = Build(path);
         _stops.Clear();
-        _stops.Add(new Stop(path, NameOf(page)));
+        _stops.Add(new Stop(path, NameOf(path, page)));
         Show(page, _stops[^1]);
     }
 
@@ -58,7 +58,7 @@ public sealed partial class PageNavigator : ObservableObject
         if (Elsewhere?.Invoke(path) == true) return;
         var page = Build(path);
         Remember();
-        _stops.Add(new Stop(path, NameOf(page)));
+        _stops.Add(new Stop(path, NameOf(path, page)));
         Show(page, _stops[^1]);
     }
 
@@ -84,7 +84,7 @@ public sealed partial class PageNavigator : ObservableObject
         var page = Build(Path);
         if (Current is { } shown && page.LooksLike(shown)) return;
         Remember();
-        _stops[^1] = _stops[^1] with { Title = NameOf(page) };
+        _stops[^1] = _stops[^1] with { Title = NameOf(Path, page) };
         Show(page, _stops[^1]);
     }
 
@@ -107,8 +107,8 @@ public sealed partial class PageNavigator : ObservableObject
         BackCommand.NotifyCanExecuteChanged();
     }
 
-    // The title of Home is the state of the PC
-    private static string NameOf(Page page) => page.IsHome ? ScreenNames.Home : page.Title;
+    // The first page of a part has its state as the title, such as "7 updates"
+    private static string NameOf(string path, Page page) => AppGuide.Screens.FirstOrDefault(s => s.Key == path)?.Name ?? page.Title;
 
     private Page Build(string path) => _sources.Select(s => s.Build(path)).FirstOrDefault(p => p is not null) ?? throw new ArgumentException($"No page is called {path}.", nameof(path));
 

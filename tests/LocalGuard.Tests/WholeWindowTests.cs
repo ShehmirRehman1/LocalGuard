@@ -46,6 +46,28 @@ public sealed class WholeWindowTests
         Picture(window, "w-old");
     });
 
+    [Theory]
+    [InlineData("updates")]
+    [InlineData("updates/apps")]
+    [InlineData("updates/app/WinGet:quiet")]
+    [InlineData("updates/you")]
+    [InlineData("updates/auto")]
+    [InlineData("updates/options")]
+    [InlineData("updates/rules")]
+    [InlineData("updates/history")]
+    public Task TheUpdatesPages_AreDrawn(string path) => Opened((window, env, settle) =>
+    {
+        var scan = UpdatesPagesTests.Busy(env.Db);
+        env.Main.Updates.UpdateFromSnapshot(scan);
+        env.Main.Schedule.UpdateFromSnapshot(scan);
+        env.Main.Navigate("updates", null);
+        if (path != "updates") env.Main.Pages.Open(path);
+        settle();
+        Picture(window, "u-" + path.Replace('/', '-').Replace(':', '-'));
+        Assert.Contains(Seen<TextBlock>(window), t => t.Text == env.Main.Pages.Current!.Title);
+        Assert.True(path == "updates" || env.Main.Pages.BackText == "Updates");
+    });
+
     internal static IEnumerable<T> Seen<T>(Window window) where T : Control => window.GetVisualDescendants().OfType<T>().Where(c => c.IsEffectivelyVisible);
 
     internal static void Picture(Window window, string name)

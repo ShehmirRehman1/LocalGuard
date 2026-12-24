@@ -267,8 +267,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
         _ => ActionConfirmationSpec.FromBrokerAction(action, null, string.Empty).ConfirmVerb
     };
 
-    private static string? ElsewherePath(GuidePlace? place) => place?.AppScreen is not { } screen || screen.Name == ScreenNames.Home ? null
-        : screen.Tabs.FirstOrDefault(t => t.Name == place.Tab) is { } tab ? $"{screen.Key}/{tab.Key}" : screen.Key;
+    private static string? ElsewherePath(GuidePlace? place) => place?.Screen == ScreenNames.Home ? null : place?.Path;
 
     private void Set<T>(ref T field, T value)
     {

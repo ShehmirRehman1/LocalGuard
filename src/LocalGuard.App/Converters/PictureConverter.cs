@@ -14,6 +14,8 @@ public sealed class PictureConverter : IValueConverter
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
     {
         Row { Picture: { } picture } => picture,
+        Page { Picture: { } picture } => picture,
+        Page { Icon: { } icon } => Find($"LgIcon{icon}"),
         Row { Icon: { } icon } => Find($"LgIcon{icon}"),
         PageIcon icon => Find($"LgIcon{icon}"),
         Tone and not Tone.Quiet => Find($"LgSign{value}"),

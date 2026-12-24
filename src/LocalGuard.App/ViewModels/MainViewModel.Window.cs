@@ -51,7 +51,7 @@ public sealed partial class MainViewModel
     private static LucideIconKind IconOf(string key) => key switch
     {
         HomePages.Root => LucideIconKind.House,
-        "Updates" => LucideIconKind.Download,
+        UpdatesPages.Root => LucideIconKind.Download,
         "Security" => LucideIconKind.Shield,
         "Applications" => LucideIconKind.LayoutGrid,
         "Hardware" => LucideIconKind.Laptop,
@@ -65,7 +65,6 @@ public sealed partial class MainViewModel
 
     public void Navigate(string section, string? subView)
     {
-        if (section == "Pipeline") (section, subView) = ("Updates", "Pipeline");
         OpenPath(string.IsNullOrWhiteSpace(subView) ? section : $"{section}/{subView}");
     }
 
@@ -84,7 +83,6 @@ public sealed partial class MainViewModel
         var parts = path.Split('/', 2);
         IRelayCommand? open = parts[0] switch
         {
-            "Updates" => Updates.SelectSubViewCommand,
             "Security" => Security.SelectSubViewCommand,
             "Applications" => Applications.SelectSubViewCommand,
             "Hardware" => Hardware.SelectSubViewCommand,
@@ -123,9 +121,32 @@ public sealed partial class MainViewModel
         }
     }
 
-    private bool CanStop => _activeScanCts is not null || Updates.IsBatchExecuting || Pipeline.IsPipelineRunning || Applications.IsWaitingForUninstaller;
+    private bool CanStop => _activeScanCts is not null || Updates.IsRunning || Applications.IsWaitingForUninstaller;
 
-    private void ShowWork() => Home.ShowWork(IsScanning ? new RunningWork(ActiveOperationText, CanStop) : null);
+    private RunningWork? Work => IsScanning ? new RunningWork(ActiveOperationText, CanStop) : null;
+
+    private void ShowWork()
+    {
+        Home.ShowWork(Work);
+        Pages.Refresh();
+    }
+
+    private Shell CreateShell() => new()
+    {
+        Confirm = ConfirmActionSpecOrDefaultAsync,
+        TryBegin = TryAcquireBusy,
+        End = ReleaseBusy,
+        Say = text => ActiveOperationText = text,
+        Notify = (text, severity) => NotifyToast(text, severity),
+        Rescan = RefreshScanAsync,
+        LookOnline = RunOnlineUpdateScanAsync,
+        Stop = CancelCurrentOperation,
+        Work = () => Work,
+        RunAsAdmin = ExecuteBrokerAndRescanAsync,
+        RunManyAsAdmin = request => ExecuteBrokerBatchCoreAsync(request, null, CancellationToken.None),
+        HistoryChanged = () => Activity.ReloadHistoryAndAudit(),
+        OpenPage = path => Pages.Open(path)
+    };
 
     partial void OnIsScanningChanged(bool value) => ShowWork();
 

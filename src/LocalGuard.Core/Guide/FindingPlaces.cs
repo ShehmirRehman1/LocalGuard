@@ -14,7 +14,7 @@ public static class FindingPlaces
     private static readonly GuidePlace Drivers = new(ScreenNames.Hardware, TabNames.Drivers);
     private static readonly GuidePlace Reliability = new(ScreenNames.Hardware, TabNames.Reliability);
     private static readonly GuidePlace Path = new(ScreenNames.Cleanup, TabNames.PathAndEnvironment);
-    private static readonly GuidePlace Updates = GuidePlace.To(AppGuide.Get("UpdateSelected"));
+    private static readonly GuidePlace Updates = GuidePlace.To(AppGuide.Get("UpdateAll"));
 
     /// <summary>Outside LocalGuard.</summary>
     public static readonly GuidePlace Restart = new("Windows Start menu → Power → Restart");
@@ -41,14 +41,14 @@ public static class FindingPlaces
         ("hardware.drivers.", Drivers),
         ("hardware.gpu.", Drivers),
         ("hardware.reliability.", Reliability),
-        ("recovery.", new(ScreenNames.Recovery, TabNames.RestoreAndSchedule)),
+        ("recovery.", new(ScreenNames.Recovery, TabNames.RestorePoints)),
         ("software.overlap.", GuidePlace.To(AppGuide.Get("UninstallDuplicate"))),
         ("diagnostics.path.missing", GuidePlace.To(AppGuide.Get("CleanPath"))),
         ("diagnostics.path.", Path),
         ("diagnostics.env.", Path),
         ("diagnostics.process.locks", GuidePlace.To(AppGuide.Get("CloseOpenApps"))),
         ("maintenance.cache.", GuidePlace.To(AppGuide.Get("CleanSelected"))),
-        ("reliability.after-update.", GuidePlace.To(AppGuide.Get("RollBack"))),
+        ("reliability.after-update.", GuidePlace.To(AppGuide.Get("GoBack"))),
         ("updates.", Updates),
         ("decl.updates.", Updates),
         ("decl.drivers.", Drivers),

@@ -194,10 +194,10 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private void OpenUpdateRules() => _onNavigate?.Invoke("Updates", "Rules");
+    private void OpenUpdateRules() => _onNavigate?.Invoke("updates", "rules");
 
     [RelayCommand]
-    private void OpenScheduledTasks() => _onNavigate?.Invoke("Recovery", "Restore");
+    private void OpenScheduledTasks() => _onNavigate?.Invoke("updates", "auto");
 
     public void AddExclusionById(string packageId)
     {

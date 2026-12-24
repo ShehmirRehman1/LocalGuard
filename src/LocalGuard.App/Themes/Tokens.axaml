@@ -180,6 +180,7 @@
   <SolidColorBrush x:Key="LgDelete" Color="#E5483F" />
   <SolidColorBrush x:Key="LgFocus" Color="#4C9BFF" />
   <SolidColorBrush x:Key="LgBgSheet" Color="#202024" />
+  <SolidColorBrush x:Key="LgLetterTile" Color="#3A3A41" />
 
   <!-- Corner Radii -->
   <CornerRadius x:Key="LgRadiusXS">6</CornerRadius>

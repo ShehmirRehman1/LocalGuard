@@ -37,12 +37,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly AppUpdateService _appUpdateService;
     private readonly bool _ownsAppUpdateService;
     private readonly string _maintenanceLockName;
+    private readonly Shell _shell;
+    private readonly UpdatesPages _updatesPages;
     private ProcessLockHandle? _activeMaintenanceLock;
     private CancellationTokenSource? _activeScanCts;
     private DateTimeOffset? _lastScanLocalTime;
     private DateTimeOffset? _activeOpStartedUtc;
     private int _busyGate;
-    private bool _showingUpdateChoices;
     private bool _suppressStatusToast;
 
     [ObservableProperty] private bool _isScanning;
@@ -57,9 +58,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public Action<string, bool>? ShowToast { get; set; }
     public Action<ToastNotification>? ShowTypedToast { get; set; }
 
-    public PipelineViewModel Pipeline { get; }
     public SecurityViewModel Security { get; }
     public UpdatesViewModel Updates { get; }
+    public ScheduleViewModel Schedule { get; }
     public HardwareViewModel Hardware { get; }
     public ApplicationsViewModel Applications { get; }
     public DiagnosticsViewModel Diagnostics { get; }
@@ -107,7 +108,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             UpdateLocalGuard = () => Settings!.DownloadAndInstallAppUpdateCommand.ExecuteAsync(null),
             ForgetWarning = DismissStorageWarning
         });
-        Pages = new PageNavigator([Home]) { Elsewhere = OpenOldScreen };
+        _shell = CreateShell();
+        var pictures = new AppPictures(new AppIconFinder().Find);
+        Updates = new UpdatesViewModel(executor, _db, _shell, new UpdateHelpers
+        {
+            Makers = makers, GoBack = record => pipeline.RollbackRecordAsync(record), PinsChanged = () => Applications?.ReloadPinnedPackages(),
+            CleanUp = async ct => (await cacheCleaner.CleanSelectedCachesAsync([.. (_shownSnapshot?.Diagnostics.CacheFootprints ?? []).Where(c => c is { IsSafeCache: true, IsSelectedForCleanup: true, CategoryId.Length: > 0 }).Select(c => c.CategoryId)], ct)).Item3
+        });
+        Schedule = new ScheduleViewModel(_db, notifications, _shell);
+        _updatesPages = new UpdatesPages(Updates, Schedule, pictures, _shell, [.. registry.GetSupportedAdapters().OrderBy(a => a.DisplayName, StringComparer.OrdinalIgnoreCase).Select(a => new UpdateSource(a.Id, a.DisplayName))]);
+        Pages = new PageNavigator([Home, _updatesPages]) { Elsewhere = OpenOldScreen };
+        pictures.Changed += (_, _) => Pages.Refresh();
         Pages.PropertyChanged += OnPageOpened;
         Home.Opened = Pages.Open;
         Home.Changed += (_, _) => ShowCounts();
@@ -120,25 +131,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             () => Settings?.AnonymizeAiExports ?? true,
             CopyTextSilentAsync,
             (msg, sev) => NotifyToast(msg, sev));
-
-        Updates = new UpdatesViewModel(
-            executor,
-            _db,
-            ExecuteBrokerAndRescanAsync,
-            ConfirmActionOrDefaultAsync,
-            () => Settings?.ExcludedPackageIds.ToList() ?? [],
-            id => Settings?.AddExclusionById(id),
-            TryAcquireBusy,
-            ReleaseBusy,
-            RefreshScanAsync,
-            msg => SetStatusWithAutoToast(msg),
-            ShowUpdateChoices,
-            onOnlineCheckRequested: () => _ = RunOnlineUpdateScanAsync(),
-            onPinnedChanged: () => Applications?.ReloadPinnedPackages(),
-            onNotify: (msg, sev) => NotifyToast(msg, sev),
-            onConfirmSpec: ConfirmActionSpecOrDefaultAsync,
-            onNavigate: Navigate,
-            makers: makers);
 
         Settings = new SettingsViewModel(
             _db,
@@ -161,7 +153,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Settings.IsWorking = () => Volatile.Read(ref _busyGate) != 0;
         Settings.TryBegin = TryAcquireBusy;
         Settings.End = ReleaseBusy;
-        Updates.ReloadRules();
 
         Diagnostics = new DiagnosticsViewModel(
             cacheCleaner,
@@ -179,21 +170,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             onConfirmSpec: ConfirmActionSpecOrDefaultAsync,
             onNotify: (msg, sev) => NotifyToast(msg, sev),
             recycleBin: recycleBin);
-
-        Pipeline = new PipelineViewModel(
-            pipeline,
-            registry,
-            _db.GetUpdateChoices,
-            () => IncludeOnlineChecks,
-            () => Settings.RetentionCount,
-            () => Settings.ExcludedPackageIds.ToList(),
-            ConfirmActionOrDefaultAsync,
-            TryAcquireBusy,
-            ReleaseBusy,
-            ApplySnapshot,
-            msg => SetStatusWithAutoToast(msg),
-            () => Activity.ReloadHistoryAndAudit(),
-            cacheCleaner: cacheCleaner);
 
         Security = new SecurityViewModel(
             advisories,
@@ -229,18 +205,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         Recovery = new RecoveryViewModel(
             _db,
-            pipeline,
-            notifications,
             ExecuteBrokerAndRescanAsync,
             new SetupInstaller(ExecuteBrokerBatchCoreAsync, RunInstallerAsync, ProcessRunner.PickUpNewPathFolders),
             ConfirmActionSpecOrDefaultAsync,
-            ConfirmActionOrDefaultAsync,
-            TryAcquireBusy,
-            ReleaseBusy,
             RefreshScanAsync,
             msg => SetStatusWithAutoToast(msg),
-            () => Activity.ReloadHistoryAndAudit(),
-            registry: registry);
+            () => Activity.ReloadHistoryAndAudit());
 
         ShowWork();
         LoadPersistedState();
@@ -272,14 +242,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             }
         }
         Applications.StopUninstalling();
-        if (Updates.IsBatchExecuting)
-        {
-            Updates.CancelBatchCommand.Execute(null);
-        }
-        if (Pipeline.IsPipelineRunning)
-        {
-            Pipeline.CancelPipelineCommand.Execute(null);
-        }
+        Updates.Cancel();
     }
 
     [RelayCommand]
@@ -566,18 +529,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void ShowUpdateChoices(UpdateChoices choices)
     {
-        if (_showingUpdateChoices) return;
-        _showingUpdateChoices = true;
-        try
-        {
-            Settings.SelectedUpdateScope = choices.Scope;
-            Updates.SelectedScope = choices.Scope;
-            Updates.RebuildPlan();
-        }
-        finally
-        {
-            _showingUpdateChoices = false;
-        }
+        Settings.SelectedUpdateScope = choices.Scope;
+        Updates.RebuildPlan();
     }
 
     private Task<bool> ExecuteBrokerWithVersionAndRescanAsync(BrokerActionId action, string? targetId, string? targetVersion, string reason) =>
@@ -720,6 +673,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Home.Show(snapshot, UpdatePlanner.ForThisPc(snapshot, _db));
         Security.UpdateFromSnapshot(snapshot);
         Updates.UpdateFromSnapshot(snapshot);
+        Schedule.UpdateFromSnapshot(snapshot);
         Hardware.UpdateFromSnapshot(snapshot);
         Applications.UpdateFromSnapshot(snapshot);
         Diagnostics.UpdateFromSnapshot(snapshot);

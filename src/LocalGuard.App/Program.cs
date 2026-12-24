@@ -41,7 +41,7 @@ internal static class Program
         logger.Log(new LogEvent(LogLevel.Info, "app.start", "App", $"LocalGuard {AppVersionInfo.CurrentVersion} started on {Environment.OSVersion.VersionString} ({cli.Mode})."));
         var exitCode = cli.Mode switch
         {
-            CliMode.HeadlessScan => RunHeadlessScanAsync(cli.Online, cli.Notify, logger).GetAwaiter().GetResult(),
+            CliMode.HeadlessScan => RunHeadlessScanAsync(cli, logger).GetAwaiter().GetResult(),
             CliMode.Update => RunCliUpdateAsync(cli, logger).GetAwaiter().GetResult(),
             _ => RunWindow(args)
         };
@@ -90,6 +90,7 @@ internal static class Program
               --only <src1,src2>    Restrict update execution to specific ecosystems (e.g. WinGet,npm,pip)
               --cleanup             Clean safe package caches after updates finish
               --online              Enable online package update checks during --headless-scan
+              --scheduled           Run --headless-scan with the choices saved in LocalGuard, as the planned scan does
               --notify              Dispatch local OS alert when findings or pending updates exist
               --help, -h            Show this help message
             """);
@@ -132,10 +133,12 @@ internal static class Program
         {
             var db = new LocalGuardDb();
             db.Initialize();
+            var notify = cli.Notify || (cli.Unattended && db.GetTellAfterPlannedRuns());
+            var cleanUp = cli.Cleanup || (cli.Unattended && db.GetCleanUpAfterUpdates());
             if (cli.Unattended && !cli.DryRun &&
                 UnattendedRunGate.GetHoldReason(PowerAndNetworkReader.Read(logger), db.GetAllowScheduledUpdatesOnMetered()) is { } holdReason)
             {
-                return await ReportHeldRunAsync(holdReason, cli.Notify, db, logger).ConfigureAwait(false);
+                return await ReportHeldRunAsync(holdReason, notify, db, logger).ConfigureAwait(false);
             }
 
             var advisories = new LocalAdvisoryService(logger: logger);
@@ -155,13 +158,13 @@ internal static class Program
                 Choices = choices,
                 ExcludedPackageIds = db.GetExcludedPackageIds(),
                 OnlySources = cli.OnlySources,
-                CreateRestorePointBeforeChanges = !cli.DryRun,
+                CreateRestorePointBeforeChanges = !cli.DryRun && db.GetRestorePointFirst(),
                 Unattended = cli.Unattended
             },
             onLog: entry => Console.WriteLine($"[{entry.Stage}][{entry.Level}] {entry.Message}"),
             cancellationToken: cts.Token).ConfigureAwait(false);
 
-            if (cli.Cleanup && !cli.DryRun && !cts.IsCancellationRequested)
+            if (cleanUp && !cli.DryRun && !cts.IsCancellationRequested)
             {
                 var cleaner = new SafeCacheCleaner(db, CachePlaces.FindForThisUser, logger);
                 var safeIds = res.PreScanSnapshot.Diagnostics.CacheFootprints
@@ -173,7 +176,7 @@ internal static class Program
             }
 
             var finalSnapshot = res.PostScanSnapshot ?? res.PreScanSnapshot;
-            if (cli.Notify && !cts.IsCancellationRequested)
+            if (notify && !cts.IsCancellationRequested)
             {
                 var (shouldNotify, title, body) = LocalNotificationService.BuildNotificationSummary(finalSnapshot);
                 if (shouldNotify)
@@ -222,7 +225,7 @@ internal static class Program
         return 0;
     }
 
-    private static async Task<int> RunHeadlessScanAsync(bool includeOnline, bool notifyOnIssues, RotatingFileLogger logger)
+    private static async Task<int> RunHeadlessScanAsync(CliInvocation cli, RotatingFileLogger logger)
     {
         using var maintLock = LocalGuardProcessLocks.TryAcquire(LocalGuardProcessLocks.MaintenanceExecutionLockName, TimeSpan.FromSeconds(5));
         if (maintLock is null)
@@ -245,6 +248,8 @@ internal static class Program
             var db = new LocalGuardDb();
             db.Initialize();
             var advisories = new LocalAdvisoryService(logger: logger);
+            var includeOnline = cli.Online || (cli.Scheduled && db.GetPlannedScansLookOnline());
+            var notifyOnIssues = cli.Notify || (cli.Scheduled && db.GetTellAfterPlannedRuns());
             var (osHw, sec, soft, upd, diag, rec, _, _) = PlatformServiceFactory.CreateProviders(db, logger);
             var orchestrator = new DeviceScanOrchestrator(osHw, sec, soft, upd, diag, rec, advisories, db, logger);
 

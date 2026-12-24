@@ -120,8 +120,16 @@ public sealed class RecoveryInfo
 
     /// <summary>Null when Windows did not show them, which is not the same as having none.</summary>
     public List<RestorePointInfo>? RestorePoints { get; set; }
-    public bool? ScheduledScanEnabled { get; set; }
-    public string ScheduledScanSummary { get; set; } = "Unknown";
+
+    /// <summary>When LocalGuard starts by itself. Null when Windows did not say, which is not the same as never.</summary>
+    public List<PlannedRun>? PlannedRuns { get; set; }
+
+    public string DescribePlannedRuns() => PlannedRuns switch
+    {
+        null => "Unknown",
+        [] => "LocalGuard does not start by itself.",
+        _ => $"{string.Join(", ", PlannedRuns.Select(r => r.Describe()))}."
+    };
 }
 
 public sealed class RestorePointInfo

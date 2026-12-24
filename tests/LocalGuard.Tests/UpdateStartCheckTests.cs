@@ -93,7 +93,7 @@ public sealed class UpdateStartCheckTests : IDisposable
         var item = await UpdateAsync(adapter, new Opener(), new Crashes(Program), goBack: false);
         Assert.Equal(("Failed", false), (item.Outcome, item.WentBack));
         Assert.Null(adapter.WentBackTo);
-        Assert.Contains("Rollback History", item.Details, StringComparison.Ordinal);
+        Assert.Contains("Installed lately", item.Details, StringComparison.Ordinal);
         Assert.True(Assert.Single(_db.GetRecentRollbackRecords(5)).CanRollbackNow);
 
         item = await UpdateAsync(new Adapter { RollbackWorks = false }, new Opener(), new Crashes(Program));

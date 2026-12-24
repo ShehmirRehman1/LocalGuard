@@ -20,7 +20,7 @@ public static class SearchIndex
         var all = problems.Select(p => new SearchResult(HomePages.IconOf(p), p.Title, "Problem", () => open(HomePages.PathOf(p))))
             .Concat(AppGuide.Screens.Select(s => new SearchResult(IconOf(s.Name), s.Name, string.Empty, () => open(PathOf(s, null)))))
             .Concat(AppGuide.Screens.SelectMany(s => s.Tabs.Select(t => new SearchResult(IconOf(s.Name), t.Name, s.Name, () => open(PathOf(s, t.Name))))))
-            .Concat(AppGuide.Entries.Where(e => e.Button != ButtonNames.SearchEverything).Select(e => new SearchResult(IconOf(e.Screen), e.Button.TrimEnd('…'), e.Place, e.Button == ButtonNames.ScanPc ? scan : () => open(PathOf(AppGuide.Screens.First(s => s.Name == e.Screen), e.Tab)))))
+            .Concat(AppGuide.Entries.Where(e => e.Button != ButtonNames.SearchEverything).Select(e => new SearchResult(IconOf(e.Screen), e.Button.TrimEnd('…'), e.Place, e.Button == ButtonNames.ScanPc ? scan : () => open(AppGuide.PathTo(e.Id)))))
             .DistinctBy(r => (r.Title, r.Where));
         return words.Length == 0
             ? Suggested.Select(name => all.First(r => r.Title == name.TrimEnd('…')))

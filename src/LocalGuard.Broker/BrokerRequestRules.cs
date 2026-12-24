@@ -157,9 +157,9 @@ internal static partial class BrokerRequestRules
         if (action is BrokerActionId.ScheduleScanTask or BrokerActionId.ScheduleUnattendedUpdateTask &&
             !string.IsNullOrWhiteSpace(targetId))
         {
-            if (!BrokerSchedule.TryParseScheduleSpec(targetId, unattendedUpdate: action == BrokerActionId.ScheduleUnattendedUpdateTask, out _, out var scheduleError))
+            if (BrokerSchedule.Parse(targetId) is null)
             {
-                return (false, $"{action} TargetId invalid: {scheduleError}");
+                return (false, $"{action} TargetId invalid: expected DAILY@HH:mm or WEEKLY:DAY@HH:mm.");
             }
         }
 

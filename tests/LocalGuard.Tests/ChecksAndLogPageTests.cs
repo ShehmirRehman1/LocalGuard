@@ -156,7 +156,6 @@ public sealed class ChecksAndLogPageTests
         Assert.Contains("97% spare blocks left", partly, StringComparison.Ordinal);
         Assert.Contains("read errors not reported", partly, StringComparison.Ordinal);
         Assert.Contains("0 write errors", partly, StringComparison.Ordinal);
-        Assert.Contains("not given", Text(Details.Released, new PendingUpdateItem()), StringComparison.Ordinal);
     }
 
     [Fact]

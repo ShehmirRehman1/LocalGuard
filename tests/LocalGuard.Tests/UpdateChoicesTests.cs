@@ -57,7 +57,7 @@ public sealed class UpdateChoicesTests
         Assert.Equal(saved, CliCommandParser.Parse(["--headless-update"]).ChoicesOver(saved));
 
         var script = BrokerSchedule.BuildScheduleScript(@"C:\Program Files\LocalGuard\LocalGuard.App.exe", "DAILY@03:30", unattendedUpdate: true);
-        Assert.Contains("-Argument '--headless-update --notify'", script, StringComparison.Ordinal);
+        Assert.Contains("-Argument '--headless-update'", script, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -14,6 +14,11 @@ public sealed partial class LocalGuardDb
     private const string CloseOpenAppsKey = "updates.close_open_apps";
     private const string OpenToTestKey = "updates.open_to_test";
     private const string GoBackKey = "updates.go_back_when_broken";
+    private const string RestorePointKey = "updates.restore_point_first";
+    private const string CleanUpKey = "updates.clean_up_afterwards";
+    private const string LeftOutKey = "updates.sources_left_out";
+    private const string PlannedOnlineKey = "planned.look_online";
+    private const string PlannedTellKey = "planned.tell";
     private const int MaxErrorLength = 300;
 
     public int GetUpdateWaitDays() =>
@@ -38,6 +43,30 @@ public sealed partial class LocalGuardDb
     public bool GetGoBackWhenBroken() => !string.Equals(GetSetting(GoBackKey), "false", StringComparison.OrdinalIgnoreCase);
 
     public void SetGoBackWhenBroken(bool goBack) => SetSetting(GoBackKey, goBack ? "true" : "false");
+
+    public bool GetRestorePointFirst() => !string.Equals(GetSetting(RestorePointKey), "false", StringComparison.OrdinalIgnoreCase);
+
+    public void SetRestorePointFirst(bool make) => SetSetting(RestorePointKey, make ? "true" : "false");
+
+    /// <summary>Empties the ticked caches after a run of updates.</summary>
+    public bool GetCleanUpAfterUpdates() => string.Equals(GetSetting(CleanUpKey), "true", StringComparison.OrdinalIgnoreCase);
+
+    public void SetCleanUpAfterUpdates(bool clean) => SetSetting(CleanUpKey, clean ? "true" : "false");
+
+    /// <summary>Package managers whose updates the person does not want. The ones left out are kept and not the wanted ones, so a new one is never forgotten.</summary>
+    public IReadOnlyList<string> GetUpdateSourcesLeftOut() => (GetSetting(LeftOutKey) ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+    public void SetUpdateSourcesLeftOut(IEnumerable<string> sources) => SetSetting(LeftOutKey, string.Join('\n', sources.Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)));
+
+    /// <summary>A planned scan also asks for newer versions.</summary>
+    public bool GetPlannedScansLookOnline() => !string.Equals(GetSetting(PlannedOnlineKey), "false", StringComparison.OrdinalIgnoreCase);
+
+    public void SetPlannedScansLookOnline(bool online) => SetSetting(PlannedOnlineKey, online ? "true" : "false");
+
+    /// <summary>A planned run shows a Windows message when it found something.</summary>
+    public bool GetTellAfterPlannedRuns() => !string.Equals(GetSetting(PlannedTellKey), "false", StringComparison.OrdinalIgnoreCase);
+
+    public void SetTellAfterPlannedRuns(bool tell) => SetSetting(PlannedTellKey, tell ? "true" : "false");
 
     public UpdateHoldRules GetUpdateHoldRules() => new(GetUpdateWaitDays(), GetTrackedUpdates());
 

@@ -30,7 +30,7 @@ public static class UpdatePlanner
     public static MaintenancePlan ForThisPc(DeviceScanSnapshot snapshot, LocalGuardDb db)
     {
         ArgumentNullException.ThrowIfNull(db);
-        return BuildPlan(snapshot, db.GetUpdateChoices(), db.GetExcludedPackageIds(), db.GetPinnedPackages(), db.GetSkippedVersions(), holds: db.GetUpdateHoldRules());
+        return BuildPlan(snapshot, db.GetUpdateChoices(), db.GetExcludedPackageIds(), db.GetPinnedPackages(), db.GetSkippedVersions(), holds: db.GetUpdateHoldRules(), leftOutSources: db.GetUpdateSourcesLeftOut());
     }
 
     public static MaintenancePlan BuildPlan(
@@ -40,7 +40,8 @@ public static class UpdatePlanner
         IReadOnlyCollection<PinnedPackageRecord>? pinnedPackages = null,
         IReadOnlyCollection<SkippedVersionRecord>? skippedVersions = null,
         IReadOnlyCollection<string>? onlySources = null,
-        UpdateHoldRules? holds = null)
+        UpdateHoldRules? holds = null,
+        IReadOnlyCollection<string>? leftOutSources = null)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(choices);
@@ -119,22 +120,27 @@ public static class UpdatePlanner
                 planItem.Disposition = PlanItemDisposition.SkippedByPolicy;
                 planItem.Reason = "Skipped by '--only' ecosystem filter.";
             }
+            else if (leftOutSources?.Contains(srcPrefix, StringComparer.OrdinalIgnoreCase) == true)
+            {
+                planItem.Disposition = PlanItemDisposition.ExcludedByUser;
+                planItem.Reason = $"You turned off updates from {srcPrefix}.";
+            }
             else if (excluded.Contains(trimmedId) || excluded.Contains(item.Name.Trim()))
             {
                 planItem.Disposition = PlanItemDisposition.ExcludedByUser;
-                planItem.Reason = "Excluded by user policy.";
+                planItem.Reason = "You chose never to update it.";
             }
             else if (pinnedByKey.TryGetValue(normKey, out var pinMatch) ||
                      pinnedById.TryGetValue(trimmedId, out pinMatch))
             {
                 planItem.Disposition = PlanItemDisposition.SkippedByPolicy;
-                planItem.Reason = $"Version pinned by user at {(string.IsNullOrWhiteSpace(pinMatch.PinnedVersion) ? item.CurrentVersion : pinMatch.PinnedVersion)}.";
+                planItem.Reason = $"You chose to stay at version {(string.IsNullOrWhiteSpace(pinMatch.PinnedVersion) ? item.CurrentVersion : pinMatch.PinnedVersion)}.";
             }
             else if ((skippedByKey.TryGetValue(normKey, out var skipMatch) || skippedById.TryGetValue(trimmedId, out skipMatch)) &&
                      NormalizeVersion(skipMatch.SkippedVersion).Equals(NormalizeVersion(item.AvailableVersion), StringComparison.OrdinalIgnoreCase))
             {
                 planItem.Disposition = PlanItemDisposition.SkippedByPolicy;
-                planItem.Reason = $"Version {skipMatch.SkippedVersion} skipped by user; updates resume automatically on the next newer stable release.";
+                planItem.Reason = $"You skipped version {skipMatch.SkippedVersion}. The next one is offered again.";
             }
             else if ((item.IsPreRelease || VersionStabilityFilter.IsPreReleaseVersion(item.AvailableVersion, item.Source)) &&
                      !choices.IncludePreviews)
@@ -145,12 +151,12 @@ public static class UpdatePlanner
             else if (item.IsTruncated)
             {
                 planItem.Disposition = PlanItemDisposition.SkippedByPolicy;
-                planItem.Reason = "Skipped auto-upgrade: package manager reported a truncated identifier or version (…); verify exact ID manually.";
+                planItem.Reason = "Its source cut off the name or the version, so LocalGuard cannot tell for certain which update this is.";
             }
             else if (overlapSuppressedKeys.TryGetValue(normKey, out var overlapOwner))
             {
                 planItem.Disposition = PlanItemDisposition.SkippedOverlap;
-                planItem.Reason = $"Skipped in {srcPrefix} because canonical app '{overlapOwner.Canonical}' is owned by preferred manager {overlapOwner.PreferredManager}.";
+                planItem.Reason = $"The same copy of {overlapOwner.Canonical} gets its updates from {overlapOwner.PreferredManager}.";
             }
             else if ((onlySet is null || onlySet.Contains("WinGet")) &&
                      srcPrefix.Equals("Chocolatey", StringComparison.OrdinalIgnoreCase) &&
@@ -158,7 +164,7 @@ public static class UpdatePlanner
                      wingetCanonicalIds.Contains(canonical))
             {
                 planItem.Disposition = PlanItemDisposition.SkippedOverlap;
-                planItem.Reason = $"Skipped in Chocolatey because canonical app '{canonical}' is also managed by WinGet.";
+                planItem.Reason = "The same app gets its updates from WinGet.";
             }
             else if (choices.Scope == UpdateScope.SecurityOnly &&
                      !IsSecurityRelevantUpdate(item, advisoryMatchedProducts))

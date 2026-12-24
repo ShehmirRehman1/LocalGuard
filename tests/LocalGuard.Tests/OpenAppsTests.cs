@@ -309,14 +309,12 @@ public sealed class OpenAppsTests : IDisposable
         ActionConfirmationSpec? asked = null;
         using var page = new UpdatesViewModel(
             Service(new FakeOpenApps(_events) { Open = { ["notes"] = true } }), _db,
-            (_, _, _) => Task.FromResult(true), (_, _, _, _) => Task.FromResult(true),
-            () => [], _ => { }, () => true, () => { }, () => Task.CompletedTask, _ => { }, _ => { },
-            onConfirmSpec: spec => { asked = spec; return Task.FromResult(false); });
+            new Shell { Confirm = spec => { asked = spec; return Task.FromResult(false); } });
         _db.SetUpdateWaitDays(0);
         page.UpdateFromSnapshot(new DeviceScanSnapshot { Updates = new UpdateSummary { OnlineChecksPerformed = true, PendingUpdates = [.. Plan("notes", "player").Items.Select(i => i.Update)] } });
         page.CloseOpenApps = close;
 
-        await page.ApplyUpdatePlanCommand.ExecuteAsync(null);
+        await page.UpdateAllAsync();
 
         Assert.Contains("Open right now: notes.", asked!.WhatChanges, StringComparison.Ordinal);
         Assert.Contains(expected, asked.WhatChanges, StringComparison.Ordinal);

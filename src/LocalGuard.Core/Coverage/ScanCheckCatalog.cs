@@ -174,7 +174,7 @@ public static class ScanCheckCatalog
             IsJudged = true, Rules = ["recovery.restore", "decl.recovery"],
             Facts = ["RecoveryInfo.SystemRestoreEnabled", "RecoveryInfo.SystemRestoreSummary", "RecoveryInfo.RestorePoints"], HowToFix = AdminHint
         },
-        new("recovery.schedule", "Automatic scans", Recovery) { Platforms = CheckPlatforms.Windows, Facts = ["RecoveryInfo.ScheduledScanEnabled", "RecoveryInfo.ScheduledScanSummary"] },
+        new("recovery.schedule", "Automatic scans and updates", Recovery) { Platforms = CheckPlatforms.Windows, Facts = ["RecoveryInfo.PlannedRuns"] },
 
         .. ProtectionCatalog.All.Select(p => new ScanCheck($"security.protection.{p.Id}", p.Title, SecurityArea)
         {

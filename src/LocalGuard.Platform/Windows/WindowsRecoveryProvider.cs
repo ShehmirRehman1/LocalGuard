@@ -111,16 +111,26 @@ public sealed class WindowsRecoveryProvider(ILocalGuardLogger? logger = null) : 
 
     private static async Task ReadScheduleAsync(RecoveryInfo info, CheckScope check, CancellationToken cancellationToken)
     {
-        var sched = await ProcessRunner.RunAsync("schtasks.exe", ["/query", "/TN", @"\LocalGuard\ScheduledScan", "/FO", "LIST"], 8000, cancellationToken).ConfigureAwait(false);
-        if (!sched.Started || sched.TimedOut)
+        List<PlannedRun> runs = [];
+        foreach (var (name, installs) in new[] { ("ScheduledScan", false), ("AutoUpdate", true) })
         {
-            check.CouldNotCheck($"The Windows task list could not be asked ({ProcessRunner.Describe(sched)}).");
-            return;
+            var task = await ProcessRunner.RunAsync("schtasks.exe", ["/query", "/TN", $@"\LocalGuard\{name}", "/XML"], 8000, cancellationToken).ConfigureAwait(false);
+            if (!task.Started || task.TimedOut)
+            {
+                check.CouldNotCheck($"The Windows task list could not be asked ({ProcessRunner.Describe(task)}).");
+                return;
+            }
+
+            if (task.ExitCode != 0) continue; // there is no such task
+            if (PlannedRunReader.Read(task.StdOut, installs) is not { } read)
+            {
+                check.CouldNotCheck($"The time of the Windows task {name} could not be read.");
+                return;
+            }
+
+            if (read.IsOn) runs.Add(read.Run);
         }
 
-        info.ScheduledScanEnabled = sched.ExitCode == 0;
-        info.ScheduledScanSummary = sched.ExitCode == 0
-            ? "LocalGuard scans this PC by itself on a schedule (task \\LocalGuard\\ScheduledScan)."
-            : "LocalGuard does not scan by itself. No schedule is set up.";
+        info.PlannedRuns = runs;
     }
 }

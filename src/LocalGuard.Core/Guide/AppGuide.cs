@@ -11,12 +11,19 @@ public static partial class AppGuide
     public static IReadOnlyList<GuideScreen> Screens { get; } =
     [
         new(ScreenNames.Home, "home", "A score and every open problem, worst first. A click on a problem opens a page that says why and what to do.", []),
-        new(ScreenNames.Updates, "Updates", "Newer versions of apps, developer tools, drivers and Windows, and how they are installed.",
+        new(ScreenNames.Updates, "updates", "Newer versions of apps, developer tools, drivers and Windows, and how they are installed. Urgent ones are on top.",
         [
-            new(TabNames.Available, "Pending", "Every waiting update with its reason, and what is held back and why."),
-            new(TabNames.Pipeline, "Pipeline", "One guided run: look, plan, restore point, update, check."),
-            new(TabNames.Rules, "Rules", "Versions you skipped, apps you pinned and apps you excluded."),
-            new(TabNames.History, "History", "Which updates ran before and how they ended.")
+            new(TabNames.Apps, "apps", "Waiting updates of apps, and those that are held back with the reason."),
+            new(TabNames.Store, "store", "Waiting updates of apps from the Microsoft Store."),
+            new(TabNames.Windows, "windows", "Updates of Windows itself and of its Linux part."),
+            new(TabNames.DriverUpdates, "drivers", "Newer device drivers. They are optional."),
+            new(TabNames.Developers, "developers", "Waiting updates of developer tools and packages."),
+            new(TabNames.NeedYou, "you", "Updates that LocalGuard cannot install alone, and apps that no source knows."),
+            new(TabNames.Automatic, "auto", "Scans and updates at a fixed time."),
+            new(TabNames.UpdateOptions, "options", "What happens before and after updates, and what planned runs may do."),
+            new(TabNames.UpdateSources, "sources", "Which package managers updates may come from. Also under Update options."),
+            new(TabNames.Rules, "rules", "Apps that skip a version, stay at one or never update."),
+            new(TabNames.InstalledLately, "history", "What was updated here, with a way back to the old version.")
         ]),
         new(ScreenNames.Security, "Security", "Protection settings of Windows, known security holes in installed apps, and what starts by itself.",
         [
@@ -47,11 +54,10 @@ public static partial class AppGuide
             new(TabNames.PathAndEnvironment, "Path", "Folders in which Windows looks for commands: doubles, missing ones and conflicts."),
             new(TabNames.SystemRepair, "Repair", "Windows' own check and repair tools.")
         ]),
-        new(ScreenNames.Recovery, "Recovery", "Restore points, automatic runs, lists of apps for a new PC and older versions.",
+        new(ScreenNames.Recovery, "Recovery", "Restore points, and lists of apps for a new PC.",
         [
-            new(TabNames.RestoreAndSchedule, "Restore", "Windows restore points, and scans or updates at a fixed time."),
-            new(TabNames.SetupLists, "Baselines", "Lists of installed apps, to install the same apps on another PC."),
-            new(TabNames.RollbackHistory, "Rollback", "Updated apps whose old version can be put back.")
+            new(TabNames.RestorePoints, "Restore", "Windows restore points."),
+            new(TabNames.SetupLists, "Baselines", "Lists of installed apps, to install the same apps on another PC.")
         ]),
         new(ScreenNames.Activity, "Activity", "What changed, what LocalGuard did, every check, and reports to save.",
         [
@@ -82,6 +88,9 @@ public static partial class AppGuide
         BrokerActionId.DisableSmbV1 => "Turns off SMBv1, an old way to share files that ransomware has used to spread. Very old network drives and printers may need it.",
         _ => Find(action)?.Purpose
     };
+
+    /// <summary>The page with this button, as the app calls it.</summary>
+    public static string PathTo(string id) => GuidePlace.To(Get(id)).Path!;
 
     public static string PlaceOf(string screen, string? tab) => tab is null ? screen : $"{screen} → {tab}";
 }

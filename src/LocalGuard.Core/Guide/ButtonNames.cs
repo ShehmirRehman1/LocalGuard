@@ -12,37 +12,30 @@ public static class ButtonNames
     public const string SeeEveryCheck = "All Checks";
 
     // Updates
-    public const string CheckForUpdates = "Check for Updates";
-    public const string CheckAgain = "Check Again";
+    public const string LookForUpdates = "Look for Updates";
+    public const string LookAgain = "Look Again";
+    public const string UpdateAll = "Update All";
+    public const string Update = "Update";
+    public const string Select = "Select";
     public const string UpdateSelected = "Update Selected";
-    public const string CheckOnlineForUpdates = "Check Online for Updates";
-    public const string InstallWindowsUpdates = "Install Windows Updates";
-    public const string UpdateWslKernel = "Update WSL Kernel";
-    public const string SelectAll = "Select all";
-    public const string SelectNone = "None";
-    public const string CloseOpenApps = "Close open apps for their update, then open them again";
-    public const string GoBackWhenBroken = "Put the old version back when an app no longer starts";
-    public const string OpenToTest = "Open each updated app for a moment to test it";
-    public const string ShowWhatsNew = "Show What's New";
-    public const string OpenMakersPage = "Open the Maker's Page";
-    public const string AllowRetrying = "Allow Retrying";
-    public const string UpdateThisPackage = "Update This Package";
-    public const string SkipVersion = "Skip Version";
+    public const string TryAgain = "Try Again";
+    public const string InstallWindowsUpdates = "Install All";
+    public const string UpdateWslKernel = "Update Linux";
+    public const string UpdateThisApp = "Update this app";
+    public const string ShowWhatsNew = "What is new";
+    public const string OpenMakersPage = "Maker's page";
+    public const string WebPage = "Web page";
+    public const string UpdateFromMaker = "Download";
+    public const string GoBack = "Go Back";
+    public const string AllowUpdates = "Allow";
+    public const string AddRule = "Add an App";
+    public const string SavePlan = "Save";
+    public const string TestAlert = "Send";
+
+    // Applications and Settings share these
+    public const string CheckForUpdates = "Check for Updates";
     public const string Pin = "Pin";
-    public const string Exclude = "Exclude";
-    public const string WebPage = "Web Page";
-    public const string MakersPage = "Maker's Page";
-    public const string UpdateFromMaker = "Update…";
-    public const string DryRun = "Dry-Run";
-    public const string RunPipeline = "Run Pipeline";
-    public const string PlanPreview = "Plan Preview";
-    public const string VerificationAndRollback = "Verification & Rollback";
-    public const string PipelineLogs = "Logs";
-    public const string SelectAllManagers = "Select All";
-    public const string ClearFilter = "Clear Filter (Run All)";
-    public const string RemoveSkip = "Remove Skip";
     public const string Unpin = "Unpin";
-    public const string EditRulesInSettings = "Add or remove in Settings →";
 
     // Security
     public const string MalwareScan = "Malware Scan";
@@ -59,7 +52,7 @@ public static class ButtonNames
     // Applications
     public const string Uninstall = "Uninstall…";
     public const string UninstallTicked = "Uninstall Ticked…";
-    public const string OpenInstallFolder = "Open Install Folder";
+    public const string OpenInstallFolder = "Its folder";
     public const string PinVersion = "Pin Version";
     public const string UpdateLinuxPackages = "Update Linux Packages";
     public const string ToggleAiServer = "Toggle";
@@ -91,11 +84,6 @@ public static class ButtonNames
 
     // Recovery
     public const string CreateRestorePoint = "Create Restore Point";
-    public const string ScheduleScan = "Schedule Scan";
-    public const string SafeAutoUpdate = "Safe Auto-Update";
-    public const string TestAlert = "Test Alert";
-    public const string RemoveScheduledScan = "Remove Scheduled Scan";
-    public const string RemoveAutoUpdateTask = "Remove Auto-Update Task";
     public const string SaveListOfThisPc = "Save List of This PC";
     public const string SaveToFile = "Save to a File…";
     public const string OpenFile = "Open a File…";
@@ -104,7 +92,6 @@ public static class ButtonNames
     public const string DeleteList = "Delete";
     public const string InstallTickedApps = "Install Ticked Apps";
     public const string InstallOne = "Install";
-    public const string RollBack = "Roll Back";
 
     // Activity
     public const string CopyAiBrief = "Copy AI Brief";

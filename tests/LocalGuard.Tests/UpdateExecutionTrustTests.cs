@@ -219,33 +219,6 @@ public sealed class UpdateExecutionTrustTests : IDisposable
     }
 
     [Fact]
-    public void UpdatesViewModel_UncheckedUpdate_StaysUncheckedAfterSearchIsCleared()
-    {
-        using var vm = ViewModel(new FakeBroker(), new FakeAdapter());
-        vm.UpdateFromSnapshot(Snapshot(User("alpha"), User("beta")));
-        vm.FilteredPlanRows.Single(r => r.Update.Id == "alpha").IsSelected = false;
-
-        vm.UpdateSearchQuery = "beta";
-        vm.UpdateSearchQuery = string.Empty;
-
-        Assert.False(vm.FilteredPlanRows.Single(r => r.Update.Id == "alpha").IsSelected);
-        Assert.True(vm.FilteredPlanRows.Single(r => r.Update.Id == "beta").IsSelected);
-    }
-
-    [Fact]
-    public async Task UpdatesViewModel_SearchWithNoMatches_DoesNotUpdateHiddenItems()
-    {
-        var adapter = new FakeAdapter();
-        using var vm = ViewModel(new FakeBroker(), adapter);
-        vm.UpdateFromSnapshot(Snapshot(User("alpha")));
-        vm.UpdateSearchQuery = "no-such-package";
-
-        await vm.ApplyUpdatePlanCommand.ExecuteAsync(null);
-
-        Assert.Empty(adapter.Upgraded);
-    }
-
-    [Fact]
     public async Task Pipeline_BrandNewVersion_IsLeftAloneUntilItIsOldEnough()
     {
         _db.SetUpdateWaitDays(3);
@@ -283,11 +256,6 @@ public sealed class UpdateExecutionTrustTests : IDisposable
 
     private MaintenanceExecutionService Service(IBrokerClient broker, FakeAdapter adapter, double freeGb = 100) =>
         new(broker, new PackageAdapterRegistry([adapter], NullLocalGuardLogger.Instance), _db, freeSystemDriveGb: () => freeGb);
-
-    private UpdatesViewModel ViewModel(IBrokerClient broker, FakeAdapter adapter) => new(
-        Service(broker, adapter), _db,
-        (_, _, _) => Task.FromResult(true), (_, _, _, _) => Task.FromResult(true),
-        () => [], _ => { }, () => true, () => { }, () => Task.CompletedTask, _ => { }, _ => { });
 
     private ChronologicalPipelineEngine Pipeline(IBrokerClient broker, FakeAdapter adapter, params PendingUpdateItem[] updates)
     {

@@ -115,7 +115,7 @@
             </Panel>
           </Grid>
           <StackPanel Margin="0,0,0,36" IsVisible="{Binding IsOne}">
-            <Image Width="{StaticResource LgPageIcon}" Height="{StaticResource LgPageIcon}" Margin="0,16,0,24" HorizontalAlignment="Center" Source="{Binding Icon, Converter={x:Static conv:PictureConverter.Instance}}" />
+            <Image Width="{StaticResource LgPageIcon}" Height="{StaticResource LgPageIcon}" Margin="0,16,0,24" HorizontalAlignment="Center" Source="{Binding Converter={x:Static conv:PictureConverter.Instance}}" />
             <TextBlock Classes="lg-type-one" Text="{Binding Title}" TextAlignment="Center" AutomationProperties.HeadingLevel="1" />
             <TextBlock Classes="lg-type-lead" Text="{Binding Lead}" TextAlignment="Center" Margin="0,4,0,0" IsVisible="{Binding HasLead}" />
                   <ItemsControl ItemsSource="{Binding Buttons}" IsVisible="{Binding HasButtons}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,24,0,0">

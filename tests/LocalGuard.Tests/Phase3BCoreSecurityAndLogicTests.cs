@@ -321,7 +321,7 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
         Assert.Single(everything.Items, i => i.Update.Id == "Microsoft.PowerShell");
         var gitChoco = everything.Items.Single(i => i.Update.Id == "git");
         Assert.Equal(PlanItemDisposition.SkippedOverlap, gitChoco.Disposition);
-        Assert.Contains("owned by preferred manager WinGet", gitChoco.Reason, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("gets its updates from WinGet", gitChoco.Reason, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(PlanItemDisposition.DeferredByLock, everything.Items.Single(i => i.Update.Id == "locked.app").Disposition);
         Assert.Equal(PlanItemDisposition.SkippedByPolicy, everything.Items.Single(i => i.Update.Id == "pinned.app").Disposition);
         Assert.Equal(PlanItemDisposition.SkippedByPolicy, everything.Items.Single(i => i.Update.Id == "skipped.app").Disposition);

@@ -38,27 +38,6 @@ public sealed class ScheduleTests
     public void EveryDay_HasTheNameWindowsExpects(string day, string name) =>
         Assert.Contains($"-Weekly -DaysOfWeek {name} -At '07:05'", BrokerSchedule.BuildScheduleScript(App, $"WEEKLY:{day}@07:05"), StringComparison.Ordinal);
 
-    [Fact]
-    public void BeforeAnUpdateScheduleIsSaved_PeopleReadWhatReallyHappens()
-    {
-        var spec = ActionConfirmationSpec.FromBrokerAction(BrokerActionId.ScheduleUnattendedUpdateTask, "WEEKLY:SUN@10:00|NOTIFY,CLEANUP,ONLY:WinGet+npm", "internal reason");
-        Assert.Equal("Every Sunday at 10:00", spec.Target);
-        Assert.Contains("Windows asks for permission at that moment", spec.WhatChanges, StringComparison.Ordinal);
-        Assert.Contains("Only from: WinGet, npm.", spec.WhatChanges, StringComparison.Ordinal);
-        Assert.Contains("caches", spec.WhatChanges, StringComparison.Ordinal);
-        Assert.DoesNotContain("installed apps", spec.WhatStaysUntouched, StringComparison.Ordinal); // they are what changes
-
-        Assert.DoesNotContain("caches", ActionConfirmationSpec.FromBrokerAction(BrokerActionId.ScheduleUnattendedUpdateTask, "DAILY@03:30|SILENT,NOCLEANUP", "x").WhatChanges, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void BeforeAScanScheduleIsSaved_PeopleReadThatNothingIsInstalled()
-    {
-        var spec = ActionConfirmationSpec.FromBrokerAction(BrokerActionId.ScheduleScanTask, "DAILY@09:30|OFFLINE,SILENT", "internal reason");
-        Assert.Equal("Every day at 09:30", spec.Target);
-        Assert.Contains("installs nothing", spec.WhatChanges, StringComparison.Ordinal);
-    }
-
     /// <summary>PowerShell also ends a text at the curly quotes that word processors use.</summary>
     [Theory]
     [InlineData('\'')]

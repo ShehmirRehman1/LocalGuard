@@ -62,7 +62,7 @@ public sealed class PageModelTests
         pages.Current!.Groups[0].ShowMoreCommand.Execute(null);
         pages.Offset = 240;
         pages.OpenRowCommand.Execute(pages.Current.Groups[0].Visible.ElementAt(4));
-        Assert.Equal(("updates/4", "updates", "updates", 0d), (pages.Path, pages.Root, pages.BackText, pages.Offset));
+        Assert.Equal(("updates/4", "updates", "Updates", 0d), (pages.Path, pages.Root, pages.BackText, pages.Offset));
 
         pages.BackCommand.Execute(null);
         Assert.Equal(("updates", 240d, true, false), (pages.Path, pages.Offset, pages.Current.Groups[0].IsOpen, pages.CanGoBack));

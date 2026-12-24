@@ -31,7 +31,7 @@ public sealed class UpdateAftercare(UpdateStartCheck startCheck, UpdateVerifier 
 
         if (!goBack || (update.SuggestedBrokerAction.HasValue && !mayAskForAdmin))
         {
-            result.Details = $"{update.Name} does not start after its update. {result.StartProblem} You can put version {update.CurrentVersion} back in Recovery → Rollback History.";
+            result.Details = $"{update.Name} does not start after its update. {result.StartProblem} You can put version {update.CurrentVersion} back in Updates → Installed lately.";
             return;
         }
 

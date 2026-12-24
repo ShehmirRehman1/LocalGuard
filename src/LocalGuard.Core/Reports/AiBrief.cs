@@ -60,7 +60,7 @@ public static class AiBrief
         ["packageManagers"] = string.Join(", ", scan.SoftwareInventory.DetectedManagers),
         ["spaceThatCanBeFreedMb"] = Math.Round(scan.Diagnostics.TotalReclaimableCacheMb),
         ["restorePoints"] = scan.RecoveryInfo.RestorePoints?.Count,
-        ["scheduledRuns"] = scan.RecoveryInfo.ScheduledScanSummary,
+        ["scheduledRuns"] = scan.RecoveryInfo.DescribePlannedRuns(),
         ["protectionsThatAreFine"] = string.Join(", ", scan.SecurityPosture.Checks.Where(c => c.Status == HealthStatus.Healthy).Select(c => c.Title))
     };
 

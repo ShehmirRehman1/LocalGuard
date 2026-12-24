@@ -140,9 +140,9 @@ public sealed class AccountAppsTests
     [Fact]
     public void Confirm_window_counts_the_updates_that_need_permission()
     {
-        Assert.Contains("no Windows Admin permission", UpdatesViewModel.DescribeAdminNeed(0, 3), StringComparison.Ordinal);
-        Assert.StartsWith("2 of 5", UpdatesViewModel.DescribeAdminNeed(2, 5), StringComparison.Ordinal);
-        Assert.StartsWith("Requires", UpdatesViewModel.DescribeAdminNeed(2, 2), StringComparison.Ordinal);
+        Assert.Contains("needs no permission", UpdatesViewModel.DescribeAdminNeed(0, 3), StringComparison.Ordinal);
+        Assert.Contains("2 of the 5", UpdatesViewModel.DescribeAdminNeed(2, 5), StringComparison.Ordinal);
+        Assert.Equal("Windows asks for permission once.", UpdatesViewModel.DescribeAdminNeed(2, 2));
     }
 
     private static PendingUpdateItem Admin(string id) =>

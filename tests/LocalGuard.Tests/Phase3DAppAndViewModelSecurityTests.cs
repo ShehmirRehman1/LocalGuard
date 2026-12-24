@@ -155,12 +155,8 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         using var env = new AppTestEnv();
 
         env.Main.Settings.SelectedUpdateScope = UpdateScope.SecurityOnly;
-        Assert.Equal(UpdateScope.SecurityOnly, env.Main.Updates.SelectedScope);
-
         env.Main.Settings.IncludePreviews = true;
-        env.Main.Updates.SelectedScope = UpdateScope.Everything;
-        Assert.Equal(UpdateScope.Everything, env.Main.Settings.SelectedUpdateScope);
-        Assert.Equal(new UpdateChoices(UpdateScope.Everything, IncludePreviews: true), env.Db.GetUpdateChoices());
+        Assert.Equal(new UpdateChoices(UpdateScope.SecurityOnly, IncludePreviews: true), env.Db.GetUpdateChoices());
     }
 
     [Fact]
@@ -231,27 +227,6 @@ public sealed class Phase3DAppAndViewModelSecurityTests
     }
 
     [Fact]
-    public void RecoveryViewModel_BuildScheduleSpec_RejectsInvalidTimeAndHandlesNulls()
-    {
-        using var env = new AppTestEnv();
-
-        env.Main.Recovery.SelectedScheduleFrequency = "WEEKLY";
-        env.Main.Recovery.SelectedScheduleDay = "MON";
-        env.Main.Recovery.ScheduleTimeText = "09:30";
-        Assert.Equal("WEEKLY:MON@09:30", env.Main.Recovery.BuildScheduleSpec());
-
-        env.Main.Recovery.ScheduleTimeText = "99:99";
-        Assert.Null(env.Main.Recovery.BuildScheduleSpec());
-
-        env.Main.Recovery.ScheduleTimeText = null!;
-        Assert.Null(env.Main.Recovery.BuildScheduleSpec());
-
-        env.Main.Recovery.ScheduleTimeText = "10:00";
-        env.Main.Recovery.SelectedScheduleDay = "INVALID";
-        Assert.Null(env.Main.Recovery.BuildScheduleSpec());
-    }
-
-    [Fact]
     public void ShellLauncher_BlocksNonHttpsUrlsAndPathTraversalAndExecutables()
     {
         Assert.True(ShellLauncher.TryValidateHttpsUrl("https://github.com/example/repo", out _, out _));
@@ -286,7 +261,7 @@ public sealed class Phase3DAppAndViewModelSecurityTests
     }
 
     [Fact]
-    public async Task UpdatesDiagnosticsPipelineViewModels_RequireConfirmationBeforeMutations()
+    public async Task UpdatesAndDiagnostics_RequireConfirmationBeforeMutations()
     {
         using var env = new AppTestEnv();
         var prompts = 0;
@@ -299,17 +274,10 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         await env.Main.RunQuickLocalScanCommand.ExecuteAsync(null);
         await env.Main.Diagnostics.CleanUserPathCommand.ExecuteAsync(null);
         await env.Main.Diagnostics.RestoreUserPathCommand.ExecuteAsync(null);
-        await env.Main.Pipeline.RunFullSafePipelineCommand.ExecuteAsync(null);
-        await env.Main.Pipeline.RollbackVerificationItemCommand.ExecuteAsync(new PipelineVerificationItem
-        {
-            Name = "Git",
-            Id = "Git.Git",
-            Source = "WinGet",
-            RollbackVersion = "2.48.0"
-        });
-        await env.Main.Updates.ApplyUpdatePlanCommand.ExecuteAsync(null);
+        await env.Main.Updates.GoBackAsync(new PackageRollbackRecord { PackageName = "Git", PackageId = "Git.Git", Source = "WinGet", PreviousVersion = "2.48.0", NewVersion = "2.49.0" });
+        await env.Main.Updates.UpdateAllAsync();
 
-        Assert.Equal(5, prompts);
+        Assert.Equal(4, prompts);
         Assert.Empty(env.Broker.SingleCalls);
         Assert.Empty(env.Broker.BatchCalls);
     }
@@ -338,7 +306,6 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         using var env = new AppTestEnv();
         await env.Main.RunQuickLocalScanCommand.ExecuteAsync(null);
 
-        env.Main.Updates.UpdateSearchQuery = null!;
         env.Main.Applications.AppSearchQuery = null!;
         env.Main.Applications.SelectedAppSource = null!;
         env.Main.Hardware.DriverSearchQuery = null!;
@@ -350,7 +317,6 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         env.Main.Settings.ActivateLicenseCommand.Execute(null);
 
         Assert.True(env.Main.Applications.FilteredApplications.Count >= 0);
-        Assert.True(env.Main.Updates.FilteredPlanItems.Count >= 0);
     }
 
     [Fact]

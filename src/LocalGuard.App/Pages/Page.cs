@@ -1,3 +1,4 @@
+using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -114,6 +115,9 @@ public sealed class Page
     /// <summary>One line below the title.</summary>
     public string Lead { get; init; } = string.Empty;
     public PageIcon? Icon { get; init; }
+
+    /// <summary>The picture of an installed app. Goes before <see cref="Icon"/>.</summary>
+    public IImage? Picture { get; init; }
     public Score? Score { get; init; }
 
     public IReadOnlyList<PageButton> Buttons
@@ -140,6 +144,7 @@ public sealed class Page
     /// <summary>True when a person would see no difference. What a click does is not compared, so actions look up what they need when they run.</summary>
     public bool LooksLike(Page other) =>
         (Kind, Title, Lead, Icon, Score) == (other.Kind, other.Title, other.Lead, other.Icon, other.Score) &&
+        ReferenceEquals(Picture, other.Picture) &&
         Buttons.Select(b => (b.Text, b.Role)).SequenceEqual(other.Buttons.Select(b => (b.Text, b.Role))) &&
         (Hint is null ? other.Hint is null : other.Hint is not null && Hint.LooksLike(other.Hint)) &&
         Groups.Count == other.Groups.Count && Groups.Zip(other.Groups).All(g => g.First.LooksLike(g.Second));

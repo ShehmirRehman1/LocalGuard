@@ -34,7 +34,6 @@ public sealed class NothingHiddenTests
         ["DeviceScanSnapshot.Id"] = "Only names the scan in the database. The log page shows it with every line of that scan.",
         ["DeviceScanSnapshot.OsPlatform"] = "The Hardware page shows the edition and version instead.",
         ["SecurityPosture.ExploitProtectionEnabled"] = "The Security page shows ExploitProtectionSummary, which says it in words.",
-        ["RecoveryInfo.ScheduledScanEnabled"] = "The Recovery page shows ScheduledScanSummary, which says it in words.",
         ["DiagnosticFinding.Safety"] = "The confirmation window shows how safe the action itself is.",
         ["DiskHealthInfo.DriveKey"] = "Private fingerprint of the drive. It must never leave the database.",
         ["SecurityCheckResult.Safety"] = "The confirmation window shows how safe the action itself is.",
@@ -46,7 +45,6 @@ public sealed class NothingHiddenTests
         ["SoftwareOverlap.CanonicalId"] = "Internal name used to find duplicates.",
         ["SoftwareOverlap.IsConflict"] = "Decides how serious the finding is.",
         ["CacheFootprintItem.Exists"] = "Folders that do not exist are not listed.",
-        ["PendingUpdateItem.IsTruncated"] = "The update plan gives it as the reason for not updating."
     };
 
     private static readonly Dictionary<string, string> UnusedMembers = new(StringComparer.Ordinal)

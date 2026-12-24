@@ -23,10 +23,17 @@ public static class ScreenNames
 /// <summary>The tabs of the pages.</summary>
 public static class TabNames
 {
-    public const string Available = "Available";
-    public const string Pipeline = "Pipeline";
-    public const string Rules = "Rules";
-    public const string History = "History";
+    public const string Apps = "Apps";
+    public const string Store = "Microsoft Store";
+    public const string Windows = "Windows";
+    public const string DriverUpdates = "Drivers";
+    public const string Developers = "For developers";
+    public const string NeedYou = "Need you";
+    public const string Automatic = "Automatic updates";
+    public const string UpdateOptions = "Update options";
+    public const string UpdateSources = "Package managers";
+    public const string Rules = "Apps with a rule";
+    public const string InstalledLately = "Installed lately";
 
     public const string Posture = "Posture";
     public const string Vulnerabilities = "Vulnerabilities";
@@ -49,9 +56,8 @@ public static class TabNames
     public const string PathAndEnvironment = "PATH & Environment";
     public const string SystemRepair = "System Repair";
 
-    public const string RestoreAndSchedule = "Restore & Schedule";
+    public const string RestorePoints = "Restore Points";
     public const string SetupLists = "Setup Lists";
-    public const string RollbackHistory = "Rollback History";
 
     public const string Changes = "Changes";
     public const string AuditTrail = "Audit Trail";
@@ -66,7 +72,7 @@ public static class SettingNames
     public const string WhatToUpdate = "What to Update";
     public const string PreviewVersions = "Also Offer Preview Versions";
     public const string WaitForNewVersions = "Wait Before Installing Brand-New Versions";
-    public const string MeteredInternet = "Scheduled Updates on Metered Internet";
+    public const string MeteredInternet = "Use limited internet";
     public const string ScansKept = "Scan History Kept";
     public const string KeepInTray = "Keep Running in System Tray";
     public const string Anonymize = "Anonymize AI Briefs & Reports";
@@ -74,13 +80,18 @@ public static class SettingNames
     public const string RefreshInTray = "In-App Refresh While in Tray";
     public const string CheckOwnUpdates = "Check for LocalGuard Updates During Online Scans";
 
-    public const string RestorePointFirst = "Create Restore Point First";
-    public const string CleanAfterUpdates = "Clean Safe Package Caches After Updates";
+    public const string RestorePointFirst = "Make a restore point first";
+    public const string CloseOpenApps = "Close open apps and open them again";
+    public const string GoBackWhenBroken = "Go back when an app no longer starts";
+    public const string OpenToTest = "Open each app once to test it";
+    public const string CleanAfterUpdates = "Clean up afterwards";
 
     public const string AlsoCleanWindows = "Also clean Windows Temp & outdated update files";
 
-    public const string ScheduleFrequency = "Frequency";
-    public const string ScheduleOnline = "Check Online Updates (Scheduled Scan)";
-    public const string ScheduleAlert = "Send Windows Alert on Findings or Updates";
-    public const string ScheduleClean = "Clean Safe Package Caches (Auto-Update)";
+    public const string ScanByItself = "Scan by itself";
+    public const string UpdateByItself = "Update by itself";
+    public const string PlannedDay = "Day";
+    public const string PlannedTime = "Time";
+    public const string ScheduleOnline = "Look online for new versions";
+    public const string ScheduleAlert = "Tell me when something is found";
 }

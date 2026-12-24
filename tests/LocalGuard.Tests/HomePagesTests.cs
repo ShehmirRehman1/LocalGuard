@@ -183,17 +183,6 @@ public sealed class HomePagesTests
         home.Show(scan, null);
         home.OwnUpdate = "Version 9 is ready.";
         home.StorageWarning = "The file was damaged and deleted.";
-        var pages = new Dictionary<string, Page>(StringComparer.Ordinal);
-        var open = new Queue<string>(["home"]);
-        while (open.TryDequeue(out var path))
-        {
-            if (!path.StartsWith("home", StringComparison.Ordinal) || pages.ContainsKey(path)) continue;
-            var page = home.Build(path)!;
-            pages[path] = page;
-            foreach (var group in page.Groups) group.IsOpen = true;
-            foreach (var row in page.Groups.SelectMany(g => g.Visible).Append(page.Hint).OfType<Row>().Where(r => r.Path is not null)) open.Enqueue(row.Path!);
-        }
-
-        return pages;
+        return PageCrawler.Crawl(home, "home");
     }
 }

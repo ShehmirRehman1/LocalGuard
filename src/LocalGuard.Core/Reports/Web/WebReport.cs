@@ -54,7 +54,7 @@ public static class WebReport
     {
         if (item.Place?.AppScreen is not { } screen) return null;
         var (step, entry) = (1, item.Place.Entry);
-        var isOnOtherTab = item.Place.Tab is { } tab && screen.Tabs[0].Name != tab;
+        var isOnOtherTab = item.Place.Tab is not null;
         int? tabAt = isOnOtherTab ? ++step : null;
         int? rowAt = item.RowName is null ? null : ++step;
         int? menuButtonAt = entry is { IsInMenu: true } ? ++step : null;

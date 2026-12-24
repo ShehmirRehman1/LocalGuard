@@ -16,39 +16,6 @@ namespace LocalGuard.Tests;
 public sealed class UxRedesignRegressionTests
 {
     [Fact]
-    public void PreScanState_IsHonestOnUpdates()
-    {
-        var tempDir = Path.Combine(Path.GetTempPath(), $"lg-ux-prescan-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(tempDir);
-        var db = new LocalGuardDb(Path.Combine(tempDir, "localguard.db"));
-        db.Initialize();
-        try
-        {
-            var registry = new PackageAdapterRegistry([], NullLocalGuardLogger.Instance);
-            var exec = new MaintenanceExecutionService(new NoOpBrokerClient(), registry, db);
-            using var updates = new UpdatesViewModel(
-                exec,
-                db,
-                (_, _, _) => Task.FromResult(true),
-                (_, _, _, _) => Task.FromResult(true),
-                () => [],
-                _ => { },
-                () => true,
-                () => { },
-                () => Task.CompletedTask,
-                _ => { },
-                _ => { });
-
-            Assert.False(updates.CanApplyUpdates);
-            Assert.True(updates.ShowOfflineBanner);
-        }
-        finally
-        {
-            TryDeleteDir(tempDir);
-        }
-    }
-
-    [Fact]
     public void BrokerErrorTranslator_ClassifiesTruthfullyAndStripsRawProcessPaths()
     {
         Assert.Equal(ToastSeverity.Success, BrokerErrorTranslator.ClassifyStatusMessage("5 succeeded, 0 failed"));
@@ -133,92 +100,6 @@ public sealed class UxRedesignRegressionTests
 
             diag.NonEmptyCacheRows[1].IsSelectedForCleanup = false;
             Assert.False(diag.CanCleanCaches);
-        }
-        finally
-        {
-            TryDeleteDir(tempDir);
-        }
-    }
-
-    [Fact]
-    public void UpdatesViewModel_SelectiveCheckboxesExcludeUncheckedAndPinSyncsAcrossTabs()
-    {
-        var tempDir = Path.Combine(Path.GetTempPath(), $"lg-ux-upd-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(tempDir);
-        var db = new LocalGuardDb(Path.Combine(tempDir, "localguard.db"));
-        db.Initialize();
-        try
-        {
-            var registry = new PackageAdapterRegistry([], NullLocalGuardLogger.Instance);
-            var exec = new MaintenanceExecutionService(new NoOpBrokerClient(), registry, db);
-            var pinnedChangedCount = 0;
-
-            var apps = new ApplicationsViewModel(
-                registry,
-                (_, _, _) => Task.CompletedTask,
-                exec,
-                db,
-                (_, _, _, _) => Task.FromResult(true),
-                () => true,
-                () => { },
-                () => Task.CompletedTask,
-                _ => { },
-                () => { });
-
-            using var updates = new UpdatesViewModel(
-                exec,
-                db,
-                (_, _, _) => Task.FromResult(true),
-                (_, _, _, _) => Task.FromResult(true),
-                () => [],
-                _ => { },
-                () => true,
-                () => { },
-                () => Task.CompletedTask,
-                _ => { },
-                _ => { },
-                onPinnedChanged: () =>
-                {
-                    pinnedChangedCount++;
-                    apps.ReloadPinnedPackages();
-                });
-
-            var itemA = new PendingUpdateItem
-            {
-                Name = "Tool A",
-                Id = "tool.a",
-                CurrentVersion = "1.0.0",
-                AvailableVersion = "1.1.0",
-                Source = "winget"
-            };
-            var itemB = new PendingUpdateItem
-            {
-                Name = "Tool B",
-                Id = "tool.b",
-                CurrentVersion = "2.0.0",
-                AvailableVersion = "2.1.0",
-                Source = "winget"
-            };
-
-            updates.UpdateFromSnapshot(new DeviceScanSnapshot
-            {
-                Updates = new UpdateSummary
-                {
-                    OnlineChecksPerformed = true,
-                    PendingUpdates = [itemA, itemB]
-                }
-            });
-
-            Assert.Equal("Update Selected (2)", updates.ApprovedActionLabel);
-            Assert.True(updates.CanApplyUpdates);
-
-            updates.FilteredPlanRows[0].IsSelected = false;
-            Assert.Equal("Update Selected (1)", updates.ApprovedActionLabel);
-
-            updates.PinFromPlanCommand.Execute(itemB);
-            Assert.Equal(1, pinnedChangedCount);
-            Assert.Single(apps.PinnedPackages);
-            Assert.Equal("tool.b", apps.PinnedPackages[0].PackageId);
         }
         finally
         {

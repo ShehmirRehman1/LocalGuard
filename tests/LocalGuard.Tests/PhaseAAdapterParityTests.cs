@@ -184,9 +184,9 @@ public sealed class PhaseAAdapterParityTests
             var tsItem = Assert.Single(plan.Items, i => i.Update.Id == "typescript");
             var truncItem = Assert.Single(plan.Items, i => i.Update.Id == "Vendor.VeryLong…");
             Assert.Equal(PlanItemDisposition.SkippedByPolicy, tsItem.Disposition);
-            Assert.Contains("Pinned", tsItem.Reason, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("stay at version", tsItem.Reason, StringComparison.OrdinalIgnoreCase);
             Assert.Equal(PlanItemDisposition.SkippedByPolicy, truncItem.Disposition);
-            Assert.Contains("verify exact ID", truncItem.Reason, StringComparison.Ordinal);
+            Assert.Contains("cut off", truncItem.Reason, StringComparison.Ordinal);
 
             db.UnpinPackage("npm", "typescript");
             Assert.Empty(db.GetPinnedPackages());
