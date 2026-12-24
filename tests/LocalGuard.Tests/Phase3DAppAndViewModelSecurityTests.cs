@@ -1,10 +1,12 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using LocalGuard.App;
 using LocalGuard.App.Converters;
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Advisories;
+using LocalGuard.Core.Advisories.Feed;
 using LocalGuard.Core.Licensing;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
@@ -376,15 +378,28 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         Assert.True(env.Main.IsBackgroundCheckDue(now.AddDays(-2))); // the clock was wrong before
     }
 
+    [Fact]
+    public async Task BackgroundCheck_ShowsAnAttackOnce_ThroughTheGivenSender()
+    {
+        var hole = new HoleRange { Before = "2.50.0", Ids = ["CVE-2026-0001"], Exploited = ["CVE-2026-0001"], Severity = FindingSeverity.High };
+        using var env = new AppTestEnv(list: new HoleFeed { GeneratedUtc = DateTimeOffset.UtcNow, Products = [new HoleProduct { Id = "git", Name = "Git", PackageIds = ["Git.Git"], Holes = [hole] }] });
+
+        await env.Main.RunBackgroundCheckAsync();
+        await env.Main.RunBackgroundCheckAsync();
+
+        Assert.Equal("Attackers are using a hole in Git", Assert.Single(env.Shown).Title);
+    }
+
     private sealed class AppTestEnv : IDisposable
     {
         private readonly string _tempDir;
+        public List<(string Title, string Body)> Shown { get; } = [];
         public LocalGuardDb Db { get; }
         public StubOsHwProvider OsHw { get; } = new();
         public StubBrokerClient Broker { get; } = new();
         public MainViewModel Main { get; }
 
-        public AppTestEnv(bool withDamagedDatabase = false)
+        public AppTestEnv(bool withDamagedDatabase = false, HoleFeed? list = null)
         {
             _tempDir = Path.Combine(Path.GetTempPath(), $"lg-app-test-{Guid.NewGuid():N}");
             Directory.CreateDirectory(_tempDir);
@@ -393,7 +408,10 @@ public sealed class Phase3DAppAndViewModelSecurityTests
             Db = new LocalGuardDb(database);
             Db.SetUpdateWaitDays(0);
 
-            var advisories = new LocalAdvisoryService(_tempDir);
+            using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+            var store = new HoleFeedStore(_tempDir, publicKeySpki: key.ExportSubjectPublicKeyInfo());
+            if (list is not null) File.WriteAllBytes(store.FilePath, HoleFeedEnvelope.Pack(list, key));
+            var advisories = new LocalAdvisoryService(_tempDir, feedStore: store);
             var registry = new PackageAdapterRegistry([], NullLocalGuardLogger.Instance);
             var orchestrator = new DeviceScanOrchestrator(
                 OsHw,
@@ -416,7 +434,11 @@ public sealed class Phase3DAppAndViewModelSecurityTests
                 advisories,
                 new SafeCacheCleaner(Db, () => [], NullLocalGuardLogger.Instance),
                 new PathRepairService(Db, new FakeUserPath(), NullLocalGuardLogger.Instance),
-                new LocalNotificationService(NullLocalGuardLogger.Instance),
+                new LocalNotificationService(NullLocalGuardLogger.Instance, (title, body, _) =>
+                {
+                    Shown.Add((title, body));
+                    return Task.FromResult((true, "Shown."));
+                }),
                 execution,
                 registry,
                 pipeline,

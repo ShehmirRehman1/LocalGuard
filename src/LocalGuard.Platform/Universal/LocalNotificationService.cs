@@ -12,7 +12,9 @@ namespace LocalGuard.Platform.Universal;
 /// Shows notifications through the operating system, without a server (Windows Toast, macOS osascript, Linux notify-send)
 /// with zero cloud push services or external servers.
 /// </summary>
-public sealed class LocalNotificationService(ILocalGuardLogger? logger = null)
+/// <param name="logger">Where problems are written down.</param>
+/// <param name="show">Shows the text in another way than through the operating system.</param>
+public sealed class LocalNotificationService(ILocalGuardLogger? logger = null, Func<string, string, CancellationToken, Task<(bool Succeeded, string Summary)>>? show = null)
 {
     private readonly ILocalGuardLogger _logger = logger ?? NullLocalGuardLogger.Instance;
 
@@ -80,6 +82,7 @@ public sealed class LocalNotificationService(ILocalGuardLogger? logger = null)
 
         try
         {
+            if (show is not null) return await show(cleanTitle, cleanBody, ct).ConfigureAwait(false);
             if (OperatingSystem.IsWindows())
             {
                 using (var senders = Registry.CurrentUser.CreateSubKey(Senders)) IntroduceSender(senders);

@@ -249,7 +249,7 @@ public sealed class PhaseFAppUpdatesAndGuiParityTests
                 new LocalGuard.Core.Advisories.LocalAdvisoryService(), db);
             var pipeline = new ChronologicalPipelineEngine(orchestrator, bundle.Broker, bundle.Registry, db);
             var vm = new RecoveryViewModel(
-                db, pipeline, new LocalNotificationService(),
+                db, pipeline, new LocalNotificationService(show: (_, _, _) => Task.FromResult((true, "Shown."))),
                 (_, _, _) => Task.CompletedTask,
                 new SetupInstaller((_, _, _) => Task.FromResult(new BrokerBatchResult()), (_, _, _, _) => Task.FromResult(new ProcessRunResult(false, -1, "", "", false)), () => { }),
                 _ => Task.FromResult(false),
