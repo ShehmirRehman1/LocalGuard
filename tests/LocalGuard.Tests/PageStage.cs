@@ -8,6 +8,7 @@ using LocalGuard.Platform;
 using LocalGuard.Platform.Adapters;
 using LocalGuard.Platform.Uninstall;
 using LocalGuard.Platform.Universal;
+using LocalGuard.Platform.Windows;
 
 namespace LocalGuard.Tests;
 
@@ -30,6 +31,21 @@ internal sealed class PageStage : IDisposable
     public UpdatesPages UpdatesPages { get; }
     public AppsPages AppsPages { get; }
 
+    public List<BrokerBatchRequest> Batches { get; } = [];
+    public ChosenFile? FileToOpen { get; set; }
+    public byte[]? Saved { get; private set; }
+    public List<CachePlace> Caches { get; } = [];
+    public PretendBin Bin { get; } = new();
+    public FakeUserPath UserPath { get; } = new();
+    public StorageViewModel Storage { get; }
+    public SpaceFinderViewModel Finder { get; } = new();
+    public PcViewModel Pc { get; }
+    public PathViewModel PathFolders { get; }
+    public AppListsViewModel Lists { get; }
+    public StoragePages StoragePages { get; }
+    public PcPages PcPages { get; }
+    public List<Row> Problems { get; } = [];
+
     public PageStage(Func<LocalGuardDb, string, UninstallService>? uninstaller = null, params IPackageManagerAdapter[] managers)
     {
         Db = new LocalGuardDb(Path.Combine(Dir, "t.db"));
@@ -37,7 +53,9 @@ internal sealed class PageStage : IDisposable
         Shell = new Shell
         {
             Confirm = spec => { Asked = spec; return Task.FromResult(Agrees); }, LookOnline = () => Do("online"), Rescan = () => Do("scan"), Stop = () => Did.Add("stop"), Work = () => Work, OpenPage = path => Did.Add(path),
-            Notify = (text, _) => Did.Add(text), RunAsAdmin = (action, _, _) => { Did.Add($"{action}"); return Task.FromResult(true); }
+            Notify = (text, _) => Did.Add(text), RunAsAdmin = (action, _, _) => { Did.Add($"{action}"); return Task.FromResult(new BrokerResult { Succeeded = true }); },
+            RunManyAsAdmin = batch => { Batches.Add(batch); return Task.FromResult(new BrokerBatchResult { Succeeded = true, CompletedCount = batch.Steps.Count }); },
+            OpenFile = _ => Task.FromResult(FileToOpen), SaveFile = (choice, content) => { Saved = content; return Task.FromResult<string?>($"{choice.Name}.{choice.Extension}"); }
         };
         Registry = new PackageAdapterRegistry(managers, NullLocalGuardLogger.Instance);
         var executor = new MaintenanceExecutionService(new AppTestEnv.StubBrokerClient(), Registry, Db, freeSystemDriveGb: () => 100);
@@ -50,6 +68,13 @@ internal sealed class PageStage : IDisposable
         UpdatesPages = new UpdatesPages(Updates, Schedule, pictures, Shell, [new UpdateSource("WinGet", "WinGet"), new UpdateSource("npm", "npm")]);
         Apps = new AppsViewModel(Registry, executor, Db, Shell, uninstaller?.Invoke(Db, Dir));
         AppsPages = new AppsPages(Apps, Updates, UpdatesPages, pictures, Shell);
+        Storage = new StorageViewModel(new SafeCacheCleaner(Db, () => Caches, isRunning: _ => false), Db, Shell, new RecycleBinCleaner(Db, Bin, NullLocalGuardLogger.Instance));
+        Pc = new PcViewModel(Db, Shell);
+        PathFolders = new PathViewModel(new PathRepairService(Db, UserPath), Shell);
+        Lists = new AppListsViewModel(Db, new SetupInstaller((batch, _, _) => { Batches.Add(batch); return Task.FromResult(new BrokerBatchResult { FailedCount = batch.Steps.Count, FailureReason = "The source did not answer." }); },
+            (file, arguments, _, _) => { Did.Add($"{file} {string.Join(' ', arguments)}"); return Task.FromResult(new ProcessRunResult(false, 1, string.Empty, "No such app.", false)); }, () => { }), Shell);
+        StoragePages = new StoragePages(Storage, Finder, Shell);
+        PcPages = new PcPages(Pc, PathFolders, Lists, pictures, Shell, _ => Problems);
     }
 
     private Task Do(string what)
@@ -63,9 +88,13 @@ internal sealed class PageStage : IDisposable
         Updates.UpdateFromSnapshot(scan);
         Schedule.UpdateFromSnapshot(scan);
         Apps.UpdateFromSnapshot(scan);
+        Storage.UpdateFromSnapshot(scan);
+        PathFolders.Read();
+        Lists.UpdateFromSnapshot(scan);
+        Pc.UpdateFromSnapshot(scan);
     }
 
-    public Page At(string path) => new IPageSource[] { UpdatesPages, AppsPages }.Select(s => s.Build(path)).First(p => p is not null)!;
+    public Page At(string path) => new IPageSource[] { UpdatesPages, AppsPages, StoragePages, PcPages }.Select(s => s.Build(path)).First(p => p is not null)!;
 
     public void Dispose()
     {

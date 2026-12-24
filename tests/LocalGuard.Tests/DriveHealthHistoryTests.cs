@@ -81,8 +81,8 @@ public sealed class DriveHealthHistoryTests : IDisposable
     public void OldAdminCheck_DoesNotOverwriteAFreshReading()
     {
         var snapshot = new DeviceScanSnapshot();
-        snapshot.HardwareInfo.Disks.Add(new DiskHealthInfo { Name = "Fresh SSD", IsPhysicalDisk = true, WearPercent = 9, TemperatureCelsius = 40, HealthReadUtc = Start });
-        snapshot.HardwareInfo.Disks.Add(new DiskHealthInfo { Name = "Old SATA", IsPhysicalDisk = true });
+        snapshot.HardwareInfo.Disks.Add(new DiskHealthInfo { Name = "Fresh SSD", WearPercent = 9, TemperatureCelsius = 40, HealthReadUtc = Start });
+        snapshot.HardwareInfo.Disks.Add(new DiskHealthInfo { Name = "Old SATA" });
 
         PrivilegedProbeApplier.TryApplyJson(snapshot, """
             {"CapturedUtc":"2025-06-01T00:00:00Z","Disks":[{"FriendlyName":"Fresh SSD","Wear":2,"Temperature":70},{"FriendlyName":"Old SATA","Wear":11}]}

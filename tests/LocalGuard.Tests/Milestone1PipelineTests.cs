@@ -248,7 +248,7 @@ public sealed class Milestone1PipelineTests
                 new OsInfo { Platform = "Windows", Edition = "Windows 11 Pro", Version = "25H2", Build = "26200.1000", LifecycleStatus = OsLifecycleStatus.Supported },
                 new HardwareInfo
                 {
-                    Disks = [new DiskHealthInfo { Name = OperatingSystem.IsWindows() ? "Volume C:" : "/", MediaType = "NTFS", HealthStatusText = "Healthy", Status = HealthStatus.Healthy, TotalSizeGb = 500, FreeSpaceGb = freeGb }]
+                    Disks = [new DiskHealthInfo { Name = OperatingSystem.IsWindows() ? "Volume C:" : "/", IsLogicalVolume = true, MediaType = "NTFS", HealthStatusText = "Healthy", Status = HealthStatus.Healthy, TotalSizeGb = 500, FreeSpaceGb = freeGb }]
                 }));
     }
 

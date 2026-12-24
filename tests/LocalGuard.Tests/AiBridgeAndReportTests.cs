@@ -45,7 +45,7 @@ public sealed class AiBridgeAndReportTests
         Assert.Equal(AiBrief.Format, root.GetProperty("format").GetString());
         Assert.Contains("Hidden in this report", root.GetProperty("privacy").GetString(), StringComparison.Ordinal);
 
-        Assert.Contains("Create Restore Point", json, StringComparison.Ordinal);
+        Assert.Contains(LocalGuard.Core.Guide.ButtonNames.CreateRestorePoint, json, StringComparison.Ordinal);
         Assert.Contains("→", json, StringComparison.Ordinal);
         Assert.DoesNotContain("\\u2192", json, StringComparison.Ordinal);
         Assert.DoesNotContain("MY-SECRET-HOST", json, StringComparison.Ordinal);

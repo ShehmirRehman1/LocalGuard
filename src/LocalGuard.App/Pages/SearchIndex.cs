@@ -35,9 +35,8 @@ public static class SearchIndex
         ScreenNames.Updates => PageIcon.Update,
         ScreenNames.Security => PageIcon.Shield,
         ScreenNames.Apps => PageIcon.Apps,
-        ScreenNames.Hardware => PageIcon.Computer,
-        ScreenNames.Cleanup => PageIcon.Repair,
-        ScreenNames.Recovery => PageIcon.Restore,
+        ScreenNames.Storage => PageIcon.Drive,
+        ScreenNames.ThisPc => PageIcon.Computer,
         ScreenNames.Activity => PageIcon.Time,
         _ => PageIcon.Settings
     };

@@ -75,6 +75,9 @@ public sealed class HomePages(HomeActions actions) : IPageSource
         _ => null
     };
 
+    /// <summary>The open problems of one part of the app, for the top of its first page.</summary>
+    public IEnumerable<Row> ProblemsOf(string screen) => Problems.Where(p => p.Place?.Screen == screen).Select(p => new Row(p.Id, p.Title) { Icon = IconOf(p), Path = PathOf(p) });
+
     public static string PathOf(TodoItem item) => Problem + item.Id;
 
     public static PageIcon IconOf(TodoItem item) => item.Icon switch
@@ -244,7 +247,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
     private Fix? FixFor(TodoItem item)
     {
         if (_scan is not { } scan) return null;
-        if (item.Id == "updates.unknown") return new Fix("Look Online", actions.LookOnline);
+        if (item.Id == "updates.unknown") return new Fix(ButtonNames.LookForUpdates, actions.LookOnline);
         if (item.Id == "coverage.gaps") return item.Place?.Entry?.Id == "ProbeFirmware" ? new Fix("Allow", () => actions.Run(BrokerActionId.CollectPrivilegedHardwareProbe, null, item.Title)) : new Fix(ButtonNames.ScanPc, actions.Scan);
 
         const string security = "security.";

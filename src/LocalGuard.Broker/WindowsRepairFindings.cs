@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
 
 namespace LocalGuard.Broker;
@@ -58,12 +59,12 @@ internal static partial class WindowsRepairFindings
         }
 
         if (!isFinished) return (true, NotReadable);
-        if (repairs && lost.Count > 0) return (false, $"Windows could not repair {Name(lost)}. Use \"Repair Windows System Image\", then try again.");
+        if (repairs && lost.Count > 0) return (false, $"Windows could not repair {Name(lost)}. Use \"{ButtonNames.RestoreImage}\", then try again.");
         found.UnionWith(lost);
         if (found.Count == 0) return (true, "Windows found no damaged system files.");
         return repairs
             ? (true, $"Windows found and repaired {Name(found)}.")
-            : (false, $"Windows found {Name(found)}. Use \"Repair Windows System Files\" next.");
+            : (false, $"Windows found {Name(found)}. Use \"{ButtonNames.RunRepair}\" next.");
     }
 
     private static string Name(SortedSet<string> files) =>
@@ -73,8 +74,8 @@ internal static partial class WindowsRepairFindings
         output.Split('\n', StringSplitOptions.TrimEntries).LastOrDefault(l => l is "Healthy" or "Repairable" or "NonRepairable") switch
         {
             "Healthy" when isDeep => (true, "Windows found no damage in its system image."),
-            "Healthy" => (true, "Windows has no damage of its system image on record. The deep scan looks for new damage."),
-            "Repairable" => (false, "The system image of Windows is damaged and can be repaired. Use \"Repair Windows System Image\" next."),
+            "Healthy" => (true, "Windows has no damage of its system image on record. The thorough check looks for new damage."),
+            "Repairable" => (false, $"The system image of Windows is damaged and can be repaired. Use \"{ButtonNames.RestoreImage}\" next."),
             "NonRepairable" => (false, "The system image of Windows is damaged and cannot be repaired. Windows has to be installed again; your files can stay."),
             _ => (true, NotReadable)
         };

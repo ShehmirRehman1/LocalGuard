@@ -10,10 +10,9 @@ public static class FindingPlaces
 {
     private static readonly GuidePlace Posture = new(ScreenNames.Security, TabNames.Posture);
     private static readonly GuidePlace Startup = new(ScreenNames.Security, TabNames.StartupAndNetwork);
-    private static readonly GuidePlace Drives = new(ScreenNames.Hardware, TabNames.StorageAndSystem);
-    private static readonly GuidePlace Drivers = new(ScreenNames.Hardware, TabNames.Drivers);
-    private static readonly GuidePlace Reliability = new(ScreenNames.Hardware, TabNames.Reliability);
-    private static readonly GuidePlace Path = new(ScreenNames.Cleanup, TabNames.PathAndEnvironment);
+    private static readonly GuidePlace Drives = new(ScreenNames.ThisPc, TabNames.Drives);
+    private static readonly GuidePlace Drivers = new(ScreenNames.ThisPc, TabNames.Drivers);
+    private static readonly GuidePlace Path = new(ScreenNames.ThisPc, TabNames.PathFolders);
     private static readonly GuidePlace Updates = GuidePlace.To(AppGuide.Get("UpdateAll"));
 
     /// <summary>Outside LocalGuard.</summary>
@@ -36,12 +35,12 @@ public static class FindingPlaces
         ("os.pending-reboot", Restart),
         ("hardware.disk.low-space.", GuidePlace.To(AppGuide.Get("CleanSelected"))),
         ("hardware.disk.", Drives),
-        ("hardware.memory", Drives),
-        ("hardware.battery.", Drives),
+        ("hardware.memory", new(ScreenNames.ThisPc, TabNames.AboutThisPc)),
+        ("hardware.battery.", new(ScreenNames.ThisPc, TabNames.Battery)),
         ("hardware.drivers.", Drivers),
         ("hardware.gpu.", Drivers),
-        ("hardware.reliability.", Reliability),
-        ("recovery.", new(ScreenNames.Recovery, TabNames.RestorePoints)),
+        ("hardware.reliability.", new(ScreenNames.ThisPc, TabNames.Crashes)),
+        ("recovery.", new(ScreenNames.ThisPc, TabNames.RestorePoints)),
         ("software.overlap.", GuidePlace.To(AppGuide.Get("UninstallDuplicate"))),
         ("diagnostics.path.missing", GuidePlace.To(AppGuide.Get("CleanPath"))),
         ("diagnostics.path.", Path),

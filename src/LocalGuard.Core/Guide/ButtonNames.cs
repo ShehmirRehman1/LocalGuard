@@ -57,37 +57,31 @@ public static class ButtonNames
     public const string PutBack = "Put Back";
     public const string DeleteForGood = "Delete for Good";
 
-    // Hardware
-    public const string ProbeFirmware = "Probe Firmware & SMART";
-    public const string BackupDrivers = "Backup Drivers";
-
-    // Cleanup & Repair
-    public const string CleanSelected = "Clean Selected";
+    // Storage
+    public const string CleanSelected = "Clean";
     public const string LookInside = "Look Inside";
-    public const string EmptyRecycleBin = "Empty Recycle Bin";
-    public const string Search = "Search";
-    public const string RefreshPath = "Refresh";
-    public const string CleanPath = "Clean PATH";
-    public const string RestorePath = "Restore";
-    public const string VerifyFiles = "Verify Files";
-    public const string CheckHealth = "Check Health";
-    public const string ScanHealth = "Scan Health";
-    public const string RunRepair = "Run Repair";
-    public const string RestoreImage = "Restore Image";
-    public const string CleanStore = "Clean Store";
-    public const string CleanTemp = "Clean Temp";
-    public const string RemoveOldWindows = "Remove Old Windows";
-    public const string OptimizeDrive = "Optimize Drive";
+    public const string EmptyRecycleBin = "Empty";
+    public const string SearchBigFiles = "Search";
+    public const string RemoveOldWindows = "Delete Previous Windows";
 
-    // Recovery
-    public const string CreateRestorePoint = "Create Restore Point";
-    public const string SaveListOfThisPc = "Save List of This PC";
-    public const string SaveToFile = "Save to a File…";
-    public const string OpenFile = "Open a File…";
-    public const string CompareWithLatestList = "Compare With Latest";
-    public const string CompareList = "Compare";
-    public const string DeleteList = "Delete";
-    public const string InstallTickedApps = "Install Ticked Apps";
+    // This PC
+    public const string ProbeFirmware = "Check as Administrator";
+    public const string VerifyFiles = "Check Windows files";
+    public const string CheckHealth = "Quick check of Windows parts";
+    public const string ScanHealth = "Thorough check of Windows parts";
+    public const string RunRepair = "Repair Windows files";
+    public const string RestoreImage = "Repair from Windows Update";
+    public const string OptimizeDrive = "Optimize the drive";
+    public const string StartTool = "Start";
+    public const string CleanPath = "Clean PATH";
+    public const string RestorePath = "Undo Cleaning";
+    public const string CreateRestorePoint = "Make Restore Point";
+    public const string BackupDrivers = "Save a Copy";
+    public const string SaveListOfThisPc = "Save List";
+    public const string SaveToFile = "Save as File";
+    public const string OpenFile = "Open List";
+    public const string DeleteList = "Delete List";
+    public const string InstallAllOfList = "Install All";
     public const string InstallOne = "Install";
 
     // Activity

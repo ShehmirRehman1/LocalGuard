@@ -62,7 +62,6 @@ public sealed partial class MainViewModel
                         Name = "NVMe System SSD 1TB",
                         MediaType = "SSD",
                         BusType = "NVMe",
-                        IsPhysicalDisk = true,
                         HealthStatusText = "Healthy",
                         Status = HealthStatus.Healthy,
                         TotalSizeGb = 931.5,
@@ -189,7 +188,7 @@ public sealed partial class MainViewModel
                     Category = "PATH",
                     Title = "2 command(s) shadowed across multiple PATH directories",
                     PlainSummary = "Multiple copies of the same command exist in your PATH; whichever appears first wins and updates to the other may not take effect.",
-                    Recommendation = "Review shadowed commands in Cleanup & Repair → PATH & Environment."
+                    Recommendation = "Review shadowed commands under This PC → PATH."
                 }
             ]
         };

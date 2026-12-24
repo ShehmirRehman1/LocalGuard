@@ -123,7 +123,7 @@ public sealed partial class BrokerClient : IBrokerClient
                 PrivilegeLevel = "ElevatedOnDemand",
                 Result = result.Succeeded ? "Succeeded" : $"Failed ({result.ExitCode})",
                 VerificationStatus = result.Succeeded ? "PendingRescan" : "Failed",
-                Details = SecretRedactor.Redact(result.RedactedOutput)
+                Details = DescribeForRecord(result.Summary, result.RedactedOutput)
             });
 
             return result;
@@ -300,7 +300,7 @@ public sealed partial class BrokerClient : IBrokerClient
                     PrivilegeLevel = "ElevatedSingleSession",
                     Result = sr.Succeeded ? "Succeeded" : $"Failed ({sr.ExitCode})",
                     VerificationStatus = sr.Succeeded ? "PendingVerification" : "Failed",
-                    Details = SecretRedactor.Redact(sr.RedactedOutput)
+                    Details = DescribeForRecord(sr.Summary, sr.RedactedOutput)
                 });
             }
 
@@ -779,4 +779,8 @@ public sealed partial class BrokerClient : IBrokerClient
 
         return null;
     }
+
+    /// <summary>What it means in the first line, then what Windows printed. The output alone can be in any language.</summary>
+    internal static string DescribeForRecord(string summary, string output) =>
+        SecretRedactor.Redact(summary.Length == 0 || output.StartsWith(summary, StringComparison.Ordinal) ? output : $"{summary}\n{output}".TrimEnd());
 }

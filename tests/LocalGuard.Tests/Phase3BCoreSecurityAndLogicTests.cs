@@ -235,8 +235,8 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
             {
                 Disks =
                 [
-                    new DiskHealthInfo { Name = "Example NVMe SSD (Disk 0)", IsPhysicalDisk = true },
-                    new DiskHealthInfo { Name = "Example NVMe SSD (Disk 1)", IsPhysicalDisk = true }
+                    new DiskHealthInfo { Name = "Example NVMe SSD (Disk 0)" },
+                    new DiskHealthInfo { Name = "Example NVMe SSD (Disk 1)" }
                 ]
             }
         };
@@ -500,9 +500,9 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
             {
                 Disks =
                 [
-                    new DiskHealthInfo { Name = "/dev/nvme0n1", IsPhysicalDisk = true, ReadErrorsUncorrected = 2, Status = HealthStatus.Healthy },
-                    new DiskHealthInfo { Name = "/dev/sda", IsPhysicalDisk = true, TemperatureCelsius = 68, Status = HealthStatus.Healthy },
-                    new DiskHealthInfo { Name = "DataVol", IsPhysicalDisk = false, IsLogicalVolume = true, TotalSizeGb = 2000, FreeSpaceGb = 150 }
+                    new DiskHealthInfo { Name = "/dev/nvme0n1", ReadErrorsUncorrected = 2, Status = HealthStatus.Healthy },
+                    new DiskHealthInfo { Name = "/dev/sda", TemperatureCelsius = 68, Status = HealthStatus.Healthy },
+                    new DiskHealthInfo { Name = "DataVol", IsLogicalVolume = true, TotalSizeGb = 2000, FreeSpaceGb = 150 }
                 ],
                 Gpus =
                 [
@@ -570,7 +570,7 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
             TimestampUtc = DateTimeOffset.UtcNow.AddDays(-2),
             HardwareInfo = new HardwareInfo
             {
-                Disks = [new DiskHealthInfo { Name = "C:", IsPhysicalDisk = false, IsLogicalVolume = true, TotalSizeGb = 100, FreeSpaceGb = 25 }]
+                Disks = [new DiskHealthInfo { Name = "C:", IsLogicalVolume = true, TotalSizeGb = 100, FreeSpaceGb = 25 }]
             }
         };
         var newer = new DeviceScanSnapshot
@@ -578,7 +578,7 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
             TimestampUtc = DateTimeOffset.UtcNow,
             HardwareInfo = new HardwareInfo
             {
-                Disks = [new DiskHealthInfo { Name = "C:", IsPhysicalDisk = false, IsLogicalVolume = true, TotalSizeGb = 100, FreeSpaceGb = 0 }]
+                Disks = [new DiskHealthInfo { Name = "C:", IsLogicalVolume = true, TotalSizeGb = 100, FreeSpaceGb = 0 }]
             }
         };
         var trends = TrendAnalysisService.Analyze([older, newer]);

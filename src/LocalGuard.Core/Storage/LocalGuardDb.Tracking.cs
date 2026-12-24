@@ -9,6 +9,7 @@ namespace LocalGuard.Core.Storage;
 /// <summary>What LocalGuard remembers between scans: offered versions, failed installs, and drive health.</summary>
 public sealed partial class LocalGuardDb
 {
+    private const string CleaningKey = "cleaning.choices";
     private const string WaitDaysKey = "updates.wait_days";
     private const string AllowMeteredKey = "updates.scheduled_on_metered";
     private const string CloseOpenAppsKey = "updates.close_open_apps";
@@ -47,6 +48,25 @@ public sealed partial class LocalGuardDb
     public bool GetRestorePointFirst() => !string.Equals(GetSetting(RestorePointKey), "false", StringComparison.OrdinalIgnoreCase);
 
     public void SetRestorePointFirst(bool make) => SetSetting(RestorePointKey, make ? "true" : "false");
+
+    /// <summary>What a person ticked or unticked for cleaning. Everything else keeps what LocalGuard suggests.</summary>
+    public Dictionary<string, bool> GetCleaningChoices() =>
+        (GetSetting(CleaningKey) ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries).ToDictionary(line => line[1..], line => line[0] == '+', StringComparer.OrdinalIgnoreCase);
+
+    public void SetCleaningChoice(string id, bool clean)
+    {
+        var choices = GetCleaningChoices();
+        choices[id] = clean;
+        SetSetting(CleaningKey, string.Join('\n', choices.OrderBy(c => c.Key, StringComparer.Ordinal).Select(c => $"{(c.Value ? '+' : '-')}{c.Key}")));
+    }
+
+    /// <summary>Puts the person's own choices into a scan. What cannot be cleaned stays out.</summary>
+    public void ApplyCleaningChoices(IEnumerable<CacheFootprintItem> places)
+    {
+        ArgumentNullException.ThrowIfNull(places);
+        var choices = GetCleaningChoices();
+        foreach (var place in places.Where(p => p.IsSafeCache && choices.ContainsKey(p.CategoryId))) place.IsSelectedForCleanup = choices[place.CategoryId];
+    }
 
     /// <summary>Empties the ticked caches after a run of updates.</summary>
     public bool GetCleanUpAfterUpdates() => string.Equals(GetSetting(CleanUpKey), "true", StringComparison.OrdinalIgnoreCase);

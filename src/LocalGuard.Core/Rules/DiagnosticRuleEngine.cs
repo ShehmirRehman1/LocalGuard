@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Advisories;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Planning;
@@ -556,7 +557,7 @@ public static class DiagnosticRuleEngine
                 TechnicalDetails = string.Join(Environment.NewLine,
                     diagnostics.CacheFootprints.Where(c => c.IsSafeCache && c.Exists)
                         .Select(c => $"{c.Category}: {(c.SizeMb is { } size ? $"{size:F1} MB" : "size unknown")} ({c.Path})")),
-                Recommendation = "Choose what to clean in Cleanup & Repair when you need disk space.",
+                Recommendation = $"Choose what to clean under {ScreenNames.Storage} when you need disk space.",
                 Safety = SafetyClassification.Routine
             });
         }

@@ -533,7 +533,6 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
             Name = friendly,
             MediaType = ReadNumber(obj["MediaType"]) switch { 3 => "HDD", 4 => "SSD", 5 => "SCM", _ => "Storage" },
             BusType = ReadNumber(obj["BusType"]) switch { 17 => "NVMe", 11 => "SATA", 7 => "USB", 8 => "RAID", _ => string.Empty },
-            IsPhysicalDisk = true,
             HealthStatusText = statusText,
             Status = status,
             TotalSizeGb = Math.Round((ReadNumber(obj["Size"]) ?? 0) / (1024.0 * 1024.0 * 1024.0), 1),

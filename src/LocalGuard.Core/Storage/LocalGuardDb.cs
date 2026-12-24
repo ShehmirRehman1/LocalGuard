@@ -237,7 +237,13 @@ public sealed partial class LocalGuardDb
         RunContext.Log.Log(new LogEvent(LogLevel.Info, "change", record.Source, $"{record.Action} {record.Target}: {record.Result}. {record.Reason}") { Outcome = record.VerificationStatus });
     }
 
-    public List<AuditRecord> GetRecentAuditEvents(int limit = 100)
+    public List<AuditRecord> GetRecentAuditEvents(int limit = 100) => ReadAudit(Math.Max(0, limit), null);
+
+    /// <summary>The newest record of every kind of action, however long ago it was.</summary>
+    /// <param name="without">Records with exactly these details do not count, such as those of a refused permission.</param>
+    public List<AuditRecord> GetLastOfEachAction(string without) => ReadAudit(-1, without);
+
+    private List<AuditRecord> ReadAudit(int limit, string? newestWithout)
     {
         Initialize();
         var list = new List<AuditRecord>();
@@ -246,10 +252,12 @@ public sealed partial class LocalGuardDb
         cmd.CommandText = """
             SELECT id, timestamp_utc, source, action, target, reason, privilege_level, result, verification_status, details
             FROM audit_events
+            WHERE $without IS NULL OR id IN (SELECT MAX(id) FROM audit_events WHERE details <> $without GROUP BY action)
             ORDER BY id DESC
             LIMIT $limit;
             """;
-        cmd.Parameters.AddWithValue("$limit", Math.Max(0, limit));
+        cmd.Parameters.AddWithValue("$limit", limit);
+        cmd.Parameters.AddWithValue("$without", (object?)newestWithout ?? DBNull.Value);
 
         using var reader = cmd.ExecuteReader();
         while (reader.Read())

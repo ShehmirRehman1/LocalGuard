@@ -10,12 +10,7 @@ namespace LocalGuard.App.Converters;
 /// <summary>The small lines of detail under an entry, worded the same on every page. What could not be read is said, never shown as zero.</summary>
 public static class Details
 {
-    public static readonly IValueConverter Drive = Line<DiskHealthInfo>(DriveLine);
-    public static readonly IValueConverter DriveHistory = Line<DriveHealthTrend>(t => $"{t.ReadingCount} day(s) recorded since {t.SinceUtc.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.CurrentCulture)}");
-    public static readonly IValueConverter NetworkAdapter = Line<NetworkAdapterInfo>(a => Join(a.Type, a.MacAddress));
-    public static readonly IValueConverter Crash = Line<ReliabilityEvent>(e => Join(When(e.TimestampUtc), e.Source));
     public static readonly IValueConverter Startup = Line<StartupEntry>(s => Join(s.Location, s.ResolvedTargetPath is { Length: > 0 } file && !s.Command.Contains(file, StringComparison.OrdinalIgnoreCase) ? $"starts {file}" : null));
-    public static readonly IValueConverter LastChanged = Line<SpaceItem>(i => $"changed {i.LastChangedUtc.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.CurrentCulture)}");
     public static readonly IValueConverter Extension = Line<BrowserExtension>(e => Join(e.Browser, e.Profile, e.Version.Length > 0 ? $"version {e.Version}" : null, e.DescribeOrigin(), e.DescribeState()));
     public static readonly IValueConverter ExtensionAbilities = Line<BrowserExtension>(e => e.Abilities.Count == 0 ? "No far-reaching permission" : $"May {string.Join(", ", e.Abilities)}");
     public static readonly IValueConverter Service = Line<ServiceSecurityEntry>(s => Join(s.ServiceName, s.StartType));
@@ -40,9 +35,6 @@ public static class Details
         return coverage.WhyUnknown(parts[0]) is { } why ? $"This could not be fully checked. {why}" : parts[1];
     });
 
-    public static readonly IValueConverter IsKnown = new FuncValueConverter<ScanCoverage?, string?, bool>((coverage, fact) =>
-        coverage is { Checks.Count: > 0 } && coverage.WhyUnknown(fact!) is null);
-
     public static string When(DateTimeOffset time) => (string)UtcToLocalDisplayConverter.Instance.Convert(time, typeof(string), null, CultureInfo.CurrentCulture);
 
     public static string Day(DateTimeOffset time) => time.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.CurrentCulture);
@@ -59,18 +51,6 @@ public static class Details
             (AdapterCapabilities.Rollback, "go back a version"), (AdapterCapabilities.Uninstall, "uninstall")
         ];
         return $"Can {string.Join(", ", known.Where(k => capabilities.HasFlag(k.Ability)).Select(k => k.Text))}";
-    }
-
-    private static string DriveLine(DiskHealthInfo disk)
-    {
-        if (!disk.IsPhysicalDisk) return disk.FreeSpacePercent is { } free ? $"{free}% free" : string.Empty;
-        if (disk.HealthReadUtc is not { } read) return "Wear and errors were not read. Probe Firmware & SMART may show them.";
-        return Join(
-            disk.HasDriveWarning ? "The drive itself reports a problem" : null,
-            disk.SparePercent is { } spare ? $"{spare}% spare blocks left" : null,
-            disk.ReadErrorsUncorrected is { } reads ? $"{reads} read errors" : "read errors not reported",
-            disk.WriteErrorsUncorrected is { } writes ? $"{writes} write errors" : "write errors not reported",
-            $"read {When(read)}");
     }
 
     private static string TaskLine(ScheduledTaskEntry task) => Join(

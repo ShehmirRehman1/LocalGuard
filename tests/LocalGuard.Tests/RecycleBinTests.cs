@@ -28,17 +28,15 @@ public sealed class RecycleBinTests : IDisposable
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
-    private DiagnosticsViewModel NewPage(bool agrees, bool isFree = true) => new(
-        new SafeCacheCleaner(_db, () => []), new PathRepairService(_db, new FakeUserPath()), _db,
-        (_, _, _) => Task.CompletedTask, (_, _, _, _) => Task.FromResult(agrees), () => isFree, () => { }, () => Task.CompletedTask, _ => { }, () => { },
-        onConfirmSpec: spec => { _asked = spec; return Task.FromResult(agrees); },
-        onNotify: (text, severity) => _said.Add((text, severity)),
-        recycleBin: new RecycleBinCleaner(_db, _bin, NullLocalGuardLogger.Instance));
+    private StorageViewModel NewPage(bool agrees, bool isFree = true) => new(
+        new SafeCacheCleaner(_db, () => []), _db,
+        new Shell { Confirm = spec => { _asked = spec; return Task.FromResult(agrees); }, TryBegin = () => isFree, Notify = (text, severity) => _said.Add((text, severity)) },
+        new RecycleBinCleaner(_db, _bin, NullLocalGuardLogger.Instance));
 
     [Fact]
     public async Task AfterYes_TheBinIsEmptied_AndTheRecordsSayHowMuchWasFreed()
     {
-        await NewPage(agrees: true).EmptyRecycleBinCommand.ExecuteAsync(null);
+        await NewPage(agrees: true).EmptyRecycleBinAsync();
 
         Assert.Equal(1, _bin.TimesEmptied);
         Assert.Equal(ToastSeverity.Success, Assert.Single(_said).Severity);
@@ -51,14 +49,14 @@ public sealed class RecycleBinTests : IDisposable
     [Fact]
     public async Task TheQuestion_SaysThatItCannotBeUndone_AndHowMuchIsInside()
     {
-        await NewPage(agrees: false).EmptyRecycleBinCommand.ExecuteAsync(null);
+        await NewPage(agrees: false).EmptyRecycleBinAsync();
 
         Assert.Equal(0, _bin.TimesEmptied);
         Assert.NotNull(_asked);
         Assert.True(_asked.IsDestructive);
         Assert.Equal(SafetyClassification.Destructive, _asked.Safety);
         Assert.Contains("3 things", _asked.Target, StringComparison.Ordinal);
-        Assert.Contains("2.0 GB", _asked.Target, StringComparison.Ordinal);
+        Assert.Contains("2 GB", _asked.Target, StringComparison.Ordinal);
         Assert.StartsWith("Cannot be undone", _asked.UndoNote, StringComparison.Ordinal);
         Assert.Null(_asked.AdminPromptNote);
         Assert.Empty(_db.GetRecentCleanupHistory());
@@ -67,7 +65,7 @@ public sealed class RecycleBinTests : IDisposable
     [Fact]
     public async Task WhenAnotherTaskRuns_NothingIsDeleted()
     {
-        await NewPage(agrees: true, isFree: false).EmptyRecycleBinCommand.ExecuteAsync(null);
+        await NewPage(agrees: true, isFree: false).EmptyRecycleBinAsync();
 
         Assert.Equal(0, _bin.TimesEmptied);
     }
@@ -78,7 +76,7 @@ public sealed class RecycleBinTests : IDisposable
     {
         _bin.Answers = new([Full, new(2049, 4)]);
 
-        await NewPage(agrees: true).EmptyRecycleBinCommand.ExecuteAsync(null);
+        await NewPage(agrees: true).EmptyRecycleBinAsync();
 
         Assert.Equal(0, _bin.TimesEmptied);
         Assert.Equal(ToastSeverity.Warning, Assert.Single(_said).Severity);
@@ -91,8 +89,8 @@ public sealed class RecycleBinTests : IDisposable
         _bin.Answers = new([Nothing, null]);
         var page = NewPage(agrees: true);
 
-        await page.EmptyRecycleBinCommand.ExecuteAsync(null);
-        await page.EmptyRecycleBinCommand.ExecuteAsync(null);
+        await page.EmptyRecycleBinAsync();
+        await page.EmptyRecycleBinAsync();
 
         Assert.Null(_asked);
         Assert.Equal(0, _bin.TimesEmptied);
@@ -145,14 +143,14 @@ public sealed class RecycleBinTests : IDisposable
         Assert.NotNull(contents);
         Assert.True(contents.Items >= 0 && contents.SizeMb >= 0);
     }
+}
 
-    private sealed class PretendBin : IRecycleBin
-    {
-        public Queue<RecycleBinContents?>? Answers { get; set; }
-        public int TimesEmptied { get; private set; }
+internal sealed class PretendBin : IRecycleBin
+{
+    public Queue<RecycleBinContents?>? Answers { get; set; }
+    public int TimesEmptied { get; private set; }
 
-        public RecycleBinContents? Read() => Answers is not null ? Answers.Dequeue() : TimesEmptied > 0 ? Nothing : Full;
+    public RecycleBinContents? Read() => Answers is not null ? Answers.Dequeue() : TimesEmptied > 0 ? new(0, 0) : new(2048, 3);
 
-        public void Empty() => TimesEmptied++;
-    }
+    public void Empty() => TimesEmptied++;
 }

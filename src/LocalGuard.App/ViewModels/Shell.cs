@@ -24,10 +24,23 @@ public sealed record Shell
     public Func<RunningWork?> Work { get; init; } = () => null;
 
     /// <summary>Asks, runs one action of the administrator helper and scans again.</summary>
-    public Func<BrokerActionId, string?, string, Task<bool>> RunAsAdmin { get; init; } = (_, _, _) => Task.FromResult(false);
+    public Func<BrokerActionId, string?, string, Task<BrokerResult>> RunAsAdmin { get; init; } = (_, _, _) => Task.FromResult(new BrokerResult());
 
     /// <summary>Several actions with one permission. It does not ask by itself.</summary>
     public Func<BrokerBatchRequest, Task<BrokerBatchResult>> RunManyAsAdmin { get; init; } = _ => Task.FromResult(new BrokerBatchResult());
+
+    /// <summary>Lets the person choose a file and reads it. Null when nothing was chosen. The person was told when it could not be read.</summary>
+    public Func<FileChoice, Task<ChosenFile?>> OpenFile { get; init; } = _ => Task.FromResult<ChosenFile?>(null);
+
+    /// <summary>Lets the person choose where to save. Returns the name of the file, or null when it was not saved.</summary>
+    public Func<FileChoice, byte[], Task<string?>> SaveFile { get; init; } = (_, _) => Task.FromResult<string?>(null);
     public Action HistoryChanged { get; init; } = () => { };
     public Action<string> OpenPage { get; init; } = _ => { };
 }
+
+/// <summary>What the window for choosing a file shows.</summary>
+/// <param name="Name">Suggested when saving.</param>
+/// <param name="Kind">Such as "Lists of apps".</param>
+public sealed record FileChoice(string Title, string Name, string Extension, string Kind);
+
+public sealed record ChosenFile(string Name, string Text);

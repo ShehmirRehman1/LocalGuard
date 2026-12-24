@@ -65,11 +65,6 @@ public sealed class GpuInfo
     public int? TemperatureCelsius { get; set; }
     public int? UtilizationPercent { get; set; }
     public double? MemoryUsedMb { get; set; }
-
-    public string TelemetryDisplay =>
-        TemperatureCelsius.HasValue || UtilizationPercent.HasValue
-            ? $"{(TemperatureCelsius.HasValue ? $"{TemperatureCelsius}°C" : "")} {(UtilizationPercent.HasValue ? $"{UtilizationPercent}% GPU" : "")} {(MemoryUsedMb.HasValue ? $"{MemoryUsedMb:F0} MB" : "")}".Trim()
-            : VramGb.HasValue ? $"{VramGb:F1} GB VRAM" : "Memory size unknown";
 }
 
 public sealed class NetworkAdapterInfo
@@ -104,8 +99,10 @@ public sealed class DiskHealthInfo
     public string Name { get; set; } = string.Empty;
     public string MediaType { get; set; } = string.Empty;
     public string BusType { get; set; } = string.Empty;
-    public bool IsPhysicalDisk { get; set; }
+
+    /// <summary>True for a drive letter, false for the drive itself.</summary>
     public bool IsLogicalVolume { get; set; }
+    public bool IsPhysicalDisk => !IsLogicalVolume;
     public string HealthStatusText { get; set; } = "Unknown";
     public HealthStatus Status { get; set; } = HealthStatus.Unknown;
     public double TotalSizeGb { get; set; }

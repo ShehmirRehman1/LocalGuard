@@ -453,4 +453,22 @@
     <Setter Property="Background" Value="{DynamicResource LgBgCard}" />
     <Setter Property="BorderThickness" Value="0" />
   </Style>
+
+  <!-- The legend of a bar -->
+  <Style Selector="Border.lg-dot">
+    <Setter Property="Width" Value="10" />
+    <Setter Property="Height" Value="10" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Background" Value="{DynamicResource LgAccent}" />
+  </Style>
+  <Style Selector="Border.lg-dot.wait"><Setter Property="Background" Value="{DynamicResource LgWarning}" /></Style>
+  <Style Selector="Border.lg-dot.bad"><Setter Property="Background" Value="{DynamicResource LgDanger}" /></Style>
+  <Style Selector="Border.lg-dot.rest"><Setter Property="Background" Value="{DynamicResource LgBgHover}" /></Style>
+  <Style Selector="TextBlock.lg-type-legend">
+    <Setter Property="FontSize" Value="{StaticResource LgTypeSmall}" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextSecondary}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.lg-type-legend.strong"><Setter Property="Foreground" Value="{DynamicResource LgTextPrimary}" /></Style>
 </Styles>

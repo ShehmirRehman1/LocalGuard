@@ -60,7 +60,7 @@ public sealed class PrivacyAndAccuracyTests : IDisposable
     {
         var snap = new DeviceScanSnapshot
         {
-            HardwareInfo = new HardwareInfo { Disks = [new DiskHealthInfo { Name = "Example SSD", IsPhysicalDisk = true }] }
+            HardwareInfo = new HardwareInfo { Disks = [new DiskHealthInfo { Name = "Example SSD" }] }
         };
 
         Assert.True(PrivilegedProbeApplier.TryApplyJson(snap,

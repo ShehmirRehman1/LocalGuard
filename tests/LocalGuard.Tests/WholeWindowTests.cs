@@ -69,6 +69,36 @@ public sealed class WholeWindowTests
     });
 
     [Theory]
+    [InlineData("storage")]
+    [InlineData("storage/what")]
+    [InlineData("storage/place/web")]
+    [InlineData("storage/big")]
+    [InlineData("storage/bin")]
+    [InlineData("pc")]
+    [InlineData("pc/drives")]
+    [InlineData("pc/drive/0")]
+    [InlineData("pc/crashes")]
+    [InlineData("pc/windows")]
+    [InlineData("pc/tool/SfcScanNow")]
+    [InlineData("pc/path")]
+    [InlineData("pc/about")]
+    [InlineData("pc/restore")]
+    [InlineData("pc/drivers")]
+    [InlineData("pc/lists")]
+    public Task TheStorageAndPcPages_AreDrawn(string path) => Opened((window, env, settle) =>
+    {
+        var scan = PcPagesTests.Scan(Path.GetTempPath());
+        env.Main.Storage.UpdateFromSnapshot(scan);
+        env.Main.Pc.UpdateFromSnapshot(scan);
+        env.Main.AppLists.UpdateFromSnapshot(scan);
+        if (path == "pc/lists") env.Main.AppLists.Save();
+        env.Main.Navigate(path.Split('/')[0], path.Contains('/', StringComparison.Ordinal) ? path[(path.IndexOf('/', StringComparison.Ordinal) + 1)..] : null);
+        settle();
+        Picture(window, "s-" + path.Replace('/', '-'));
+        Assert.Equal(path, env.Main.Pages.Path);
+    });
+
+    [Theory]
     [InlineData("apps")]
     [InlineData("apps/all")]
     [InlineData("apps/app/WinGet:Papyrus")]

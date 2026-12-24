@@ -19,7 +19,7 @@ public sealed class WindowsRepairFindingsTests
     {
         var (succeeded, summary) = Files(BrokerActionId.SfcVerifyOnly, Verified, Damaged, Damaged);
         Assert.False(succeeded);
-        Assert.Equal("Windows found 1 damaged system file: winver.exe. Use \"Repair Windows System Files\" next.", summary);
+        Assert.Equal("Windows found 1 damaged system file: winver.exe. Use \"Repair Windows files\" next.", summary);
         Assert.Equal((true, "Windows found no damaged system files."), Files(BrokerActionId.SfcVerifyOnly, Verified));
     }
 
@@ -29,7 +29,7 @@ public sealed class WindowsRepairFindingsTests
         Assert.Equal((true, "Windows found and repaired 1 damaged system file: winver.exe."), Files(BrokerActionId.SfcScanNow, Verified, Damaged));
         var (succeeded, summary) = Files(BrokerActionId.SfcScanNow, Verified, Damaged, Lost);
         Assert.False(succeeded);
-        Assert.Equal("Windows could not repair 1 damaged system file: notes.dll. Use \"Repair Windows System Image\", then try again.", summary);
+        Assert.Equal("Windows could not repair 1 damaged system file: notes.dll. Use \"Repair from Windows Update\", then try again.", summary);
         Assert.Equal((true, "Windows found no damaged system files."), Files(BrokerActionId.SfcScanNow, Verified));
     }
 
@@ -42,7 +42,7 @@ public sealed class WindowsRepairFindingsTests
 
     [Theory]
     [InlineData("Healthy", true, "Windows found no damage in its system image.")]
-    [InlineData("Repairable", false, "The system image of Windows is damaged and can be repaired. Use \"Repair Windows System Image\" next.")]
+    [InlineData("Repairable", false, "The system image of Windows is damaged and can be repaired. Use \"Repair from Windows Update\" next.")]
     [InlineData("NonRepairable", false, "The system image of Windows is damaged and cannot be repaired. Windows has to be installed again; your files can stay.")]
     [InlineData("???", true, "Windows finished the check. Its own answer is below.")]
     public void TheImageCheck_IsReadInEveryLanguage(string answer, bool succeeded, string summary)
@@ -53,7 +53,7 @@ public sealed class WindowsRepairFindingsTests
 
     [Fact]
     public void TheQuickImageCheck_OnlyKnowsEarlierFindings_AndSaysSo() => Assert.Equal(
-        (true, "Windows has no damage of its system image on record. The deep scan looks for new damage."),
+        (true, "Windows has no damage of its system image on record. The thorough check looks for new damage."),
         WindowsRepairFindings.Refine(BrokerActionId.DismCheckHealth, (true, "Done."), Started, "Healthy", () => []));
 
     [Fact]

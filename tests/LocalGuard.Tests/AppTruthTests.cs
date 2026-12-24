@@ -84,48 +84,6 @@ public sealed class AppTruthTests : IDisposable
     }
 
     [Fact]
-    public async Task Cleaning_WithNothingChosen_DoesNotClaimSuccess()
-    {
-        var messages = new List<(string Text, ToastSeverity Severity)>();
-        var confirmations = 0;
-        var diagnostics = NewDiagnostics(messages, onConfirm: () => confirmations++);
-
-        await diagnostics.CleanSafeCachesAsync();
-
-        Assert.Equal(0, confirmations);
-        Assert.Equal(ToastSeverity.Info, Assert.Single(messages).Severity);
-    }
-
-    [Fact]
-    public async Task Cleaning_ThatFails_ReleasesTheLockOnce()
-    {
-        var releases = 0;
-        var diagnostics = NewDiagnostics([], onRelease: () => releases++, places: () => throw new InvalidOperationException("synthetic"));
-        diagnostics.UpdateFromSnapshot(new DeviceScanSnapshot
-        {
-            Diagnostics = new DiagnosticsReport { CacheFootprints = [new CacheFootprintItem { CategoryId = "example", Category = "Example", SizeMb = 5, IsSafeCache = true, IsSelectedForCleanup = true }] }
-        });
-
-        await diagnostics.CleanSafeCachesAsync();
-
-        Assert.Equal(1, releases);
-    }
-
-    [Fact]
-    public async Task Repair_WithRefusedPermission_IsNotShownAsFailed()
-    {
-        var refused = new BrokerResult { Succeeded = false, ExitCode = -1, Summary = BrokerClient.PermissionRefused, RedactedOutput = BrokerClient.PermissionRefused };
-        var scans = 0;
-        var diagnostics = NewDiagnostics([], result: refused, onScan: () => scans++);
-
-        await diagnostics.RemovePreviousWindowsCommand.ExecuteAsync(null);
-
-        Assert.False(diagnostics.RepairFailed);
-        Assert.False(diagnostics.ShowRepairOutput);
-        Assert.Equal(0, scans);
-    }
-
-    [Fact]
     public void ShowLocation_FindsTheProgramBehindEveryEntry()
     {
         if (!OperatingSystem.IsWindows()) return;
@@ -163,25 +121,5 @@ public sealed class AppTruthTests : IDisposable
         }
 
         Assert.False(ShowRequest.Send(name));
-    }
-
-    private DiagnosticsViewModel NewDiagnostics(List<(string, ToastSeverity)> messages, Action? onConfirm = null, Action? onRelease = null, Action? onScan = null, BrokerResult? result = null, Func<IReadOnlyList<CachePlace>>? places = null)
-    {
-        var db = new LocalGuardDb(Path.Combine(_folder, "localguard.db"));
-        db.Initialize();
-        return new DiagnosticsViewModel(
-            new SafeCacheCleaner(db, places ?? (() => [])),
-            new PathRepairService(db, new FakeUserPath()),
-            db,
-            (_, _, _) => Task.CompletedTask,
-            (_, _, _, _) => Task.FromResult(true),
-            () => true,
-            () => onRelease?.Invoke(),
-            () => { onScan?.Invoke(); return Task.CompletedTask; },
-            _ => { },
-            () => { },
-            executeBrokerWithResult: (_, _, _) => Task.FromResult(result ?? new BrokerResult { Succeeded = true }),
-            onConfirmSpec: _ => { onConfirm?.Invoke(); return Task.FromResult(true); },
-            onNotify: (text, severity) => messages.Add((text, severity)));
     }
 }

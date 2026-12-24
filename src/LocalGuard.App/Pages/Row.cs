@@ -111,3 +111,16 @@ public sealed partial class ChoiceRow : Row
         if (value is not null) _change(value);
     }
 }
+
+/// <summary>One part of a whole, such as the free space of a drive.</summary>
+/// <param name="Size">Only its share of all parts counts.</param>
+public sealed record BarPart(string Name, string Text, double Size, Tone Tone, bool IsRest = false)
+{
+    public string Spoken => $"{Name}: {Text}";
+}
+
+/// <summary>A bar that shows how a whole is divided, with a legend.</summary>
+public sealed class BarRow(string id, IReadOnlyList<BarPart> parts) : Row(id, string.Join(", ", parts.Select(p => p.Spoken)))
+{
+    public IReadOnlyList<BarPart> Parts { get; } = parts;
+}

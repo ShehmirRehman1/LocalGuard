@@ -125,7 +125,7 @@ public sealed class HomePagesTests
         _home.Opened = path => opened = path;
         var inTheApp = _home.Build("home/diagnostics.path.missing")!;
         Assert.Single(inTheApp.Buttons)!.Command.Execute(null);
-        Assert.Equal("Diagnostics/Path", opened);
+        Assert.Equal("pc/path", opened);
     }
 
     [Fact]

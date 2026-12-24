@@ -53,7 +53,6 @@ public sealed class LiveShakedownRegressionTests
                         Name = "Example NVMe SSD 1TB",
                         MediaType = "SSD",
                         BusType = "NVMe",
-                        IsPhysicalDisk = true,
                         IsLogicalVolume = false,
                         Status = HealthStatus.Healthy,
                         TotalSizeGb = 931.5,

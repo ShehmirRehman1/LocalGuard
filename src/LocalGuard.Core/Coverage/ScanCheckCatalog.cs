@@ -9,7 +9,7 @@ namespace LocalGuard.Core.Coverage;
 /// </summary>
 public static class ScanCheckCatalog
 {
-    public const string AdminHint = $"Click {ButtonNames.ProbeFirmware} on the {ScreenNames.Hardware} page and allow it.";
+    public const string AdminHint = $"Click {ButtonNames.ProbeFirmware} under {ScreenNames.ThisPc} → {TabNames.Drives} and allow it.";
     public const string SoftwarePrefix = "software.manager.";
     public const string UpdatePrefix = "updates.manager.";
 

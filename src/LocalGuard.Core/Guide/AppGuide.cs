@@ -40,24 +40,24 @@ public static partial class AppGuide
             new(TabNames.Duplicates, "twice", "Apps that are installed more than once."),
             new(TabNames.Leftovers, "left", "What uninstalled apps left behind.")
         ]),
-        new(ScreenNames.Hardware, "Hardware", "The parts of the PC and their health.",
+        new(ScreenNames.Storage, "storage", "Free space, and temporary files that can go.",
         [
-            new(TabNames.StorageAndSystem, "Storage", "Drives with wear and free space, memory, processor and battery."),
-            new(TabNames.GpuAndNetwork, "Components", "Graphics cards and network adapters."),
-            new(TabNames.Drivers, "Drivers", "Device drivers with age and signature, and saved backups."),
-            new(TabNames.Reliability, "Reliability", "Crashes and unexpected shutdowns.")
+            new(TabNames.WhatIsCleaned, "what", "Every place with temporary files, its size, and whether it is cleaned."),
+            new(TabNames.BigFiles, "big", "The biggest files and folders. Deletes nothing."),
+            new(TabNames.RecycleBin, "bin", "How much is in the Recycle Bin, and a button to empty it."),
+            new(TabNames.CleanedLately, "done", "What was cleaned before, and how much space came free.")
         ]),
-        new(ScreenNames.Cleanup, "Diagnostics", "Free space, tidy the PATH and repair Windows files.",
+        new(ScreenNames.ThisPc, "pc", "Health of the PC, Windows' own repair tools, and copies to go back to.",
         [
-            new(TabNames.CacheCleanup, "Cache", "Temporary files and caches with their size, and the Recycle Bin."),
-            new(TabNames.BigFiles, "Space", "The biggest files and folders. Deletes nothing."),
-            new(TabNames.PathAndEnvironment, "Path", "Folders in which Windows looks for commands: doubles, missing ones and conflicts."),
-            new(TabNames.SystemRepair, "Repair", "Windows' own check and repair tools.")
-        ]),
-        new(ScreenNames.Recovery, "Recovery", "Restore points, and lists of apps for a new PC.",
-        [
-            new(TabNames.RestorePoints, "Restore", "Windows restore points."),
-            new(TabNames.SetupLists, "Baselines", "Lists of installed apps, to install the same apps on another PC.")
+            new(TabNames.Drives, "drives", "Health, wear, temperature and free space of each drive."),
+            new(TabNames.Battery, "battery", "How much the battery still holds."),
+            new(TabNames.Crashes, "crashes", "Apps that crashed and shutdowns nobody asked for."),
+            new(TabNames.WindowsFiles, "windows", "Windows' own tools to check and repair itself."),
+            new(TabNames.PathFolders, "path", "Folders in which Windows looks for commands: doubles, missing ones and conflicts."),
+            new(TabNames.AboutThisPc, "about", "Windows, processor, memory, graphics and network."),
+            new(TabNames.RestorePoints, "restore", "Points to which Windows can go back."),
+            new(TabNames.Drivers, "drivers", "Installed device drivers, and saved copies of them."),
+            new(TabNames.SetupLists, "lists", "Lists of installed apps, to install the same apps on another PC.")
         ]),
         new(ScreenNames.Activity, "Activity", "What changed, what LocalGuard did, every check, and reports to save.",
         [
@@ -70,7 +70,7 @@ public static partial class AppGuide
         new(ScreenNames.Settings, "Settings", "How LocalGuard behaves, exclusions, stored data, its own updates and the license.", [])
     ];
 
-    public static IReadOnlyList<GuideEntry> Entries { get; } = [.. EveryDay(), .. AppsAndHardware(), .. Care(), .. ReportsAndSettings()];
+    public static IReadOnlyList<GuideEntry> Entries { get; } = [.. EveryDay(), .. OfApps(), .. OfStorage(), .. OfThisPc(), .. ReportsAndSettings()];
 
     private static readonly Dictionary<BrokerActionId, GuideEntry> ByAction = Entries.SelectMany(e => e.Actions.Select(a => (Action: a, Entry: e))).ToDictionary(p => p.Action, p => p.Entry);
 

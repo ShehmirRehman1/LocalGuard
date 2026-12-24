@@ -19,7 +19,7 @@ public sealed class PhaseBHardwareSecurityAdvisoryTests
             {
                 Disks =
                 [
-                    new DiskHealthInfo { Name = "Example NVMe SSD 1TB", IsPhysicalDisk = true, TotalSizeGb = 931.5 },
+                    new DiskHealthInfo { Name = "Example NVMe SSD 1TB", TotalSizeGb = 931.5 },
                     new DiskHealthInfo { Name = "Volume C:", IsLogicalVolume = true, TotalSizeGb = 931.0, FreeSpaceGb = 500.0 }
                 ]
             },

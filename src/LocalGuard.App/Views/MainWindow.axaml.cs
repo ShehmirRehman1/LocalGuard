@@ -74,6 +74,7 @@ public partial class MainWindow : UrsaWindow
             vm.ConfirmActionSpecAsync = ShowConfirmActionSpecAsync;
             vm.ShowToast = ShowToastMessage;
             vm.ShowTypedToast = ShowTypedToastNotification;
+            vm.Files = new FilePicker(this, text => vm.NotifyToast(text, ToastSeverity.Error));
             vm.PropertyChanged += OnViewModelPropertyChanged;
             _toastArmed = true;
         }

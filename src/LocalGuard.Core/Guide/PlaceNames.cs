@@ -13,9 +13,8 @@ public static class ScreenNames
     public const string Updates = "Updates";
     public const string Security = "Security";
     public const string Apps = "Apps";
-    public const string Hardware = "Hardware";
-    public const string Cleanup = "Cleanup & Repair";
-    public const string Recovery = "Recovery";
+    public const string Storage = "Storage";
+    public const string ThisPc = "This PC";
     public const string Activity = "Activity";
     public const string Settings = "Settings";
 }
@@ -46,17 +45,19 @@ public static class TabNames
     public const string Duplicates = "Installed twice";
     public const string Leftovers = "Leftovers";
 
-    public const string StorageAndSystem = "Storage & System";
-    public const string GpuAndNetwork = "GPU & Network";
+    public const string WhatIsCleaned = "What is cleaned";
+    public const string BigFiles = "Big files";
+    public const string RecycleBin = "Recycle Bin";
+    public const string CleanedLately = "Cleaned lately";
+
+    public const string Drives = "Drives";
+    public const string Battery = "Battery";
+    public const string Crashes = "Crashes";
+    public const string WindowsFiles = "Windows files";
+    public const string PathFolders = "PATH";
+    public const string AboutThisPc = "About this PC";
+    public const string RestorePoints = "Restore points";
     public const string Drivers = "Drivers";
-    public const string Reliability = "Reliability";
-
-    public const string CacheCleanup = "Cache Cleanup";
-    public const string BigFiles = "Big Files";
-    public const string PathAndEnvironment = "PATH & Environment";
-    public const string SystemRepair = "System Repair";
-
-    public const string RestorePoints = "Restore Points";
     public const string SetupLists = "List of my apps";
 
     public const string Changes = "Changes";
@@ -86,7 +87,9 @@ public static class SettingNames
     public const string OpenToTest = "Open each app once to test it";
     public const string CleanAfterUpdates = "Clean up afterwards";
 
-    public const string AlsoCleanWindows = "Also clean Windows Temp & outdated update files";
+    public const string CleanWindowsTemp = "Old temporary files of Windows";
+    public const string CleanWindowsParts = "Replaced parts of Windows";
+    public const string CleanThisPlace = "Clean this too";
 
     public const string ScanByItself = "Scan by itself";
     public const string UpdateByItself = "Update by itself";

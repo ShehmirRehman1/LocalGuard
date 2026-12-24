@@ -54,9 +54,8 @@ public sealed partial class MainViewModel
         UpdatesPages.Root => LucideIconKind.Download,
         "Security" => LucideIconKind.Shield,
         AppsPages.Root => LucideIconKind.LayoutGrid,
-        "Hardware" => LucideIconKind.Laptop,
-        "Diagnostics" => LucideIconKind.Wrench,
-        "Recovery" => LucideIconKind.RotateCcw,
+        StoragePages.Root => LucideIconKind.HardDrive,
+        PcPages.Root => LucideIconKind.Laptop,
         "Activity" => LucideIconKind.Clock,
         _ => LucideIconKind.Settings
     };
@@ -84,9 +83,6 @@ public sealed partial class MainViewModel
         IRelayCommand? open = parts[0] switch
         {
             "Security" => Security.SelectSubViewCommand,
-            "Hardware" => Hardware.SelectSubViewCommand,
-            "Diagnostics" => Diagnostics.SelectSubViewCommand,
-            "Recovery" => Recovery.SelectSubViewCommand,
             "Activity" => Activity.SelectSubViewCommand,
             _ => null
         };
@@ -120,7 +116,7 @@ public sealed partial class MainViewModel
         }
     }
 
-    private bool CanStop => _activeScanCts is not null || Updates.IsRunning || Apps.IsWaitingForUninstaller;
+    private bool CanStop => _activeScanCts is not null || Updates.IsRunning || Apps.IsWaitingForUninstaller || AppLists.IsInstalling;
 
     private RunningWork? Work => IsScanning ? new RunningWork(ActiveOperationText, CanStop) : null;
 
@@ -141,7 +137,9 @@ public sealed partial class MainViewModel
         LookOnline = RunOnlineUpdateScanAsync,
         Stop = CancelCurrentOperation,
         Work = () => Work,
-        RunAsAdmin = ExecuteBrokerAndRescanAsync,
+        RunAsAdmin = ExecuteBrokerWithResultAsync,
+        OpenFile = choice => Files?.OpenAsync(choice) ?? Task.FromResult<ChosenFile?>(null),
+        SaveFile = (choice, content) => Files?.SaveAsync(choice, content) ?? Task.FromResult<string?>(null),
         RunManyAsAdmin = request => ExecuteBrokerBatchCoreAsync(request, null, CancellationToken.None),
         HistoryChanged = () => Activity.ReloadHistoryAndAudit(),
         OpenPage = path => Pages.Open(path)

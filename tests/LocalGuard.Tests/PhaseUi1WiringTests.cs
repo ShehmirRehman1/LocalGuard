@@ -85,7 +85,7 @@ public sealed class PhaseUi1WiringTests
     [InlineData("uv", "../evil", false)]
     [InlineData("cargo", "bad pkg", false)]
     [InlineData("Homebrew", "tap/formula.rb", false)]
-    public void RecoveryViewModel_And_ManifestService_ValidateExpandedAutoInstallEcosystems(
+    public void Lists_InstallOnlySafeNames(
         string source,
         string packageId,
         bool expected)

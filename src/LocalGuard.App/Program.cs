@@ -167,6 +167,7 @@ internal static class Program
             if (cleanUp && !cli.DryRun && !cts.IsCancellationRequested)
             {
                 var cleaner = new SafeCacheCleaner(db, CachePlaces.FindForThisUser, logger);
+                db.ApplyCleaningChoices(res.PreScanSnapshot.Diagnostics.CacheFootprints);
                 var safeIds = res.PreScanSnapshot.Diagnostics.CacheFootprints
                     .Where(c => c.IsSafeCache && c.IsSelectedForCleanup && !string.IsNullOrWhiteSpace(c.CategoryId))
                     .Select(c => c.CategoryId)

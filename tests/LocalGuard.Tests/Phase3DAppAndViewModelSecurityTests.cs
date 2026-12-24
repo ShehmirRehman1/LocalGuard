@@ -30,7 +30,7 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         env.Main.LoadSyntheticDemoSnapshot();
 
         Assert.True(env.Main.Activity.Checks.HasChecks);
-        Assert.NotEmpty(env.Main.Hardware.Disks);
+        Assert.NotEmpty(env.Main.Pc.Scan!.HardwareInfo.Disks);
         Assert.NotEmpty(env.Main.Security.FilteredSecurityChecks);
     }
 #endif
@@ -196,9 +196,11 @@ public sealed class Phase3DAppAndViewModelSecurityTests
     }
 
     [Fact]
-    public async Task RecoveryViewModel_InstallMissingPackage_RequiresConfirmationAndBlocksInjection()
+    public async Task InstallingFromAList_AsksFirst_AndRefusesStrangeNames()
     {
         using var env = new AppTestEnv();
+        List<string> said = [];
+        env.Main.ShowTypedToast = toast => said.Add(toast.Message);
         var confirmCalls = 0;
         env.Main.ConfirmActionAsync = (_, _, _, _) =>
         {
@@ -206,22 +208,22 @@ public sealed class Phase3DAppAndViewModelSecurityTests
             return Task.FromResult(false);
         };
 
-        await env.Main.Recovery.InstallMissingPackageCommand.ExecuteAsync(new ManifestPackageEntry
+        await env.Main.AppLists.InstallAsync([new ManifestPackageEntry
         {
             Source = "npm",
             Id = "attacker/repo",
             Name = "Malicious"
-        });
+        }]);
         Assert.Equal(0, confirmCalls);
-        Assert.Contains("is not a valid name", env.Main.StatusMessage);
+        Assert.Contains("is not a valid name", Assert.Single(said), StringComparison.Ordinal);
 
         // Even safe WinGet ID requires confirmation and is blocked when declined
-        await env.Main.Recovery.InstallMissingPackageCommand.ExecuteAsync(new ManifestPackageEntry
+        await env.Main.AppLists.InstallAsync([new ManifestPackageEntry
         {
             Source = "WinGet",
             Id = "Git.Git",
             Name = "Git"
-        });
+        }]);
         Assert.Equal(1, confirmCalls);
         Assert.Empty(env.Broker.SingleCalls);
     }
@@ -272,8 +274,8 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         };
 
         await env.Main.RunQuickLocalScanCommand.ExecuteAsync(null);
-        await env.Main.Diagnostics.CleanUserPathCommand.ExecuteAsync(null);
-        await env.Main.Diagnostics.RestoreUserPathCommand.ExecuteAsync(null);
+        await env.Main.PathFolders.CleanAsync();
+        await env.Main.PathFolders.PutBackAsync();
         await env.Main.Updates.GoBackAsync(new PackageRollbackRecord { PackageName = "Git", PackageId = "Git.Git", Source = "WinGet", PreviousVersion = "2.48.0", NewVersion = "2.49.0" });
         await env.Main.Updates.UpdateAllAsync();
 
@@ -283,7 +285,7 @@ public sealed class Phase3DAppAndViewModelSecurityTests
     }
 
     [Fact]
-    public async Task HardwareViewModel_BackupDrivers_DoesNotRecordFailedBrokerRun()
+    public async Task AFailedCopyOfDrivers_DoesNotRecordFailedBrokerRun()
     {
         using var env = new AppTestEnv();
         env.Main.ConfirmActionAsync = (_, _, _, _) => Task.FromResult(true);
@@ -294,7 +296,7 @@ public sealed class Phase3DAppAndViewModelSecurityTests
             Summary = "Simulated DISM export failure"
         };
 
-        await env.Main.Hardware.BackupDriversCommand.ExecuteAsync(null);
+        await env.Main.Pc.SaveDriversAsync();
 
         Assert.Single(env.Broker.SingleCalls);
         Assert.Empty(env.Db.GetDriverBackups());
@@ -306,7 +308,6 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         using var env = new AppTestEnv();
         await env.Main.RunQuickLocalScanCommand.ExecuteAsync(null);
 
-        env.Main.Hardware.DriverSearchQuery = null!;
         env.Main.Security.SecuritySearchQuery = null!;
         env.Main.Activity.AuditSearchQuery = null!;
         env.Main.Settings.NewExcludePackageId = null!;

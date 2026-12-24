@@ -17,7 +17,6 @@ public sealed partial class AppGuideTests
     /// <summary>Tabs that are a view of their own.</summary>
     private static readonly Dictionary<(string Screen, string Tab), string> TabViews = new()
     {
-        [(ScreenNames.Cleanup, TabNames.BigFiles)] = "SpaceFinderView",
         [(ScreenNames.Activity, TabNames.Checks)] = "ChecksView",
         [(ScreenNames.Activity, TabNames.Log)] = "LogView"
     };
@@ -25,26 +24,20 @@ public sealed partial class AppGuideTests
     private static readonly Dictionary<string, string> Views = new(StringComparer.Ordinal)
     {
         [ScreenNames.SideMenu] = "MainWindow",
-        [ScreenNames.Security] = "SecurityView", [ScreenNames.Hardware] = "HardwareView",
-        [ScreenNames.Cleanup] = "DiagnosticsView", [ScreenNames.Recovery] = "RecoveryView", [ScreenNames.Activity] = "ActivityView",
-        [ScreenNames.Settings] = "SettingsView"
-    };
-
-    /// <summary>Labels that count something, so a view model writes them.</summary>
-    private static readonly Dictionary<string, string> CountingLabels = new(StringComparer.Ordinal)
-    {
-        [ButtonNames.CleanSelected] = "CleanPrimaryButtonLabel"
+        [ScreenNames.Security] = "SecurityView", [ScreenNames.Activity] = "ActivityView", [ScreenNames.Settings] = "SettingsView"
     };
 
     /// <summary>Buttons that only stop, close or confirm what is on the screen. A guide does not need them.</summary>
-    private static readonly HashSet<string> NoGuideNeeded = ["Cancel", "Continue", "Dismiss", "Stop", "Cancel Check", "Esc"];
+    private static readonly HashSet<string> NoGuideNeeded = ["Cancel", "Continue", "Dismiss", "Stop", "Cancel Check", "Esc", "Show Me"];
 
     /// <summary>The words of the parts that are described as pages, on every page that can be reached.</summary>
     private static readonly Dictionary<string, (HashSet<string> Buttons, HashSet<string> Rows)> Pages = new(StringComparer.Ordinal)
     {
         [ScreenNames.Home] = WordsOf(HomePagesTests.Crawl(HomePagesTests.Make([]), HomePagesTests.Troubled()).Values),
         [ScreenNames.Updates] = WordsOf(UpdatesPagesTests.EveryPage()),
-        [ScreenNames.Apps] = WordsOf(AppsPagesTests.EveryPage())
+        [ScreenNames.Apps] = WordsOf(AppsPagesTests.EveryPage()),
+        [ScreenNames.Storage] = WordsOf(StoragePagesTests.EveryPage()),
+        [ScreenNames.ThisPc] = WordsOf(PcPagesTests.EveryPage())
     };
 
     private static (HashSet<string> Buttons, HashSet<string> Rows) WordsOf(IEnumerable<Page> pages)
@@ -63,7 +56,7 @@ public sealed partial class AppGuideTests
         var entry = AppGuide.Entries.Single(e => e.Id == id);
         if (Pages.TryGetValue(entry.Screen, out var words))
         {
-            Assert.True(words.Buttons.Any(b => b == entry.Button || b.StartsWith(entry.Button + " (", StringComparison.Ordinal)) || words.Rows.Contains(entry.Button), $"No '{entry.Button}' on the pages of {entry.Screen}.");
+            Assert.True(words.Buttons.Any(b => Says(b, entry.Button)) || words.Rows.Contains(entry.Button), $"No '{entry.Button}' on the pages of {entry.Screen}.");
             return;
         }
 
@@ -88,6 +81,20 @@ public sealed partial class AppGuideTests
             .Select(b => $"{b.Name}: {b.Label}").Distinct().ToList();
         Assert.True(missing.Count == 0, "Not in AppGuide: " + string.Join(", ", missing));
     }
+
+    [Fact]
+    public void EveryButtonOnThePages_IsInTheGuide()
+    {
+        var guided = AppGuide.Entries.Select(e => e.Button).Concat(NoGuideNeeded).ToList();
+        var missing = Pages.SelectMany(p => p.Value.Buttons.Where(b => !guided.Exists(g => Says(b, g)) && !IsLink(p.Key, b)).Select(b => $"{p.Key}: {b}")).ToList();
+        Assert.True(missing.Count == 0, "Not in AppGuide: " + string.Join(", ", missing));
+    }
+
+    /// <summary>"Open Apps" only goes there. "Start" is the button beside the name of a tool, and the guide has that name.</summary>
+    private static bool IsLink(string screen, string button) => (button.StartsWith("Open ", StringComparison.Ordinal) && IsScreenOrTab(button["Open ".Length..])) || (screen == ScreenNames.ThisPc && button == ButtonNames.StartTool);
+
+    /// <summary>A button can have a count or a size after its name, such as "Clean 8.6 GB".</summary>
+    private static bool Says(string button, string name) => button == name || (button.StartsWith(name + " ", StringComparison.Ordinal) && (button[name.Length + 1] == '(' || char.IsDigit(button[name.Length + 1])));
 
     [Fact]
     public void Screens_TakeTheirNamesFromTheSharedList()
@@ -180,7 +187,6 @@ public sealed partial class AppGuideTests
             return (string)type.GetField(shared.Groups["name"].Value)!.GetRawConstantValue()!;
         }
 
-        if (CountingLabels.FirstOrDefault(c => text == $"{{Binding {c.Value}}}").Key is { } counting) return counting;
         return text.StartsWith('{') || text.Length < 3 ? null : text;
     }
 

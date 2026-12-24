@@ -94,9 +94,6 @@
               <TextBlock Text="{Binding OldScreenTitle}" Classes="lg-large-title" />
               <Grid>
                 <views:SecurityView DataContext="{Binding Security}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).OldScreen, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Security}" />
-                <views:HardwareView DataContext="{Binding Hardware}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).OldScreen, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Hardware}" />
-                <views:DiagnosticsView DataContext="{Binding Diagnostics}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).OldScreen, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Diagnostics}" />
-                <views:RecoveryView DataContext="{Binding Recovery}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).OldScreen, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Recovery}" />
                 <views:ActivityView DataContext="{Binding Activity}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).OldScreen, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Activity}" />
                 <views:SettingsView DataContext="{Binding Settings}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).OldScreen, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Settings}" />
               </Grid>

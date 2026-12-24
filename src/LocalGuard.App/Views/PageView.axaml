@@ -52,6 +52,24 @@
       </Grid>
     </DataTemplate>
 
+    <DataTemplate DataType="p:BarRow">
+      <StackPanel Margin="12,16" Spacing="14">
+        <views:ShareBar Height="14" Parts="{Binding Parts}" AutomationProperties.Name="{Binding Title}" />
+        <ItemsControl ItemsSource="{Binding Parts}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="28" LineSpacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="p:BarPart">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Border Classes="lg-dot" Classes.rest="{Binding IsRest}" Classes.wait="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Wait}}" Classes.bad="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Bad}}" />
+                <TextBlock Classes="lg-type-legend" Text="{Binding Name}" />
+                <TextBlock Classes="lg-type-legend strong" Text="{Binding Text}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
+
     <DataTemplate DataType="p:Row">
       <Grid Classes="lg-row" Classes.big="{Binding IsBig}" ColumnDefinitions="*,Auto">
         <Button Grid.ColumnSpan="2" Classes="lg-hit" IsVisible="{Binding CanOpen}" AutomationProperties.Name="{Binding Spoken}"

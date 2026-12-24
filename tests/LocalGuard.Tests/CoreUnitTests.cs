@@ -72,7 +72,7 @@ public sealed class CoreUnitTests
             },
             HardwareInfo = new HardwareInfo
             {
-                Disks = [new DiskHealthInfo { Name = "C:", TotalSizeGb = 100, FreeSpaceGb = 8, Status = HealthStatus.Healthy, HealthStatusText = "Healthy" }]
+                Disks = [new DiskHealthInfo { Name = "C:", IsLogicalVolume = true, TotalSizeGb = 100, FreeSpaceGb = 8, Status = HealthStatus.Healthy, HealthStatusText = "Healthy" }]
             }
         };
 
@@ -137,7 +137,7 @@ public sealed class CoreUnitTests
             TimestampUtc = DateTimeOffset.UtcNow.AddDays(-7),
             HardwareInfo = new HardwareInfo
             {
-                Disks = [new DiskHealthInfo { Name = "Volume C:", TotalSizeGb = 500, FreeSpaceGb = 120 }],
+                Disks = [new DiskHealthInfo { Name = "Volume C:", IsLogicalVolume = true, TotalSizeGb = 500, FreeSpaceGb = 120 }],
                 Battery = new BatteryHealthInfo { IsPresent = true, DesignCapacityMwh = 50000, FullChargeCapacityMwh = 46000 }
             }
         };
@@ -146,7 +146,7 @@ public sealed class CoreUnitTests
             TimestampUtc = DateTimeOffset.UtcNow,
             HardwareInfo = new HardwareInfo
             {
-                Disks = [new DiskHealthInfo { Name = "Volume C:", TotalSizeGb = 500, FreeSpaceGb = 95 }],
+                Disks = [new DiskHealthInfo { Name = "Volume C:", IsLogicalVolume = true, TotalSizeGb = 500, FreeSpaceGb = 95 }],
                 Battery = new BatteryHealthInfo { IsPresent = true, DesignCapacityMwh = 50000, FullChargeCapacityMwh = 43000 }
             }
         };

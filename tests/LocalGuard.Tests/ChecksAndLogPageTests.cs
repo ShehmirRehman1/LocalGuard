@@ -147,18 +147,6 @@ public sealed class ChecksAndLogPageTests
     }
 
     [Fact]
-    public void Details_say_what_is_unknown_instead_of_showing_zero()
-    {
-        var unread = Text(Details.Drive, new DiskHealthInfo { IsPhysicalDisk = true });
-        var partly = Text(Details.Drive, new DiskHealthInfo { IsPhysicalDisk = true, HealthReadUtc = DateTimeOffset.UtcNow, SparePercent = 97, WriteErrorsUncorrected = 0 });
-
-        Assert.Contains("were not read", unread, StringComparison.Ordinal);
-        Assert.Contains("97% spare blocks left", partly, StringComparison.Ordinal);
-        Assert.Contains("read errors not reported", partly, StringComparison.Ordinal);
-        Assert.Contains("0 write errors", partly, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void An_empty_list_says_none_only_when_the_check_finished()
     {
         const string text = "HardwareInfo.RecentCrashes|No crashes.";
@@ -168,8 +156,6 @@ public sealed class ChecksAndLogPageTests
         Assert.Equal("Not checked yet.", Say<string>(Details.Empty, new ScanCoverage(), text));
         Assert.Equal("No crashes.", Say<string>(Details.Empty, Crashes(CheckOutcome.Ok), text));
         Assert.Contains("Access denied.", Say<string>(Details.Empty, Crashes(CheckOutcome.CouldNotCheck), text), StringComparison.Ordinal);
-        Assert.False(Say<bool>(Details.IsKnown, Crashes(CheckOutcome.CouldNotCheck), "HardwareInfo.RecentCrashes"));
-        Assert.True(Say<bool>(Details.IsKnown, Crashes(CheckOutcome.Ok), "HardwareInfo.RecentCrashes"));
     }
 
     [Fact]
@@ -178,11 +164,13 @@ public sealed class ChecksAndLogPageTests
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(folder.FullName, "LocalGuard.sln"))) folder = folder.Parent!;
         var facts = Directory.GetFiles(Path.Combine(folder.FullName, "src", "LocalGuard.App", "Views"), "*.axaml")
-            .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"Details\.(?:Empty|IsKnown)\}, ConverterParameter='?(?<fact>[A-Za-z.]+)", RegexOptions.None, TimeSpan.FromSeconds(5)))
+            .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"Details\.Empty\}, ConverterParameter='?(?<fact>[A-Za-z.]+)", RegexOptions.None, TimeSpan.FromSeconds(5)))
+            .Concat(Directory.GetFiles(Path.Combine(folder.FullName, "src", "LocalGuard.App", "Pages"), "*.cs")
+                .SelectMany(f => Regex.Matches(File.ReadAllText(f), "\"(?<fact>(HardwareInfo|OsInfo|Diagnostics|SoftwareInventory|SecurityPosture|Updates|RecoveryInfo)\\.[A-Za-z.]+)\"", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(5))))
             .Select(m => m.Groups["fact"].Value)
             .ToList();
 
-        Assert.True(facts.Count >= 1, $"Only {facts.Count} were found.");
+        Assert.True(facts.Count >= 12, $"Only {facts.Count} were found.");
         Assert.All(facts, fact => Assert.Contains(ScanCheckCatalog.All, c => ScanCheckCatalog.Covers(c.Id, fact)));
     }
 

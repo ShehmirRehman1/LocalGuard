@@ -58,13 +58,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public Action<string, bool>? ShowToast { get; set; }
     public Action<ToastNotification>? ShowTypedToast { get; set; }
 
+    /// <summary>The windows for choosing a file. Only the main window can show them.</summary>
+    public IFilePicker? Files { get; set; }
+
     public SecurityViewModel Security { get; }
     public UpdatesViewModel Updates { get; }
     public ScheduleViewModel Schedule { get; }
-    public HardwareViewModel Hardware { get; }
+    public PcViewModel Pc { get; }
     public AppsViewModel Apps { get; }
-    public DiagnosticsViewModel Diagnostics { get; }
-    public RecoveryViewModel Recovery { get; }
+    public StorageViewModel Storage { get; }
+    public PathViewModel PathFolders { get; }
+    public AppListsViewModel AppLists { get; }
     public ActivityViewModel Activity { get; }
     public SettingsViewModel Settings { get; }
 
@@ -118,7 +122,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Schedule = new ScheduleViewModel(_db, notifications, _shell);
         _updatesPages = new UpdatesPages(Updates, Schedule, pictures, _shell, [.. registry.GetSupportedAdapters().OrderBy(a => a.DisplayName, StringComparer.OrdinalIgnoreCase).Select(a => new UpdateSource(a.Id, a.DisplayName))]);
         Apps = new AppsViewModel(registry, executor, _db, _shell, uninstaller);
-        Pages = new PageNavigator([Home, _updatesPages, new AppsPages(Apps, Updates, _updatesPages, pictures, _shell)]) { Elsewhere = OpenOldScreen };
+        Storage = new StorageViewModel(cacheCleaner, _db, _shell, recycleBin);
+        Pc = new PcViewModel(_db, _shell);
+        PathFolders = new PathViewModel(pathRepair, _shell);
+        AppLists = new AppListsViewModel(_db, new SetupInstaller(ExecuteBrokerBatchCoreAsync, RunInstallerAsync, ProcessRunner.PickUpNewPathFolders), _shell);
+        Pages = new PageNavigator(
+        [
+            Home, _updatesPages, new AppsPages(Apps, Updates, _updatesPages, pictures, _shell), new StoragePages(Storage, new SpaceFinderViewModel(), _shell),
+            new PcPages(Pc, PathFolders, AppLists, pictures, _shell, Home.ProblemsOf)
+        ]) { Elsewhere = OpenOldScreen };
         pictures.Changed += (_, _) => Pages.Refresh();
         Pages.PropertyChanged += OnPageOpened;
         Home.Opened = Pages.Open;
@@ -155,44 +167,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Settings.TryBegin = TryAcquireBusy;
         Settings.End = ReleaseBusy;
 
-        Diagnostics = new DiagnosticsViewModel(
-            cacheCleaner,
-            pathRepair,
-            _db,
-            ExecuteBrokerAndRescanAsync,
-            ConfirmActionOrDefaultAsync,
-            TryAcquireBusy,
-            ReleaseBusy,
-            RefreshScanAsync,
-            msg => SetStatusWithAutoToast(msg),
-            () => Activity.ReloadHistoryAndAudit(),
-            executeBrokerBatch: (request, onProgress) => ExecuteBrokerBatchCoreAsync(request, onProgress, CancellationToken.None),
-            executeBrokerWithResult: ExecuteBrokerWithResultAsync,
-            onConfirmSpec: ConfirmActionSpecOrDefaultAsync,
-            onNotify: (msg, sev) => NotifyToast(msg, sev),
-            recycleBin: recycleBin);
-
         Security = new SecurityViewModel(
             advisories,
             _db,
             ExecuteBrokerWithVersionAndRescanAsync,
             TryAcquireBusy,
             ReleaseBusy,
-            msg => SetStatusWithAutoToast(msg),
-            () => Activity.ReloadHistoryAndAudit());
-
-        Hardware = new HardwareViewModel(
-            _db,
-            ExecuteBrokerAndRescanAsync,
-            msg => SetStatusWithAutoToast(msg),
-            () => Activity.ReloadHistoryAndAudit());
-
-        Recovery = new RecoveryViewModel(
-            _db,
-            ExecuteBrokerAndRescanAsync,
-            new SetupInstaller(ExecuteBrokerBatchCoreAsync, RunInstallerAsync, ProcessRunner.PickUpNewPathFolders),
-            ConfirmActionSpecOrDefaultAsync,
-            RefreshScanAsync,
             msg => SetStatusWithAutoToast(msg),
             () => Activity.ReloadHistoryAndAudit());
 
@@ -226,6 +206,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             }
         }
         Apps.StopUninstalling();
+        AppLists.Stop();
         Updates.Cancel();
     }
 
@@ -658,10 +639,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Security.UpdateFromSnapshot(snapshot);
         Updates.UpdateFromSnapshot(snapshot);
         Schedule.UpdateFromSnapshot(snapshot);
-        Hardware.UpdateFromSnapshot(snapshot);
+        Pc.UpdateFromSnapshot(snapshot);
         Apps.UpdateFromSnapshot(snapshot);
-        Diagnostics.UpdateFromSnapshot(snapshot);
-        Recovery.UpdateFromSnapshot(snapshot);
+        Storage.UpdateFromSnapshot(snapshot);
+        PathFolders.Read();
+        AppLists.UpdateFromSnapshot(snapshot);
         Activity.UpdateFromSnapshot(snapshot, diff);
         Settings.UpdateAvailableAppChoices(snapshot.SoftwareInventory.Applications);
     }

@@ -59,21 +59,21 @@ public sealed class SpaceFinderTests : IDisposable
         var report = SpaceFinder.Find(_root, 10, null, cts.Token);
 
         Assert.False(report.IsComplete);
-        Assert.StartsWith("Stopped early", SpaceFinderViewModel.Describe("X", report), StringComparison.Ordinal);
+        Assert.StartsWith("Stopped early", SpaceFinderViewModel.Describe(report), StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task AMissingPlaceIsExplainedAndTheNextSearchWorks()
     {
         Write("a/file.bin", 1000);
-        var vm = new SpaceFinderViewModel(_ => { });
+        var vm = new SpaceFinderViewModel();
 
-        await vm.SearchInAsync(Path.Combine(_root, "gone"));
-        Assert.Contains("could not be opened", vm.SummaryText, StringComparison.Ordinal);
+        await vm.LookInsideAsync(new SpaceItem(Path.Combine(_root, "gone"), 0, default));
+        Assert.Contains("could not be opened", vm.Summary, StringComparison.Ordinal);
         Assert.False(vm.IsSearching);
 
-        await vm.LookInsideCommand.ExecuteAsync(new SpaceItem(_root, 0, default));
-        Assert.Equal("file.bin", Assert.Single(vm.Files).Name);
-        Assert.Equal(_root, vm.SelectedPlace!.Path);
+        await vm.LookInsideAsync(new SpaceItem(_root, 0, default));
+        Assert.Equal("file.bin", Assert.Single(vm.Found!.Files).Name);
+        Assert.Equal(_root, vm.Place.Path);
     }
 }

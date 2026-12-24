@@ -1,4 +1,5 @@
 using LocalGuard.App.ViewModels;
+using LocalGuard.Core.Models;
 
 namespace LocalGuard.App.Pages;
 
@@ -49,6 +50,28 @@ internal static class PageParts
         {
             if (!ShellLauncher.OpenLocalPath(folder, folder, mustBeDirectory: true, out var error)) shell.Notify(error ?? "This folder could not be opened.", ToastSeverity.Warning);
         }
+    };
+
+    /// <summary>What an empty list says. "None" is only said when the check behind it finished.</summary>
+    /// <param name="fact">The value of the scan, such as "HardwareInfo.Gpus".</param>
+    public static TextRow Empty(DeviceScanSnapshot? scan, string fact, string text) =>
+        new("none", scan is null or { Coverage.Checks.Count: 0 } ? "Not looked yet." : scan.Coverage.WhyUnknown(fact) is { } why ? $"This could not be fully checked. {why}" : text);
+
+    /// <summary>"Today", "3 days ago" or the date.</summary>
+    public static string Ago(DateTimeOffset time) => (DateTime.Now.Date - time.LocalDateTime.Date).Days switch
+    {
+        <= 0 => "Today",
+        1 => "Yesterday",
+        < 7 and var days => $"{days} days ago",
+        _ => time.LocalDateTime.ToString(time.LocalDateTime.Year == DateTime.Now.Year ? "MMMM d" : "MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)
+    };
+
+    public static Tone ToneOf(HealthStatus status) => status switch
+    {
+        HealthStatus.Healthy => Tone.Good,
+        HealthStatus.AttentionRequired => Tone.Wait,
+        HealthStatus.Critical => Tone.Bad,
+        _ => Tone.Quiet
     };
 
     /// <summary>For something that was solved or removed while its page was open.</summary>
