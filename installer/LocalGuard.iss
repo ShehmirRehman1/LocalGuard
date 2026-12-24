@@ -59,6 +59,10 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
 
+[Registry]
+; The name under which LocalGuard's notifications appear. LocalGuard adds it with its first notification.
+Root: HKCU; Subkey: "Software\Classes\AppUserModelId\LocalGuard"; Flags: dontcreatekey uninsdeletekey
+
 [UninstallRun]
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""LocalGuard\ScheduledScan"" /F"; Flags: runhidden
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""LocalGuard\AutoUpdate"" /F"; Flags: runhidden

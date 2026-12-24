@@ -11,6 +11,11 @@ public static class InstallerExitCodes
     /// <summary>WinGet found no newer version to install. Often another update in the same run already brought it along.</summary>
     public static bool NothingToUpdate(int exitCode) => exitCode == unchecked((int)0x8A15002B);
 
+    private const uint NotAsAdministrator = 0x8A15007D;
+
+    /// <summary>The app is made for one account, so WinGet refuses it when an administrator asks.</summary>
+    public static bool RefusesAdministrator(int exitCode) => unchecked((uint)exitCode) is NotAsAdministrator or 0x8A150056;
+
     /// <summary>What a code means and what to do, or null when it is not known.</summary>
     /// <remarks>Numbers from Microsoft's list "Return codes" of winget-cli and from the list of Windows Installer errors.</remarks>
     public static string? Explain(int exitCode)
@@ -25,6 +30,7 @@ public static class InstallerExitCodes
             0x8A150030 => "The app's uninstaller ended with an error.",
             0x8A15003A or 0x8A15010F => "A rule of your organization does not allow it.",
             0x8A150056 => "This app refuses to be installed with administrator rights.",
+            NotAsAdministrator => "WinGet installs this app only without administrator rights.",
             0x8A150068 => "It is held back in WinGet itself (pinned).",
             0x8A150101 or 0x8A150103 or 0x8A150111 => "The app is open. Close it, then try again.",
             0x8A150102 or 1618 => "Another installation is running. Wait until it is done, then try again.",

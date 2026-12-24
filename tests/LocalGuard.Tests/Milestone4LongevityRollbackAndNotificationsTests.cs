@@ -206,8 +206,8 @@ public sealed class Milestone4LongevityRollbackAndNotificationsTests
 
         var (shouldNotifyCrit, title, body) = LocalNotificationService.BuildNotificationSummary(critical);
         Assert.True(shouldNotifyCrit);
-        Assert.Contains("Critical", title);
-        Assert.Contains("1 pending update", body);
+        Assert.Equal("LocalGuard found something urgent", title);
+        Assert.Equal("1 urgent. 1 update is waiting. Open LocalGuard for details.", body);
     }
 
     [Fact]

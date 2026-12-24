@@ -32,7 +32,12 @@ public sealed class SetupInstaller(
         var together = installable.Where(NeedsAdministrator).ToList();
         if (together.Count > 0)
         {
-            results.AddRange(await InstallTogetherAsync(together, progress, ct).ConfigureAwait(false));
+            foreach (var (result, exitCode) in await InstallTogetherAsync(together, progress, ct).ConfigureAwait(false))
+            {
+                var isForOneAccount = result.App.Source.StartsWith("winget", StringComparison.OrdinalIgnoreCase) && InstallerExitCodes.RefusesAdministrator(exitCode) && !ct.IsCancellationRequested;
+                results.Add(isForOneAccount ? await InstallSingleAsync(result.App, ct).ConfigureAwait(false) : result);
+            }
+
             findNewTools();
         }
 
@@ -52,7 +57,7 @@ public sealed class SetupInstaller(
         return results;
     }
 
-    private async Task<IEnumerable<SetupResult>> InstallTogetherAsync(List<ManifestPackageEntry> apps, Action<string> progress, CancellationToken ct)
+    private async Task<List<(SetupResult Result, int ExitCode)>> InstallTogetherAsync(List<ManifestPackageEntry> apps, Action<string> progress, CancellationToken ct)
     {
         var steps = apps.Select(a => (App: a, Step: new BrokerBatchStep { Action = AdministratorAction(a.Source)!.Value, TargetId = a.Id.Trim(), DisplayName = $"Install {a.Id.Trim()}", Reason = "Chosen from a setup list" })).ToList();
         progress(apps.Count == 1 ? $"Installing {apps[0].Id}" : $"Installing {apps.Count} apps");
@@ -65,12 +70,12 @@ public sealed class SetupInstaller(
             },
             ct).ConfigureAwait(false);
 
-        return steps.Select(s => batch.StepResults.Find(r => r.StepId == s.Step.StepId) switch
+        return [.. steps.Select(s => (App: s.App, Done: batch.StepResults.Find(r => r.StepId == s.Step.StepId))).Select(s => (s.Done switch
         {
             { Succeeded: true } done => new SetupResult(s.App, true, InstallerExitCodes.NeedsRestart(done.ExitCode) ? "Installed. Restart the PC to finish it." : "Installed"),
             { } failed => new SetupResult(s.App, false, string.IsNullOrWhiteSpace(failed.Summary) ? $"The installer ended with code {failed.ExitCode}." : failed.Summary),
             null => new SetupResult(s.App, false, batch.FailureReason ?? (batch.Cancelled ? "Stopped before it started." : "Not started. Activity says why."))
-        });
+        }, s.Done?.ExitCode ?? 0))];
     }
 
     private async Task<SetupResult> InstallSingleAsync(ManifestPackageEntry app, CancellationToken ct)
@@ -102,6 +107,7 @@ public sealed class SetupInstaller(
         var batch = OperatingSystem.IsWindows() ? ".cmd" : string.Empty;
         return source.Trim().ToLowerInvariant() switch
         {
+            "winget" => ("winget", ["install", "--id", id, "--exact", "--source", WinGetSource.Of(id), "--accept-source-agreements", "--accept-package-agreements", "--disable-interactivity"]),
             "npm" => ($"npm{batch}", ["install", "-g", "--", id]),
             "pnpm" => ($"pnpm{batch}", ["add", "-g", "--", id]),
             "scoop" => ($"scoop{batch}", ["install", id]),

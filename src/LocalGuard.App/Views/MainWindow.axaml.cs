@@ -18,11 +18,10 @@ public partial class MainWindow : UrsaWindow
     private MainViewModel? _currentVm;
     private bool _toastArmed;
 
-    public bool ForceCloseRequested { get; set; }
-
     public MainWindow()
     {
         InitializeComponent();
+        WindowFit.Apply(this);
         InitializeToastManager();
         InitializeTimers();
         DataContextChanged += OnMainDataContextChanged;
@@ -193,10 +192,12 @@ public partial class MainWindow : UrsaWindow
         });
     }
 
+    /// <summary>Only when the person closes the window. When Windows shuts down or LocalGuard ends, it must not stand in the way.</summary>
+    internal static bool GoesToTray(WindowCloseReason reason, bool keepsRunning) => keepsRunning && reason == WindowCloseReason.WindowClosing;
+
     private void OnWindowClosing(object? sender, WindowClosingEventArgs e)
     {
-        if (ForceCloseRequested) return;
-        if (DataContext is MainViewModel vm && vm.Settings.MinimizeToTray)
+        if (DataContext is MainViewModel vm && GoesToTray(e.CloseReason, vm.Settings.MinimizeToTray))
         {
             e.Cancel = true;
             Hide();

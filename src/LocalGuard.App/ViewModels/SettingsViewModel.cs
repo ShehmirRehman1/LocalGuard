@@ -117,6 +117,16 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         ApplyTheme();
     }
 
+    /// <summary>Starts the downloaded installer and returns what went wrong, or null.</summary>
+    internal Func<string, string, string?, string?> StartInstaller { get; init; } = (file, folder, sha256) =>
+        ShellLauncher.LaunchVerifiedInstaller(file, folder, sha256, out var problem) ? null : problem ?? "Windows gave no reason.";
+
+    /// <summary>Ends LocalGuard, because an installer cannot replace the files of a running program.</summary>
+    internal Action? CloseForInstaller { get; set; }
+
+    /// <summary>True while a check or an update runs, which must not be cut off.</summary>
+    internal Func<bool> IsWorking { get; set; } = () => false;
+
     partial void OnSelectedProfileChanged(MaintenanceProfile value)
     {
         _db.SetMaintenanceProfile(value);
@@ -332,6 +342,13 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             return;
         }
 
+        if (IsWorking())
+        {
+            AppUpdateStatusText = "LocalGuard is still working. Update it when that is done.";
+            _onNotify?.Invoke(AppUpdateStatusText, ToastSeverity.Info);
+            return;
+        }
+
         IsDownloadingAppUpdate = true;
         AppUpdateStatusText = $"Downloading & verifying LocalGuard v{release.LatestVersion}…";
         try
@@ -353,8 +370,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
                 Title = $"Install LocalGuard v{release.LatestVersion}",
                 Target = release.InstallerFileName ?? $"LocalGuard v{release.LatestVersion}",
                 Safety = SafetyClassification.Elevated,
-                WhatChanges = "Replaces the LocalGuard program files inside Program Files with the SHA-256 verified release installer.",
-                WhatStaysUntouched = "Your scan history, exclusions, setup lists, audit trail, and settings in %LOCALAPPDATA%\\LocalGuard\\ remain untouched.",
+                WhatChanges = "Replaces the program files of LocalGuard. LocalGuard closes, and the installer offers to open it again.",
+                WhatStaysUntouched = "Your reports, logs and saved setup lists. History and settings stay too, unless the new version stores them in another way. Then they start again empty.",
                 ElevationNote = "Administrator (UAC) prompt · ~30 seconds",
                 AdminPromptNote = AdminPrompt.ForFile(download.VerifiedFilePath),
                 UndoNote = "Previous installers remain available on GitHub Releases.",
@@ -369,7 +386,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            if (!ShellLauncher.LaunchVerifiedInstaller(download.VerifiedFilePath, updatesDir, download.ActualSha256, out var launchErr))
+            if (StartInstaller(download.VerifiedFilePath, updatesDir, download.ActualSha256) is { } launchErr)
             {
                 AppUpdateStatusText = $"Could not launch installer: {launchErr}";
                 _setShellStatus(AppUpdateStatusText);
@@ -389,6 +406,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
                 Details = $"SHA-256 verified: {download.ActualSha256}"
             });
             _onHistoryChanged();
+            CloseForInstaller?.Invoke();
         }
         finally
         {

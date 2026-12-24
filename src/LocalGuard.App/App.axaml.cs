@@ -87,6 +87,7 @@ public partial class App : Application
             var mainVm = _serviceProvider.GetRequiredService<MainViewModel>();
             var logger = _serviceProvider.GetRequiredService<ILocalGuardLogger>();
             win.DataContext = mainVm;
+            mainVm.Settings.CloseForInstaller = () => desktop.Shutdown();
 #if DEBUG
             if (string.Equals(Environment.GetEnvironmentVariable("LOCALGUARD_DEMO_SNAPSHOT"), "1", StringComparison.Ordinal))
             {
@@ -135,11 +136,7 @@ public partial class App : Application
             };
 
             var exitItem = new NativeMenuItem("Exit LocalGuard");
-            exitItem.Click += (_, _) =>
-            {
-                win.ForceCloseRequested = true;
-                desktop.Shutdown();
-            };
+            exitItem.Click += (_, _) => desktop.Shutdown();
 
             var trayMenu = new NativeMenu();
             trayMenu.Items.Add(openItem);

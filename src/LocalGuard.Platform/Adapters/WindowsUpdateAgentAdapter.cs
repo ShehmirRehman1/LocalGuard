@@ -3,6 +3,7 @@ using System.Runtime.Versioning;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
+using LocalGuard.Platform.Universal;
 
 namespace LocalGuard.Platform.Adapters;
 
@@ -15,6 +16,10 @@ public abstract class WindowsUpdateAgentAdapter(ILocalGuardLogger logger) : Base
 
     /// <summary>Says why nothing can be offered, for example because Windows is set not to. Null when nothing is in the way.</summary>
     protected virtual string? DescribeRestriction() => null;
+
+    // A first search on a slow PC takes minutes. Windows gives no answer at all while it repairs or cleans itself.
+    private static readonly TimeSpan AnswerLimit = TimeSpan.FromMinutes(5);
+    private const string NoAnswer = "Windows Update did not answer within 5 minutes. Windows may be busy with its own maintenance. Try again later.";
 
     public override AdapterCapabilities Capabilities =>
         AdapterCapabilities.CheckOutdated | AdapterCapabilities.Upgrade |
@@ -31,7 +36,7 @@ public abstract class WindowsUpdateAgentAdapter(ILocalGuardLogger logger) : Base
         IReadOnlyList<RunningLockProcess> runningLocks,
         CancellationToken ct)
     {
-        return Task.Run(() =>
+        return BlockingCall.RunAsync(() =>
         {
             var result = new AdapterUpdateCheckResult { AdapterId = Id, Note = DescribeRestriction() };
             object? sessionObj = null;
@@ -123,7 +128,7 @@ public abstract class WindowsUpdateAgentAdapter(ILocalGuardLogger logger) : Base
             }
 
             return result;
-        }, ct);
+        }, AnswerLimit, () => FailedCheck(NoAnswer), ct);
     }
 
     public override Task<AdapterExecutionResult> UpgradeAsync(
@@ -146,7 +151,7 @@ public abstract class WindowsUpdateAgentAdapter(ILocalGuardLogger logger) : Base
     /// <summary>Asks Windows Update whether this exact update is installed, or installed and waiting for a restart.</summary>
     [SupportedOSPlatform("windows")]
     public override Task<bool?> ConfirmUpdateInstalledAsync(string packageId, CancellationToken ct) =>
-        Task.Run<bool?>(() =>
+        BlockingCall.RunAsync<bool?>(() =>
         {
             if (!Guid.TryParse(packageId, out var id)) return null;
             object? sessionObj = null;
@@ -190,7 +195,7 @@ public abstract class WindowsUpdateAgentAdapter(ILocalGuardLogger logger) : Base
                 SafeReleaseCom(searcherObj);
                 SafeReleaseCom(sessionObj);
             }
-        }, ct);
+        }, AnswerLimit, () => null, ct);
 
     [SupportedOSPlatform("windows")]
     private DateTimeOffset? ReadReleaseDate(dynamic update)

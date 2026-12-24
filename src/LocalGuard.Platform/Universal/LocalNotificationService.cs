@@ -1,8 +1,10 @@
+using System.Runtime.Versioning;
 using System.Security;
 using System.Text;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Security;
+using Microsoft.Win32;
 
 namespace LocalGuard.Platform.Universal;
 
@@ -25,21 +27,36 @@ public sealed class LocalNotificationService(ILocalGuardLogger? logger = null)
         var shouldNotify = snapshot.OverallStatus is HealthStatus.Critical or HealthStatus.AttentionRequired ||
                            pendingUpdates > 0;
 
-        if (!shouldNotify)
-        {
-            return (false, "LocalGuard: Device Healthy", "No actionable security issues or pending updates detected.");
-        }
+        if (!shouldNotify) return (false, "LocalGuard found nothing to do", "No problems and no waiting updates.");
 
-        var title = snapshot.OverallStatus == HealthStatus.Critical
-            ? "LocalGuard Alert: Critical Action Recommended"
-            : pendingUpdates > 0
-                ? $"LocalGuard: {pendingUpdates} Update(s) Available"
-                : "LocalGuard: Attention Required";
+        var title = criticalCount > 0 ? "LocalGuard found something urgent"
+            : pendingUpdates > 0 ? $"{Count(pendingUpdates, "update is", "updates are")} ready"
+            : "LocalGuard found something to look at";
 
-        var body = SecretRedactor.Redact(
-            $"Status: {snapshot.OverallStatus} · {criticalCount} critical, {highOrMedCount} medium/high finding(s) · {pendingUpdates} pending update(s) on {snapshot.MachineName}.");
+        List<string> found = [];
+        if (criticalCount > 0) found.Add($"{criticalCount} urgent.");
+        if (highOrMedCount > 0) found.Add($"{Count(highOrMedCount, "thing", "things")} to look at.");
+        found.Add(pendingUpdates > 0 ? $"{Count(pendingUpdates, "update is", "updates are")} waiting."
+            : !snapshot.Updates.OnlineChecksPerformed ? "Updates were not looked up this time."
+            : snapshot.Updates.FailedChecks.Count > 0 ? "Some sources gave no answer about updates."
+            : "No updates are waiting.");
+        found.Add("Open LocalGuard for details.");
+        var body = string.Join(' ', found);
 
         return (true, title, body);
+    }
+
+    internal const string SenderId = "LocalGuard";
+    private const string Senders = @"Software\Classes\AppUserModelId";
+
+    private static string Count(int number, string one, string many) => $"{number} {(number == 1 ? one : many)}";
+
+    /// <summary>Windows shows no pop-up for a sender it does not know. The notification then waits unseen in the notification centre.</summary>
+    [SupportedOSPlatform("windows")]
+    internal static void IntroduceSender(RegistryKey senders)
+    {
+        using var sender = senders.CreateSubKey(SenderId);
+        sender.SetValue("DisplayName", "LocalGuard");
     }
 
     public static string BuildToastXmlBase64(string title, string body)
@@ -65,6 +82,7 @@ public sealed class LocalNotificationService(ILocalGuardLogger? logger = null)
         {
             if (OperatingSystem.IsWindows())
             {
+                using (var senders = Registry.CurrentUser.CreateSubKey(Senders)) IntroduceSender(senders);
                 var xmlB64 = BuildToastXmlBase64(cleanTitle, cleanBody);
 
                 var psScript =
@@ -73,9 +91,7 @@ public sealed class LocalNotificationService(ILocalGuardLogger? logger = null)
                     "$xml = New-Object Windows.Data.Xml.Dom.XmlDocument; " +
                     $"$xml.LoadXml([System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('{xmlB64}'))); " +
                     "$toast = [Windows.UI.Notifications.ToastNotification]::new($xml); " +
-                    "$appId = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe'; " +
-                    "try { $notifier = [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('LocalGuard'); $notifier.Show($toast); } " +
-                    "catch { $notifier = [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($appId); $notifier.Show($toast); }";
+                    $"[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{SenderId}').Show($toast)";
 
                 var res = await ProcessRunner.RunAsync("powershell.exe", ["-NoProfile", "-Command", psScript], 10_000, ct).ConfigureAwait(false);
                 if (res.Started && res.ExitCode == 0)

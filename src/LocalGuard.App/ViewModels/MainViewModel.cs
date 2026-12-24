@@ -166,6 +166,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 IsAppUpdateBannerVisible = true;
             });
 
+        Settings.IsWorking = () => Volatile.Read(ref _busyGate) != 0;
         Updates.ReloadRules();
 
         Diagnostics = new DiagnosticsViewModel(
