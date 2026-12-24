@@ -163,7 +163,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 Id = "defender.pua",
                 Title = "Defender Tamper & PUA Protection",
                 Status = HealthStatus.AttentionRequired,
-                PlainSummary = "Potentially Unwanted Application (PUA) blocking is disabled in Microsoft Defender.",
+                PlainSummary = "Microsoft Defender does not block unwanted apps, such as those that show ads.",
                 TechnicalDetails = details,
                 RecommendedActionText = "Enable Microsoft Defender PUA Protection to block adware and unwanted bundlers.",
                 SuggestedBrokerAction = BrokerActionId.EnableDefenderPuaProtection,
@@ -178,7 +178,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 Id = "defender.pua",
                 Title = "Defender Tamper & PUA Protection",
                 Status = HealthStatus.AttentionRequired,
-                PlainSummary = "Microsoft Defender PUA Protection is set to Audit-Only mode (logs unwanted apps without blocking them).",
+                PlainSummary = "Microsoft Defender only writes down unwanted apps and does not block them.",
                 TechnicalDetails = details,
                 RecommendedActionText = "Set Defender PUA Protection to Enabled (Block mode) for active protection.",
                 SuggestedBrokerAction = BrokerActionId.EnableDefenderPuaProtection,
@@ -193,7 +193,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 Id = "defender.tamper",
                 Title = "Defender Tamper & PUA Protection",
                 Status = HealthStatus.AttentionRequired,
-                PlainSummary = "Microsoft Defender Tamper Protection is turned off, leaving Defender settings exposed to local changes.",
+                PlainSummary = "Tamper Protection is off, so other programs can switch Microsoft Defender off.",
                 TechnicalDetails = details,
                 RecommendedActionText = "Re-enable Tamper Protection in Windows Security > Virus & threat protection settings."
             };
@@ -284,7 +284,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 Id = "firewall",
                 Title = "Windows Firewall",
                 Status = HealthStatus.Critical,
-                PlainSummary = $"Windows Firewall is disabled on {string.Join(", ", disabled)} network profile(s).",
+                PlainSummary = $"Windows Firewall is off for {string.Join(", ", disabled)} networks.",
                 TechnicalDetails = string.Join("; ", details),
                 RecommendedActionText = "Re-enable Windows Firewall across all network profiles.",
                 SuggestedBrokerAction = BrokerActionId.EnableFirewallAllProfiles,
@@ -323,7 +323,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                     Id = "uac",
                     Title = "User Account Control (UAC)",
                     Status = HealthStatus.Critical,
-                    PlainSummary = "User Account Control is turned off, allowing silent elevation.",
+                    PlainSummary = "Windows never asks before a program changes the whole PC, because User Account Control is off.",
                     TechnicalDetails = $"EnableLUA={enableLua}; ConsentPromptBehaviorAdmin={consent}",
                     RecommendedActionText = "Restore UAC to at least the default prompt level."
                 };
@@ -336,7 +336,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                     Id = "uac",
                     Title = "User Account Control (UAC)",
                     Status = HealthStatus.AttentionRequired,
-                    PlainSummary = "UAC is set to elevate without prompting administrators.",
+                    PlainSummary = "Windows does not ask before a program changes the whole PC.",
                     TechnicalDetails = $"EnableLUA={enableLua}; ConsentPromptBehaviorAdmin={consent}",
                     RecommendedActionText = "Set UAC to prompt before administrative changes."
                 };
@@ -371,7 +371,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 Title = "Microsoft Defender SmartScreen",
                 Status = disabled ? HealthStatus.AttentionRequired : HealthStatus.Healthy,
                 PlainSummary = disabled
-                    ? "SmartScreen app & file reputation warnings are turned off."
+                    ? "Windows does not warn before a harmful download is opened, because SmartScreen is off."
                     : "SmartScreen protection is active for downloaded apps and files.",
                 TechnicalDetails = $"SmartScreenEnabled={val}; policy EnableSmartScreen={policyValue ?? "not set"}",
                 RecommendedActionText = disabled ? "Enable SmartScreen in Windows Security > App & browser control." : null
@@ -399,7 +399,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 Status = enabled ? HealthStatus.Healthy : HealthStatus.AttentionRequired,
                 PlainSummary = enabled
                     ? "Secure Boot is enabled to verify trusted boot components."
-                    : "Secure Boot is disabled in firmware.",
+                    : "Secure Boot is off, so malware could start before Windows does.",
                 TechnicalDetails = $"UEFISecureBootEnabled={val}",
                 RecommendedActionText = enabled ? null : "Consider enabling Secure Boot in UEFI firmware settings."
             };
@@ -431,7 +431,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                         Status = (enabled && activated) ? HealthStatus.Healthy : HealthStatus.AttentionRequired,
                         PlainSummary = (enabled && activated)
                             ? "TPM hardware security module is enabled and active."
-                            : "TPM is present but not fully enabled/activated.",
+                            : "This PC has a security chip, but it is not fully switched on.",
                         TechnicalDetails = $"Enabled={enabled}; Activated={activated}; SpecVersion={spec}"
                     };
                 }
@@ -598,7 +598,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                 Status = enabled ? HealthStatus.Healthy : HealthStatus.AttentionRequired,
                 PlainSummary = enabled
                     ? "Local Security Authority (LSA) Protected Process Light is enabled to guard credentials against dumping."
-                    : "Local Security Authority (LSA) Protection (RunAsPPL) is not enabled.",
+                    : "Windows does not specially guard the memory that holds your sign-in secrets.",
                 TechnicalDetails = $"Lsa\\RunAsPPL={val ?? "not set"}{(isRunning ? "; started protected (Wininit event 12)" : string.Empty)}",
                 RecommendedActionText = enabled ? null : "Enable Local Security Authority protection (RunAsPPL) via LocalGuard's elevated broker.",
                 SuggestedBrokerAction = enabled ? null : BrokerActionId.EnableLsaRunAsPpl,
@@ -632,7 +632,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                     Id = "network.smbv1",
                     Title = "Legacy SMBv1 Protocol",
                     Status = HealthStatus.Critical,
-                    PlainSummary = "Legacy SMBv1 file-sharing protocol appears enabled, increasing ransomware and lateral-movement exposure.",
+                    PlainSummary = "SMBv1, an old way to share files, is on. Ransomware has used it to spread from PC to PC.",
                     TechnicalDetails = $"LanmanServer\\SMB1={smb1Val ?? "not set"}; mrxsmb10\\Start={startVal ?? "not present"}",
                     RecommendedActionText = "Disable the SMBv1 optional Windows feature via LocalGuard's elevated broker.",
                     SuggestedBrokerAction = BrokerActionId.DisableSmbV1,
@@ -672,7 +672,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                     Id = "windowsupdate.health",
                     Title = "Windows Update Service & Servicing",
                     Status = HealthStatus.Critical,
-                    PlainSummary = "The Windows Update service (wuauserv) is disabled, blocking automatic OS and security patches.",
+                    PlainSummary = "The Windows Update service is switched off, so Windows gets no security fixes.",
                     TechnicalDetails = $"wuauserv\\Start={startInt}",
                     RecommendedActionText = "Re-enable the Windows Update service (Manual / Automatic trigger) in Services or Windows Settings."
                 };
@@ -743,7 +743,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                     Id = "rdp",
                     Title = "Remote Desktop Exposure",
                     Status = HealthStatus.Critical,
-                    PlainSummary = "Remote Desktop is enabled WITHOUT Network Level Authentication.",
+                    PlainSummary = "Remote Desktop is on and lets others reach the sign-in screen without proving who they are first.",
                     TechnicalDetails = $"fDenyTSConnections={deny}; UserAuthentication={nlaEnabled}",
                     RecommendedActionText = "Require Network Level Authentication or disable Remote Desktop if unused."
                 };

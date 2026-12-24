@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using LocalGuard.Core.Diff;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Planning;
 using LocalGuard.Core.Reports;
 using LocalGuard.Core.Storage;
 
@@ -252,7 +253,7 @@ public sealed partial class ActivityViewModel : ObservableObject
 
     // Reports get the whole history, not only the newest entries this page shows
     private ReportData CreateReportData(DeviceScanSnapshot scan) =>
-        ReportData.Create(scan, _db.GetRecentAuditEvents(int.MaxValue), _latestDiff, _getAnonymizeAiExports());
+        ReportData.Create(scan, _db.GetRecentAuditEvents(int.MaxValue), _latestDiff, _getAnonymizeAiExports(), UpdatePlanner.ForThisPc(scan, _db));
 
     private string NewReportPath(string name, string extension)
     {

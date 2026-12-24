@@ -318,7 +318,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var plan = BuildPlan(_snapshot);
+        var plan = UpdatePlanner.ForThisPc(_snapshot, _db);
         ViewModelHelpers.ReplaceCollection(PlanItems, plan.Items);
         RefreshFilteredPlan();
         PendingTabLabel = plan.Items.Count > 0 ? $"{TabNames.Available} ({plan.Items.Count})" : TabNames.Available;
@@ -329,9 +329,6 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             : $"{plan.ApprovedCount} ready · {plan.DeferredCount} paused · {plan.SkippedCount} held" +
               (plan.OptionalDriverCount > 0 ? $" · {plan.OptionalDriverCount} optional" : string.Empty);
     }
-
-    private MaintenancePlan BuildPlan(DeviceScanSnapshot snapshot) => UpdatePlanner.BuildPlan(
-        snapshot, _db.GetUpdateChoices(), _getExclusions().ToList(), _db.GetPinnedPackages(), _db.GetSkippedVersions(), holds: _db.GetUpdateHoldRules());
 
     [RelayCommand]
     private void TryUpdateAgain(PendingUpdateItem? item)
@@ -431,7 +428,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     private async Task ApplyUpdatePlanAsync()
     {
         if (_snapshot is null) return;
-        var fullPlan = BuildPlan(_snapshot);
+        var fullPlan = UpdatePlanner.ForThisPc(_snapshot, _db);
 
         // Only rows the user can see and has checked are updated; a search that hides everything updates nothing
         var selectedKeys = new HashSet<string>(

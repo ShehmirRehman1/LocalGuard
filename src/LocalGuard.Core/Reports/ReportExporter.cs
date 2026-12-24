@@ -15,14 +15,14 @@ public static class ReportExporter
     /// <summary>The full report for programs: everything the scan found, in one file.</summary>
     public static string ExportJson(ReportData data) => FullReport.Build(data).ToJsonString(ReportData.JsonOptions);
 
-    /// <summary>The full report for people: a guide on top, and everything the scan found below it.</summary>
-    public static string ExportHtml(ReportData data) => HtmlReportBuilder.BuildHtml(data);
+    /// <summary>The web page for people: only what needs attention, and where to click.</summary>
+    public static string ExportHtml(ReportData data) => WebReport.Build(data);
 
     public static string ExportPlainText(ReportData data) => ShortReport.ToPlainText(data);
     public static string ExportMarkdownSummary(ReportData data) => ShortReport.ToMarkdown(data);
     public static byte[] ExportPdfBytes(ReportData data) => PdfWriter.Write(ShortReport.ToPlainText(data));
-    public static string ExportAiBriefJson(ReportData data) => DeviceReportBuilder.SerializeAiBriefJson(DeviceReportBuilder.BuildAiBrief(data));
-    public static string ExportAiBriefPrompt(ReportData data) => DeviceReportBuilder.BuildAiBriefClipboardPrompt(DeviceReportBuilder.BuildAiBrief(data));
+    public static string ExportAiBriefJson(ReportData data) => AiBrief.Build(data).ToJsonString(ReportData.JsonOptions);
+    public static string ExportAiBriefPrompt(ReportData data) => AiBrief.ToPrompt(data);
 
     public static string ExportManifest(DeviceScanSnapshot snapshot) =>
         WorkstationManifestService.SerializeManifest(WorkstationManifestService.CreateFromSnapshot(snapshot));

@@ -34,10 +34,12 @@ A scan with any Partial, CouldNotCheck or NotRun result is recorded as incomplet
 
 ## 3. One complete report, and short ones that say so
 
-- **Full report** (web page and JSON) holds every value a scan collects. The complete part is generated from the scan itself, not from a hand-written list, so a new value cannot be forgotten.
+- **Full report** (JSON) holds every value a scan collects. The complete part is generated from the scan itself, not from a hand-written list, so a new value cannot be forgotten. It also holds the list of things to do and a guide to the whole app, so an AI that gets only this file can help a person.
+- **Web page** is for people. It shows only what needs attention and what is unknown, with the clicks for each, and says that the JSON file has the rest.
 - **AI brief, PDF, text and Markdown** are short on purpose. Each states what it leaves out and how many items were cut.
-- Every report opens with coverage: how many checks finished, which did not, why, and what to do about it.
-- Every report lists the internet hosts that LocalGuard contacted during the scan, and has a section on what LocalGuard does not check.
+- The web page, the AI brief and the JSON file take their advice from one list (`TodoList`), so they cannot disagree. Page and button names come from `Core/Guide`, which the app itself uses for its labels.
+- Every report states its coverage: how many checks finished, which did not, why, and what to do about it.
+- The JSON file, the AI brief and the short reports list the internet hosts that LocalGuard contacted during the scan and what LocalGuard does not check.
 
 ## 4. The log records every step
 
@@ -59,7 +61,8 @@ Reports can only be made from `ReportData`, and creating one runs `PrivacyScrubb
 ## 6. Tests that enforce this
 
 - Every value in the scan model belongs to a check, or is listed as derived.
-- Every value in the scan model appears in the full JSON and in the full web report.
+- Every value in the scan model appears in the full JSON.
+- Every page and button that a report names exists in the app, and the pictures in the web page show the side menu in its real order.
 - Every check in the catalog reports a result in a real scan (live test, run by hand on a real PC).
 - Every finding belongs to a check.
 - Every internet request goes through `RecordedHttp`, which logs and counts it.

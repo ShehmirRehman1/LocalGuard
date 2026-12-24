@@ -1,0 +1,88 @@
+namespace LocalGuard.Core.Reports;
+
+/// <summary>What to do about each kind of problem, for people who do not know the technical words.</summary>
+internal static class TodoTexts
+{
+    /// <param name="Steps">Clicks outside LocalGuard. Null when LocalGuard has the place for it.</param>
+    /// <param name="LastStep">What to do at a place that has no button for it.</param>
+    internal sealed record Text(TodoIcon Icon, string Title, string Reason, string[]? Steps = null, string Note = "", string LastStep = "");
+
+    private const string InWindowsSecurity = "Click Start, type Windows Security and open it.";
+    private const string InWindowsSettings = "Click Start and open Settings.";
+
+    /// <summary>By the id of a security check.</summary>
+    private static readonly Dictionary<string, Text> Checks = new(StringComparer.Ordinal)
+    {
+        ["defender.realtime"] = new(TodoIcon.Shield, "Get the antivirus working", "It is off or out of date",
+            [InWindowsSecurity, "Choose Virus & threat protection.", "Click what is marked with a warning, such as Turn on or Update."]),
+        ["defender.pua"] = new(TodoIcon.Shield, "Block unwanted apps", "Windows lets annoying apps through"),
+        ["defender.tamper"] = new(TodoIcon.Shield, "Protect the antivirus itself", "Other programs could switch it off",
+            [InWindowsSecurity, "Choose Virus & threat protection, then Manage settings.", "Turn on Tamper Protection."]),
+        ["defender.exclusions"] = new(TodoIcon.Look, "Check places the antivirus skips", "Malware could hide there",
+            [InWindowsSecurity, "Choose Virus & threat protection, then Manage settings.", "At the bottom, click Add or remove exclusions and remove what you do not know."]),
+        ["firewall"] = new(TodoIcon.Shield, "Turn on Windows Firewall", "Strangers in a network could get in"),
+        ["uac"] = new(TodoIcon.Shield, "Let Windows ask before big changes", "Programs can change Windows without asking",
+            ["Click Start, type UAC and open Change User Account Control settings.", "Move the slider to the second mark from the top.", "Click OK."],
+            "Windows then asks before a program changes the whole PC."),
+        ["smartscreen"] = new(TodoIcon.Shield, "Let Windows check downloads", "Harmful downloads open without a warning",
+            [InWindowsSecurity, "Choose App & browser control, then Reputation-based protection settings.", "Turn on Check apps and files."]),
+        ["secureboot"] = new(TodoIcon.Shield, "Turn on Secure Boot", "Malware could start before Windows",
+            ["Save the recovery key of your drive first, if the drive is encrypted.", "Search the maker's help pages for the model of your PC and Secure Boot.", "Follow those steps. The setting is outside Windows."],
+            "Ask somebody with experience if you are not sure. A wrong setting there can keep the PC from starting."),
+        ["tpm"] = new(TodoIcon.Shield, "Turn on the security chip", "It is there but not in use",
+            ["Save the recovery key of your drive first, if the drive is encrypted.", "Search the maker's help pages for the model of your PC and TPM.", "Follow those steps. The setting is outside Windows."],
+            "Do not clear the chip, even if a page offers it."),
+        ["bitlocker"] = new(TodoIcon.Drive, "Encrypt the drive", "A thief could read your files",
+            [InWindowsSettings, "Choose Privacy & security, then Device encryption.", "Turn it on and save the recovery key outside this PC."],
+            "Without the recovery key your files can be lost for good. If Device encryption is not there, type BitLocker in the Start menu."),
+        ["hvci"] = new(TodoIcon.Shield, "Turn on Memory Integrity", "Harmful drivers could take over Windows",
+            [InWindowsSecurity, "Choose Device security, then Core isolation details.", "Turn on Memory integrity and restart the PC."],
+            "If Windows names a driver that is in the way, update that driver first."),
+        ["lsa.protection"] = new(TodoIcon.Shield, "Guard your sign-in secrets", "Harmful programs could read them"),
+        ["network.smbv1"] = new(TodoIcon.Shield, "Turn off old file sharing", "Ransomware has used it to spread"),
+        ["windowsupdate.health"] = new(TodoIcon.Update, "Get Windows updates going again", "Windows is not getting its fixes",
+            [InWindowsSettings, "Choose Windows Update.", "Click Resume updates or Check for updates."],
+            "On a work PC, ask who looks after it."),
+        ["rdp"] = new(TodoIcon.Shield, "Secure Remote Desktop", "Others could try to sign in from outside",
+            [InWindowsSettings, "Choose System, then Remote Desktop.", "Turn it off if you do not use it."],
+            "If you use it, open the arrow beside it and turn on Network Level Authentication."),
+        ["exploit.protection"] = new(TodoIcon.Shield, "Put Windows' own protections back", "Some were switched off",
+            [InWindowsSecurity, "Choose App & browser control, then Exploit protection settings.", "Set the ones that are off back to On by default."]),
+        ["accounts.builtin"] = new(TodoIcon.Shield, "Switch off a built-in account", "Attackers know its name",
+            ["Make sure that you can sign in with another administrator account.", "Right-click Start and open Computer Management, then Local Users and Groups, then Users.", "Open the account and tick Account is disabled."],
+            "Windows Home does not have this page. Ask somebody with experience there."),
+        ["signin.automatic"] = new(TodoIcon.Shield, "Turn off automatic sign-in", "Any program can read your password",
+            ["Press the Windows key and R, type netplwiz and press Enter.", "Tick Users must enter a user name and password, then click OK.", "Change your Windows password."],
+            "If the box is missing, open Settings, then Accounts, then Sign-in options, and turn off the setting that allows only Windows Hello.")
+    };
+
+    /// <summary>By the start of a finding's id. The first match counts.</summary>
+    private static readonly (string Kind, Text Text)[] Findings =
+    [
+        ("security.startup.unusual", new(TodoIcon.Look, "Check what starts from an unusual place", "Malware likes these places", Note: "If you do not know one, click Malware Scan on the Security page.", LastStep: "Check that you know each program.")),
+        ("security.startup.unsigned", new(TodoIcon.Look, "Check what starts with Windows", "Nobody vouches for some programs", Note: "Many small tools have no signature. It only matters if you do not know the program.", LastStep: "Check that you know each program.")),
+        ("security.services.unsigned", new(TodoIcon.Look, "Check services in the background", "Nobody vouches for some of them", Note: "Many small tools have no signature. It only matters if you do not know the program.", LastStep: "Check that you know each service.")),
+        ("security.extensions.outside-store", new(TodoIcon.Look, "Check your browser extensions", "Some are not from a store", Note: "Remove what you do not know on the Extensions page of the browser.", LastStep: "Check that you know each extension.")),
+        ("hardware.disk.critical", new(TodoIcon.Drive, "Back up your files now", "A drive may be failing",
+            ["Copy important files to another drive or to the cloud.", "Have the drive replaced."], "Do this before anything else. Updates and repairs also strain the drive.")),
+        ("hardware.disk.trend", new(TodoIcon.Drive, "Back up your files", "A drive is getting worse", ["Copy important files to another drive or to the cloud.", "Plan to replace the drive."])),
+        ("hardware.disk.wear", new(TodoIcon.Drive, "Keep an eye on a drive", "It is worn or too warm", Note: "Have a copy of your important files. For heat, clean the fans and keep the air slots free.", LastStep: "Look at the wear and the temperature.")),
+        ("hardware.disk.low-space", new(TodoIcon.Drive, "Free up space", "A drive is nearly full", Note: "Sign-ins, saved passwords and documents are not touched. Big Files, on the same page, shows what else is big.")),
+        ("hardware.reliability.unexpected-shutdowns", new(TodoIcon.Look, "Find out why the PC turns off", "It stopped without shutting down", Note: "Often the reason is heat, the power supply or a graphics driver.", LastStep: "Compare the dates with what you did then.")),
+        ("hardware.reliability.crashes", new(TodoIcon.Look, "Look at a program that crashes", "It stopped several times this week", Note: "Update that program, or uninstall it and install it again.", LastStep: "See which program it is.")),
+        ("diagnostics.path.shadowing", new(TodoIcon.Look, "Check commands that exist twice", "An old copy may be the one that runs", Note: "Remove the copy you do not use under Applications.", LastStep: "See which commands exist twice.")),
+        ("diagnostics.env.", new(TodoIcon.Look, "Check settings that block the internet", "Updates of some tools may fail", Note: "Leave them if you or your company set them on purpose.", LastStep: "See which settings they are.")),
+        ("os.pending-reboot", new(TodoIcon.Restart, "Restart the PC", "Updates wait for it", ["Save your open work.", "Click Start, then Power, then Restart."])),
+        ("os.lifecycle.eol", new(TodoIcon.Update, "Move to a newer Windows", "This one gets no more fixes",
+            ["Back up your important files.", InWindowsSettings, "Choose Windows Update and install the newer version it offers."], "If it offers none, this PC may be too old for it. Ask somebody with experience.")),
+        ("os.lifecycle.", new(TodoIcon.Update, "Plan the move to a newer Windows", "This one soon gets no more fixes",
+            ["Back up your important files.", InWindowsSettings, "Choose Windows Update and install the newer version it offers."])),
+        ("decl.recovery.", new(TodoIcon.Shield, "Create a restore point", "There is none to go back to")),
+        ("decl.drivers.", new(TodoIcon.Look, "Look at old device drivers", "Some are more than three years old", LastStep: "See which drivers are old.")),
+        ("decl.security.", new(TodoIcon.Look, "Check what listens to your network", "Many programs wait for connections", LastStep: "Check that you know each program."))
+    ];
+
+    public static Text? ForCheck(string id) => Checks.GetValueOrDefault(id);
+
+    public static Text? ForFinding(string ruleId) => Array.Find(Findings, f => ruleId.StartsWith(f.Kind, StringComparison.Ordinal)).Text;
+}

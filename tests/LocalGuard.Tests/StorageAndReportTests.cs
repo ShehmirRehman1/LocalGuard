@@ -118,7 +118,7 @@ public sealed class StorageAndReportTests
             };
 
             var html = ReportExporter.ExportHtml(ReportData.Create(snapshot, []));
-            Assert.Contains("LocalGuard Device Health", html);
+            Assert.Contains("Test Finding", html);
             Assert.DoesNotContain("http://", html);
             Assert.DoesNotContain("https://", html);
             Assert.DoesNotContain("superSecretToken123", html);

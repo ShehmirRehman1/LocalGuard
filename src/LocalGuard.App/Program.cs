@@ -258,7 +258,7 @@ internal static class Program
             var txtPath = Path.Combine(reportsDir, $"localguard-headless-{stamp}.txt");
             var pdfPath = Path.Combine(reportsDir, $"localguard-headless-{stamp}.pdf");
 
-            var report = ReportData.Create(snapshot, db.GetRecentAuditEvents(int.MaxValue), diff);
+            var report = ReportData.Create(snapshot, db.GetRecentAuditEvents(int.MaxValue), diff, plan: UpdatePlanner.ForThisPc(snapshot, db));
             await File.WriteAllTextAsync(htmlPath, ReportExporter.ExportHtml(report), cts.Token).ConfigureAwait(false);
             await File.WriteAllTextAsync(jsonPath, ReportExporter.ExportJson(report), cts.Token).ConfigureAwait(false);
             await File.WriteAllTextAsync(txtPath, ReportExporter.ExportPlainText(report), cts.Token).ConfigureAwait(false);

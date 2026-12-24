@@ -34,7 +34,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Open apps during updates:** the confirmation names apps that are open. If you allow it, LocalGuard asks them to close, waits up to 45 seconds, and opens them again after the update. It never forces an app to close: one that stays open is skipped. Off until you tick it.
 - **Apps next to the clock:** if you let LocalGuard close open apps, it now also quits apps that only show a small icon next to the clock, updates them, and opens them again. They are asked the way Windows asks when you sign out, never forced.
 - **"Close and open again":** when the old version of an app is still running after its update, LocalGuard says so.
-- **Apps LocalGuard cannot update:** after an online scan the Updates page and the HTML report name desktop apps that no source knows for certain, with what is known about newer versions. A namesake from another maker is never offered.
+- **Apps LocalGuard cannot update:** after an online scan the Updates page and the reports name desktop apps that no source knows for certain, with what is known about newer versions. A namesake from another maker is never offered.
 - **Alert for attacks:** the check that runs while LocalGuard is in the tray shows a Windows notification when attackers use a hole in one of your apps. Each hole is told once. Everything else stays silent.
 - **Checks page:** Activity > Checks lists every check of the last scan with its result, reason and limits, the internet servers contacted, and what LocalGuard never checks.
 - **Log page:** Activity > Log shows LocalGuard's own log, newest first, with search and a filter for warnings and errors.
@@ -42,7 +42,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Fewer admin prompts:** apps that WinGet installed only for your account are updated, and rolled back, without administrator permission. If it is not certain, LocalGuard still asks.
 - **No surprise permission windows:** before Windows asks, LocalGuard says which program the window will name, whether it will be yellow, and why. This now covers every admin action, also creating a restore point and the Defender scan, which used to start right away.
 - **What was checked:** every scan keeps a result for each check: fine, problem, could not be checked, does not apply, or skipped, always with the reason. Home and every report show it, and the health score says how many checks it is based on.
-- **Reports with everything:** the HTML and JSON reports hold everything a scan collected, with search. The PDF, text, Markdown and AI versions are short and say what they leave out.
+- **A web report that says what to do:** it shows only what needs attention, most urgent first, with a small picture of where to click, and what could not be checked. Nothing in it is loaded from the internet.
+- **Reports an AI can help with:** the JSON file holds everything a scan collected, and also what to do first, how to undo it, which updates are held back and why, and a guide to every page and button. *Copy AI Brief* gives the same help in a short form for a chat. The PDF, text and Markdown versions are short and say what they leave out.
 - **A log of every step:** scans, checks, commands, internet requests and changes, with time, result and reason. Lines are numbered so that a missing one shows. Kept 90 days instead of 14.
 - **Servers contacted:** each report lists the internet servers LocalGuard contacted, and what LocalGuard never checks.
 - **All Python versions are found,** also those missing from the Windows app list.

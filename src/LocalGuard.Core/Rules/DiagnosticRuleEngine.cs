@@ -423,7 +423,7 @@ public static class DiagnosticRuleEngine
             Category = "Reliability",
             Severity = FindingSeverity.Medium,
             Title = $"{crashes.Count} program crashes in the last 7 days, most often {programs[0].Name}",
-            PlainSummary = $"{programs.Count} program(s) stopped by themselves or stopped responding: {string.Join(", ", programs.Take(3).Select(p => $"{p.Name} ({p.Count})"))}{(programs.Count > 3 ? $" and {programs.Count - 3} more" : string.Empty)}.",
+            PlainSummary = $"{(programs.Count == 1 ? "One program" : $"{programs.Count} programs")} stopped or no longer answered: {string.Join(", ", programs.Take(3).Select(p => $"{p.Name} ({p.Count})"))}{(programs.Count > 3 ? $" and {programs.Count - 3} more" : string.Empty)}.",
             TechnicalDetails = string.Join(Environment.NewLine, programs.Select(p => $"{p.Count} x {p.Name}").Concat(crashes.Select(c => $"{c.TimestampUtc.ToLocalTime():yyyy-MM-dd HH:mm} | {c.ProductName}: {c.Summary}"))),
             Recommendation = isWindowsAffected
                 ? $"Parts of Windows are among them ({string.Join(", ", windowsParts)}). Check the Windows system files, and update the other programs."
@@ -489,7 +489,7 @@ public static class DiagnosticRuleEngine
                 Category = "Diagnostics",
                 Severity = FindingSeverity.Medium,
                 Title = $"{diagnostics.CommandShadows.Count} command(s) shadowed across multiple PATH directories",
-                PlainSummary = "Multiple copies of the same command exist in your PATH; whichever appears first wins and updates to another copy may appear ignored.",
+                PlainSummary = "The same command is in more than one folder. Windows runs the first one it finds, so an update of another copy has no effect.",
                 TechnicalDetails = string.Join(Environment.NewLine,
                     diagnostics.CommandShadows.Select(s => $"{s.Command}: winner={s.WinningPath} | shadowed={string.Join(", ", s.ShadowedPaths)}")),
                 Recommendation = "Review PATH order or remove obsolete duplicate tool installations.",

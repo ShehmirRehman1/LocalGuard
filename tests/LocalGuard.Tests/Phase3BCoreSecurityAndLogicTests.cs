@@ -475,11 +475,6 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
         Assert.StartsWith("%PDF-1.4\n%", pdfText, StringComparison.Ordinal);
         Assert.Equal(0xE2, pdf[10]);
 
-        snap.TrendReport = new TrendReport { Summary = "Stable", Indicators = [new TrendIndicator { Metric = "Disk", Direction = "Stable", Status = HealthStatus.Healthy, Detail = "OK" }] };
-        var html = ReportExporter.ExportHtml(ReportData.Create(snap, []));
-        Assert.Contains("Content-Security-Policy", html, StringComparison.Ordinal);
-        Assert.Contains("Historical Trends", html, StringComparison.Ordinal);
-
         var zipPath = Path.Combine(_tempDir, "bundle.zip");
         var testLogger = new RotatingFileLogger(Path.Combine(_tempDir, "logs"));
         testLogger.Info("Test", "Bearer supersecret_token_xyz");

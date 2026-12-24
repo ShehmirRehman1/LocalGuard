@@ -4,5 +4,6 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Rules\default-rules.json" />
+    <EmbeddedResource Include="Reports\Web\web-report.html" />
   </ItemGroup>
 </Project>

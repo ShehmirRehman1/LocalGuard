@@ -136,10 +136,11 @@ Release dates come from each package source, so a publisher could state a wrong 
 | History of scans and actions, with comparison between scans | Tested |
 | Every scan records what was checked, what could not be, and why. Home and all reports show it | Tested |
 | A page with every check, its result and reason, and a page with the log | Tested |
-| Full reports (HTML and JSON) with everything a scan collected | Tested |
+| Web report: only what needs attention, with the clicks for each | Tested |
+| Full report (JSON): everything a scan collected, what to do first, held-back updates and a guide to the whole app for an AI | Tested |
 | Short reports (PDF, text, Markdown) that say what they leave out, an app list (CSV), and a support bundle with the full log | Tested |
 | Log of every scan, check, command, internet request and change, kept 90 days | Tested |
-| AI brief: a summary for an assistant, with names and local paths removed by default | Tested |
+| AI brief: the same help in a short form to paste into a chat, with names and local paths removed by default | Tested |
 | Command line: scan, update, preview, filter, clean, notify | Tested |
 | Update LocalGuard itself with one click, with a file fingerprint check. It closes only when the installer has permission, and opens again by itself | Proven live with a rehearsal from 0.7.0 to a test version, also with the permission refused |
 

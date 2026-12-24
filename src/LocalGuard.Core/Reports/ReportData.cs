@@ -21,9 +21,10 @@ public sealed record ReportData
         Converters = { new JsonStringEnumConverter() }
     };
 
-    private ReportData(DeviceScanSnapshot scan, IReadOnlyList<AuditRecord> actions, SnapshotDiff? changes, PrivacyNote privacy)
+    private ReportData(DeviceScanSnapshot scan, IReadOnlyList<AuditRecord> actions, SnapshotDiff? changes, MaintenancePlan? plan, PrivacyNote privacy)
     {
-        (Scan, Actions, Changes, Privacy) = (scan, actions, changes, privacy);
+        (Scan, Actions, Changes, Plan, Privacy) = (scan, actions, changes, plan, privacy);
+        Todo = TodoList.Build(scan, plan);
     }
 
     public DeviceScanSnapshot Scan { get; }
@@ -31,9 +32,15 @@ public sealed record ReportData
     /// <summary>What LocalGuard changed or tried to change on this PC, newest first.</summary>
     public IReadOnlyList<AuditRecord> Actions { get; }
     public SnapshotDiff? Changes { get; }
+
+    /// <summary>What LocalGuard would do with each waiting update, or null when it was not worked out.</summary>
+    public MaintenancePlan? Plan { get; }
+
+    /// <summary>What a person should do, most urgent first.</summary>
+    public TodoResult Todo { get; }
     public PrivacyNote Privacy { get; }
 
-    public static ReportData Create(DeviceScanSnapshot scan, IReadOnlyList<AuditRecord> actions, SnapshotDiff? changes = null, bool hidePersonalDetails = true)
+    public static ReportData Create(DeviceScanSnapshot scan, IReadOnlyList<AuditRecord> actions, SnapshotDiff? changes = null, bool hidePersonalDetails = true, MaintenancePlan? plan = null)
     {
         ArgumentNullException.ThrowIfNull(scan);
         ArgumentNullException.ThrowIfNull(actions);
@@ -49,7 +56,8 @@ public sealed record ReportData
         var cleanScan = Clean(scan);
         var cleanActions = Clean(actions.ToList());
         var cleanChanges = changes is null ? null : Clean(changes);
-        return new ReportData(cleanScan, cleanActions, cleanChanges, new PrivacyNote(hidePersonalDetails, hidden));
+        var cleanPlan = plan is null ? null : Clean(plan);
+        return new ReportData(cleanScan, cleanActions, cleanChanges, cleanPlan, new PrivacyNote(hidePersonalDetails, hidden));
     }
 
     private static void CountMarks(JsonNode? node, Dictionary<string, int> hidden)
@@ -81,7 +89,7 @@ public sealed record PrivacyNote(bool HidesPersonalDetails, IReadOnlyDictionary<
     {
         var what = Hidden.Count == 0
             ? "Nothing had to be hidden."
-            : $"Hidden in this report: {string.Join(", ", Hidden.OrderByDescending(h => h.Value).Select(h => $"{h.Key} ({h.Value} places)"))}.";
+            : $"Hidden in this report: {string.Join(", ", Hidden.OrderByDescending(h => h.Value).Select(h => $"{h.Key} ({(h.Value == 1 ? "1 place" : $"{h.Value} places")})"))}.";
         return HidesPersonalDetails
             ? what
             : $"{what} Names, addresses and folders are shown as they are, because hiding personal details is switched off. Think twice before you share this report.";

@@ -25,6 +25,9 @@ public sealed record GuideEntry(string Id, string Screen, string? Tab, string Bu
     /// <summary>On top of the page, so it is there on more than one tab.</summary>
     public bool IsInHeader { get; init; }
 
+    /// <summary>In the menu of a button, so it takes one click more.</summary>
+    public bool IsInMenu { get; init; }
+
     /// <summary>What the administrator helper does for this button.</summary>
     public IReadOnlyList<BrokerActionId> Actions { get; init; } = [];
 

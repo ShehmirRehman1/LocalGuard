@@ -42,14 +42,10 @@ public sealed class AiBridgeAndReportTests
 
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
-        Assert.Equal("localguard.ai-brief.v2", root.GetProperty("schemaVersion").GetString());
-        Assert.True(root.GetProperty("anonymizedPersonalIdentifiers").GetBoolean());
-        Assert.True(root.GetProperty("secretsRedacted").GetBoolean());
-        Assert.Equal("[DEVICE]", root.GetProperty("summary").GetProperty("deviceLabel").GetString());
-        Assert.Equal("Attention", root.GetProperty("summary").GetProperty("overallStatus").GetString());
+        Assert.Equal(AiBrief.Format, root.GetProperty("format").GetString());
+        Assert.Contains("Hidden in this report", root.GetProperty("privacy").GetString(), StringComparison.Ordinal);
 
         Assert.Contains("Create Restore Point", json, StringComparison.Ordinal);
-        Assert.Contains("availableLocalGuardActions", json, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("→", json, StringComparison.Ordinal);
         Assert.DoesNotContain("\\u2192", json, StringComparison.Ordinal);
         Assert.DoesNotContain("MY-SECRET-HOST", json, StringComparison.Ordinal);
@@ -58,12 +54,12 @@ public sealed class AiBridgeAndReportTests
         Assert.DoesNotContain("192.168.50.12", json, StringComparison.Ordinal);
 
         var prompt = ReportExporter.ExportAiBriefPrompt(ReportData.Create(snap, []));
-        Assert.Contains("I scanned my PC using LocalGuard", prompt, StringComparison.Ordinal);
+        Assert.Contains("what I should do first", prompt, StringComparison.Ordinal);
         Assert.Contains("```json", prompt, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void ExportHtml_IncludesAllSectionsZeroUrlsAndNeutralizesXssPayload()
+    public void ExportHtml_NeutralizesHarmfulTextAndHidesPrivateDetails()
     {
         var snap = BuildRichSampleSnapshot();
         snap.Findings.Add(new DiagnosticFinding
@@ -76,18 +72,11 @@ public sealed class AiBridgeAndReportTests
             Recommendation = "Use Repair button"
         });
 
-        snap.TrendReport = new TrendReport { Summary = "Stable", Indicators = [new TrendIndicator { Metric = "Disk", Direction = "Stable", Status = HealthStatus.Healthy, Detail = "OK" }] };
         var html = ReportExporter.ExportHtml(ReportData.Create(snap, [new AuditRecord { Action = "RunRepair", Target = "System", Result = "Succeeded" }]));
 
-        Assert.Contains("LocalGuard Device Health", html, StringComparison.Ordinal);
-        Assert.Contains("connect-src 'none'", html, StringComparison.Ordinal);
-        Assert.Contains("What To Click in LocalGuard", html, StringComparison.Ordinal);
-        Assert.Contains("Historical Trends", html, StringComparison.Ordinal);
-        Assert.Contains("lg-ai-brief-payload", html, StringComparison.Ordinal);
-        Assert.Contains("Example NVMe SSD", html, StringComparison.Ordinal);
-        Assert.Contains("PowerShell", html, StringComparison.Ordinal);
+        Assert.Contains("Use Repair button", html, StringComparison.Ordinal);
         Assert.DoesNotContain("http://", html, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("https://", html, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("href", html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("<img src=x onerror=alert(1)>", html, StringComparison.Ordinal);
         Assert.DoesNotContain("MY-SECRET-HOST", html, StringComparison.Ordinal);
         Assert.DoesNotContain("super_secret_token_999", html, StringComparison.Ordinal);

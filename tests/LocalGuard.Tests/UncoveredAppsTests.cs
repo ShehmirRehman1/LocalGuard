@@ -125,11 +125,12 @@ public sealed class UncoveredAppsTests
             }
         };
 
-        var html = ReportExporter.ExportHtml(ReportData.Create(scan, [], null));
+        scan.Updates.Uncovered.Add(new UncoveredApp { Name = "Old Player", Version = "1.0", OfferedVersion = "2.0", Reason = UncoveredReason.NewerExists });
+        var data = ReportData.Create(scan, []);
 
-        Assert.Contains("Apps LocalGuard Cannot Update", html, StringComparison.Ordinal);
-        Assert.Contains("Board Driver", html, StringComparison.Ordinal);
-        Assert.Contains("Board &lt;Corp&gt;", html, StringComparison.Ordinal);
-        Assert.Contains(System.Net.WebUtility.HtmlEncode(scan.Updates.Uncovered[0].Explain()), html, StringComparison.Ordinal);
+        Assert.Contains(data.Todo.Items, i => i.Urgency == TodoUrgency.NotChecked && i.Why.Contains("Board Driver", StringComparison.Ordinal));
+        Assert.Contains(data.Todo.Items, i => i.Title == "Update Old Player yourself");
+        Assert.Contains("Board Driver", ReportExporter.ExportHtml(data), StringComparison.Ordinal);
+        Assert.Contains("Board <Corp>", ReportExporter.ExportJson(data), StringComparison.Ordinal);
     }
 }

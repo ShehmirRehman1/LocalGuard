@@ -53,6 +53,7 @@ public sealed partial class AppGuideTests
         var view = View(hasOwnView ? TabViews[(entry.Screen, entry.Tab!)] : Views[entry.Screen]);
         var places = view.Descendants().Where(e => Shows(e, entry.Button)).ToList();
         Assert.True(places.Count > 0, $"No '{entry.Button}' on {entry.Place}.");
+        Assert.True(entry.IsInMenu == places.TrueForAll(p => p.Name.LocalName == "MenuItem"), $"'{entry.Button}': the guide is wrong about whether it is in a menu.");
 
         if (entry.Tab is null || hasOwnView) return;
         var key = TabKey(View(Views[entry.Screen]), entry.Tab);

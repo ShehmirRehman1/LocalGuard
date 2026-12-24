@@ -78,7 +78,7 @@ public sealed partial class HonestRecordsTests
     public void Holes_count_for_the_check_that_found_them(string rule, string check) => Assert.Equal(check, ScanCheckCatalog.ForRule(rule)!.Id);
 
     [Fact]
-    public void Full_reports_contain_every_value_of_the_scan()
+    public void The_full_report_contains_every_value_of_the_scan()
     {
         var scan = Filled<DeviceScanSnapshot>(out var marks);
         var action = Filled<AuditRecord>(out var actionMarks);
@@ -87,11 +87,9 @@ public sealed partial class HonestRecordsTests
         var data = ReportData.Create(scan, [action], Filled<SnapshotDiff>(out var diffMarks), hidePersonalDetails: false);
         marks.AddRange(diffMarks);
         var json = ReportExporter.ExportJson(data);
-        var html = WebUtility.HtmlDecode(ReportExporter.ExportHtml(data));
 
         Assert.True(marks.Count > 250, $"Only {marks.Count} values were filled in.");
         Assert.True(marks.TrueForAll(m => json.Contains(m, StringComparison.Ordinal)), $"Missing in the JSON file: {marks.Count(m => !json.Contains(m, StringComparison.Ordinal))}");
-        Assert.True(marks.TrueForAll(m => html.Contains(m, StringComparison.Ordinal)), $"Missing in the web page: {marks.Count(m => !html.Contains(m, StringComparison.Ordinal))}");
     }
 
     [Fact]
@@ -103,7 +101,7 @@ public sealed partial class HonestRecordsTests
         foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories))
         {
             var path = Path.GetRelativePath(root, file).Replace('\\', '/');
-            if (path.Contains("/obj/", StringComparison.Ordinal) || path.Contains("/bin/", StringComparison.Ordinal) || path.EndsWith("HtmlReportAssets.cs", StringComparison.Ordinal)) continue;
+            if (path.Contains("/obj/", StringComparison.Ordinal) || path.Contains("/bin/", StringComparison.Ordinal)) continue;
             var text = File.ReadAllText(file);
             foreach (Match start in CatchStart().Matches(text))
             {

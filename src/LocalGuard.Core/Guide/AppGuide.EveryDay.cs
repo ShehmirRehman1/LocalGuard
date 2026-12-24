@@ -8,8 +8,8 @@ public static partial class AppGuide
     private static GuideEntry[] EveryDay() =>
     [
         new("ScanPc", ScreenNames.SideMenu, null, ButtonNames.ScanPc, "Checks everything again. It installs and changes nothing, and does not look for updates online."),
-        new("QuickLocalCheck", ScreenNames.SideMenu, null, ButtonNames.QuickLocalCheck, "The same as Scan PC. Nothing is asked online."),
-        new("CheckAllOnline", ScreenNames.SideMenu, null, ButtonNames.CheckAllOnline, "Checks everything and also asks each package manager online for newer versions. It installs nothing."),
+        new("QuickLocalCheck", ScreenNames.SideMenu, null, ButtonNames.QuickLocalCheck, "The same as Scan PC. Nothing is asked online.") { IsInMenu = true },
+        new("CheckAllOnline", ScreenNames.SideMenu, null, ButtonNames.CheckAllOnline, "Checks everything and also asks each package manager online for newer versions. It installs nothing.") { IsInMenu = true },
         new("UpdateLocalGuardFromTop", ScreenNames.SideMenu, null, ButtonNames.UpdateNow, "Appears at the top when a newer LocalGuard exists. Installs it and opens LocalGuard again.", GuideEffect.Changes, GuideAdmin.Yes, "Older versions stay available on the GitHub page of LocalGuard."),
         new("SearchEverything", ScreenNames.SideMenu, null, ButtonNames.SearchEverything, "Finds a page or an action by its name. Ctrl+K opens it too."),
         new("UpdatesTile", ScreenNames.Home, null, ScreenNames.Updates, "Shows how many updates wait. A click opens Updates."),
@@ -20,10 +20,10 @@ public static partial class AppGuide
 
         new("CheckForUpdates", ScreenNames.Updates, TabNames.Available, ButtonNames.CheckForUpdates, "Asks each package manager online for newer versions. It installs nothing."),
         new("CheckAgain", ScreenNames.Updates, TabNames.Available, ButtonNames.CheckAgain, "Looks online for newer versions once more."),
-        new("CheckOnlineForUpdates", ScreenNames.Updates, TabNames.Available, ButtonNames.CheckOnlineForUpdates, "In the ⋯ menu. Looks online for newer versions."),
+        new("CheckOnlineForUpdates", ScreenNames.Updates, TabNames.Available, ButtonNames.CheckOnlineForUpdates, "Looks online for newer versions.") { IsInMenu = true },
         new("UpdateSelected", ScreenNames.Updates, TabNames.Available, ButtonNames.UpdateSelected, "Installs every ticked update and then compares the installed version with the expected one. If one needs permission, a restore point is made first.", GuideEffect.Changes, GuideAdmin.Maybe, "Recovery → Rollback History puts the old version back where the source allows it.") { IsInHeader = true },
-        new("InstallWindowsUpdates", ScreenNames.Updates, TabNames.Available, ButtonNames.InstallWindowsUpdates, "In the ⋯ menu. Installs the waiting updates of Windows itself.", GuideEffect.Changes, GuideAdmin.Yes, "Windows Settings → Windows Update → Update history → Uninstall updates.") { Actions = [BrokerActionId.WindowsUpdateInstall] },
-        new("UpdateWslKernel", ScreenNames.Updates, TabNames.Available, ButtonNames.UpdateWslKernel, "In the ⋯ menu. Updates the part of Windows that runs Linux systems.", GuideEffect.Changes, GuideAdmin.Yes, "A restore point from before the update brings the old version back.") { Actions = [BrokerActionId.WslUpdate] },
+        new("InstallWindowsUpdates", ScreenNames.Updates, TabNames.Available, ButtonNames.InstallWindowsUpdates, "Installs the waiting updates of Windows itself.", GuideEffect.Changes, GuideAdmin.Yes, "Windows Settings → Windows Update → Update history → Uninstall updates.") { Actions = [BrokerActionId.WindowsUpdateInstall], IsInMenu = true },
+        new("UpdateWslKernel", ScreenNames.Updates, TabNames.Available, ButtonNames.UpdateWslKernel, "Updates the part of Windows that runs Linux systems.", GuideEffect.Changes, GuideAdmin.Yes, "A restore point from before the update brings the old version back.") { Actions = [BrokerActionId.WslUpdate], IsInMenu = true },
         new("SelectAllUpdates", ScreenNames.Updates, TabNames.Available, ButtonNames.SelectAll, "Ticks every update that is ready."),
         new("SelectNoUpdates", ScreenNames.Updates, TabNames.Available, ButtonNames.SelectNone, "Removes all ticks."),
         new("CloseOpenApps", ScreenNames.Updates, TabNames.Available, ButtonNames.CloseOpenApps, "Asks open apps to close before their update, like pressing X, and opens them again afterwards. It never closes an app by force.", GuideEffect.Changes, Undo: "Remove the tick."),

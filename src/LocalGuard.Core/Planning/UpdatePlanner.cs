@@ -2,6 +2,7 @@ using LocalGuard.Core.Advisories;
 using System.Globalization;
 using LocalGuard.Core.Identity;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Storage;
 
 namespace LocalGuard.Core.Planning;
 
@@ -24,6 +25,13 @@ public static class UpdatePlanner
         "cURL.cURL",
         "curl"
     };
+
+    /// <summary>The plan with everything the user chose on this PC. The Updates page and the reports both use it, so they always agree.</summary>
+    public static MaintenancePlan ForThisPc(DeviceScanSnapshot snapshot, LocalGuardDb db)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        return BuildPlan(snapshot, db.GetUpdateChoices(), db.GetExcludedPackageIds(), db.GetPinnedPackages(), db.GetSkippedVersions(), holds: db.GetUpdateHoldRules());
+    }
 
     public static MaintenancePlan BuildPlan(
         DeviceScanSnapshot snapshot,

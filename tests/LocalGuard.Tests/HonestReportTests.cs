@@ -4,6 +4,7 @@ using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Diff;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Planning;
 using LocalGuard.Core.Reports;
 using Xunit;
 
@@ -45,13 +46,15 @@ public sealed class HonestReportTests
     [Fact]
     public void Healthy_is_only_said_without_limits_when_everything_was_checked()
     {
-        var incomplete = DeviceReportBuilder.BuildAiBrief(ReportData.Create(Scan(Check("security.tpm", CheckOutcome.CouldNotCheck, "x")), []));
-        var complete = DeviceReportBuilder.BuildAiBrief(ReportData.Create(Scan(Check("security.tpm", CheckOutcome.Ok)), []));
+        var incomplete = Scan(Check("security.tpm", CheckOutcome.CouldNotCheck, "x"));
+        var complete = Scan(Check("security.tpm", CheckOutcome.Ok));
 
-        Assert.Null(incomplete.Summary.IsSafeToUseNow);
-        Assert.DoesNotContain("no urgent action", incomplete.Summary.VerdictHeadline, StringComparison.Ordinal);
-        Assert.True(complete.Summary.IsSafeToUseNow);
-        Assert.Contains("no urgent action", complete.Summary.VerdictHeadline, StringComparison.Ordinal);
+        foreach (var report in new Func<ReportData, string>[] { ReportExporter.ExportJson, ReportExporter.ExportAiBriefJson })
+        {
+            Assert.DoesNotContain("Healthy. Nothing is urgent.", report(ReportData.Create(incomplete, [])), StringComparison.Ordinal);
+            Assert.Contains("Nothing urgent in what could be checked.", report(ReportData.Create(incomplete, [])), StringComparison.Ordinal);
+            Assert.Contains("Healthy. Nothing is urgent.", report(ReportData.Create(complete, [])), StringComparison.Ordinal);
+        }
     }
 
     [Fact]
@@ -84,10 +87,11 @@ public sealed class HonestReportTests
             OnlineChecksPerformed = true,
             PendingUpdates = [.. Enumerable.Range(1, 75).Select(i => new PendingUpdateItem { Name = $"App {i}", Id = $"app.{i}", Source = "WinGet", CurrentVersion = "1", AvailableVersion = "2" })]
         };
-        var data = ReportData.Create(scan, []);
+        var data = ReportData.Create(scan, [], plan: UpdatePlanner.BuildPlan(scan, new UpdateChoices()));
 
         Assert.Contains("and 35 more. The full report lists all 75.", ReportExporter.ExportPlainText(data), StringComparison.Ordinal);
-        Assert.Contains("15 of 75 waiting updates", ReportExporter.ExportAiBriefJson(data), StringComparison.Ordinal);
+        Assert.Contains("… and 35 more.", ReportExporter.ExportAiBriefJson(data), StringComparison.Ordinal);
+        Assert.Equal(75, JsonNode.Parse(ReportExporter.ExportAiBriefJson(data))!["updateDecisions"]!["readyCount"]!.GetValue<int>());
         Assert.Equal(75, JsonNode.Parse(ReportExporter.ExportJson(data))!["scan"]!["updates"]!["pendingUpdates"]!.AsArray().Count);
     }
 
