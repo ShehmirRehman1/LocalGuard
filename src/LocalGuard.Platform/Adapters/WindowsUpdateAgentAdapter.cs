@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using System.Text.RegularExpressions;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
@@ -8,7 +9,7 @@ using LocalGuard.Platform.Universal;
 namespace LocalGuard.Platform.Adapters;
 
 /// <summary>Everything Windows Update offers goes through here; each adapter only says which kind of update it handles.</summary>
-public abstract class WindowsUpdateAgentAdapter(ILocalGuardLogger logger) : BasePackageAdapter(logger)
+public abstract partial class WindowsUpdateAgentAdapter(ILocalGuardLogger logger) : BasePackageAdapter(logger)
 {
     /// <summary>The Windows Update search, which must match the one the elevated broker runs.</summary>
     protected abstract string Criteria { get; }
@@ -60,58 +61,7 @@ public abstract class WindowsUpdateAgentAdapter(ILocalGuardLogger logger) : Base
                 dynamic searchRes = searchResObj;
                 updatesCollectionObj = searchRes.Updates;
                 if (updatesCollectionObj is null) return FailedCheck("Windows Update did not answer.");
-                dynamic updatesCollection = updatesCollectionObj;
-
-                var unidentified = 0;
-                foreach (dynamic update in updatesCollection)
-                {
-                    object? identityObj = null;
-                    try
-                    {
-                        ct.ThrowIfCancellationRequested();
-                        string title = update.Title ?? "Windows Update";
-                        string? updateId = null;
-                        try
-                        {
-                            identityObj = update.Identity;
-                            updateId = identityObj is null ? null : ((dynamic)identityObj).UpdateID?.ToString();
-                        }
-                        catch (Exception ex) when (ex is COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
-                        {
-                            Logger.Warn(Id, $"No identifier for \"{title}\"", ex);
-                        }
-
-                        if (!Guid.TryParse(updateId, out var updateGuid))
-                        {
-                            unidentified++;
-                            continue;
-                        }
-
-                        result.PendingUpdates.Add(new PendingUpdateItem
-                        {
-                            Name = title,
-                            Id = updateGuid.ToString("D"),
-                            CurrentVersion = "Installed",
-                            AvailableVersion = "Available",
-                            Source = Id,
-                            RequiresElevation = true,
-                            SuggestedBrokerAction = InstallAction,
-                            ReleasedUtc = ReadReleaseDate(update)
-                        });
-                    }
-                    finally
-                    {
-                        SafeReleaseCom(identityObj);
-                        SafeReleaseCom(update);
-                    }
-                }
-
-                if (unidentified > 0)
-                {
-                    var missing = $"{unidentified} update(s) from Windows Update have no identifier and can only be installed from Windows Settings.";
-                    result.Note = $"{result.Note} {missing}".Trim();
-                    RunContext.Current?.Check?.Partly(missing);
-                }
+                ReadOffers(updatesCollectionObj, result, ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -129,6 +79,88 @@ public abstract class WindowsUpdateAgentAdapter(ILocalGuardLogger logger) : Base
 
             return result;
         }, AnswerLimit, () => FailedCheck(NoAnswer), ct);
+    }
+
+    /// <summary>Windows Update has no field for the version. The title nearly always names it, or else the number of the article about it.</summary>
+    private static string VersionFrom(string title)
+    {
+        var match = VersionInTitleRegex().Match(title);
+        return match.Success ? match.Groups["version"].Value : ArticleInTitleRegex().Match(title) is { Success: true } article ? article.Value : "New";
+    }
+
+    [GeneratedRegex(@"\((Version )?(?<version>\d+(\.\d+)+)\)", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    private static partial Regex VersionInTitleRegex();
+
+    [GeneratedRegex(@"\bKB\d+\b", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 500)]
+    private static partial Regex ArticleInTitleRegex();
+
+    internal void ReadOffers(dynamic offers, AdapterUpdateCheckResult result, CancellationToken ct)
+    {
+        var unidentified = 0;
+        List<string> waiting = [];
+        foreach (dynamic update in offers)
+        {
+            object? identityObj = null;
+            try
+            {
+                ct.ThrowIfCancellationRequested();
+                string title = update.Title ?? "Windows Update";
+                string? updateId = null;
+                try
+                {
+                    identityObj = update.Identity;
+                    updateId = identityObj is null ? null : ((dynamic)identityObj).UpdateID?.ToString();
+                }
+                catch (Exception ex) when (ex is COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
+                {
+                    Logger.Warn(Id, $"No identifier for \"{title}\"", ex);
+                }
+
+                if ((bool)update.RebootRequired)
+                {
+                    waiting.Add(title);
+                    continue;
+                }
+
+                if (!Guid.TryParse(updateId, out var updateGuid))
+                {
+                    unidentified++;
+                    continue;
+                }
+
+                result.PendingUpdates.Add(new PendingUpdateItem
+                {
+                    Name = title,
+                    Id = updateGuid.ToString("D"),
+                    CurrentVersion = "Not installed",
+                    AvailableVersion = VersionFrom(title),
+                    Source = Id,
+                    RequiresElevation = true,
+                    SuggestedBrokerAction = InstallAction,
+                    ReleasedUtc = ReadReleaseDate(update)
+                });
+            }
+            finally
+            {
+                SafeReleaseCom(identityObj);
+                SafeReleaseCom(update);
+            }
+        }
+
+        // Windows keeps offering an update until the restart that completes it
+        if (waiting.Count > 0)
+        {
+            var restart = $"Restart the PC to finish: {string.Join(", ", waiting)}.";
+            result.Note = $"{result.Note} {restart}".Trim();
+            RunContext.Current?.Check?.Limit(restart);
+        }
+
+        if (unidentified > 0)
+        {
+            var missing = $"{unidentified} update(s) from Windows Update have no identifier and can only be installed from Windows Settings.";
+            result.Note = $"{result.Note} {missing}".Trim();
+            RunContext.Current?.Check?.Partly(missing);
+        }
     }
 
     public override Task<AdapterExecutionResult> UpgradeAsync(
@@ -197,7 +229,6 @@ public abstract class WindowsUpdateAgentAdapter(ILocalGuardLogger logger) : Base
             }
         }, AnswerLimit, () => null, ct);
 
-    [SupportedOSPlatform("windows")]
     private DateTimeOffset? ReadReleaseDate(dynamic update)
     {
         try
@@ -211,10 +242,9 @@ public abstract class WindowsUpdateAgentAdapter(ILocalGuardLogger logger) : Base
         }
     }
 
-    [SupportedOSPlatform("windows")]
     private static void SafeReleaseCom(object? comObj)
     {
-        if (comObj is null || !Marshal.IsComObject(comObj)) return;
+        if (comObj is null || !OperatingSystem.IsWindows() || !Marshal.IsComObject(comObj)) return;
         try { _ = Marshal.FinalReleaseComObject(comObj); } catch (ArgumentException) { /* Quiet: the object was already released */ }
     }
 }

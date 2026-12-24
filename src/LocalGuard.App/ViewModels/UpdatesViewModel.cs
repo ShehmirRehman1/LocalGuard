@@ -530,8 +530,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             LastBatchSummaryText = BuildBatchSummary(report, unconfirmed);
             LiveProgressHeadline = LastBatchSummaryText;
             await _refreshScan();
-            var severity = report.FailedCount > 0 || report.SkippedCount > 0 || report.CancelledCount > 0 || unconfirmed > 0 || report.SafetyWarnings.Count > 0 ? ToastSeverity.Warning : ToastSeverity.Success;
-            Notify(LastBatchSummaryText, severity);
+            Notify(LastBatchSummaryText, SeverityOf(report, unconfirmed));
         }
         catch (OperationCanceledException)
         {
@@ -609,6 +608,10 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             ? ($"Updated {item.Name} to {item.AvailableVersion}", $"Updated {item.Name} to {item.AvailableVersion}. The old version is still running: close it and open it again.", ToastSeverity.Warning)
             : ($"Updated {item.Name} to {item.AvailableVersion}", $"Updated {item.Name} to {item.AvailableVersion}.", ToastSeverity.Success);
     }
+
+    /// <summary>Only a run that leaves nothing to do for the person is simply done.</summary>
+    internal static ToastSeverity SeverityOf(BatchExecutionReport report, int unconfirmed) =>
+        report.FailedCount > 0 || report.SkippedCount > 0 || report.CancelledCount > 0 || unconfirmed > 0 || report.SafetyWarnings.Count > 0 || report.Items.Exists(i => i.NeedsRestart || i.NeedsReopen) ? ToastSeverity.Warning : ToastSeverity.Success;
 
     internal static string BuildBatchSummary(BatchExecutionReport report, int unconfirmed)
     {
