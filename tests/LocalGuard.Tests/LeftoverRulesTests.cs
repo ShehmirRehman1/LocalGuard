@@ -12,7 +12,7 @@ public sealed class LeftoverRulesTests
 
     // ---- the command an installer wrote down ----
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("MsiExec.exe /I{11111111-2222-3333-4444-555555555555}", @"C:\Windows\System32\msiexec.exe", "/X{11111111-2222-3333-4444-555555555555}")]
     [InlineData("\"C:\\Windows\\System32\\msiexec.exe\" /X {11111111-2222-3333-4444-555555555555}", @"C:\Windows\System32\msiexec.exe", "/X{11111111-2222-3333-4444-555555555555}")]
     [InlineData("\"C:\\Program Files\\Acme\\unins000.exe\"", @"C:\Program Files\Acme\unins000.exe", "")]
@@ -34,7 +34,7 @@ public sealed class LeftoverRulesTests
     [InlineData("\"C:\\Windows\\System32\\msiexec.exe\" /i C:\\evil.msi")]
     public void AnythingElse_IsRefused(string? text) => Assert.Null(ProgramCommand.Parse(text, Sys, _ => true));
 
-    [Fact]
+    [WindowsFact]
     public void UnquotedPath_NeverStopsAtAWrongProgram()
     {
         // The classic trick: C:\Program.exe would be started instead of the real one
@@ -47,7 +47,7 @@ public sealed class LeftoverRulesTests
 
     // ---- which names belong to the app ----
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("Acme Paint", true)]
     [InlineData("acme-paint", true)]
     [InlineData("Acme Paint 4.2", true)]
@@ -58,7 +58,7 @@ public sealed class LeftoverRulesTests
     public void InASharedPlace_OnlyTheFullNameCounts(string folder, bool expected) =>
         Assert.Equal(expected, new LeftoverNames(App("Acme Paint 4.2.1 (x64)", "Acme Inc."), []).IsApp($@"C:\Data\{folder}"));
 
-    [Fact]
+    [WindowsFact]
     public void InTheMakersFolder_TheShortNameIsEnough()
     {
         var names = new LeftoverNames(App("Acme Paint", "Acme Inc."), []);
@@ -67,7 +67,7 @@ public sealed class LeftoverRulesTests
         Assert.False(names.IsAppOfMaker(@"C:\Data\Acme\Draw"));
     }
 
-    [Fact]
+    [WindowsFact]
     public void TheProgramFolderName_IsUsedToo()
     {
         var names = new LeftoverNames(App("VLX media player", "VideoOrg", @"C:\Program Files\VideoOrg\VLX"), []);
@@ -97,7 +97,7 @@ public sealed class LeftoverRulesTests
         Assert.False(names.IsOwnInstallFolder($@"C:\Program Files\{folder}"));
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData(@"C:\Games", false)] // an installer that wrote down the parent folder
     [InlineData(@"C:\Program Files\Acme Paint", true)]
     [InlineData(@"C:\Program Files\Acme Paint\bin", true)]
@@ -105,7 +105,7 @@ public sealed class LeftoverRulesTests
     public void RecordedInstallFolder_MustHaveTheAppsName(string folder, bool expected) =>
         Assert.Equal(expected, new LeftoverNames(App("Acme Paint", "Acme", folder), []).IsOwnInstallFolder(folder));
 
-    [Fact]
+    [WindowsFact]
     public void RecordedInstallFolder_ThatIsNamedAfterAnotherApp_IsLeftAlone()
     {
         const string folder = @"C:\Program Files\Acme\Acme Center";
@@ -118,7 +118,7 @@ public sealed class LeftoverRulesTests
 
     private static readonly string[] Programs = [@"C:\Program Files", @"C:\Program Files (x86)"];
 
-    [Theory]
+    [WindowsTheory]
     [InlineData(@"C:\Program Files\Acme Paint")]
     [InlineData(@"C:\Program Files (x86)\Acme\Paint")]
     public void ProgramFolder_IsAccepted(string path) => Assert.Null(ProgramFolderRules.FindProblem(path, Programs, [@"C:\Program Files\Other\other.exe"]));

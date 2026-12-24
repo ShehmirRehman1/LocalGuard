@@ -62,7 +62,7 @@ public sealed class StartupPlacesTests
         Assert.Empty(Read(registry, "Microsoft Windows"));
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData(RegistryArea.Machine, NtVersion + @"\Winlogon", "Shell", "explorer.exe, evil.exe")]
     [InlineData(RegistryArea.User, NtVersion + @"\Winlogon", "Shell", "evil.exe")]
     [InlineData(RegistryArea.Machine, NtVersion + @"\Winlogon", "Userinit", @"C:\Windows\system32\userinit.exe,C:\evil.exe")]
@@ -86,7 +86,7 @@ public sealed class StartupPlacesTests
         Assert.Contains(value.Split(',')[^1].Split(';')[0].Trim(), entry.Command, StringComparison.Ordinal);
     }
 
-    [Fact]
+    [WindowsFact]
     public void AppInitDlls_CountOnlyWhenWindowsLoadsThem()
     {
         var registry = new FakeRegistry().Set(RegistryArea.Machine, $@"{NtVersion}\Windows", "AppInit_DLLs", "evil.dll");
@@ -94,7 +94,7 @@ public sealed class StartupPlacesTests
         Assert.True(Assert.Single(Read(registry.Set(RegistryArea.Machine, $@"{NtVersion}\Windows", "LoadAppInit_DLLs", 1))).IsUnusual);
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("Authentication Packages")]
     [InlineData("Security Packages")]
     [InlineData("Notification Packages")]
@@ -105,7 +105,7 @@ public sealed class StartupPlacesTests
         Assert.True(entry.IsUnusual);
     }
 
-    [Fact]
+    [WindowsFact]
     public void OrdinaryPlaces_AreListedWithoutAlarm()
     {
         var registry = new FakeRegistry()

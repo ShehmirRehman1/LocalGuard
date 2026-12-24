@@ -441,7 +441,7 @@ public sealed class Phase3C1PlatformProvidersSecurityTests : IDisposable
                     [
                         new DiskHealthInfo
                         {
-                            Name = "Volume C:",
+                            Name = OperatingSystem.IsWindows() ? "Volume C:" : "/",
                             IsLogicalVolume = true,
                             TotalSizeGb = totalGb,
                             FreeSpaceGb = freeGb

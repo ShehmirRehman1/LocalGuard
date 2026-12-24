@@ -177,7 +177,7 @@ public sealed class UninstallTests : IDisposable
 
     private static RemovableApp App(string name, string maker, string? folder = null, string? uninstall = null) => new($@"Machine\{List}\{name}", name, "1.0", maker, folder, uninstall, true);
 
-    [Fact]
+    [WindowsFact]
     public void Leftovers_AreFoundWithTheRightKind()
     {
         var program = Folder("PF", "Acme", "Paint");
@@ -201,7 +201,7 @@ public sealed class UninstallTests : IDisposable
         Assert.Equal(5, found[0].SizeBytes);
     }
 
-    [Fact]
+    [WindowsFact]
     public void FolderInsideALeftover_IsNotListedTwice()
     {
         var bin = Folder("PF", "Acme Paint", "bin");
@@ -269,7 +269,7 @@ public sealed class UninstallTests : IDisposable
         Assert.Equal(UninstallOutcome.Removed, (await With(new FakeProcess(StartResult.Started, steps)).RunAsync(app, command, default)).Outcome);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Service_FindsNothingWhileTheAppIsInstalled_AndSetsAsideAfterwards()
     {
         IRegistryReader registry = WithPaint();
@@ -315,7 +315,7 @@ public sealed class UninstallTests : IDisposable
         }
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Page_MovesOnlyWhatIsTicked_AndSaysWhatFailed()
     {
         IRegistryReader registry = new FakeRegistry();
@@ -414,7 +414,7 @@ public sealed class UninstallTests : IDisposable
     public void Broker_RefusesWrongRequests(BrokerActionId action, string? target, string? version) =>
         Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = action, TargetId = target, TargetVersion = version }).IsValid);
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("\"C:\\Acme\\un.exe\" /x", @"C:\Acme\un.exe")]
     [InlineData(@"C:\Acme Tools\un.exe /x", @"C:\Acme Tools\un.exe")]
     [InlineData(@"\??\C:\Acme\a.sys", @"C:\Acme\a.sys")]

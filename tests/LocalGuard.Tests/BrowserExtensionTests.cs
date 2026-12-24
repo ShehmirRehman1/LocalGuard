@@ -33,7 +33,7 @@ public sealed class BrowserExtensionTests : IDisposable
         return (BrowserExtensions.Read(_user, problems.Add), problems);
     }
 
-    [Fact]
+    [WindowsFact]
     public void AnExtensionFromTheStoreIsListedWithWhatItMayDo()
     {
         Chrome("""
@@ -53,7 +53,7 @@ public sealed class BrowserExtensionTests : IDisposable
         Assert.Empty(problems);
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("\"disable_reasons\":[1],", false)]
     [InlineData("\"disable_reasons\":[],", true)]
     [InlineData("\"disable_reasons\":[\"x\"],", true)]
@@ -81,7 +81,7 @@ public sealed class BrowserExtensionTests : IDisposable
         Assert.Empty(Read().Found);
     }
 
-    [Fact]
+    [WindowsFact]
     public void AnExtensionLoadedFromAFolderIsReadFromThereAndNeverCountsAsFromTheStore()
     {
         var folder = Path.GetDirectoryName(Write("Work/ext/manifest.json", """{"name":"__MSG_appName__","version":"0.1","default_locale":"en","update_url":"https://clients2.google.com/service/update2/crx"}"""))!;
@@ -95,7 +95,7 @@ public sealed class BrowserExtensionTests : IDisposable
         Assert.True(extension.IsOutsideStore);
     }
 
-    [Fact]
+    [WindowsFact]
     public void AFolderOnAnotherComputerIsNeverOpened()
     {
         Chrome("""  "bbbb": {"location":4,"path":"\\\\server.example\\share\\ext"} """);
@@ -114,7 +114,7 @@ public sealed class BrowserExtensionTests : IDisposable
         Assert.DoesNotContain(Read().Found, e => e.Name == "Outside");
     }
 
-    [Fact]
+    [WindowsFact]
     public void HeldBackSiteAccessCountsOnlyAsFarAsItWasAllowed()
     {
         Chrome("""
@@ -126,7 +126,7 @@ public sealed class BrowserExtensionTests : IDisposable
         Assert.Empty(Assert.Single(Read().Found).Abilities);
     }
 
-    [Fact]
+    [WindowsFact]
     public void EveryProfileAndBothSettingsFilesAreRead()
     {
         Chrome("""  "aaaa": {"location":1,"path":"aaaa/1_0","from_webstore":true,"manifest":{"name":"One","version":"1"}} """);
@@ -139,7 +139,7 @@ public sealed class BrowserExtensionTests : IDisposable
         Assert.True(found.Single(e => e.Name == "Two").IsOutsideStore);
     }
 
-    [Fact]
+    [WindowsFact]
     public void ADamagedFileIsReportedAndDoesNotHideOtherBrowsers()
     {
         Write("Local/Google/Chrome/User Data/Default/Secure Preferences", "{ damaged");

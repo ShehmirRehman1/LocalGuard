@@ -204,7 +204,7 @@ public sealed class Phase3ABrokerAndExecutionSecurityTests : IDisposable
         }
     }
 
-    [Fact]
+    [WindowsFact]
     public void BrokerExecutor_CleanupWindowsTempSafe_SkipsRecentFilesAndDeletesOldFiles()
     {
         var sandboxTemp = Path.Combine(_tempRoot, "win-temp-sim");

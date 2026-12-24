@@ -14,12 +14,17 @@ internal sealed class ShowRequest : IDisposable
     private const uint AnyProgram = 0xFFFFFFFF;
 
     private readonly EventWaitHandle _signal;
-    private readonly RegisteredWaitHandle _wait;
+    private readonly ManualResetEvent _stop = new(false);
+    private readonly Thread _listener;
 
     private ShowRequest(string name, Action show)
     {
         _signal = new EventWaitHandle(false, EventResetMode.AutoReset, $@"Local\{name}");
-        _wait = ThreadPool.RegisterWaitForSingleObject(_signal, (_, _) => show(), null, Timeout.Infinite, executeOnlyOnce: false);
+        _listener = new Thread(() =>
+        {
+            while (WaitHandle.WaitAny([_stop, _signal]) == 1) show();
+        }) { IsBackground = true, Name = name };
+        _listener.Start();
     }
 
     /// <summary><paramref name="show"/> is called on a background thread.</summary>
@@ -37,10 +42,13 @@ internal sealed class ShowRequest : IDisposable
         }
     }
 
+    /// <summary>The listener ends first, because a signal that it still holds would let a new start ask this closing program for its window.</summary>
     public void Dispose()
     {
-        _wait.Unregister(null);
+        _stop.Set();
+        _listener.Join(TimeSpan.FromSeconds(1));
         _signal.Dispose();
+        _stop.Dispose();
     }
 
     [DllImport("user32.dll")]

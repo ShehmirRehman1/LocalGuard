@@ -66,7 +66,7 @@ public sealed class PostureTruthTests
         Assert.Equal(HealthStatus.Healthy, ExploitProtection.Describe(null, posture).Status);
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData(@"rundll32.exe C:\Example\part.dll,Start", @"C:\Example\part.dll")]
     [InlineData(@"C:\Windows\System32\rundll32.exe shell32.dll,Control_RunDLL", @"C:\Windows\System32\shell32.dll")]
     [InlineData(@"cmd /c ""C:\My Tools\start.bat""", @"C:\My Tools\start.bat")]
@@ -81,7 +81,7 @@ public sealed class PostureTruthTests
     }
 
     // Harmless on purpose: with real attack commands in it, Microsoft Defender blocks this file
-    [Theory]
+    [WindowsTheory]
     [InlineData("powershell -Command Get-Date")]
     [InlineData("rundll32 https://example.com/part.dll")]
     [InlineData("msiexec /x {00000000-0000-0000-0000-000000000000}")]
@@ -89,7 +89,7 @@ public sealed class PostureTruthTests
     public void A_launcher_does_not_lend_its_signature(string command) =>
         Assert.Equal((null, null), StartCommand.Verify(command, SystemFolder, _ => (true, "Microsoft Windows")));
 
-    [Theory]
+    [WindowsTheory]
     [InlineData(@"SYSTEM\CurrentControlSet\Services\WinSock2\Parameters", "AutodialDLL", @"C:\Other\rasadhlp.dll")]
     [InlineData(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon", "Userinit", @"C:\Other\System32\userinit.exe")]
     [InlineData(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\AeDebug", "Debugger", "powershell -Command Get-Date")]
@@ -106,7 +106,7 @@ public sealed class PostureTruthTests
         Assert.Equal("Odd", Assert.Single(Read(registry, "Example Corp")).Name, ignoreCase: true);
     }
 
-    [Fact]
+    [WindowsFact]
     public void The_normal_desktop_with_its_full_path_is_fine() =>
         Assert.Empty(Read(new FakeRegistry().Set(RegistryArea.Machine, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon", "Shell", @"C:\WINDOWS\Explorer.exe")));
 

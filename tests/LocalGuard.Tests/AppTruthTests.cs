@@ -135,6 +135,19 @@ public sealed class AppTruthTests : IDisposable
         Assert.Equal(Path.Combine(Environment.SystemDirectory, "cmd.exe"), SecurityViewModel.FileOf("cmd /c echo"), ignoreCase: true);
     }
 
+    /// <summary>A start right after closing must open its own window, not ask one that is gone.</summary>
+    [Fact]
+    public void AfterClosing_NobodyAnswersAnyMore()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        for (var i = 0; i < 500; i++)
+        {
+            var name = $"LocalGuard.Test.Show.{Guid.NewGuid():N}";
+            using (ShowRequest.Listen(name, () => { })) Assert.True(ShowRequest.Send(name));
+            Assert.False(ShowRequest.Send(name), $"round {i}");
+        }
+    }
+
     [Fact]
     public void SecondStart_AsksTheRunningProgramToShowItsWindow()
     {

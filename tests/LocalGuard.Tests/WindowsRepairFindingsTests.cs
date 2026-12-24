@@ -14,7 +14,7 @@ public sealed class WindowsRepairFindingsTests
 
     private static (bool Succeeded, string Summary) Files(BrokerActionId action, params string[] log) => WindowsRepairFindings.Refine(action, (true, "Done."), Started, string.Empty, () => log);
 
-    [Fact]
+    [WindowsFact]
     public void ACheckThatFindsDamage_IsNotDone()
     {
         var (succeeded, summary) = Files(BrokerActionId.SfcVerifyOnly, Verified, Damaged, Damaged);
@@ -23,7 +23,7 @@ public sealed class WindowsRepairFindingsTests
         Assert.Equal((true, "Windows found no damaged system files."), Files(BrokerActionId.SfcVerifyOnly, Verified));
     }
 
-    [Fact]
+    [WindowsFact]
     public void ARepair_SaysWhatItRepaired_AndWhatItCouldNot()
     {
         Assert.Equal((true, "Windows found and repaired 1 damaged system file: winver.exe."), Files(BrokerActionId.SfcScanNow, Verified, Damaged));

@@ -49,7 +49,7 @@ public sealed class HiddenStartupPlacesTests
         Assert.Equal(@"C:\Example\added.dll", entry.Command);
     }
 
-    [Fact]
+    [WindowsFact]
     public void OrdinaryWindowsValues_AreNotListed()
     {
         var registry = new FakeRegistry()
