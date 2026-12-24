@@ -95,6 +95,40 @@ public sealed class OpenAppsTests : IDisposable
         Assert.Contains("Close notes and open it again", item.Details, StringComparison.Ordinal);
     }
 
+    /// <summary>Windows closes no window that has a question open, such as Notepad++ with "a new version is available".</summary>
+    [Fact]
+    public void AWindowWithAnOpenQuestion_IsAskedAgainLater_ButOnlyUntilItWasAskedOnce()
+    {
+        var asked = new HashSet<nint>();
+        List<string> tries = [];
+        bool Close(string name, bool taken) { tries.Add(name); return taken; }
+
+        OpenApps.AskOnce(asked, 7, () => Close("question open", false));
+        OpenApps.AskOnce(asked, 7, () => Close("question answered", true));
+        OpenApps.AskOnce(asked, 7, () => Close("once too often", true));
+        OpenApps.AskOnce(asked, 0, () => Close("no window", true));
+
+        Assert.Equal(["question open", "question answered"], tries);
+    }
+
+    [Theory]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, true)]
+    [InlineData(false, false, false)]
+    [InlineData(false, null, false)]
+    public void AfterAChange_TheUpdateListIsLookedUpAgain_WhenItWasThereBefore(bool always, bool? wasOnline, bool expected) =>
+        Assert.Equal(expected, MainViewModel.LooksOnlineAgain(always, wasOnline is { } online ? new DeviceScanSnapshot { Updates = { OnlineChecksPerformed = online } } : null));
+
+    [Fact]
+    public async Task TheSummary_NamesChosenAppsThatStayedOld_ApartFromThoseNobodyChose()
+    {
+        var plan = Plan("notes", "player");
+        plan.Items.Add(new MaintenancePlanItem { Order = 9, Update = new PendingUpdateItem { Name = "later" }, Disposition = PlanItemDisposition.ExcludedByUser });
+        var report = await Service(new FakeOpenApps(_events) { Open = { ["notes"] = false } }).ExecutePlanAsync(plan, safeguards: new UpdateSafeguards(CloseOpenApps: true));
+
+        Assert.EndsWith(": 1 updated, 1 not updated (notes), 1 left for later.", UpdatesViewModel.BuildBatchSummary(report, 0), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task WithPermission_TheAppIsClosedUpdatedAndOpenedAgain()
     {

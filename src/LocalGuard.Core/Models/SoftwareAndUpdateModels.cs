@@ -239,7 +239,11 @@ public sealed class BatchExecutionReport
     public int SucceededCount { get; set; }
     public int FailedCount { get; set; }
     public int DeferredCount { get; set; }
+    /// <summary>Chosen updates that could not be tried, for example because the app stayed open.</summary>
     public int SkippedCount { get; set; }
+
+    /// <summary>Updates that were in the list but not chosen, or held back by the rules.</summary>
+    public int LeftForLaterCount { get; set; }
     public int CancelledCount { get; set; }
 
     /// <summary>Set when a safety guard stopped the batch before anything changed.</summary>

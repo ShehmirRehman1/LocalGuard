@@ -123,7 +123,7 @@ internal static class AllowlistedProcess
                     ExitCode = wasUserCancel ? 1223 : 1460,
                     Summary = wasUserCancel
                         ? $"{action} cancelled by user."
-                        : $"{action} timed out after {ElevatedProcess.TimeLimit(action).TotalMinutes.ToString(CultureInfo.InvariantCulture)} minutes.",
+                        : $"It was not done after {ElevatedProcess.TimeLimit(action).TotalMinutes.ToString(CultureInfo.InvariantCulture)} minutes and was stopped.",
                     RedactedOutput = snapshot
                 };
             }

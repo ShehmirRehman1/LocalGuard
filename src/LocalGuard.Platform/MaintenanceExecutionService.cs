@@ -74,13 +74,13 @@ public sealed class MaintenanceExecutionService
         {
             var deferred = item.Disposition == PlanItemDisposition.DeferredByLock;
             if (deferred) report.DeferredCount++;
-            else report.SkippedCount++;
+            else report.LeftForLaterCount++;
             report.Items.Add(new BatchExecutionItem
             {
                 Name = item.Update.Name,
                 Id = item.Update.Id,
                 Source = item.Update.Source,
-                Outcome = deferred ? "Deferred" : "Skipped",
+                Outcome = deferred ? "Deferred" : "Left for later",
                 Details = item.Reason
             });
         }
@@ -102,7 +102,7 @@ public sealed class MaintenanceExecutionService
         report.SucceededCount = batch.Items.Count(i => i.Outcome == UpdateOutcome.Succeeded);
         report.FailedCount = batch.Items.Count(i => i.Outcome == UpdateOutcome.Failed);
         report.CancelledCount = batch.Items.Count(i => i.Outcome == UpdateOutcome.Cancelled);
-        report.SkippedCount += batch.Items.Count(i => i.Outcome == UpdateOutcome.Skipped);
+        report.SkippedCount = batch.Items.Count(i => i.Outcome == UpdateOutcome.Skipped);
         report.CompletedUtc = DateTimeOffset.UtcNow;
         RecordPlanAudit(plan, report, UpdateVerifier.SummarizeStatus(batch));
         return report;
@@ -195,7 +195,7 @@ public sealed class MaintenanceExecutionService
             Target = $"{plan.Profile} ({plan.ApprovedCount} approved)",
             Reason = "User executed maintenance update plan",
             PrivilegeLevel = "MixedStandardAndBroker",
-            Result = $"Succeeded={report.SucceededCount}; Failed={report.FailedCount}; Deferred={report.DeferredCount}; Skipped={report.SkippedCount}; Cancelled={report.CancelledCount}",
+            Result = $"Succeeded={report.SucceededCount}; Failed={report.FailedCount}; Deferred={report.DeferredCount}; Skipped={report.SkippedCount}; LeftForLater={report.LeftForLaterCount}; Cancelled={report.CancelledCount}",
             VerificationStatus = status,
             Details = report.SafetyBlockedReason ?? string.Join(" ", report.SafetyWarnings)
         });

@@ -530,7 +530,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             LastBatchSummaryText = BuildBatchSummary(report, unconfirmed);
             LiveProgressHeadline = LastBatchSummaryText;
             await _refreshScan();
-            var severity = report.FailedCount > 0 || report.CancelledCount > 0 || unconfirmed > 0 || report.SafetyWarnings.Count > 0 ? ToastSeverity.Warning : ToastSeverity.Success;
+            var severity = report.FailedCount > 0 || report.SkippedCount > 0 || report.CancelledCount > 0 || unconfirmed > 0 || report.SafetyWarnings.Count > 0 ? ToastSeverity.Warning : ToastSeverity.Success;
             Notify(LastBatchSummaryText, severity);
         }
         catch (OperationCanceledException)
@@ -623,7 +623,8 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         if (report.FailedCount > wentBack.Count) parts.Add($"{report.FailedCount - wentBack.Count} failed");
         if (report.CancelledCount > 0) parts.Add($"{report.CancelledCount} canceled");
         if (report.DeferredCount > 0) parts.Add($"{report.DeferredCount} paused");
-        if (report.SkippedCount > 0) parts.Add($"{report.SkippedCount} skipped");
+        if (report.SkippedCount > 0) parts.Add($"{report.SkippedCount} not updated ({string.Join(", ", report.Items.Where(i => i.Outcome == "Skipped").Select(i => i.Name))})");
+        if (report.LeftForLaterCount > 0) parts.Add($"{report.LeftForLaterCount} left for later");
         var summary = $"Finished {report.CompletedUtc.ToLocalTime():MMM d, h:mm tt}: {string.Join(", ", parts)}.";
         return report.SafetyWarnings.Count > 0 ? $"{summary} {string.Join(" ", report.SafetyWarnings)}" : summary;
     }

@@ -57,6 +57,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private double _currentSectionMaxWidth = 960;
     [ObservableProperty] private bool _isScanning;
     [ObservableProperty] private bool _includeOnlineChecks;
+    private DeviceScanSnapshot? _shownSnapshot;
     [ObservableProperty] private string _storageWarningText = string.Empty;
     [ObservableProperty] private string _statusMessage = "Ready.";
     [ObservableProperty] private string _activeOperationText = string.Empty;
@@ -137,7 +138,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             id => Settings?.AddExclusionById(id),
             TryAcquireBusy,
             ReleaseBusy,
-            () => RunScanCoreAsync(IncludeOnlineChecks),
+            RefreshScanAsync,
             msg => SetStatusWithAutoToast(msg),
             SyncProfile,
             onOnlineCheckRequested: () => _ = RunOnlineUpdateScanAsync(),
@@ -177,7 +178,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             ConfirmActionOrDefaultAsync,
             TryAcquireBusy,
             ReleaseBusy,
-            () => RunScanCoreAsync(IncludeOnlineChecks),
+            RefreshScanAsync,
             msg => SetStatusWithAutoToast(msg),
             () => Activity.ReloadHistoryAndAudit(),
             executeBrokerBatch: (request, onProgress) => ExecuteBrokerBatchCoreAsync(request, onProgress, CancellationToken.None),
@@ -230,7 +231,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             ConfirmActionOrDefaultAsync,
             TryAcquireBusy,
             ReleaseBusy,
-            () => RunScanCoreAsync(IncludeOnlineChecks),
+            RefreshScanAsync,
             msg => SetStatusWithAutoToast(msg),
             () => Updates.RebuildPlan(),
             onCopyText: CopyTextAsync,
@@ -249,7 +250,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             ConfirmActionOrDefaultAsync,
             TryAcquireBusy,
             ReleaseBusy,
-            () => RunScanCoreAsync(IncludeOnlineChecks),
+            RefreshScanAsync,
             msg => SetStatusWithAutoToast(msg),
             () => Activity.ReloadHistoryAndAudit(),
             registry: registry);
@@ -544,6 +545,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IsScanning = false;
     }
 
+    /// <summary>After a change, the scan looks for the same things as the one on the screen. Without the internet, every update that is still waiting would vanish from the list.</summary>
+    internal static bool LooksOnlineAgain(bool always, DeviceScanSnapshot? shown) => always || shown?.Updates.OnlineChecksPerformed == true;
+
+    private Task RefreshScanAsync() => RunScanCoreAsync(LooksOnlineAgain(IncludeOnlineChecks, _shownSnapshot));
+
     private async Task RunScanCoreAsync(bool includeOnline, CancellationToken cancellationToken = default)
     {
         ActiveOperationText = includeOnline
@@ -790,7 +796,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                     }
                 }
                 SetStatusQuietOrToast($"{spec.Title} finished. Refreshing device state...");
-                await RunScanCoreAsync(IncludeOnlineChecks);
+                await RefreshScanAsync();
                 NotifyToast($"{spec.Title} completed.", ToastSeverity.Success);
             }
             else
@@ -871,6 +877,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void ApplySnapshot(DeviceScanSnapshot snapshot, SnapshotDiff? diff)
     {
+        _shownSnapshot = snapshot;
         _lastScan = snapshot;
         var localTime = snapshot.TimestampUtc.ToLocalTime();
         _lastScanLocalTime = localTime;

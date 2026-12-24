@@ -30,10 +30,10 @@ internal static class ElevatedProcess
 
     public static (bool Succeeded, string Summary) Judge(BrokerActionId action, int exitCode, bool restartIsPending = false)
     {
-        if (exitCode == 0) return (true, $"{action} completed successfully.");
+        if (exitCode == 0) return (true, "Done.");
         if (InstallerExitCodes.NeedsRestart(exitCode) && (IsPackageWork(action) || action is BrokerActionId.WindowsUpdateInstall or BrokerActionId.WindowsDriverInstall || action.ToString().StartsWith("Dism", StringComparison.Ordinal)))
         {
-            return (true, $"{action} completed. Restart the PC to finish it.");
+            return (true, "Done. Restart the PC to finish it.");
         }
 
         if (exitCode is WindowsChangePending or WingetRestartFirst || (restartIsPending && action is (BrokerActionId.SfcScanNow or BrokerActionId.SfcVerifyOnly)))
@@ -42,7 +42,7 @@ internal static class ElevatedProcess
         }
 
         if (IsPackageWork(action)) return (false, InstallerExitCodes.Explain(exitCode) ?? $"The installer ended with code {exitCode.ToString(CultureInfo.InvariantCulture)} and gave no reason that LocalGuard knows.");
-        return (false, $"{action} exited with code {exitCode.ToString(CultureInfo.InvariantCulture)}.");
+        return (false, $"The program ended with code {exitCode.ToString(CultureInfo.InvariantCulture)} and gave no reason that LocalGuard knows.");
     }
 
     /// <summary>Whether Windows itself waits for a restart. Its file check then refuses to work, with the same exit code as for any other problem.</summary>

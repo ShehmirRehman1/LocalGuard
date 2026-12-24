@@ -80,13 +80,19 @@ public sealed class OpenApps(ILocalGuardLogger logger) : IOpenApps
                 isAnyLeft = true;
 
                 // Each window is asked once, so a question about unsaved work is not pushed away
-                if (process.MainWindowHandle != 0 && asked.Add(process.MainWindowHandle)) process.CloseMainWindow();
+                AskOnce(asked, process.MainWindowHandle, process.CloseMainWindow);
             }
 
             if (!isAnyLeft) return true;
             if (waited.Elapsed > CloseWait) return false;
             await Task.Delay(CheckAgainAfter, ct).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>A window counts as asked only when Windows passed the request on. It does not while the window has a question open.</summary>
+    internal static void AskOnce(HashSet<nint> asked, nint window, Func<bool> close)
+    {
+        if (window != 0 && !asked.Contains(window) && close()) asked.Add(window);
     }
 
     public OpenOutcome Reopen(OpenApp app)

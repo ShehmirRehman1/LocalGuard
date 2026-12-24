@@ -67,7 +67,7 @@ public sealed class UpdateBatchRunner(IBrokerClient broker, PackageAdapterRegist
                 continue;
             }
 
-            Report(onProgress, result, results.Count, "Closing", $"Asking {result.Update.Name} to close. If it asks about unsaved work, please answer it.");
+            Report(onProgress, result, results.Count, "Closing", $"Asking {result.Update.Name} to close. If it shows a question, please answer it.");
             onLog?.Invoke("Info", $"Asking {result.Update.Name} to close...");
             var hasClosed = false;
             try

@@ -13,6 +13,16 @@ public sealed class ElevatedProcessTests
     private static readonly string System32 = Environment.SystemDirectory;
     private static readonly string PowerShell = Path.Combine(System32, "WindowsPowerShell", "v1.0", "powershell.exe");
 
+    /// <summary>People read these sentences in the update list, so no name from the code belongs in them.</summary>
+    [Fact]
+    public void NoInternalNameIsShown()
+    {
+        foreach (var action in Enum.GetValues<BrokerActionId>())
+        {
+            foreach (var exitCode in new[] { 0, 1, 3010 }) Assert.DoesNotContain(action.ToString(), ElevatedProcess.Judge(action, exitCode).Summary, StringComparison.Ordinal);
+        }
+    }
+
     [Theory]
     [InlineData(BrokerActionId.WingetUpgradePackage)]
     [InlineData(BrokerActionId.WingetInstallPackage)]
