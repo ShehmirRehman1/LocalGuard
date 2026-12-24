@@ -122,6 +122,26 @@ public sealed class DeeperCleaningTests : IDisposable
     }
 
     [Fact]
+    public async Task TheSummary_CountsOnlyPlacesWhereSomethingWasFreed()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        Put(Path.Combine("local", "pnpm-cache"), "a.json", 2 * 1024 * 1024);
+        Directory.CreateDirectory(Path.Combine(_folders.Profile, "scoop", "cache"));
+        Put(Path.Combine("local", "Google", "Chrome", "User Data", "Default", "Cache"), "b");
+        var db = new LocalGuardDb(Path.Combine(_root, "db", "test.db"));
+
+        var (_, _, summary) = await new SafeCacheCleaner(db, () => CachePlaces.Find(_folders), NullLocalGuardLogger.Instance, _ => true).CleanSelectedCachesAsync(["pnpm-cache", "scoop-cache", "browser-cache-chrome"]);
+
+        Assert.Contains("2.0 MB freed in 1 place)", summary, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(0, "npm download cache: cleaned by npm")]
+    [InlineData(1, "npm download cache: npm could not clean it. exit code 1: npm error EPERM")]
+    public void WhatAToolPrints_IsShownOnlyWhenItFailed(int exitCode, string note) =>
+        Assert.Equal(note, SafeCacheCleaner.NoteOf("npm download cache", "npm.cmd", new ProcessRunResult(true, exitCode, "", exitCode == 0 ? "npm warn using --force" : "npm error EPERM", false)));
+
+    [Fact]
     public void FolderThatIsNoChromiumApp_IsNotListed()
     {
         Put("roaming/Example Editor/Cache", "important.bin");

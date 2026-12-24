@@ -22,7 +22,7 @@ public sealed class SafeCacheCleaner(LocalGuardDb db, Func<IReadOnlyList<CachePl
         if (places.Count == 0) return (true, 0, "No safe cache categories selected or present to clean.");
 
         var notes = new List<string>();
-        var (removed, reclaimed, isComplete) = (0, 0.0, true);
+        var (removed, reclaimed, freedPlaces, isComplete) = (0, 0.0, 0, true);
         foreach (var place in places)
         {
             if (ct.IsCancellationRequested) break;
@@ -55,6 +55,7 @@ public sealed class SafeCacheCleaner(LocalGuardDb db, Func<IReadOnlyList<CachePl
             if (before is { } old && after is { } now)
             {
                 reclaimed += Math.Max(0, old - now);
+                if (old > now) freedPlaces++;
             }
             else
             {
@@ -70,7 +71,7 @@ public sealed class SafeCacheCleaner(LocalGuardDb db, Func<IReadOnlyList<CachePl
         }
 
         reclaimed = Math.Round(reclaimed, 2);
-        var summary = $"{(isComplete ? "Cache cleanup complete" : "Cache cleanup finished only in part")} ({reclaimed:F1} MB freed in {places.Count} place(s)). {string.Join("; ", notes)}";
+        var summary = $"{(isComplete ? "Cache cleanup complete" : "Cache cleanup finished only in part")} ({reclaimed:F1} MB freed in {freedPlaces} place{(freedPlaces == 1 ? string.Empty : "s")}). {string.Join("; ", notes)}";
         Record(places, reclaimed, removed, summary, isComplete);
         return (isComplete, reclaimed, summary);
     }
@@ -80,9 +81,8 @@ public sealed class SafeCacheCleaner(LocalGuardDb db, Func<IReadOnlyList<CachePl
         if (place.Tool is { } tool && ProcessRunner.CommandExists(tool.Command))
         {
             var result = await ProcessRunner.RunAsync(tool.Command, tool.Arguments, ToolTimeoutMs, ct).ConfigureAwait(false);
-            var isDone = result is { Started: true, TimedOut: false, ExitCode: 0 };
             var logs = tool.AlsoEmpty is { } rest ? DeleteFiles(Path.Combine(place.Path, rest), null, _logger, ct).Deleted : 0;
-            return (logs, $"{place.Title}: {ProcessRunner.Describe(result)}", isDone);
+            return (logs, NoteOf(place.Title, tool.Command, result), Succeeded(result));
         }
 
         if (place.Tool is { IsOnlyWay: true } missing) return (0, $"{place.Title}: left alone, because {missing.Command} was not found", false);
@@ -97,6 +97,15 @@ public sealed class SafeCacheCleaner(LocalGuardDb db, Func<IReadOnlyList<CachePl
 
         return (deleted, $"{place.Title}: {deleted} file(s) deleted{(skipped > 0 ? $", {skipped} in use and left alone" : string.Empty)}", true);
     }
+
+    /// <summary>Tools print warnings and version notices also when all went well, so their words are shown only when they failed.</summary>
+    internal static string NoteOf(string title, string command, ProcessRunResult result)
+    {
+        var tool = Path.GetFileNameWithoutExtension(command);
+        return Succeeded(result) ? $"{title}: cleaned by {tool}" : $"{title}: {tool} could not clean it. {ProcessRunner.Describe(result)}";
+    }
+
+    private static bool Succeeded(ProcessRunResult result) => result is { Started: true, TimedOut: false, ExitCode: 0 };
 
     private void Record(List<CachePlace> places, double reclaimed, int removed, string summary, bool isComplete)
     {

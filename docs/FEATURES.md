@@ -16,7 +16,7 @@ Windows 10 and 11 are supported. macOS and Linux build and pass tests, but are e
 | Find the same program installed more than once | Tested |
 | Show which package managers work and which could not be read | Tested |
 | Show command-line AI tools, their add-on servers and disk use, and turn an add-on server off with a backup | Tested |
-| Save the apps of this PC as a setup list, open it on another PC, see what is missing and install it with one permission prompt | Proven live on one PC: three removed WinGet apps came back with one permission prompt. Not tried between two PCs or with other sources |
+| Save the apps of this PC as a setup list, open it on another PC, see what is missing and install it with one permission prompt | Proven live on one PC with WinGet, Chocolatey, npm, pnpm, pipx, uv, .NET tools and Scoop. Not tried between two PCs |
 
 Programs that no package manager owns are listed, and can be uninstalled with their own uninstaller. For apps in the makers' part of the daily list, LocalGuard can fetch the maker's installer. After an online scan, the Updates page names them.
 
@@ -67,13 +67,13 @@ The daily job that publishes the signed list has not run yet, so the app cannot 
 | Run updates with one permission prompt per batch | Proven live with WinGet. The prompt itself was accepted automatically |
 | Update apps installed only for your account without administrator permission | Proven live with WinGet 1.29. Older WinGet versions do not say which apps these are, and then the update asks for permission |
 | Say what the Windows permission window will show before it appears | Tested |
-| Check the installed version after each update | Proven live with WinGet |
-| Install Windows updates | Not proven live |
-| Offer driver updates from Windows Update. Never ticked for you, and never part of a scheduled run | Not proven live |
+| Check the installed version after each update | Proven live with WinGet, Chocolatey, Scoop, npm, pnpm, Bun, Deno, pip, pipx, uv, mise, .NET tools, Go, RubyGems, VS Code extensions and PowerShell modules |
+| Install Windows updates | Proven live with one security update, also after the restart |
+| Offer driver updates from Windows Update. Never ticked for you, and never part of a scheduled run | Proven live with one driver |
 | Wait 3 days (or 0 to 30) before taking a brand-new version. Windows, browser and known security hole updates do not wait | Tested |
 | Stop retrying an update after 3 failures in a row, say why, and let you allow it again | Tested |
 | Show apps whose installed version WinGet cannot read, and leave the choice to you | Tested |
-| Name open apps before their update. If allowed, ask them to close, never by force, and open them again | Closing and opening: tested with a real window. During a real update: not proven live |
+| Name open apps before their update. If allowed, ask them to close, never by force, and open them again | Proven live: an app closed after its question was answered, was updated and opened again. An app that stayed open was left alone and named |
 | Say when the old version of an app is still running after its update | Tested |
 | Name desktop apps that LocalGuard cannot update | Tested on a real PC |
 
@@ -84,7 +84,7 @@ Release dates come from each package source, so a publisher could state a wrong 
 | Feature | State |
 | :--- | :--- |
 | Restore point before changes, when System Restore is on | Proven live |
-| Go back to the previous version, for 18 of 26 Windows sources, and check that it is really back | Proven live with WinGet for three apps, the other sources are not proven live |
+| Go back to the previous version, for 17 of 26 Windows sources, and check that it is really back | Proven live with 16 of them. Rust programs (Cargo) are not proven live |
 | Undo history | Tested |
 | Restore the user PATH from its automatic backup | Tested |
 
@@ -92,20 +92,20 @@ Release dates come from each package source, so a publisher could state a wrong 
 
 | Feature | State |
 | :--- | :--- |
-| Clean developer caches, temporary files over 7 days old and crash dumps over 14 days old, with sizes first | Tested, temporary files proven live |
+| Clean developer caches, temporary files over 7 days old and crash dumps over 14 days old, with sizes first | Proven live. Browser and app caches: tested |
 | Empty the caches of Chrome, Edge, Brave, Vivaldi, Opera, Firefox and Thunderbird, and of apps such as Discord, Slack or VS Code. Only when the app is closed. Cookies, sign-ins, passwords and history are never in the list | Proven live with Edge, open and closed. The others are tested with test folders |
 | Empty prepared graphics of games, and old Windows error reports | Tested with test folders, sizes measured live |
 | Clean Windows temporary files, crash images, error reports and update leftovers, with administrator permission | Proven live. Only old files went; new files and everything behind links stayed |
-| Remove the previous Windows after a big update, through Windows' own Disk Cleanup, and check that it is gone | Not proven live |
+| Remove the previous Windows after a big update, through Windows' own Disk Cleanup, and check that it is gone | Not proven live. The test PC never had an earlier Windows |
 | Find the biggest files and folders of an account or a drive. Nothing is deleted | Tested, works live |
 | Check after an update whether the app still starts, and put the old version back if not | Proven live with two apps that were broken on purpose during their update: one damaged, one crashing. A scheduled run only names the problem |
 | Name apps that crash since their update, from Windows' crash records | Tested, reading the records works live |
 | Updates from the maker's own server for 282 apps, with a check of content and signer | Proven live with one app. A file with other content and a file from another signer were refused |
 | Show the maker's release notes for WinGet and Chocolatey updates before installing | Tested, works live with WinGet |
-| Uninstall, for 19 of 26 Windows sources | Proven live with WinGet for one app, the other sources are not proven live |
+| Uninstall, for 19 of 26 Windows sources | Proven live with 15 of them. Microsoft Store, Cargo, Composer and GitHub CLI extensions are not proven live |
 | Uninstall of any other desktop app with its own uninstaller, and a check that it is gone | Proven live with three apps and three kinds of uninstallers |
 | Leftovers of an uninstalled app: find, move aside, put back, delete for good. Not covered: registry entries for all users, services, tasks, shortcuts for all users, things on other drives, and folders with another name than the app | Find, move aside and put back: proven live. Delete for good: proven live with a settings folder, tested for program folders |
-| Repair Windows files (SFC, DISM) and optimize the system drive | Both DISM checks and optimizing: proven live. The file check, the cleanup of old update files and both repairs are not proven live |
+| Repair Windows files (SFC, DISM) and optimize the system drive | Proven live: a damaged Windows file and its damaged spare copy were found, named and repaired |
 | Find and clean broken entries in the user PATH | Tested |
 
 ## Hardware
@@ -114,7 +114,7 @@ Release dates come from each package source, so a publisher could state a wrong 
 | :--- | :--- |
 | Processor, memory, graphics, drives, battery wear, network adapters | Tested |
 | Drive wear, temperature and errors. NVMe drives need no permission | Tested |
-| The same for SATA drives, with permission | Not proven live |
+| The same for SATA drives, with permission | Not proven live. The test PC has no such drive |
 | Drive health over time: warns when wear speeds up, errors grow or spare blocks run low | Tested |
 | Drivers: list, age, missing signatures | Tested |
 | Back up drivers | Proven live. Putting them back is done with Windows itself and was not tried |
@@ -126,8 +126,8 @@ Release dates come from each package source, so a publisher could state a wrong 
 | :--- | :--- |
 | Scheduled scans and updates. When an update needs administrator rights, Windows asks at that moment | Proven live with WinGet. A missed scan was made up for about 9 minutes after sign-in. Running on battery is set in Windows, but was not tried |
 | Put off scheduled updates on battery or metered internet | Tested |
-| Tray icon and background checks | Not proven live |
-| Notification when attackers use a hole in one of your apps, once per hole. Needs the background check, which is off by default | When to alert: tested. Showing it: not proven live |
+| Tray icon and background checks | Proven live |
+| Notification when attackers use a hole in one of your apps, once per hole. Needs the background check, which is off by default | Proven live |
 | History of scans and actions, with comparison between scans | Tested |
 | Every scan records what was checked, what could not be, and why. Home and all reports show it | Tested |
 | A page with every check, its result and reason, and a page with the log | Tested |
@@ -136,7 +136,7 @@ Release dates come from each package source, so a publisher could state a wrong 
 | Log of every scan, check, command, internet request and change, kept 90 days | Tested |
 | AI brief: a summary for an assistant, with names and local paths removed by default | Tested |
 | Command line: scan, update, preview, filter, clean, notify | Tested |
-| Update LocalGuard itself, with a file fingerprint check | Not proven live |
+| Update LocalGuard itself, with a file fingerprint check | Proven live from 0.6.9 to 0.7.0 |
 
 ## Privacy and safety
 
