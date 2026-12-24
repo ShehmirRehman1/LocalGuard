@@ -177,4 +177,17 @@ public sealed class AppSupportTests
         Assert.All(support.Where(s => s.Source is null), s => Assert.True(s.Page?.StartsWith("https://", StringComparison.Ordinal) == true && s.Advice?.Length > 10, s.Product));
         Assert.All(support.Where(s => s.Line is not null), s => Assert.NotNull(s.Advice));
     }
+
+    [Theory]
+    [InlineData("3.10.2", HoleFixState.NoUpdateFound, "LocalGuard found no update within version 3.10. Tool 4 is newer and gets fixes until April 30, 2030. Programs made for the old version may need a change before you move.")]
+    [InlineData("5.1", HoleFixState.NoUpdateFound, "as before")]
+    [InlineData("9.0", HoleFixState.NoUpdateFound, "as before")]
+    [InlineData("3.10.2", HoleFixState.UpdateClosesIt, "as before")]
+    [InlineData("3.10.2", HoleFixState.NotChecked, "as before")]
+    public void HolesWithoutAnUpdate_NameTheNewerVersionLine_WhenThereIsOne(string installed, HoleFixState state, string advice)
+    {
+        var hole = new VulnerabilityAdvisoryMatch { ListProductId = "tool", InstalledVersion = installed, FixState = state, Remediation = "as before" };
+        SupportChecker.CorrectAdvice([hole], Feed(), Today);
+        Assert.Equal(advice, hole.Remediation);
+    }
 }

@@ -50,16 +50,28 @@ public static class SupportChecker
         return new SupportResult(matches, known.Count, all.Count);
     }
 
-    /// <summary>"Update to the newest version" is wrong advice for an app that is over, so its open holes get the right one.</summary>
+    /// <summary>
+    /// "Update to the newest version" is wrong advice for an app that is over, so its open holes get the right one.
+    /// A version line without an update, such as Python 3.13, gets the newer line named.
+    /// </summary>
     public static void CorrectAdvice(IEnumerable<VulnerabilityAdvisoryMatch> holes, HoleFeed feed, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(holes);
         ArgumentNullException.ThrowIfNull(feed);
         foreach (var hole in holes)
         {
-            var support = feed.Products.Find(p => p.Id == hole.ListProductId)?.Support;
-            if (support?.Advice is { } advice && support.Lines.Exists(l => l.Line.Length == 0 && l.IsOver(today))) hole.Remediation = advice;
+            if (feed.Products.Find(p => p.Id == hole.ListProductId) is not { Support: { } support } product) continue;
+            if (support.Advice is { } advice && support.Lines.Exists(l => l.Line.Length == 0 && l.IsOver(today))) hole.Remediation = advice;
+            else if (hole.FixState == HoleFixState.NoUpdateFound) hole.Remediation = NameNewerLine(product, support, hole.InstalledVersion, today) ?? hole.Remediation;
         }
+    }
+
+    private static string? NameNewerLine(HoleProduct product, SupportInfo support, string installed, DateOnly today)
+    {
+        var version = HoleVersionSchemes.ReadInstalled(installed, product.VersionScheme).Lowest;
+        if (FindLine(support, version) is not { Line.Length: > 0 } line || FindNewerLine(support, version, today) is not { } newer) return null;
+        var until = newer.EndsOn is { } day ? $"gets fixes until {InWords(day)}" : "still gets fixes";
+        return $"LocalGuard found no update within version {line.Line}. {product.Name} {newer.Line} is newer and {until}. Programs made for the old version may need a change before you move.";
     }
 
     private static SupportLine? FindLine(SupportInfo support, string version)
@@ -82,13 +94,19 @@ public static class SupportChecker
         _ => $"Version {line.Line} no longer gets security fixes. New holes in it stay open."
     };
 
-    private static string SuggestLine(string name, SupportInfo support, string version, DateOnly today)
+    private static SupportLine? FindNewerLine(SupportInfo support, string version, DateOnly today)
     {
-        var newer = support.Lines
-            .Where(l => l.Line.Length > 0 && !l.IsOver(today) && LooseVersion.TryCompare(l.Line, version, out var order) && order > 0)
+        var current = FindLine(support, version)?.Line;
+        return support.Lines
+            .Where(l => l.Line.Length > 0 && l.Line != current && !l.IsOver(today) && LooseVersion.TryCompare(l.Line, version, out var order) && order > 0)
             .OrderByDescending(l => l.IsLongTerm)
             .ThenByDescending(l => l.Line, Comparer<string>.Create((x, y) => LooseVersion.TryCompare(x, y, out var order) ? order : 0))
             .FirstOrDefault();
+    }
+
+    private static string SuggestLine(string name, SupportInfo support, string version, DateOnly today)
+    {
+        var newer = FindNewerLine(support, version, today);
         if (newer is null) return "Move to a version that its maker still supports, or remove it.";
         return newer.EndsOn is { } day
             ? $"Move to {name} {newer.Line}, which gets fixes until {InWords(day)}. If nothing uses the old version, remove it."
