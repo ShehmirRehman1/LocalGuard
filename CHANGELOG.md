@@ -100,6 +100,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 - **Undo says only what is true:** turning on the firewall, the blocking of unwanted apps and the protection of sign-ins promised an *Undo* button that does not exist. The question now names the place in Windows that switches it off again, also in *Fix All*.
 - **`--only` with a misspelled name** updated nothing and reported success. Now it is an error that names the word.
+- **A planned run that was already deleted in Windows** can be switched off in LocalGuard. It used to fail each time, and the switch stayed on.
 - **Unknown free space is said** before updates, instead of quietly skipping the check of the space.
 - **The short reports and the AI brief** say when a part of the scan was switched off.
 - **Easier to see:** white text on red buttons was too faint, and the place you type in had no visible frame. Signs have one meaning each: a triangle for *worth a look*, a clock only for *can wait*.

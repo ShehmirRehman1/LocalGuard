@@ -38,6 +38,14 @@ internal static partial class BrokerSchedule
             "Write-Output 'The schedule was saved.'";
     }
 
+    /// <summary>Removes one task of LocalGuard. A task that somebody already deleted counts as removed; every other failure is one.</summary>
+    /// <param name="task">A fixed name from <see cref="BrokerCommands"/>, never from a request.</param>
+    internal static string BuildRemoveScript(string task) =>
+        "$ErrorActionPreference = 'Stop'; " +
+        $"$task = @(Get-ScheduledTask | Where-Object {{ $_.TaskPath -eq '\\LocalGuard\\' -and $_.TaskName -eq '{task}' }}); " +
+        "if ($task.Count -eq 0) { Write-Output 'The schedule was already gone.' } " +
+        "else { $task | Unregister-ScheduledTask -Confirm:$false; Write-Output 'The schedule was removed.' }";
+
     private static string DayName(string day) => Enum.GetValues<DayOfWeek>().First(d => d.ToString().StartsWith(day, StringComparison.OrdinalIgnoreCase)).ToString();
 
     /// <summary>PowerShell ends a text at any of these quotes, and two of them stand for one inside the text.</summary>

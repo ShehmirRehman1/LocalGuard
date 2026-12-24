@@ -21,8 +21,6 @@ public sealed class AdministratorPartTests
     [InlineData(BrokerActionId.SfcVerifyOnly, "sfc.exe", "/verifyonly")]
     [InlineData(BrokerActionId.SfcScanNow, "sfc.exe", "/scannow")]
     [InlineData(BrokerActionId.WslUpdate, "wsl.exe", "--update")]
-    [InlineData(BrokerActionId.RemoveScheduledScanTask, "schtasks.exe", @"/Delete /TN LocalGuard\ScheduledScan /F")]
-    [InlineData(BrokerActionId.RemoveAutoUpdateTask, "schtasks.exe", @"/Delete /TN LocalGuard\AutoUpdate /F")]
     public void FixedActions_RunExactlyThisCommand(BrokerActionId action, string program, string arguments)
     {
         var (file, args, extraEnv, supported, error) = BrokerCommands.ResolveCommand(action, null, null, null);
@@ -31,6 +29,27 @@ public sealed class AdministratorPartTests
         Assert.Equal(program, Path.GetFileName(file), ignoreCase: true);
         Assert.Equal(arguments, string.Join(' ', args));
         Assert.Null(extraEnv);
+    }
+
+    [WindowsTheory]
+    [InlineData(BrokerActionId.RemoveScheduledScanTask, "ScheduledScan")]
+    [InlineData(BrokerActionId.RemoveAutoUpdateTask, "AutoUpdate")]
+    public void RemovingAPlannedRun_NamesOnlyItsOwnTask(BrokerActionId action, string task)
+    {
+        var (file, args, _, supported, _) = BrokerCommands.ResolveCommand(action, null, null, null);
+        Assert.True(supported);
+        Assert.Equal("powershell.exe", Path.GetFileName(file), ignoreCase: true);
+        Assert.Equal(["-NoProfile", "-Command", BrokerSchedule.BuildRemoveScript(task)], args);
+        Assert.Contains($@"$_.TaskPath -eq '\LocalGuard\' -and $_.TaskName -eq '{task}'", args[^1], StringComparison.Ordinal);
+    }
+
+    /// <summary>Somebody deleted the task in Windows. A failure here would leave the switch on for good.</summary>
+    [WindowsFact]
+    public async Task RemovingAPlannedRun_ThatIsAlreadyGone_Works()
+    {
+        var answer = await Platform.Universal.ProcessRunner.RunAsync("powershell.exe", ["-NoProfile", "-Command", BrokerSchedule.BuildRemoveScript($"Missing{Guid.NewGuid():N}")], 60_000, TestContext.Current.CancellationToken);
+        Assert.Equal(0, answer.ExitCode);
+        Assert.Contains("already gone", answer.StdOut, StringComparison.Ordinal);
     }
 
     [WindowsFact]

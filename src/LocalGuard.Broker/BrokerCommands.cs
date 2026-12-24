@@ -35,7 +35,6 @@ internal static class BrokerCommands
             var sfcExe = Path.Combine(systemDir, "sfc.exe");
             var regExe = Path.Combine(systemDir, "reg.exe");
             var wslExe = Path.Combine(systemDir, "wsl.exe");
-            var schtasksExe = Path.Combine(systemDir, "schtasks.exe");
             var defenderExe = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
                 "Windows Defender",
@@ -135,9 +134,9 @@ internal static class BrokerCommands
                         ? (powershellExe, ["-NoProfile", "-Command", ScheduleScript(action, appExe, targetId)], null, true, null)
                         : (null, [], null, false, "Could not locate LocalGuard.App.exe in a verified install directory.");
                 case BrokerActionId.RemoveScheduledScanTask:
-                    return (schtasksExe, ["/Delete", "/TN", @"LocalGuard\ScheduledScan", "/F"], null, true, null);
+                    return (powershellExe, ["-NoProfile", "-Command", BrokerSchedule.BuildRemoveScript("ScheduledScan")], null, true, null);
                 case BrokerActionId.RemoveAutoUpdateTask:
-                    return (schtasksExe, ["/Delete", "/TN", @"LocalGuard\AutoUpdate", "/F"], null, true, null);
+                    return (powershellExe, ["-NoProfile", "-Command", BrokerSchedule.BuildRemoveScript("AutoUpdate")], null, true, null);
                 case BrokerActionId.CollectPrivilegedHardwareProbe:
                 {
                     const string privProbeScript =
