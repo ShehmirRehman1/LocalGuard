@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:g="using:LocalGuard.Core.Guide"
              xmlns:vm="using:LocalGuard.App.ViewModels"
              xmlns:models="using:LocalGuard.Core.Models"
              xmlns:views="using:LocalGuard.App.Views"
@@ -14,11 +15,11 @@
         <StackPanel Orientation="Horizontal" Spacing="2">
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Installed}"
-                  Content="Installed"
+                  Content="{x:Static g:TabNames.Installed}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Installed" />
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Ecosystems}"
-                  Content="Managers"
+                  Content="{x:Static g:TabNames.Managers}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Ecosystems" />
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Overlaps}"
@@ -31,7 +32,7 @@
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Leftovers" />
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Workspace}"
-                  Content="WSL &amp; AI"
+                  Content="{x:Static g:TabNames.WslAndAi}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Workspace" />
         </StackPanel>
       </Border>
@@ -151,7 +152,7 @@
             </Grid>
 
             <Button Classes="lg-btn-subtle"
-                    Content="Open Install Folder"
+                    Content="{x:Static g:ButtonNames.OpenInstallFolder}"
                     HorizontalAlignment="Stretch"
                     IsVisible="{Binding $parent[UserControl].((vm:ApplicationsViewModel)DataContext).SelectedAppHasInstallLocation}"
                     Command="{Binding $parent[UserControl].((vm:ApplicationsViewModel)DataContext).OpenDirectoryCommand}"
@@ -161,12 +162,12 @@
 
             <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
               <Button Grid.Column="0" Classes="lg-btn-subtle"
-                      Content="Pin Version"
+                      Content="{x:Static g:ButtonNames.PinVersion}"
                       HorizontalAlignment="Stretch"
                       Command="{Binding $parent[UserControl].((vm:ApplicationsViewModel)DataContext).PinPackageCommand}"
                       CommandParameter="{Binding}" />
               <Button Grid.Column="1" Classes="lg-btn-danger"
-                      Content="Uninstall…"
+                      Content="{x:Static g:ButtonNames.Uninstall}"
                       HorizontalAlignment="Stretch"
                       Command="{Binding $parent[UserControl].((vm:ApplicationsViewModel)DataContext).UninstallApplicationCommand}"
                       CommandParameter="{Binding}" />
@@ -289,12 +290,12 @@
                                 </Border>
                                 <TextBlock Grid.Column="3" Text="{Binding Version}" Classes="lg-mono" VerticalAlignment="Center" />
                                 <Button Grid.Column="4" Classes="lg-btn-subtle lg-btn-compact"
-                                        Content="Pin"
+                                        Content="{x:Static g:ButtonNames.Pin}"
                                         ToolTip.Tip="Hold this version so automatic updates don't change it"
                                         Command="{Binding $parent[UserControl].((vm:ApplicationsViewModel)DataContext).PinPackageCommand}"
                                         CommandParameter="{Binding App}" />
                                 <Button Grid.Column="5" Classes="lg-btn-danger"
-                                        Content="Uninstall…"
+                                        Content="{x:Static g:ButtonNames.Uninstall}"
                                         Command="{Binding $parent[UserControl].((vm:ApplicationsViewModel)DataContext).UninstallApplicationCommand}"
                                         CommandParameter="{Binding App}" />
                               </Grid>
@@ -330,7 +331,7 @@
                       </StackPanel>
                       <TextBlock Grid.Column="1" Text="{Binding PinnedVersion}" Classes="lg-mono" VerticalAlignment="Center" />
                       <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact"
-                              Content="Unpin"
+                              Content="{x:Static g:ButtonNames.Unpin}"
                               Command="{Binding $parent[UserControl].((vm:ApplicationsViewModel)DataContext).UnpinPackageCommand}"
                               CommandParameter="{Binding}" />
                     </Grid>
@@ -396,7 +397,7 @@
                     <TextBlock Grid.Column="1" Text="{Binding FileCount, Converter={x:Static conv:FileCountCappedConverter.Instance}}" Classes="lg-caption" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="2" Text="{Binding SizeMb, Converter={x:Static conv:MbToHumanSizeConverter.Instance}}" Classes="lg-mono" FontWeight="SemiBold" Foreground="{DynamicResource LgTextPrimary}" VerticalAlignment="Center" />
                     <Button Grid.Column="3" Classes="lg-btn-subtle lg-btn-compact"
-                            Content="Open Folder"
+                            Content="{x:Static g:ButtonNames.OpenFolder}"
                             Command="{Binding $parent[UserControl].((vm:ApplicationsViewModel)DataContext).OpenDirectoryCommand}"
                             CommandParameter="{Binding Path}" />
                   </Grid>
@@ -417,7 +418,7 @@
                 <Border Classes="lg-inset-row">
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <TextBlock Grid.Column="0" Text="{Binding}" Classes="lg-mono" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                    <Button Grid.Column="1" Classes="lg-btn-subtle lg-btn-compact" Content="Open Folder"
+                    <Button Grid.Column="1" Classes="lg-btn-subtle lg-btn-compact" Content="{x:Static g:ButtonNames.OpenFolder}"
                             Command="{Binding $parent[UserControl].((vm:ApplicationsViewModel)DataContext).OpenDirectoryCommand}"
                             CommandParameter="{Binding}" />
                   </Grid>
@@ -447,7 +448,7 @@
                       </StackPanel>
                       <TextBlock Grid.Column="1" Text="{Binding State}" Classes="lg-caption" VerticalAlignment="Center" />
                       <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact"
-                              Content="Update Linux Packages"
+                              Content="{x:Static g:ButtonNames.UpdateLinuxPackages}"
                               Command="{Binding $parent[UserControl].((vm:ApplicationsViewModel)DataContext).UpdateWslDistroCommand}"
                               CommandParameter="{Binding}" />
                     </Grid>
@@ -479,7 +480,7 @@
                       </StackPanel>
                       <TextBlock Grid.Column="1" Text="{Binding SourceConfig}" Classes="lg-caption" VerticalAlignment="Center" />
                       <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact"
-                              Content="Toggle"
+                              Content="{x:Static g:ButtonNames.ToggleAiServer}"
                               IsVisible="{Binding CanToggleInApp}"
                               Command="{Binding $parent[UserControl].((vm:ApplicationsViewModel)DataContext).ToggleMcpServerCommand}"
                               CommandParameter="{Binding}" />

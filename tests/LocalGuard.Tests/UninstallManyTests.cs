@@ -182,7 +182,7 @@ public sealed class UninstallManyTests : IDisposable
         _page.FilteredApplications.Single().IsChosen = true;
 
         Assert.True(_page.HasChosenApps);
-        Assert.Equal("Uninstall 2 Apps…", _page.UninstallChosenLabel);
+        Assert.Equal("Uninstall Ticked… (2)", _page.UninstallChosenLabel);
     }
 
     // ---- when an uninstaller can run without questions ----

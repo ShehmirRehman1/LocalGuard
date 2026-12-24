@@ -93,7 +93,7 @@ public sealed class NothingHiddenTests
         var starters = Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal) &&
                         !f.Contains("LocalGuard.Broker", StringComparison.Ordinal) &&
-                        Path.GetFileName(f) is not ("Enums.cs" or "UiFeedbackModels.cs" or "LocalGuardActionCatalog.cs"))
+                        Path.GetFileName(f) is not ("Enums.cs" or "UiFeedbackModels.cs") && !f.Contains($"{Path.DirectorySeparatorChar}Guide{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .Select(File.ReadAllText)
             .ToList();
 

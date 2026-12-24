@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalGuard.App.Converters;
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Uninstall;
 using LocalGuard.Platform;
@@ -43,7 +44,7 @@ public sealed partial class LeftoversViewModel(
 
     [ObservableProperty] private string _foundTitle = "LEFT BEHIND";
     [ObservableProperty] private string _foundText = "After you uninstall an app, LocalGuard looks for what it left behind and lists it here.";
-    [ObservableProperty] private string _tabLabel = "Leftovers";
+    [ObservableProperty] private string _tabLabel = TabNames.Leftovers;
     [ObservableProperty] private bool _hasFound;
     [ObservableProperty] private bool _hasSetAside;
     private string _appName = string.Empty;
@@ -181,6 +182,6 @@ public sealed partial class LeftoversViewModel(
     {
         HasFound = Found.Count > 0;
         HasSetAside = SetAside.Count > 0;
-        TabLabel = Found.Count > 0 ? $"Leftovers ({Found.Count})" : "Leftovers";
+        TabLabel = Found.Count > 0 ? $"{TabNames.Leftovers} ({Found.Count})" : TabNames.Leftovers;
     }
 }

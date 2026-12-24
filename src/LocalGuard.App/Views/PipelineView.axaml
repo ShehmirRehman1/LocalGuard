@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:g="using:LocalGuard.Core.Guide"
              xmlns:vm="using:LocalGuard.App.ViewModels"
              xmlns:models="using:LocalGuard.Core.Models"
              xmlns:conv="using:LocalGuard.App.Converters"
@@ -33,7 +34,7 @@
                         Margin="0,0,8,0">
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <LucideIcon Kind="Search" Size="12" />
-                    <TextBlock Text="Dry-Run" VerticalAlignment="Center" />
+                    <TextBlock Text="{x:Static g:ButtonNames.DryRun}" VerticalAlignment="Center" />
                   </StackPanel>
                 </Button>
                 <Button Classes="lg-btn-primary lg-btn-compact"
@@ -42,7 +43,7 @@
                         IsEnabled="{Binding !IsPipelineRunning}">
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <LucideIcon Kind="Play" Size="12" />
-                    <TextBlock Text="Run Pipeline" VerticalAlignment="Center" />
+                    <TextBlock Text="{x:Static g:ButtonNames.RunPipeline}" VerticalAlignment="Center" />
                   </StackPanel>
                 </Button>
                 <Button Classes="lg-btn-danger"
@@ -65,7 +66,7 @@
                 <LucideIcon Kind="ShieldCheck" Size="14" Foreground="{DynamicResource LgSuccess}" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                <TextBlock Text="Create Restore Point First" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="{x:Static g:SettingNames.RestorePointFirst}" Classes="lg-body" FontWeight="Medium" />
                 <TextBlock Text="Saves a Windows recovery checkpoint before applying system-level updates" Classes="lg-caption" />
               </StackPanel>
               <ToggleSwitch Grid.Column="2"
@@ -81,7 +82,7 @@
                 <LucideIcon Kind="Trash" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                <TextBlock Text="Clean Safe Package Caches After Updates" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="{x:Static g:SettingNames.CleanAfterUpdates}" Classes="lg-body" FontWeight="Medium" />
                 <TextBlock Text="Automatically clears selected safe download caches once updates finish" Classes="lg-caption" />
               </StackPanel>
               <ToggleSwitch Grid.Column="2"
@@ -96,11 +97,11 @@
               <StackPanel Spacing="10" Margin="0,6,0,0">
                 <WrapPanel Orientation="Horizontal">
                   <Button Classes="lg-btn-subtle lg-btn-compact"
-                          Content="Select All"
+                          Content="{x:Static g:ButtonNames.SelectAllManagers}"
                           Command="{Binding SelectAllEcosystemsCommand}"
                           Margin="0,0,8,0" />
                   <Button Classes="lg-btn-subtle lg-btn-compact"
-                          Content="Clear Filter (Run All)"
+                          Content="{x:Static g:ButtonNames.ClearFilter}"
                           Command="{Binding ClearEcosystemFilterCommand}" />
                 </WrapPanel>
                 <ItemsControl ItemsSource="{Binding EcosystemFilters}">
@@ -166,15 +167,15 @@
           <StackPanel Orientation="Horizontal" Spacing="2">
             <Button Classes="lg-segment"
                     Classes.active="{Binding ActiveSubTab, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Plan}"
-                    Content="Plan Preview"
+                    Content="{x:Static g:ButtonNames.PlanPreview}"
                     Command="{Binding SelectSubTabCommand}" CommandParameter="Plan" />
             <Button Classes="lg-segment"
                     Classes.active="{Binding ActiveSubTab, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Verification}"
-                    Content="Verification &amp; Rollback"
+                    Content="{x:Static g:ButtonNames.VerificationAndRollback}"
                     Command="{Binding SelectSubTabCommand}" CommandParameter="Verification" />
             <Button Classes="lg-segment"
                     Classes.active="{Binding ActiveSubTab, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Logs}"
-                    Content="Logs"
+                    Content="{x:Static g:ButtonNames.PipelineLogs}"
                     Command="{Binding SelectSubTabCommand}" CommandParameter="Logs" />
           </StackPanel>
         </Border>
@@ -190,7 +191,7 @@
               <TextBlock Grid.Column="0" Text="Review the plan below and click Run Pipeline to apply updates in one Admin session."
                          Classes="lg-muted" TextWrapping="Wrap" VerticalAlignment="Center" />
               <Button Grid.Column="1" Classes="lg-btn-primary lg-btn-compact"
-                      Content="Run Pipeline"
+                      Content="{x:Static g:ButtonNames.RunPipeline}"
                       IsEnabled="{Binding !IsPipelineRunning}"
                       Command="{Binding RunFullSafePipelineCommand}"
                       VerticalAlignment="Center" />
@@ -256,7 +257,7 @@
                     </StackPanel>
                     <TextBlock Grid.Column="2" Text="{Binding ExecutionOutcome}" Classes="lg-caption" VerticalAlignment="Center" />
                     <Button Grid.Column="3" Classes="lg-btn-subtle lg-btn-compact"
-                            Content="Roll Back"
+                            Content="{x:Static g:ButtonNames.RollBack}"
                             IsVisible="{Binding CanRollback}"
                             Command="{Binding $parent[UserControl].((vm:PipelineViewModel)DataContext).RollbackVerificationItemCommand}"
                             CommandParameter="{Binding}" />

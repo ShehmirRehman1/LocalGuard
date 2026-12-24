@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:g="using:LocalGuard.Core.Guide"
              xmlns:vm="using:LocalGuard.App.ViewModels"
              xmlns:models="using:LocalGuard.Core.Models"
              xmlns:conv="using:LocalGuard.App.Converters"
@@ -13,19 +14,19 @@
         <StackPanel Orientation="Horizontal" Spacing="2">
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Storage}"
-                  Content="Storage &amp; System"
+                  Content="{x:Static g:TabNames.StorageAndSystem}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Storage" />
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Components}"
-                  Content="GPU &amp; Network"
+                  Content="{x:Static g:TabNames.GpuAndNetwork}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Components" />
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Drivers}"
-                  Content="Drivers"
+                  Content="{x:Static g:TabNames.Drivers}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Drivers" />
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Reliability}"
-                  Content="Reliability"
+                  Content="{x:Static g:TabNames.Reliability}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Reliability" />
         </StackPanel>
       </Border>
@@ -37,7 +38,7 @@
                 Margin="0,0,8,0">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <LucideIcon Kind="Cpu" Size="13" />
-            <TextBlock Text="Probe Firmware &amp; SMART" VerticalAlignment="Center" />
+            <TextBlock Text="{x:Static g:ButtonNames.ProbeFirmware}" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
         <Button Classes="lg-btn-primary"
@@ -45,7 +46,7 @@
                 Command="{Binding BackupDriversCommand}">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <LucideIcon Kind="Archive" Size="13" />
-            <TextBlock Text="Backup Drivers" VerticalAlignment="Center" />
+            <TextBlock Text="{x:Static g:ButtonNames.BackupDrivers}" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
       </WrapPanel>
@@ -371,7 +372,7 @@
                       </StackPanel>
                       <TextBlock Grid.Column="1" Text="{Binding DriverCount, StringFormat='{}{0} packages', TargetNullValue='Not counted'}" Classes="lg-body" FontWeight="SemiBold" VerticalAlignment="Center" />
                       <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact"
-                              Content="Open Folder"
+                              Content="{x:Static g:ButtonNames.OpenFolder}"
                               Command="{Binding $parent[UserControl].((vm:HardwareViewModel)DataContext).OpenDriverBackupFolderCommand}"
                               CommandParameter="{Binding}" />
                     </Grid>

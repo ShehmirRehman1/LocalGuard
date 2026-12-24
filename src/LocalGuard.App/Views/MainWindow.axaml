@@ -1,5 +1,6 @@
 <u:UrsaWindow xmlns="https://github.com/avaloniaui"
               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:g="using:LocalGuard.Core.Guide"
               xmlns:u="https://irihi.tech/ursa"
               xmlns:vm="using:LocalGuard.App.ViewModels"
               xmlns:views="using:LocalGuard.App.Views"
@@ -36,7 +37,7 @@
                   Margin="2,6,2,12">
             <Grid ColumnDefinitions="Auto,*,Auto">
               <LucideIcon Grid.Column="0" Kind="Search" Size="13" Margin="0,0,8,0" Foreground="{DynamicResource LgTextMuted}" />
-              <TextBlock Grid.Column="1" Text="Search…" Classes="lg-muted" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{x:Static g:ButtonNames.SearchEverything}" Classes="lg-muted" VerticalAlignment="Center" />
               <Border Grid.Column="2" Classes="lg-kbd">
                 <TextBlock Text="Ctrl K" Classes="lg-badge-text" Foreground="{DynamicResource LgTextSecondary}" />
               </Border>
@@ -52,7 +53,7 @@
                       Command="{Binding NavigateCommand}" CommandParameter="Overview">
                 <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                   <LucideIcon Kind="House" Size="15" />
-                  <TextBlock Text="Home" VerticalAlignment="Center" />
+                  <TextBlock Text="{x:Static g:ScreenNames.Home}" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
 
@@ -62,7 +63,7 @@
                       Command="{Binding NavigateCommand}" CommandParameter="Updates">
                 <Grid ColumnDefinitions="Auto,*,Auto">
                   <LucideIcon Grid.Column="0" Kind="Download" Size="15" Margin="0,0,10,0" VerticalAlignment="Center" />
-                  <TextBlock Grid.Column="1" Text="Updates" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{x:Static g:ScreenNames.Updates}" VerticalAlignment="Center" />
                   <Border Grid.Column="2" Classes="lg-counter"
                           IsVisible="{Binding PendingUpdatesCount, Converter={x:Static conv:IntGreaterThanZeroToBoolConverter.Instance}}">
                     <TextBlock Text="{Binding PendingUpdatesCount}"
@@ -78,7 +79,7 @@
                       Command="{Binding NavigateCommand}" CommandParameter="Security">
                 <Grid ColumnDefinitions="Auto,*,Auto">
                   <LucideIcon Grid.Column="0" Kind="Shield" Size="15" Margin="0,0,10,0" VerticalAlignment="Center" />
-                  <TextBlock Grid.Column="1" Text="Security" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{x:Static g:ScreenNames.Security}" VerticalAlignment="Center" />
                   <Border Grid.Column="2" Classes="lg-counter-warning"
                           IsVisible="{Binding SecurityAttentionCount, Converter={x:Static conv:IntGreaterThanZeroToBoolConverter.Instance}}">
                     <TextBlock Text="{Binding SecurityAttentionCount}"
@@ -96,7 +97,7 @@
                       Command="{Binding NavigateCommand}" CommandParameter="Applications">
                 <Grid ColumnDefinitions="Auto,*,Auto">
                   <LucideIcon Grid.Column="0" Kind="Boxes" Size="15" Margin="0,0,10,0" VerticalAlignment="Center" />
-                  <TextBlock Grid.Column="1" Text="Applications" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{x:Static g:ScreenNames.Applications}" VerticalAlignment="Center" />
                   <Border Grid.Column="2" Classes="lg-counter-warning"
                           ToolTip.Tip="Duplicate installs found"
                           IsVisible="{Binding OverlapsCount, Converter={x:Static conv:IntGreaterThanZeroToBoolConverter.Instance}}">
@@ -113,7 +114,7 @@
                       Command="{Binding NavigateCommand}" CommandParameter="Hardware">
                 <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                   <LucideIcon Kind="Laptop" Size="15" />
-                  <TextBlock Text="Hardware" VerticalAlignment="Center" />
+                  <TextBlock Text="{x:Static g:ScreenNames.Hardware}" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
 
@@ -123,7 +124,7 @@
                       Command="{Binding NavigateCommand}" CommandParameter="Diagnostics">
                 <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                   <LucideIcon Kind="Wrench" Size="15" />
-                  <TextBlock Text="Cleanup &amp; Repair" VerticalAlignment="Center" />
+                  <TextBlock Text="{x:Static g:ScreenNames.Cleanup}" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
 
@@ -133,7 +134,7 @@
                       Command="{Binding NavigateCommand}" CommandParameter="Recovery">
                 <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                   <LucideIcon Kind="RotateCcw" Size="15" />
-                  <TextBlock Text="Recovery" VerticalAlignment="Center" />
+                  <TextBlock Text="{x:Static g:ScreenNames.Recovery}" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
             </StackPanel>
@@ -163,12 +164,12 @@
                            HorizontalContentAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" HorizontalAlignment="Center">
                   <LucideIcon Kind="RefreshCw" Size="12" />
-                  <TextBlock Text="Scan PC" VerticalAlignment="Center" />
+                  <TextBlock Text="{x:Static g:ButtonNames.ScanPc}" VerticalAlignment="Center" />
                 </StackPanel>
                 <SplitButton.Flyout>
                   <MenuFlyout Placement="TopEdgeAlignedLeft">
-                    <MenuItem Header="Quick Local Check (Offline)" Command="{Binding RunQuickLocalScanCommand}" />
-                    <MenuItem Header="Check Online Updates (All Managers)" Command="{Binding RunOnlineUpdateScanCommand}" />
+                    <MenuItem Header="{x:Static g:ButtonNames.QuickLocalCheck}" Command="{Binding RunQuickLocalScanCommand}" />
+                    <MenuItem Header="{x:Static g:ButtonNames.CheckAllOnline}" Command="{Binding RunOnlineUpdateScanCommand}" />
                   </MenuFlyout>
                 </SplitButton.Flyout>
               </SplitButton>
@@ -196,7 +197,7 @@
                     Command="{Binding NavigateCommand}" CommandParameter="Activity">
               <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                 <LucideIcon Kind="Clock" Size="15" />
-                <TextBlock Text="Activity" VerticalAlignment="Center" />
+                <TextBlock Text="{x:Static g:ScreenNames.Activity}" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
 
@@ -206,7 +207,7 @@
                     Command="{Binding NavigateCommand}" CommandParameter="Settings">
               <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                 <LucideIcon Kind="Settings" Size="15" />
-                <TextBlock Text="Settings" VerticalAlignment="Center" />
+                <TextBlock Text="{x:Static g:ScreenNames.Settings}" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
           </StackPanel>
@@ -247,7 +248,7 @@
                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
             <Button Grid.Column="2" Classes="lg-btn-primary lg-btn-compact"
                     AutomationProperties.Name="Update LocalGuard now"
-                    Content="Update Now"
+                    Content="{x:Static g:ButtonNames.UpdateNow}"
                     Command="{Binding Settings.DownloadAndInstallAppUpdateCommand}"
                     IsEnabled="{Binding !Settings.IsDownloadingAppUpdate}"
                     VerticalAlignment="Center" />

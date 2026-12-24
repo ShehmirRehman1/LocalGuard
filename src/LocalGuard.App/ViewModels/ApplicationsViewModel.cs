@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Logging;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -66,7 +67,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject
     [ObservableProperty] private string _appsCountDisplay = "0 apps";
     [ObservableProperty] private string _adapterCoverageSummaryText = "Package managers ready";
     [ObservableProperty] private string _activeSubView = "Installed";
-    [ObservableProperty] private string _overlapsTabLabel = "Duplicates";
+    [ObservableProperty] private string _overlapsTabLabel = TabNames.Duplicates;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SelectedApplication))]
     private InstalledAppRow? _selectedRow;
@@ -179,7 +180,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject
         _snapshot = snapshot;
         ViewModelHelpers.ReplaceCollection(Overlaps, snapshot.SoftwareInventory.Overlaps);
         ViewModelHelpers.ReplaceCollection(OverlapRows, BuildOverlapRows(snapshot.SoftwareInventory.Overlaps));
-        OverlapsTabLabel = Overlaps.Count > 0 ? $"Duplicates ({Overlaps.Count})" : "Duplicates";
+        OverlapsTabLabel = Overlaps.Count > 0 ? $"{TabNames.Duplicates} ({Overlaps.Count})" : TabNames.Duplicates;
 
         ViewModelHelpers.ReplaceCollection(WslDistros, snapshot.SoftwareInventory.WslDistros);
         ViewModelHelpers.ReplaceCollection(AiTools, snapshot.SoftwareInventory.AiWorkspace.DetectedTools);

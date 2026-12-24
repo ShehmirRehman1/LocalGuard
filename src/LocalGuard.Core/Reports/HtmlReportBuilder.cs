@@ -142,8 +142,8 @@ public static class HtmlReportBuilder
                 sb.AppendLine($"<div class=\"row-sub\">{Enc(step.PlainReason)}</div>");
                 sb.AppendLine("</div>");
                 sb.AppendLine("<div class=\"row-meta\">");
-                sb.AppendLine($"<div class=\"click-path\"><span>{Enc(step.LocalGuardScreen)}</span> → <strong>{Enc(step.LocalGuardButton)}</strong></div>");
-                sb.AppendLine($"<div class=\"muted small\">{(step.RequiresAdmin ? "Prompts Admin" : "Standard user")} · {(step.Reversible ? "Reversible" : "Permanent cleanup")}</div>");
+                sb.AppendLine($"<div class=\"click-path\"><span>{Enc(step.Where)}</span> → <strong>{Enc(step.Button)}</strong></div>");
+                sb.AppendLine($"<div class=\"muted small\">{Enc(step.Undo)}</div>");
                 sb.AppendLine("</div>");
                 sb.AppendLine("</div>");
             }
@@ -163,12 +163,12 @@ public static class HtmlReportBuilder
         {
             foreach (var f in snapshot.Findings.OrderByDescending(x => x.Severity).ThenBy(x => x.Title, StringComparer.OrdinalIgnoreCase))
             {
-                var action = LocalGuardActionCatalog.ResolveForFinding(f);
+                var place = LocalGuard.Core.Guide.FindingPlaces.For(f, snapshot.SecurityPosture);
                 var sevTone = SeverityTone(f.Severity);
                 sb.AppendLine("<div class=\"inset-row block-row\">");
                 sb.AppendLine("<div class=\"finding-head\">");
                 sb.AppendLine($"<div><span class=\"pill {sevTone}\">{Enc(f.Severity.ToString())}</span> <span class=\"muted\">{Enc(f.Category)}</span><h3>{Enc(f.Title)}</h3></div>");
-                sb.AppendLine($"<div class=\"click-path\">{Enc(action.Screen)} → <strong>{Enc(action.ButtonLabel)}</strong></div>");
+                sb.AppendLine($"<div class=\"click-path\">{Enc(place?.Text)} <strong>{Enc(place?.Entry?.Button)}</strong></div>");
                 sb.AppendLine("</div>");
                 sb.AppendLine($"<p>{Enc(f.PlainSummary)}</p>");
                 sb.AppendLine($"<div class=\"callout\"><strong>Recommended:</strong> {Enc(f.Recommendation)}</div>");
@@ -191,14 +191,14 @@ public static class HtmlReportBuilder
         sb.AppendLine("<table><thead><tr><th>Security Control</th><th>Status</th><th>Plain-English Summary</th></tr></thead><tbody>");
         foreach (var c in snapshot.SecurityPosture.Checks)
         {
-            var act = LocalGuardActionCatalog.ResolveForSecurityCheck(c);
+            var act = LocalGuard.Core.Guide.FindingPlaces.For(c);
             sb.AppendLine($"<tr><td><strong>{Enc(c.Title)}</strong></td><td><span class=\"pill {ToneClass(c.Status)}\">{Enc(DeviceReportBuilder.ToPlainHealthLabel(c.Status))}</span></td><td>{Enc(c.PlainSummary)}");
             if (!string.IsNullOrWhiteSpace(c.RecommendedActionText))
             {
                 sb.AppendLine($"<div class=\"muted\"><strong>Guidance:</strong> {Enc(c.RecommendedActionText)}");
                 if (act is not null)
                 {
-                    sb.AppendLine($" · <em>{Enc(act.Screen)} → {Enc(act.ButtonLabel)}</em>");
+                    sb.AppendLine($" · <em>{Enc(act.Text)} {Enc(act.Entry?.Button)}</em>");
                 }
                 sb.AppendLine("</div>");
             }

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:g="using:LocalGuard.Core.Guide"
              xmlns:vm="using:LocalGuard.App.ViewModels"
              xmlns:conv="using:LocalGuard.App.Converters"
              x:Class="LocalGuard.App.Views.LogView"
@@ -12,8 +13,8 @@
         <TextBlock Text="{Binding Summary}" Classes="lg-caption" />
       </StackPanel>
       <WrapPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-        <Button Classes="lg-btn-subtle lg-btn-compact" Content="Read Again" Command="{Binding ReloadCommand}" Margin="0,0,6,0" />
-        <Button Classes="lg-btn-subtle lg-btn-compact" Content="Open Folder" Command="{Binding OpenFolderCommand}" IsVisible="{Binding CanOpenFolder}" />
+        <Button Classes="lg-btn-subtle lg-btn-compact" Content="{x:Static g:ButtonNames.ReadLogAgain}" Command="{Binding ReloadCommand}" Margin="0,0,6,0" />
+        <Button Classes="lg-btn-subtle lg-btn-compact" Content="{x:Static g:ButtonNames.OpenFolder}" Command="{Binding OpenFolderCommand}" IsVisible="{Binding CanOpenFolder}" />
       </WrapPanel>
     </Grid>
 
@@ -32,7 +33,7 @@
             </Grid>
           </Border>
       </Border>
-      <CheckBox Grid.Column="1" Content="Only warnings and errors" IsChecked="{Binding OnlyProblems}" VerticalAlignment="Center" />
+      <CheckBox Grid.Column="1" Content="{x:Static g:ButtonNames.OnlyProblems}" IsChecked="{Binding OnlyProblems}" VerticalAlignment="Center" />
     </Grid>
 
     <Border Classes="lg-callout-warning" IsVisible="{Binding WriteProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">

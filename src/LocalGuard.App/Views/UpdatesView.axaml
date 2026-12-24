@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:g="using:LocalGuard.Core.Guide"
              xmlns:vm="using:LocalGuard.App.ViewModels"
              xmlns:views="using:LocalGuard.App.Views"
              xmlns:models="using:LocalGuard.Core.Models"
@@ -18,7 +19,7 @@
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Pending" />
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Pipeline}"
-                  Content="Pipeline"
+                  Content="{x:Static g:TabNames.Pipeline}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Pipeline" />
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Rules}"
@@ -26,7 +27,7 @@
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Rules" />
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=History}"
-                  Content="History"
+                  Content="{x:Static g:TabNames.History}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="History" />
         </StackPanel>
       </Border>
@@ -73,9 +74,9 @@
           <LucideIcon Kind="Ellipsis" Size="15" />
           <Button.Flyout>
             <MenuFlyout Placement="BottomEdgeAlignedRight">
-              <MenuItem Header="Check Online for Updates" Command="{Binding RequestOnlineCheckCommand}" />
-              <MenuItem Header="Install Windows Updates" Command="{Binding RunWindowsUpdateInstallCommand}" />
-              <MenuItem Header="Update WSL Kernel" Command="{Binding RunWslUpdateCommand}" />
+              <MenuItem Header="{x:Static g:ButtonNames.CheckOnlineForUpdates}" Command="{Binding RequestOnlineCheckCommand}" />
+              <MenuItem Header="{x:Static g:ButtonNames.InstallWindowsUpdates}" Command="{Binding RunWindowsUpdateInstallCommand}" />
+              <MenuItem Header="{x:Static g:ButtonNames.UpdateWslKernel}" Command="{Binding RunWslUpdateCommand}" />
             </MenuFlyout>
           </Button.Flyout>
         </Button>
@@ -140,7 +141,7 @@
             <TextBlock Text="LocalGuard stays offline by default. Run an online check to ask your installed managers for newer versions." Classes="lg-caption" TextWrapping="Wrap" />
           </StackPanel>
           <Button Grid.Column="2" Classes="lg-btn-primary"
-                  Content="Check for Updates"
+                  Content="{x:Static g:ButtonNames.CheckForUpdates}"
                   Command="{Binding RequestOnlineCheckCommand}"
                   VerticalAlignment="Center" />
         </Grid>
@@ -157,7 +158,7 @@
             <TextBlock Text="{Binding CheckFailedText}" Classes="lg-caption" TextWrapping="Wrap" />
           </StackPanel>
           <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact"
-                  Content="Check Again"
+                  Content="{x:Static g:ButtonNames.CheckAgain}"
                   Command="{Binding RequestOnlineCheckCommand}"
                   VerticalAlignment="Center" />
         </Grid>
@@ -174,7 +175,7 @@
             <TextBlock Text="No newer stable versions were reported during your last online check." Classes="lg-caption" TextWrapping="Wrap" />
           </StackPanel>
           <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact"
-                  Content="Check Again"
+                  Content="{x:Static g:ButtonNames.CheckAgain}"
                   Command="{Binding RequestOnlineCheckCommand}"
                   VerticalAlignment="Center" />
         </Grid>
@@ -199,25 +200,25 @@
         </Border>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
           <TextBlock Text="{Binding PlanSummaryText}" Classes="lg-caption" VerticalAlignment="Center" Margin="0,0,6,0" />
-          <Button Classes="lg-link" Content="Select all" Command="{Binding SelectAllApprovedCommand}" />
-          <Button Classes="lg-link" Content="None" Command="{Binding SelectNoneApprovedCommand}" />
+          <Button Classes="lg-link" Content="{x:Static g:ButtonNames.SelectAll}" Command="{Binding SelectAllApprovedCommand}" />
+          <Button Classes="lg-link" Content="{x:Static g:ButtonNames.SelectNone}" Command="{Binding SelectNoneApprovedCommand}" />
         </StackPanel>
       </Grid>
 
       <CheckBox IsChecked="{Binding CloseOpenApps}"
                 IsVisible="{Binding HasPlanItems}"
                 ToolTip.Tip="LocalGuard asks each open app to close, like pressing X. Apps that only show an icon next to the clock are asked to quit. It never closes an app by force. An app that stays open is not updated.">
-        <TextBlock Text="Close open apps for their update, then open them again" Classes="lg-body" />
+        <TextBlock Text="{x:Static g:ButtonNames.CloseOpenApps}" Classes="lg-body" />
       </CheckBox>
       <CheckBox IsChecked="{Binding GoBackWhenBroken}"
                 IsVisible="{Binding HasPlanItems}"
                 ToolTip.Tip="LocalGuard does this only with proof: the program is damaged or gone, or Windows recorded a crash when it was opened. The old version misses the security fixes of the new one, so LocalGuard offers the next version again.">
-        <TextBlock Text="Put the old version back when an app no longer starts" Classes="lg-body" />
+        <TextBlock Text="{x:Static g:ButtonNames.GoBackWhenBroken}" Classes="lg-body" />
       </CheckBox>
       <CheckBox IsChecked="{Binding OpenToTest}"
                 IsVisible="{Binding HasPlanItems}"
                 ToolTip.Tip="Windows of these apps show up for some seconds. LocalGuard then asks them to close, like pressing X. Apps that were open before are checked in any case.">
-        <TextBlock Text="Open each updated app for a moment to test it" Classes="lg-body" />
+        <TextBlock Text="{x:Static g:ButtonNames.OpenToTest}" Classes="lg-body" />
       </CheckBox>
 
       <!-- Populated Master-Detail Split with Checkboxes & Permanently Visible Versions -->
@@ -324,7 +325,7 @@
 
             <StackPanel Spacing="6" DataContext="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext)}" x:DataType="vm:UpdatesViewModel">
               <Button Classes="lg-btn-subtle"
-                      Content="Show What's New"
+                      Content="{x:Static g:ButtonNames.ShowWhatsNew}"
                       HorizontalAlignment="Stretch"
                       IsVisible="{Binding CanReadWhatsNew}"
                       Command="{Binding ShowWhatsNewCommand}"
@@ -334,7 +335,7 @@
                 <TextBlock Text="{Binding WhatsNewText}" Classes="lg-muted" TextWrapping="Wrap" />
               </ScrollViewer>
               <Button Classes="lg-btn-ghost"
-                      Content="Open the Maker's Page"
+                      Content="{x:Static g:ButtonNames.OpenMakersPage}"
                       IsVisible="{Binding WhatsNewPage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                       Command="{Binding OpenWhatsNewPageCommand}" />
             </StackPanel>
@@ -350,14 +351,14 @@
                        TextWrapping="Wrap" />
 
             <Button Classes="lg-btn-subtle"
-                    Content="Allow Retrying"
+                    Content="{x:Static g:ButtonNames.AllowRetrying}"
                     HorizontalAlignment="Stretch"
                     IsVisible="{Binding Disposition, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=KeepsFailing}"
                     Command="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext).TryUpdateAgainCommand}"
                     CommandParameter="{Binding Update}" />
 
             <Button Classes="lg-btn-subtle"
-                    Content="Update This Package"
+                    Content="{x:Static g:ButtonNames.UpdateThisPackage}"
                     HorizontalAlignment="Stretch"
                     IsEnabled="{Binding !Update.IsBlockedByRunningProcess}"
                     IsVisible="{Binding !Update.NeedsFreshInstall}"
@@ -368,15 +369,15 @@
 
             <WrapPanel Orientation="Horizontal">
               <Button Classes="lg-btn-ghost"
-                      Content="Skip Version"
+                      Content="{x:Static g:ButtonNames.SkipVersion}"
                       Command="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext).SkipThisVersionCommand}"
                       CommandParameter="{Binding Update}" />
               <Button Classes="lg-btn-ghost"
-                      Content="Pin"
+                      Content="{x:Static g:ButtonNames.Pin}"
                       Command="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext).PinFromPlanCommand}"
                       CommandParameter="{Binding Update}" />
               <Button Classes="lg-btn-ghost"
-                      Content="Exclude"
+                      Content="{x:Static g:ButtonNames.Exclude}"
                       Command="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext).ExcludeFromPlanCommand}"
                       CommandParameter="{Binding Update.Id}" />
               <Button Classes="lg-btn-ghost"
@@ -385,7 +386,7 @@
                       Command="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext).OpenPackagePageCommand}"
                       CommandParameter="{Binding Update}">
                 <StackPanel Orientation="Horizontal" Spacing="4">
-                  <TextBlock Text="Web Page" VerticalAlignment="Center" />
+                  <TextBlock Text="{x:Static g:ButtonNames.WebPage}" VerticalAlignment="Center" />
                   <LucideIcon Kind="ArrowUpRight" Size="12" />
                 </StackPanel>
               </Button>
@@ -416,10 +417,10 @@
                         </WrapPanel>
                         <TextBlock Text="{Binding Converter={x:Static conv:Details.FromMaker}}" Classes="lg-caption" TextWrapping="Wrap" />
                       </StackPanel>
-                      <Button Grid.Column="1" Classes="lg-btn-subtle" Content="Maker's Page" VerticalAlignment="Center"
+                      <Button Grid.Column="1" Classes="lg-btn-subtle" Content="{x:Static g:ButtonNames.MakersPage}" VerticalAlignment="Center"
                               Command="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext).OpenMakerPageCommand}"
                               CommandParameter="{Binding}" />
-                      <Button Grid.Column="2" Classes="lg-btn-primary" Content="Update…" VerticalAlignment="Center"
+                      <Button Grid.Column="2" Classes="lg-btn-primary" Content="{x:Static g:ButtonNames.UpdateFromMaker}" VerticalAlignment="Center"
                               Command="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext).UpdateFromMakerCommand}"
                               CommandParameter="{Binding}" />
                     </Grid>
@@ -479,7 +480,7 @@
                       <TextBlock Grid.Column="1" Text="{Binding Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-muted" VerticalAlignment="Center" />
                       <TextBlock Grid.Column="2" Text="{Binding SkippedVersion}" Classes="lg-mono" VerticalAlignment="Center" />
                       <Button Grid.Column="3" Classes="lg-btn-subtle lg-btn-compact"
-                              Content="Remove Skip"
+                              Content="{x:Static g:ButtonNames.RemoveSkip}"
                               Command="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext).UnskipVersionCommand}"
                               CommandParameter="{Binding}" />
                     </Grid>
@@ -508,7 +509,7 @@
                       <TextBlock Grid.Column="1" Text="{Binding Source, Converter={x:Static conv:SourceIdToDisplayNameConverter.Instance}}" Classes="lg-muted" VerticalAlignment="Center" />
                       <TextBlock Grid.Column="2" Text="{Binding PinnedVersion}" Classes="lg-mono" VerticalAlignment="Center" />
                       <Button Grid.Column="3" Classes="lg-btn-subtle lg-btn-compact"
-                              Content="Unpin"
+                              Content="{x:Static g:ButtonNames.Unpin}"
                               Command="{Binding $parent[UserControl].((vm:UpdatesViewModel)DataContext).UnpinPackageCommand}"
                               CommandParameter="{Binding}" />
                     </Grid>
@@ -523,7 +524,7 @@
       <StackPanel Spacing="0">
         <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
           <TextBlock Grid.Column="0" Text="EXCLUDED FROM ALL UPDATES" Classes="lg-group-label" VerticalAlignment="Center" />
-          <Button Grid.Column="1" Classes="lg-link" Content="Add or remove in Settings →" Command="{Binding OpenExclusionsInSettingsCommand}" />
+          <Button Grid.Column="1" Classes="lg-link" Content="{x:Static g:ButtonNames.EditRulesInSettings}" Command="{Binding OpenExclusionsInSettingsCommand}" />
         </Grid>
         <Border Classes="lg-inset-group">
           <StackPanel Spacing="0">

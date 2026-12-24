@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Logging;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -61,7 +62,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
 
     [ObservableProperty] private ScanCoverage _coverage = new();
     [ObservableProperty] private string _selectedCacheCleanupSummaryText = "0 MB selected";
-    [ObservableProperty] private string _cleanPrimaryButtonLabel = "Clean Selected";
+    [ObservableProperty] private string _cleanPrimaryButtonLabel = ButtonNames.CleanSelected;
     [ObservableProperty] private bool _canCleanCaches;
     [ObservableProperty] private bool _includeSystemCleanup;
     [ObservableProperty] private DateTimeOffset? _previousWindowsUtc;
@@ -179,8 +180,8 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
 
         CanCleanCaches = selected.Count > 0 || (IncludeSystemCleanup && OperatingSystem.IsWindows());
         CleanPrimaryButtonLabel = selected.Count > 0
-            ? $"Clean Selected ({formatted})"
-            : IncludeSystemCleanup ? "Clean System Temp" : "Clean Selected";
+            ? $"{ButtonNames.CleanSelected} ({formatted})"
+            : IncludeSystemCleanup ? "Clean System Temp" : ButtonNames.CleanSelected;
     }
 
     [RelayCommand]

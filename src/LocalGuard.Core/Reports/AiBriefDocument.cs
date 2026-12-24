@@ -1,3 +1,5 @@
+using LocalGuard.Core.Guide;
+
 namespace LocalGuard.Core.Reports;
 
 public sealed class AiBriefDocument
@@ -59,12 +61,10 @@ public sealed class RecommendedActionStep
     public string PriorityTier { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string PlainReason { get; set; } = string.Empty;
-    public string ActionId { get; set; } = string.Empty;
-    public string LocalGuardScreen { get; set; } = string.Empty;
-    public string LocalGuardButton { get; set; } = string.Empty;
-    public string SafetyLevel { get; set; } = string.Empty;
-    public bool RequiresAdmin { get; set; }
-    public bool Reversible { get; set; }
+    public string Where { get; set; } = string.Empty;
+    public string? Button { get; set; }
+    public GuideAdmin? AsksForPermission { get; set; }
+    public string? Undo { get; set; }
 }
 
 public sealed class AiBriefFinding
@@ -74,10 +74,10 @@ public sealed class AiBriefFinding
     public string Title { get; set; } = string.Empty;
     public string PlainSummary { get; set; } = string.Empty;
     public string Recommendation { get; set; } = string.Empty;
-    public string LocalGuardScreen { get; set; } = string.Empty;
-    public string LocalGuardButton { get; set; } = string.Empty;
-    public bool RequiresAdmin { get; set; }
-    public bool Reversible { get; set; }
+    public string? Where { get; set; }
+    public string? Button { get; set; }
+    public GuideAdmin? AsksForPermission { get; set; }
+    public string? Undo { get; set; }
     public string? TechnicalEvidence { get; set; }
 }
 
@@ -104,8 +104,8 @@ public sealed class AiBriefSecurityControl
     public string Status { get; set; } = string.Empty;
     public string PlainSummary { get; set; } = string.Empty;
     public string? RecommendedAction { get; set; }
-    public string? LocalGuardScreen { get; set; }
-    public string? LocalGuardButton { get; set; }
+    public string? Where { get; set; }
+    public string? Button { get; set; }
 }
 
 public sealed class AiBriefAdvisory

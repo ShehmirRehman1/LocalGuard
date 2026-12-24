@@ -250,7 +250,7 @@ public sealed class UxRedesignRegressionTests
 
         var overlapFinding = new DiagnosticFinding
         {
-            RuleId = "overlap.duplicate",
+            RuleId = "software.overlap.python",
             Category = "Software Overlap",
             Title = "Duplicate Python installation",
             Recommendation = "Keep newest installation and remove duplicates."
@@ -265,6 +265,7 @@ public sealed class UxRedesignRegressionTests
 
         var pathFinding = new DiagnosticFinding
         {
+            RuleId = "diagnostics.path.missing",
             Category = "PATH",
             Title = "Duplicate PATH entries detected",
             Recommendation = "Clean User PATH duplicates."

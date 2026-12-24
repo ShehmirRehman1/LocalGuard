@@ -10,6 +10,7 @@ using LocalGuard.Core.Advisories;
 using LocalGuard.Core.Concurrency;
 using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Diff;
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Licensing;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
@@ -54,7 +55,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly List<CommandPaletteItem> _allPaletteItems = [];
 
     [ObservableProperty] private string _selectedSection = "Overview";
-    [ObservableProperty] private string _currentSectionTitle = "Home";
+    [ObservableProperty] private string _currentSectionTitle = ScreenNames.Home;
     [ObservableProperty] private string _currentSectionSubtitle = "Your PC health at a glance";
     [ObservableProperty] private double _currentSectionMaxWidth = 960;
     [ObservableProperty] private bool _isScanning;
@@ -267,20 +268,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _allPaletteItems.Clear();
         _allPaletteItems.AddRange(
         [
-            new CommandPaletteItem { Icon = LucideIconKind.House, Title = "Home", Category = "Pages", ShortcutHint = "Device health & alerts", Execute = () => Navigate("Overview") },
-            new CommandPaletteItem { Icon = LucideIconKind.Download, Title = "Updates", Category = "Pages", ShortcutHint = "Apps, OS & update rules", Execute = () => Navigate("Updates", "Pending") },
-            new CommandPaletteItem { Icon = LucideIconKind.Shield, Title = "Security", Category = "Pages", ShortcutHint = "Protection & startup items", Execute = () => Navigate("Security", "Posture") },
-            new CommandPaletteItem { Icon = LucideIconKind.Boxes, Title = "Applications", Category = "Pages", ShortcutHint = "Installed apps & duplicates", Execute = () => Navigate("Applications", "Installed") },
-            new CommandPaletteItem { Icon = LucideIconKind.Laptop, Title = "Hardware", Category = "Pages", ShortcutHint = "Storage, memory & drivers", Execute = () => Navigate("Hardware", "Storage") },
-            new CommandPaletteItem { Icon = LucideIconKind.Wrench, Title = "Cleanup & Repair", Category = "Pages", ShortcutHint = "Caches, PATH & system repair", Execute = () => Navigate("Diagnostics", "Cache") },
-            new CommandPaletteItem { Icon = LucideIconKind.RotateCcw, Title = "Recovery", Category = "Pages", ShortcutHint = "Restore points & schedules", Execute = () => Navigate("Recovery", "Restore") },
-            new CommandPaletteItem { Icon = LucideIconKind.Clock, Title = "Activity", Category = "Pages", ShortcutHint = "Changes, exports & history", Execute = () => Navigate("Activity", "Diff") },
-            new CommandPaletteItem { Icon = LucideIconKind.Settings, Title = "Settings", Category = "Pages", ShortcutHint = "Preferences & license", Execute = () => Navigate("Settings") },
+            new CommandPaletteItem { Icon = LucideIconKind.House, Title = ScreenNames.Home, Category = "Pages", ShortcutHint = "Device health & alerts", Execute = () => Navigate("Overview") },
+            new CommandPaletteItem { Icon = LucideIconKind.Download, Title = ScreenNames.Updates, Category = "Pages", ShortcutHint = "Apps, OS & update rules", Execute = () => Navigate("Updates", "Pending") },
+            new CommandPaletteItem { Icon = LucideIconKind.Shield, Title = ScreenNames.Security, Category = "Pages", ShortcutHint = "Protection & startup items", Execute = () => Navigate("Security", "Posture") },
+            new CommandPaletteItem { Icon = LucideIconKind.Boxes, Title = ScreenNames.Applications, Category = "Pages", ShortcutHint = "Installed apps & duplicates", Execute = () => Navigate("Applications", "Installed") },
+            new CommandPaletteItem { Icon = LucideIconKind.Laptop, Title = ScreenNames.Hardware, Category = "Pages", ShortcutHint = "Storage, memory & drivers", Execute = () => Navigate("Hardware", "Storage") },
+            new CommandPaletteItem { Icon = LucideIconKind.Wrench, Title = ScreenNames.Cleanup, Category = "Pages", ShortcutHint = "Caches, PATH & system repair", Execute = () => Navigate("Diagnostics", "Cache") },
+            new CommandPaletteItem { Icon = LucideIconKind.RotateCcw, Title = ScreenNames.Recovery, Category = "Pages", ShortcutHint = "Restore points & schedules", Execute = () => Navigate("Recovery", "Restore") },
+            new CommandPaletteItem { Icon = LucideIconKind.Clock, Title = ScreenNames.Activity, Category = "Pages", ShortcutHint = "Changes, exports & history", Execute = () => Navigate("Activity", "Diff") },
+            new CommandPaletteItem { Icon = LucideIconKind.Settings, Title = ScreenNames.Settings, Category = "Pages", ShortcutHint = "Preferences & license", Execute = () => Navigate("Settings") },
             new CommandPaletteItem { Icon = LucideIconKind.RefreshCw, Title = "Quick Local Check", Category = "Actions", ShortcutHint = "Offline · F5", Execute = () => _ = RunQuickLocalScanAsync() },
             new CommandPaletteItem { Icon = LucideIconKind.Globe, Title = "Check Online Updates", Category = "Actions", ShortcutHint = "All active managers", Execute = () => _ = RunOnlineUpdateScanAsync() },
-            new CommandPaletteItem { Icon = LucideIconKind.Copy, Title = "Copy AI Brief", Category = "Actions", ShortcutHint = "Privacy-scrubbed summary", Execute = () => _ = Activity.CopyAiBriefAsync() },
+            new CommandPaletteItem { Icon = LucideIconKind.Copy, Title = ButtonNames.CopyAiBrief, Category = "Actions", ShortcutHint = "Privacy-scrubbed summary", Execute = () => _ = Activity.CopyAiBriefAsync() },
             new CommandPaletteItem { Icon = LucideIconKind.Trash, Title = "Clean Safe Caches", Category = "Actions", ShortcutHint = "Reclaim storage", Execute = () => { Navigate("Diagnostics", "Cache"); _ = Diagnostics.CleanSafeCachesAsync(); } },
-            new CommandPaletteItem { Icon = LucideIconKind.ShieldCheck, Title = "Create Restore Point", Category = "Actions", ShortcutHint = "Safety checkpoint", Execute = () => _ = Overview.RunCreateRestorePointCommand.ExecuteAsync(null) },
+            new CommandPaletteItem { Icon = LucideIconKind.ShieldCheck, Title = ButtonNames.CreateRestorePoint, Category = "Actions", ShortcutHint = "Safety checkpoint", Execute = () => _ = Overview.RunCreateRestorePointCommand.ExecuteAsync(null) },
             new CommandPaletteItem { Icon = LucideIconKind.FileText, Title = "Export HTML Report", Category = "Actions", ShortcutHint = "Save & open report", Execute = () => _ = Activity.ExportHtmlReportAsync() }
         ]);
         RefreshCommandPaletteFilter();
@@ -290,8 +291,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         CurrentSectionTitle = value switch
         {
-            "Overview" => "Home",
-            "Diagnostics" => "Cleanup & Repair",
+            "Overview" => ScreenNames.Home,
+            "Diagnostics" => ScreenNames.Cleanup,
             _ => value
         };
 
@@ -1070,7 +1071,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             [
                 new DiagnosticFinding
                 {
-                    RuleId = "overlap.python",
+                    RuleId = "software.overlap.python",
                     Severity = FindingSeverity.High,
                     Category = "Applications",
                     Title = "Multiple managers or conflicting installs for Python",
@@ -1079,7 +1080,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 },
                 new DiagnosticFinding
                 {
-                    RuleId = "overlap.nodejs",
+                    RuleId = "software.overlap.nodejs",
                     Severity = FindingSeverity.High,
                     Category = "Applications",
                     Title = "Multiple managers or conflicting installs for Node.js",
@@ -1088,7 +1089,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 },
                 new DiagnosticFinding
                 {
-                    RuleId = "path.shadow",
+                    RuleId = "diagnostics.path.shadowing",
                     Severity = FindingSeverity.Medium,
                     Category = "PATH",
                     Title = "2 command(s) shadowed across multiple PATH directories",

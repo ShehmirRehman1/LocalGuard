@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:g="using:LocalGuard.Core.Guide"
              xmlns:vm="using:LocalGuard.App.ViewModels"
              xmlns:conv="using:LocalGuard.App.Converters"
              xmlns:space="using:LocalGuard.Platform.Universal"
@@ -21,7 +22,7 @@
           </DataTemplate>
         </ComboBox.ItemTemplate>
       </ComboBox>
-      <Button Classes="lg-btn-primary" Content="Search" Command="{Binding SearchCommand}" IsVisible="{Binding !IsSearching}" />
+      <Button Classes="lg-btn-primary" Content="{x:Static g:ButtonNames.Search}" Command="{Binding SearchCommand}" IsVisible="{Binding !IsSearching}" />
       <Button Classes="lg-btn-subtle" Content="Stop" Command="{Binding StopCommand}" IsVisible="{Binding IsSearching}" />
     </WrapPanel>
 
@@ -38,7 +39,7 @@
                       <TextBlock Text="{Binding Path}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                   <TextBlock Grid.Column="1" Text="{Binding SizeMb, Converter={x:Static conv:MbToHumanSizeConverter.Instance}}" Classes="lg-mono" VerticalAlignment="Center" />
-                    <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact" Content="Look Inside"
+                    <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact" Content="{x:Static g:ButtonNames.LookInside}"
                             Command="{Binding $parent[UserControl].((vm:SpaceFinderViewModel)DataContext).LookInsideCommand}" CommandParameter="{Binding}" />
                 </Grid>
               </Border>
@@ -62,7 +63,7 @@
                       <TextBlock Text="{Binding Converter={x:Static conv:Details.LastChanged}}" Classes="lg-caption" />
                   </StackPanel>
                   <TextBlock Grid.Column="1" Text="{Binding SizeMb, Converter={x:Static conv:MbToHumanSizeConverter.Instance}}" Classes="lg-mono" VerticalAlignment="Center" />
-                    <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact" Content="Open Folder"
+                    <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact" Content="{x:Static g:ButtonNames.OpenFolder}"
                             Command="{Binding $parent[UserControl].((vm:SpaceFinderViewModel)DataContext).ShowInFolderCommand}" CommandParameter="{Binding}" />
                 </Grid>
               </Border>

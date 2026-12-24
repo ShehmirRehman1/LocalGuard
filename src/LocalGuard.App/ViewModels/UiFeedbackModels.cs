@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Reports;
 using LocalGuard.Core.Security;
@@ -56,7 +57,7 @@ public sealed record ActionConfirmationSpec
             return FromSchedule(targetId, isUpdate: action == BrokerActionId.ScheduleUnattendedUpdateTask);
         }
 
-        var descriptor = LocalGuardActionCatalog.ResolveForBrokerAction(action);
+        var guide = AppGuide.Find(action);
         var title = action switch
         {
             BrokerActionId.SfcVerifyOnly => "Verify Windows System Files",
@@ -87,7 +88,7 @@ public sealed record ActionConfirmationSpec
             BrokerActionId.WingetUpgradePackage or BrokerActionId.ChocoUpgradePackage => "Update Package",
             BrokerActionId.WingetInstallPackage or BrokerActionId.ChocoInstallPackage => "Install Package",
             BrokerActionId.WingetUninstallPackage or BrokerActionId.ChocoUninstallPackage => "Uninstall Package",
-            _ => descriptor?.ButtonLabel ?? action.ToString()
+            _ => guide?.Button ?? action.ToString()
         };
 
         var duration = action switch
@@ -106,16 +107,12 @@ public sealed record ActionConfirmationSpec
         var isReadOnly = action is BrokerActionId.SfcVerifyOnly or BrokerActionId.DismCheckHealth or BrokerActionId.DismScanHealth or BrokerActionId.CollectPrivilegedHardwareProbe;
         var isUninstall = action is BrokerActionId.WingetUninstallPackage or BrokerActionId.ChocoUninstallPackage;
         var isDestructive = isUninstall || action is BrokerActionId.RemovePreviousWindows or BrokerActionId.RemoveScheduledScanTask or BrokerActionId.RemoveAutoUpdateTask;
-        var requiresAdmin = descriptor?.RequiresAdmin ?? true;
-        var reversible = descriptor?.Reversible ?? false;
 
         var safety = isDestructive
             ? SafetyClassification.Destructive
             : isReadOnly
                 ? SafetyClassification.ReadOnly
-                : requiresAdmin
-                    ? SafetyClassification.Elevated
-                    : SafetyClassification.Routine;
+                : SafetyClassification.Elevated;
 
         var confirmVerb = action switch
         {
@@ -127,7 +124,7 @@ public sealed record ActionConfirmationSpec
             BrokerActionId.WindowsUpdateInstall => "Install Updates",
             BrokerActionId.WindowsDriverInstall => "Install Driver",
             BrokerActionId.RemoveScheduledScanTask or BrokerActionId.RemoveAutoUpdateTask => "Remove Task",
-            _ => descriptor?.ButtonLabel ?? "Continue"
+            _ => guide?.Button ?? "Continue"
         };
 
         return new ActionConfirmationSpec
@@ -135,33 +132,19 @@ public sealed record ActionConfirmationSpec
             Title = title,
             Target = string.IsNullOrWhiteSpace(targetId) ? "This PC (Windows)" : targetId,
             Safety = safety,
-            WhatChanges = descriptor?.PlainPurpose ?? reason,
+            WhatChanges = AppGuide.WhatHappens(action) ?? reason,
             WhatStaysUntouched = action == BrokerActionId.RemovePreviousWindows
                 ? "The Windows you use now, your apps and your files are not touched. Files from before the big update that were not carried over are deleted, so look first whether you miss any."
                 : isUninstall
                 ? "Your personal files and other apps stay untouched. Settings saved in your user profile may remain."
                 : "Your personal files, documents, installed apps, and saved passwords are never modified.",
-            ElevationNote = requiresAdmin
-                ? $"Requires Windows Admin permission (1 prompt) · Est. {duration}"
-                : $"Runs as standard user · Est. {duration}",
-            AdminPromptNote = requiresAdmin ? AdminPrompt.ForHelper() : null,
-            UndoNote = action == BrokerActionId.RemovePreviousWindows
-                ? "Cannot be undone. You can no longer go back to the previous Windows."
-                : action == BrokerActionId.EnableLsaRunAsPpl
-                ? LsaProtection.UndoNote(Environment.OSVersion.Version.Build)
-                : reversible
-                ? "Reversible — can be changed back or restored later."
-                : isReadOnly
-                    ? "Read-only inspection — no system files or settings are modified."
-                    : isUninstall
-                        ? "Can be reinstalled anytime through its package manager."
-                        : action is BrokerActionId.DismStartComponentCleanup or BrokerActionId.CleanupWindowsTempAndDeliveryOpt
-                            ? "Permanent cleanup of temporary/superseded files (safe to re-download if needed)."
-                            : action is BrokerActionId.SfcScanNow or BrokerActionId.DismRestoreHealth
-                                ? "Repairs Windows system files in place. Create a Restore Point first if you want a full system rollback."
-                                : action is BrokerActionId.OptimizeSystemDrive
-                                    ? "Routine SSD/disk maintenance; no files are removed."
-                                    : "Changes are logged in Activity → Audit Trail.",
+            ElevationNote = $"Requires Windows Admin permission (1 prompt) · Est. {duration}",
+            AdminPromptNote = AdminPrompt.ForHelper(),
+            UndoNote = action == BrokerActionId.EnableLsaRunAsPpl ? LsaProtection.UndoNote(Environment.OSVersion.Version.Build)
+                : guide?.Undo
+                ?? (isReadOnly ? "Nothing to undo. This only looks."
+                    : isUninstall ? "Can be reinstalled anytime through its package manager."
+                    : "Changes are logged in Activity → Audit Trail."),
             ConfirmVerb = confirmVerb,
             IsDestructive = isDestructive
         };

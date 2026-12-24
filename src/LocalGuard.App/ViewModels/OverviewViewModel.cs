@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalGuard.Core.Coverage;
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Reports;
 
@@ -22,6 +23,7 @@ public sealed partial class OverviewViewModel : ObservableObject
     private readonly Action<string>? _navigate;
     private readonly Action? _runQuickScan;
     private readonly Action<string, string?>? _navigateSubView;
+    private SecurityPosture _securityPosture = new();
 
     [ObservableProperty] private bool _hasScanned;
     [ObservableProperty] private bool _isTechnicalMode;
@@ -120,46 +122,12 @@ public sealed partial class OverviewViewModel : ObservableObject
             return;
         }
 
-        var descriptor = LocalGuardActionCatalog.ResolveForFinding(finding);
-        switch (descriptor.ActionId)
-        {
-            case "PinOrResolveOverlap":
-                SelectedFindingActionLabel = "Resolve Duplicate →";
-                SelectedFindingTargetSection = "Applications";
-                SelectedFindingTargetSubView = "Overlaps";
-                SelectedFindingHasAction = true;
-                break;
-            case "CleanUserPath":
-                SelectedFindingActionLabel = "Open PATH Repair →";
-                SelectedFindingTargetSection = "Diagnostics";
-                SelectedFindingTargetSubView = "Path";
-                SelectedFindingHasAction = true;
-                break;
-            case "CleanSafeCaches":
-                SelectedFindingActionLabel = "Open Cache Cleanup →";
-                SelectedFindingTargetSection = "Diagnostics";
-                SelectedFindingTargetSubView = "Cache";
-                SelectedFindingHasAction = true;
-                break;
-            case "ApplyUpdates":
-                SelectedFindingActionLabel = "Review Updates →";
-                SelectedFindingTargetSection = "Updates";
-                SelectedFindingTargetSubView = "Pending";
-                SelectedFindingHasAction = true;
-                break;
-            case "ReviewSecurityPosture":
-                SelectedFindingActionLabel = "Review in Security →";
-                SelectedFindingTargetSection = "Security";
-                SelectedFindingTargetSubView = "Posture";
-                SelectedFindingHasAction = true;
-                break;
-            default:
-                SelectedFindingHasAction = false;
-                SelectedFindingActionLabel = string.Empty;
-                SelectedFindingTargetSection = string.Empty;
-                SelectedFindingTargetSubView = null;
-                break;
-        }
+        var place = FindingPlaces.For(finding, _securityPosture);
+        var screen = place?.AppScreen;
+        SelectedFindingHasAction = screen is not null;
+        SelectedFindingActionLabel = screen is null ? string.Empty : $"Open {place!.Tab ?? place.Screen} →";
+        SelectedFindingTargetSection = screen?.Key ?? string.Empty;
+        SelectedFindingTargetSubView = screen?.Tabs.FirstOrDefault(t => t.Name == place!.Tab)?.Key;
     }
 
     private void ShowCoverage(ScanCoverage coverage)
@@ -187,6 +155,7 @@ public sealed partial class OverviewViewModel : ObservableObject
     public void UpdateFromSnapshot(DeviceScanSnapshot snapshot)
     {
         HasScanned = true;
+        _securityPosture = snapshot.SecurityPosture;
         OverallStatus = snapshot.OverallStatus;
         HeroHeadlineText = snapshot.OverallStatus switch
         {

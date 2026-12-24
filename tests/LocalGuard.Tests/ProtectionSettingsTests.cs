@@ -267,7 +267,7 @@ public sealed class ProtectionSettingsTests : IDisposable
         var snapshot = new DeviceScanSnapshot { SecurityPosture = Read(new FakeRegistry().Set(RegistryArea.Machine, WDigest, "UseLogonCredential", 1)) };
         var finding = LocalGuard.Core.Rules.DiagnosticRuleEngine.Evaluate(snapshot).Findings.Single(f => f.RuleId == "security.protection.plain-passwords");
         Assert.Null(finding.SuggestedBrokerAction);
-        Assert.Equal("ReviewSecurityPosture", LocalGuard.Core.Reports.LocalGuardActionCatalog.ResolveForFinding(finding).ActionId);
+        Assert.Equal("Security → Posture", LocalGuard.Core.Guide.FindingPlaces.For(finding, snapshot.SecurityPosture)?.Text);
     }
 
     [Fact]

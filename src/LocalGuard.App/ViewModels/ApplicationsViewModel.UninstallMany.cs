@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Uninstall;
@@ -22,7 +23,7 @@ public sealed partial class ApplicationsViewModel
     private Action? _stopUninstalling;
 
     [ObservableProperty] private bool _hasChosenApps;
-    [ObservableProperty] private string _uninstallChosenLabel = string.Empty;
+    [ObservableProperty] private string _uninstallChosenLabel = ButtonNames.UninstallTicked;
 
     /// <summary>Stops waiting for an uninstaller and starts no further one. The open uninstaller itself is not ended, because that could leave half an app.</summary>
     internal void StopUninstalling() => _stopUninstalling?.Invoke();
@@ -31,7 +32,7 @@ public sealed partial class ApplicationsViewModel
     {
         var count = _rows.Count(r => r.IsChosen);
         HasChosenApps = count > 0 && _uninstaller is not null;
-        UninstallChosenLabel = count == 1 ? "Uninstall 1 App…" : $"Uninstall {count} Apps…";
+        UninstallChosenLabel = count > 0 ? $"{ButtonNames.UninstallTicked} ({count})" : ButtonNames.UninstallTicked;
     }
 
     [RelayCommand]

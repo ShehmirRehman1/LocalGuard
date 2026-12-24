@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Logging;
 using System.Collections.ObjectModel;
 using Avalonia.Threading;
@@ -82,9 +83,9 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _activeSubView = "Pending";
     [ObservableProperty] private MaintenancePlanItem? _selectedPlanItem;
     [ObservableProperty] private SelectablePlanItemViewModel? _selectedPlanRow;
-    [ObservableProperty] private string _pendingTabLabel = "Available";
-    [ObservableProperty] private string _rulesTabLabel = "Rules";
-    [ObservableProperty] private string _approvedActionLabel = "Update Selected";
+    [ObservableProperty] private string _pendingTabLabel = TabNames.Available;
+    [ObservableProperty] private string _rulesTabLabel = TabNames.Rules;
+    [ObservableProperty] private string _approvedActionLabel = ButtonNames.UpdateSelected;
     [ObservableProperty] private bool _canApplyUpdates;
     [ObservableProperty] private bool _isBatchExecuting;
     [ObservableProperty] private bool _showExecutionTimeline;
@@ -256,7 +257,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     {
         var count = FilteredPlanRows.Count(r => r.CanSelect && r.IsSelected);
         CanApplyUpdates = count > 0 && !IsBatchExecuting;
-        ApprovedActionLabel = count > 0 ? $"Update Selected ({count})" : "Update Selected";
+        ApprovedActionLabel = count > 0 ? $"{ButtonNames.UpdateSelected} ({count})" : ButtonNames.UpdateSelected;
     }
 
     private void RefreshBannerStates()
@@ -287,7 +288,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         ViewModelHelpers.ReplaceCollection(PinnedPackages, _db.GetPinnedPackages());
         ViewModelHelpers.ReplaceCollection(ExcludedIds, _getExclusions());
         var totalRules = SkippedVersions.Count + PinnedPackages.Count + ExcludedIds.Count;
-        RulesTabLabel = totalRules > 0 ? $"Rules ({totalRules})" : "Rules";
+        RulesTabLabel = totalRules > 0 ? $"{TabNames.Rules} ({totalRules})" : TabNames.Rules;
     }
 
     [RelayCommand]
@@ -310,9 +311,9 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             SelectedPlanItem = null;
             SelectedPlanRow = null;
             HasPlanItems = false;
-            PendingTabLabel = "Available";
+            PendingTabLabel = TabNames.Available;
             CanApplyUpdates = false;
-            ApprovedActionLabel = "Update Selected";
+            ApprovedActionLabel = ButtonNames.UpdateSelected;
             RefreshBannerStates();
             return;
         }
@@ -320,7 +321,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         var plan = BuildPlan(_snapshot);
         ViewModelHelpers.ReplaceCollection(PlanItems, plan.Items);
         RefreshFilteredPlan();
-        PendingTabLabel = plan.Items.Count > 0 ? $"Available ({plan.Items.Count})" : "Available";
+        PendingTabLabel = plan.Items.Count > 0 ? $"{TabNames.Available} ({plan.Items.Count})" : TabNames.Available;
         PlanSummaryText = plan.Items.Count == 0
             ? (!HasOnlineUpdateCheck ? "Online check hasn't run yet."
                 : ShowCheckFailedBanner ? "No updates found, but some checks did not finish."

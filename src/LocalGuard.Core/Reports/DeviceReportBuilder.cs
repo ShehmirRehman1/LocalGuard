@@ -3,6 +3,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using LocalGuard.Core.Coverage;
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Security;
 
@@ -58,9 +59,9 @@ public static class DeviceReportBuilder
         var steps = new List<RecommendedActionStep>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        void AddStep(string tier, string title, string reason, LocalGuardActionDescriptor action)
+        void AddStep(string tier, string title, string reason, GuidePlace place)
         {
-            var key = $"{action.ActionId}|{title}";
+            var key = $"{place.Text}|{title}";
             if (!seen.Add(key)) return;
             steps.Add(new RecommendedActionStep
             {
@@ -68,12 +69,10 @@ public static class DeviceReportBuilder
                 PriorityTier = tier,
                 Title = title,
                 PlainReason = reason,
-                ActionId = action.ActionId,
-                LocalGuardScreen = action.Screen,
-                LocalGuardButton = action.ButtonLabel,
-                SafetyLevel = action.SafetyLevel,
-                RequiresAdmin = action.RequiresAdmin,
-                Reversible = action.Reversible
+                Where = place.Text,
+                Button = place.Entry?.Button,
+                AsksForPermission = place.Entry?.Admin,
+                Undo = place.Entry?.Undo
             });
         }
 
@@ -81,7 +80,7 @@ public static class DeviceReportBuilder
         var hasCriticalOrHighFindings = snapshot.Findings.Any(f => f.Severity is FindingSeverity.Critical or FindingSeverity.High);
         if ((hasUpdates || hasCriticalOrHighFindings) && snapshot.OsInfo.Platform.Equals("Windows", StringComparison.OrdinalIgnoreCase) && snapshot.RecoveryInfo.RestorePoints is not { Count: > 0 })
         {
-            var restoreAction = LocalGuardActionCatalog.ResolveForBrokerAction(BrokerActionId.CreateRestorePoint)!;
+            var restoreAction = GuidePlace.To(AppGuide.Get("CreateRestorePoint"));
             AddStep(
                 "Do Now (Safe)",
                 "Create a safety restore point before making changes",
@@ -95,34 +94,23 @@ public static class DeviceReportBuilder
                 "Do Now (Safe)",
                 "Restart Windows to finish pending updates",
                 "Windows has a restart queued from earlier updates. Rebooting clears file locks before installing new updates.",
-                new LocalGuardActionDescriptor(
-                    "RestartWindows",
-                    "Windows Start Menu",
-                    "Restart PC",
-                    "Completes pending OS changes.",
-                    "Routine",
-                    false,
-                    true));
+                FindingPlaces.Restart);
         }
 
         foreach (var check in snapshot.SecurityPosture.Checks.Where(c => c.Status is HealthStatus.AttentionRequired or HealthStatus.Critical && c.SuggestedBrokerAction is not null))
         {
-            if (LocalGuardActionCatalog.ResolveForSecurityCheck(check) is { } action)
-            {
-                var tier = check.Status == HealthStatus.Critical ? "Do Now (Safe)" : "Review First";
-                AddStep(
-                    tier,
-                    check.Title,
-                    string.IsNullOrWhiteSpace(check.RecommendedActionText) ? check.PlainSummary : check.RecommendedActionText!,
-                    action);
-            }
+            AddStep(
+                check.Status == HealthStatus.Critical ? "Do Now (Safe)" : "Review First",
+                check.Title,
+                string.IsNullOrWhiteSpace(check.RecommendedActionText) ? check.PlainSummary : check.RecommendedActionText!,
+                FindingPlaces.For(check));
         }
 
         if (snapshot.Updates.PendingUpdates.Count > 0)
         {
             var osCount = CountOsUpdates(snapshot);
             var appCount = snapshot.Updates.PendingUpdates.Count - osCount;
-            var pipelineAction = LocalGuardActionCatalog.AllActions.First(a => a.ActionId == "RunSafePipeline");
+            var pipelineAction = GuidePlace.To(AppGuide.Get("RunPipeline"));
             AddStep(
                 osCount > 0 ? "Do Now (Safe)" : "Optional Maintenance",
                 $"Review & install {snapshot.Updates.PendingUpdates.Count} pending updates ({osCount} OS · {appCount} Apps)",
@@ -132,11 +120,7 @@ public static class DeviceReportBuilder
 
         if (snapshot.SoftwareInventory.Overlaps.Count > 0)
         {
-            var overlapAction = LocalGuardActionCatalog.ResolveForFinding(new DiagnosticFinding
-            {
-                RuleId = "overlap.duplicate",
-                Title = "Multiple managers"
-            });
+            var overlapAction = GuidePlace.To(AppGuide.Get("UninstallDuplicate"));
             AddStep(
                 "Review First",
                 $"Consolidate {snapshot.SoftwareInventory.Overlaps.Count} duplicate software installation(s)",
@@ -146,7 +130,7 @@ public static class DeviceReportBuilder
 
         if (snapshot.Diagnostics.DuplicatePathEntries.Count > 0 || snapshot.Diagnostics.CommandShadows.Count > 0)
         {
-            var pathAction = LocalGuardActionCatalog.AllActions.First(a => a.ActionId == "CleanUserPath");
+            var pathAction = GuidePlace.To(AppGuide.Get("CleanPath"));
             AddStep(
                 "Review First",
                 "Clean duplicate or missing PATH entries",
@@ -156,7 +140,7 @@ public static class DeviceReportBuilder
 
         if (snapshot.Diagnostics.TotalReclaimableCacheMb >= 100)
         {
-            var cacheAction = LocalGuardActionCatalog.AllActions.First(a => a.ActionId == "CleanSafeCaches");
+            var cacheAction = GuidePlace.To(AppGuide.Get("CleanSelected"));
             var sizeStr = snapshot.Diagnostics.TotalReclaimableCacheMb >= 1024
                 ? $"{snapshot.Diagnostics.TotalReclaimableCacheMb / 1024.0:F1} GB"
                 : $"{snapshot.Diagnostics.TotalReclaimableCacheMb:F0} MB";
@@ -281,7 +265,7 @@ public static class DeviceReportBuilder
             RecommendedSteps = BuildRecommendedSteps(snapshot),
             Findings = orderedFindings.Select(f =>
             {
-                var action = LocalGuardActionCatalog.ResolveForFinding(f);
+                var place = FindingPlaces.For(f, snapshot.SecurityPosture);
                 return new AiBriefFinding
                 {
                     Severity = f.Severity.ToString(),
@@ -289,10 +273,10 @@ public static class DeviceReportBuilder
                     Title = f.Title,
                     PlainSummary = f.PlainSummary,
                     Recommendation = f.Recommendation,
-                    LocalGuardScreen = action.Screen,
-                    LocalGuardButton = action.ButtonLabel,
-                    RequiresAdmin = action.RequiresAdmin,
-                    Reversible = action.Reversible,
+                    Where = place?.Text,
+                    Button = place?.Entry?.Button,
+                    AsksForPermission = place?.Entry?.Admin,
+                    Undo = place?.Entry?.Undo,
                     TechnicalEvidence = f.Severity is FindingSeverity.Critical or FindingSeverity.High
                         ? TruncateEvidence(f.TechnicalDetails, 220)
                         : null
@@ -307,15 +291,15 @@ public static class DeviceReportBuilder
                 AdvisoryMatchesCount = snapshot.SecurityPosture.AdvisoryMatches.Count,
                 Controls = snapshot.SecurityPosture.Checks.Select(c =>
                 {
-                    var act = LocalGuardActionCatalog.ResolveForSecurityCheck(c);
+                    var place = c.Status == HealthStatus.Healthy ? null : FindingPlaces.For(c);
                     return new AiBriefSecurityControl
                     {
                         Title = c.Title,
                         Status = ToPlainHealthLabel(c.Status),
                         PlainSummary = c.PlainSummary,
                         RecommendedAction = c.RecommendedActionText is null ? null : c.RecommendedActionText,
-                        LocalGuardScreen = act?.Screen,
-                        LocalGuardButton = act?.ButtonLabel
+                        Where = place?.Text,
+                        Button = place?.Entry?.Button
                     };
                 }).ToList(),
                 AdvisoryMatches = snapshot.SecurityPosture.AdvisoryMatches.Select(a => new AiBriefAdvisory
@@ -421,9 +405,7 @@ public static class DeviceReportBuilder
                 RecentAuditEvents = data.Actions.Take(MaxBriefSamples).Select(a =>
                     $"{a.TimestampUtc.ToLocalTime():yyyy-MM-dd HH:mm} · {a.Action} on {a.Target} -> {a.Result}").ToList()
             },
-            AvailableLocalGuardActions = LocalGuardActionCatalog.AllActions
-                .Select(a => $"{a.ActionId}: {a.Screen} → [{a.ButtonLabel}] ({a.SafetyLevel}) — {a.PlainPurpose}")
-                .ToList()
+            AvailableLocalGuardActions = AppGuide.Entries.Select(e => $"{e.Place} → [{e.Button}]: {e.Purpose}{(e.Undo is null ? string.Empty : $" To go back: {e.Undo}")}").ToList()
         };
     }
 

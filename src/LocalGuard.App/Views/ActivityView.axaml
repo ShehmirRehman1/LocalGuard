@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:g="using:LocalGuard.Core.Guide"
              xmlns:vm="using:LocalGuard.App.ViewModels"
              xmlns:models="using:LocalGuard.Core.Models"
              xmlns:conv="using:LocalGuard.App.Converters"
@@ -14,23 +15,23 @@
         <StackPanel Orientation="Horizontal" Spacing="2">
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Diff}"
-                  Content="Changes"
+                  Content="{x:Static g:TabNames.Changes}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Diff" />
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Audit}"
-                  Content="Audit Trail"
+                  Content="{x:Static g:TabNames.AuditTrail}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Audit" />
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=History}"
-                  Content="Scan History"
+                  Content="{x:Static g:TabNames.ScanHistory}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="History" />
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Checks}"
-                  Content="Checks"
+                  Content="{x:Static g:TabNames.Checks}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Checks" />
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Log}"
-                  Content="Log"
+                  Content="{x:Static g:TabNames.Log}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Log" />
         </StackPanel>
       </Border>
@@ -42,7 +43,7 @@
                 Margin="0,0,8,0">
           <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
             <LucideIcon Kind="Copy" Size="13" />
-            <TextBlock Text="Copy AI Brief" VerticalAlignment="Center" />
+            <TextBlock Text="{x:Static g:ButtonNames.CopyAiBrief}" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
 
@@ -52,19 +53,19 @@
                      VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
             <LucideIcon Kind="FileText" Size="13" />
-            <TextBlock Text="Export HTML" VerticalAlignment="Center" />
+            <TextBlock Text="{x:Static g:ButtonNames.ExportHtml}" VerticalAlignment="Center" />
           </StackPanel>
           <SplitButton.Flyout>
             <MenuFlyout Placement="BottomEdgeAlignedRight">
-              <MenuItem Header="Export Interactive HTML Report" Command="{Binding ExportHtmlReportCommand}" />
-              <MenuItem Header="Export AI Brief (.json)" Command="{Binding ExportAiBriefJsonCommand}" />
-              <MenuItem Header="Export Full Diagnostic JSON" Command="{Binding ExportJsonReportCommand}" />
-              <MenuItem Header="Export PDF Report" Command="{Binding ExportPdfReportCommand}" />
-              <MenuItem Header="Export Markdown" Command="{Binding ExportMarkdownReportCommand}" />
-              <MenuItem Header="Export Plain Text" Command="{Binding ExportPlainTextReportCommand}" />
-              <MenuItem Header="Export CSV Inventory" Command="{Binding ExportCsvInventoryCommand}" />
-              <MenuItem Header="Export Setup List (.json)" Command="{Binding ExportManifestCommand}" />
-              <MenuItem Header="Export Support Bundle (.zip)" Command="{Binding ExportSupportBundleCommand}" />
+              <MenuItem Header="{x:Static g:ButtonNames.ExportHtmlReport}" Command="{Binding ExportHtmlReportCommand}" />
+              <MenuItem Header="{x:Static g:ButtonNames.ExportAiBrief}" Command="{Binding ExportAiBriefJsonCommand}" />
+              <MenuItem Header="{x:Static g:ButtonNames.ExportJson}" Command="{Binding ExportJsonReportCommand}" />
+              <MenuItem Header="{x:Static g:ButtonNames.ExportPdf}" Command="{Binding ExportPdfReportCommand}" />
+              <MenuItem Header="{x:Static g:ButtonNames.ExportMarkdown}" Command="{Binding ExportMarkdownReportCommand}" />
+              <MenuItem Header="{x:Static g:ButtonNames.ExportPlainText}" Command="{Binding ExportPlainTextReportCommand}" />
+              <MenuItem Header="{x:Static g:ButtonNames.ExportCsv}" Command="{Binding ExportCsvInventoryCommand}" />
+              <MenuItem Header="{x:Static g:ButtonNames.ExportSetupList}" Command="{Binding ExportManifestCommand}" />
+              <MenuItem Header="{x:Static g:ButtonNames.ExportSupportBundle}" Command="{Binding ExportSupportBundleCommand}" />
             </MenuFlyout>
           </SplitButton.Flyout>
         </SplitButton>
@@ -191,7 +192,7 @@
                 <TextBlock Text="Saved Reports (Secrets Redacted)" Classes="lg-body" FontWeight="Medium" />
                 <TextBlock Text="{Binding ReportsDirectoryPath}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
               </StackPanel>
-              <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="Open Folder" Command="{Binding OpenReportsFolderCommand}" VerticalAlignment="Center" />
+              <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="{x:Static g:ButtonNames.OpenFolder}" Command="{Binding OpenReportsFolderCommand}" VerticalAlignment="Center" />
             </Grid>
           </Border>
         </Border>
@@ -329,7 +330,7 @@
             </Grid>
 
             <Button Classes="lg-btn-primary"
-                    Content="Compare with Latest"
+                    Content="{x:Static g:ButtonNames.CompareWithLatestScan}"
                     HorizontalAlignment="Stretch"
                     IsEnabled="{Binding $parent[UserControl].((vm:ActivityViewModel)DataContext).CanCompareSelectedSnapshot}"
                     Command="{Binding $parent[UserControl].((vm:ActivityViewModel)DataContext).CompareSelectedSnapshotWithLatestCommand}" />

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:g="using:LocalGuard.Core.Guide"
              xmlns:vm="using:LocalGuard.App.ViewModels"
              xmlns:models="using:LocalGuard.Core.Models"
              xmlns:conv="using:LocalGuard.App.Converters"
@@ -12,15 +13,15 @@
       <StackPanel Orientation="Horizontal" Spacing="2">
         <Button Classes="lg-segment"
                 Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Restore}"
-                Content="Restore &amp; Schedule"
+                Content="{x:Static g:TabNames.RestoreAndSchedule}"
                 Command="{Binding SelectSubViewCommand}" CommandParameter="Restore" />
         <Button Classes="lg-segment"
                 Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Baselines}"
-                Content="Setup Lists"
+                Content="{x:Static g:TabNames.SetupLists}"
                 Command="{Binding SelectSubViewCommand}" CommandParameter="Baselines" />
         <Button Classes="lg-segment"
                 Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Rollback}"
-                Content="Rollback History"
+                Content="{x:Static g:TabNames.RollbackHistory}"
                 Command="{Binding SelectSubViewCommand}" CommandParameter="Rollback" />
       </StackPanel>
     </Border>
@@ -42,7 +43,7 @@
                   <TextBlock Text="{Binding SystemRestoreSummaryText}" Classes="lg-caption" TextWrapping="Wrap" />
                 </StackPanel>
                 <Button Grid.Column="2" Classes="lg-btn-primary lg-btn-uniform"
-                        Content="Create Restore Point"
+                        Content="{x:Static g:ButtonNames.CreateRestorePoint}"
                         Command="{Binding RunCreateRestorePointCommand}"
                         VerticalAlignment="Center" />
               </Grid>
@@ -94,7 +95,7 @@
                   <LucideIcon Kind="Calendar" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                  <TextBlock Text="Frequency" Classes="lg-body" FontWeight="Medium" />
+                  <TextBlock Text="{x:Static g:SettingNames.ScheduleFrequency}" Classes="lg-body" FontWeight="Medium" />
                   <TextBlock Text="{Binding ScheduledScanSummaryText}" Classes="lg-caption" TextWrapping="Wrap" />
                 </StackPanel>
                 <ComboBox Grid.Column="2" Classes="lg-combo-uniform"
@@ -150,7 +151,7 @@
                   <LucideIcon Kind="Globe" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                  <TextBlock Text="Check Online Updates (Scheduled Scan)" Classes="lg-body" FontWeight="Medium" />
+                  <TextBlock Text="{x:Static g:SettingNames.ScheduleOnline}" Classes="lg-body" FontWeight="Medium" />
                   <TextBlock Text="Turns online update checks on or off for background scans" Classes="lg-caption" />
                 </StackPanel>
                 <ToggleSwitch Grid.Column="2"
@@ -166,7 +167,7 @@
                   <LucideIcon Kind="Bell" Size="14" Foreground="{DynamicResource LgAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                  <TextBlock Text="Send Windows Alert on Findings or Updates" Classes="lg-body" FontWeight="Medium" />
+                  <TextBlock Text="{x:Static g:SettingNames.ScheduleAlert}" Classes="lg-body" FontWeight="Medium" />
                   <TextBlock Text="Shows a local desktop notification when scheduled tasks detect issues" Classes="lg-caption" />
                 </StackPanel>
                 <ToggleSwitch Grid.Column="2"
@@ -182,7 +183,7 @@
                   <LucideIcon Kind="Trash" Size="14" Foreground="{DynamicResource LgWarning}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                  <TextBlock Text="Clean Safe Package Caches (Auto-Update)" Classes="lg-body" FontWeight="Medium" />
+                  <TextBlock Text="{x:Static g:SettingNames.ScheduleClean}" Classes="lg-body" FontWeight="Medium" />
                   <TextBlock Text="Automatically clears selected safe package caches after scheduled updates" Classes="lg-caption" />
                 </StackPanel>
                 <ToggleSwitch Grid.Column="2"
@@ -199,7 +200,7 @@
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <TextBlock Grid.Column="0" Text="{Binding ScheduleOnlySummaryText}" Classes="lg-caption" VerticalAlignment="Center" />
                     <Button Grid.Column="1" Classes="lg-btn-subtle lg-btn-compact"
-                            Content="Clear Filter (Run All)"
+                            Content="{x:Static g:ButtonNames.ClearFilter}"
                             Command="{Binding ClearScheduleEcosystemFilterCommand}" />
                   </Grid>
                   <ItemsControl ItemsSource="{Binding ScheduleEcosystemFilters}">
@@ -223,9 +224,9 @@
             <Border Classes="lg-inset-row-last">
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                 <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                  <Button Classes="lg-btn-primary lg-btn-uniform" Content="Schedule Scan" Command="{Binding EnableScheduledScanCommand}" Margin="0,0,8,0" />
-                  <Button Classes="lg-btn-subtle lg-btn-uniform" Content="Safe Auto-Update" Command="{Binding ScheduleAutoUpdateCommand}" Margin="0,0,8,0" />
-                  <Button Classes="lg-btn-subtle lg-btn-uniform" Content="Test Alert" Command="{Binding SendTestNotificationCommand}" />
+                  <Button Classes="lg-btn-primary lg-btn-uniform" Content="{x:Static g:ButtonNames.ScheduleScan}" Command="{Binding EnableScheduledScanCommand}" Margin="0,0,8,0" />
+                  <Button Classes="lg-btn-subtle lg-btn-uniform" Content="{x:Static g:ButtonNames.SafeAutoUpdate}" Command="{Binding ScheduleAutoUpdateCommand}" Margin="0,0,8,0" />
+                  <Button Classes="lg-btn-subtle lg-btn-uniform" Content="{x:Static g:ButtonNames.TestAlert}" Command="{Binding SendTestNotificationCommand}" />
                 </WrapPanel>
 
                 <Button Grid.Column="1" Classes="lg-btn-subtle"
@@ -234,8 +235,8 @@
                   <LucideIcon Kind="Ellipsis" Size="15" />
                   <Button.Flyout>
                     <MenuFlyout Placement="BottomEdgeAlignedRight">
-                      <MenuItem Header="Remove Scheduled Scan" Command="{Binding DisableScheduledScanCommand}" />
-                      <MenuItem Header="Remove Auto-Update Task" Command="{Binding DisableAutoUpdateTaskCommand}" />
+                      <MenuItem Header="{x:Static g:ButtonNames.RemoveScheduledScan}" Command="{Binding DisableScheduledScanCommand}" />
+                      <MenuItem Header="{x:Static g:ButtonNames.RemoveAutoUpdateTask}" Command="{Binding DisableAutoUpdateTaskCommand}" />
                     </MenuFlyout>
                   </Button.Flyout>
                 </Button>
@@ -257,10 +258,10 @@
               <StackPanel Spacing="10">
                 <TextBlock Text="{Binding DriftSummaryText}" Classes="lg-caption" TextWrapping="Wrap" />
                 <WrapPanel Orientation="Horizontal">
-                  <Button Classes="lg-btn-primary lg-btn-compact" Content="Save List of This PC" Command="{Binding SaveCurrentAsBaselineCommand}" Margin="0,0,6,0" />
-                  <Button Classes="lg-btn-subtle lg-btn-compact" Content="Save to a File…" Click="OnSaveSetupListClick" Margin="0,0,6,0" />
-                  <Button Classes="lg-btn-subtle lg-btn-compact" Content="Open a File…" Click="OnImportManifestClick" Margin="0,0,6,0" />
-                  <Button Classes="lg-btn-subtle lg-btn-compact" Content="Compare With Latest" Command="{Binding CompareAgainstLatestBaselineCommand}" />
+                  <Button Classes="lg-btn-primary lg-btn-compact" Content="{x:Static g:ButtonNames.SaveListOfThisPc}" Command="{Binding SaveCurrentAsBaselineCommand}" Margin="0,0,6,0" />
+                  <Button Classes="lg-btn-subtle lg-btn-compact" Content="{x:Static g:ButtonNames.SaveToFile}" Click="OnSaveSetupListClick" Margin="0,0,6,0" />
+                  <Button Classes="lg-btn-subtle lg-btn-compact" Content="{x:Static g:ButtonNames.OpenFile}" Click="OnImportManifestClick" Margin="0,0,6,0" />
+                  <Button Classes="lg-btn-subtle lg-btn-compact" Content="{x:Static g:ButtonNames.CompareWithLatestList}" Command="{Binding CompareAgainstLatestBaselineCommand}" />
                 </WrapPanel>
               </StackPanel>
             </Border>
@@ -278,11 +279,11 @@
                       <TextBlock Grid.Column="0" Text="{Binding Name}" Classes="lg-body" FontWeight="Medium" VerticalAlignment="Center" />
                       <TextBlock Grid.Column="1" Text="{Binding Platform}" Classes="lg-caption" VerticalAlignment="Center" />
                       <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact"
-                              Content="Compare"
+                              Content="{x:Static g:ButtonNames.CompareList}"
                               Command="{Binding $parent[UserControl].((vm:RecoveryViewModel)DataContext).CompareBaselineCommand}"
                               CommandParameter="{Binding}" />
                       <Button Grid.Column="3" Classes="lg-btn-danger"
-                              Content="Delete"
+                              Content="{x:Static g:ButtonNames.DeleteList}"
                               Command="{Binding $parent[UserControl].((vm:RecoveryViewModel)DataContext).DeleteBaselineCommand}"
                               CommandParameter="{Binding}" />
                     </Grid>
@@ -306,7 +307,7 @@
               <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                 <TextBlock Text="Missing here. Ticked apps are installed in their newest version." Classes="lg-muted" TextWrapping="Wrap" VerticalAlignment="Center" />
                 <Button Grid.Column="1" Classes="lg-btn-subtle lg-btn-compact" Content="Stop" Command="{Binding StopSetupCommand}" IsVisible="{Binding IsInstallingSetup}" />
-                <Button Grid.Column="2" Classes="lg-btn-primary lg-btn-compact" Content="Install Ticked Apps" Command="{Binding InstallTickedAppsCommand}" IsEnabled="{Binding !IsInstallingSetup}" />
+                <Button Grid.Column="2" Classes="lg-btn-primary lg-btn-compact" Content="{x:Static g:ButtonNames.InstallTickedApps}" Command="{Binding InstallTickedAppsCommand}" IsEnabled="{Binding !IsInstallingSetup}" />
               </Grid>
             </Border>
             <ItemsControl ItemsSource="{Binding MissingApps}">
@@ -322,7 +323,7 @@
                       </StackPanel>
                       <TextBlock Grid.Column="2" Text="{Binding App.Version, StringFormat='was {0}'}" Classes="lg-mono" VerticalAlignment="Center" />
                       <Button Grid.Column="3" Classes="lg-btn-subtle lg-btn-compact"
-                              Content="Install"
+                              Content="{x:Static g:ButtonNames.InstallOne}"
                               IsVisible="{Binding App.CanAutoInstall}"
                               Command="{Binding $parent[UserControl].((vm:RecoveryViewModel)DataContext).InstallMissingPackageCommand}"
                               CommandParameter="{Binding App}" />
@@ -442,7 +443,7 @@
                       <TextBlock Text="{Binding NewVersion}" Classes="lg-mono" />
                     </StackPanel>
                     <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact"
-                            Content="Roll Back"
+                            Content="{x:Static g:ButtonNames.RollBack}"
                             IsVisible="{Binding CanRollbackNow}"
                             Command="{Binding $parent[UserControl].((vm:RecoveryViewModel)DataContext).RollbackHistoryItemCommand}"
                             CommandParameter="{Binding}" />

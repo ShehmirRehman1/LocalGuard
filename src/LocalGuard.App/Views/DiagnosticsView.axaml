@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:g="using:LocalGuard.Core.Guide"
              xmlns:vm="using:LocalGuard.App.ViewModels"
              xmlns:models="using:LocalGuard.Core.Models"
              xmlns:conv="using:LocalGuard.App.Converters"
@@ -14,19 +15,19 @@
         <StackPanel Orientation="Horizontal" Spacing="2">
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Cache}"
-                  Content="Cache Cleanup"
+                  Content="{x:Static g:TabNames.CacheCleanup}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Cache" />
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Space}"
-                  Content="Big Files"
+                  Content="{x:Static g:TabNames.BigFiles}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Space" />
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Path}"
-                  Content="PATH &amp; Environment"
+                  Content="{x:Static g:TabNames.PathAndEnvironment}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Path" />
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Repair}"
-                  Content="System Repair"
+                  Content="{x:Static g:TabNames.SystemRepair}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Repair" />
         </StackPanel>
       </Border>
@@ -58,7 +59,7 @@
               <LucideIcon Kind="Shield" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
             <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-              <TextBlock Text="Also clean Windows Temp &amp; outdated update files" Classes="lg-body" FontWeight="Medium" />
+              <TextBlock Text="{x:Static g:SettingNames.AlsoCleanWindows}" Classes="lg-body" FontWeight="Medium" />
               <TextBlock Text="Runs in one combined Administrator prompt after clearing selected user caches." Classes="lg-caption" TextWrapping="Wrap" />
             </StackPanel>
             <ToggleSwitch Grid.Column="2"
@@ -131,8 +132,8 @@
               <TextBlock Text="{Binding RecycleBinText, StringFormat='Recycle Bin: {0}'}" Classes="lg-body" FontWeight="Medium" />
               <TextBlock Text="These can be your own files, and emptying cannot be undone. It is never part of the other cleaning." Classes="lg-caption" TextWrapping="Wrap" />
             </StackPanel>
-            <Button Grid.Column="2" Classes="lg-btn-ghost" Content="Look Inside" Command="{Binding OpenRecycleBinCommand}" VerticalAlignment="Center" />
-            <Button Grid.Column="3" Classes="lg-btn-subtle lg-btn-uniform" Content="Empty Recycle Bin" Command="{Binding EmptyRecycleBinCommand}" VerticalAlignment="Center" />
+            <Button Grid.Column="2" Classes="lg-btn-ghost" Content="{x:Static g:ButtonNames.LookInside}" Command="{Binding OpenRecycleBinCommand}" VerticalAlignment="Center" />
+            <Button Grid.Column="3" Classes="lg-btn-subtle lg-btn-uniform" Content="{x:Static g:ButtonNames.EmptyRecycleBin}" Command="{Binding EmptyRecycleBinCommand}" VerticalAlignment="Center" />
           </Grid>
         </Border>
       </Border>
@@ -213,11 +214,11 @@
                   <TextBlock Text="{Binding UserPathPreviewText}" Classes="lg-caption" TextWrapping="Wrap" />
                 </StackPanel>
                 <WrapPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                  <Button Classes="lg-btn-subtle lg-btn-compact" Content="Refresh" Command="{Binding PreviewUserPathCommand}" Margin="0,0,6,0" />
-                  <Button Classes="lg-btn-primary lg-btn-compact" Content="Clean PATH"
+                  <Button Classes="lg-btn-subtle lg-btn-compact" Content="{x:Static g:ButtonNames.RefreshPath}" Command="{Binding PreviewUserPathCommand}" Margin="0,0,6,0" />
+                  <Button Classes="lg-btn-primary lg-btn-compact" Content="{x:Static g:ButtonNames.CleanPath}"
                           IsEnabled="{Binding UserPathRemovedPreview.Count, Converter={x:Static conv:IntGreaterThanZeroToBoolConverter.Instance}}"
                           Command="{Binding CleanUserPathCommand}" Margin="0,0,6,0" />
-                  <Button Classes="lg-btn-subtle lg-btn-compact" Content="Restore"
+                  <Button Classes="lg-btn-subtle lg-btn-compact" Content="{x:Static g:ButtonNames.RestorePath}"
                           IsEnabled="{Binding HasUserPathBackup}"
                           ToolTip.Tip="Restore your previous User PATH backup"
                           Command="{Binding RestoreUserPathCommand}" />
@@ -362,7 +363,7 @@
                   <TextBlock Text="Verify Protected System Files" Classes="lg-body" FontWeight="Medium" />
                   <TextBlock Text="Checks for damaged OS files without changing anything · Admin · ~2–5 min" Classes="lg-caption" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="Verify Files" Command="{Binding RunSfcVerifyCommand}" IsEnabled="{Binding !IsRepairRunning}" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="{x:Static g:ButtonNames.VerifyFiles}" Command="{Binding RunSfcVerifyCommand}" IsEnabled="{Binding !IsRepairRunning}" VerticalAlignment="Center" />
               </Grid>
             </Border>
 
@@ -375,7 +376,7 @@
                   <TextBlock Text="Quick System Image Check" Classes="lg-body" FontWeight="Medium" />
                   <TextBlock Text="Reads what Windows already knows, does not look for new damage · Admin · ~5 sec" Classes="lg-caption" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="Check Health" Command="{Binding RunDismCheckHealthCommand}" IsEnabled="{Binding !IsRepairRunning}" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="{x:Static g:ButtonNames.CheckHealth}" Command="{Binding RunDismCheckHealthCommand}" IsEnabled="{Binding !IsRepairRunning}" VerticalAlignment="Center" />
               </Grid>
             </Border>
 
@@ -388,7 +389,7 @@
                   <TextBlock Text="Deep System Image Scan" Classes="lg-body" FontWeight="Medium" />
                   <TextBlock Text="Thoroughly verifies Windows component integrity · Admin · ~2–5 min" Classes="lg-caption" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="Scan Health" Command="{Binding RunDismScanHealthCommand}" IsEnabled="{Binding !IsRepairRunning}" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="{x:Static g:ButtonNames.ScanHealth}" Command="{Binding RunDismScanHealthCommand}" IsEnabled="{Binding !IsRepairRunning}" VerticalAlignment="Center" />
               </Grid>
             </Border>
           </StackPanel>
@@ -408,7 +409,7 @@
                   <TextBlock Text="Repair Protected System Files" Classes="lg-body" FontWeight="Medium" />
                   <TextBlock Text="Replaces corrupted Windows files automatically · Admin · ~5–15 min" Classes="lg-caption" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button Grid.Column="2" Classes="lg-btn-primary lg-btn-uniform" Content="Run Repair" Command="{Binding RunSfcScanNowCommand}" IsEnabled="{Binding !IsRepairRunning}" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Classes="lg-btn-primary lg-btn-uniform" Content="{x:Static g:ButtonNames.RunRepair}" Command="{Binding RunSfcScanNowCommand}" IsEnabled="{Binding !IsRepairRunning}" VerticalAlignment="Center" />
               </Grid>
             </Border>
 
@@ -421,7 +422,7 @@
                   <TextBlock Text="Repair Windows System Image" Classes="lg-body" FontWeight="Medium" />
                   <TextBlock Text="Repairs core system files using Windows Update · Admin · ~5–15 min" Classes="lg-caption" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="Restore Image" Command="{Binding RunDismRestoreHealthCommand}" IsEnabled="{Binding !IsRepairRunning}" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="{x:Static g:ButtonNames.RestoreImage}" Command="{Binding RunDismRestoreHealthCommand}" IsEnabled="{Binding !IsRepairRunning}" VerticalAlignment="Center" />
               </Grid>
             </Border>
 
@@ -434,7 +435,7 @@
                   <TextBlock Text="Remove Outdated Update Files" Classes="lg-body" FontWeight="Medium" />
                   <TextBlock Text="Frees disk space from old Windows update backups · Admin · ~2–6 min" Classes="lg-caption" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="Clean Store" Command="{Binding RunDismCleanupCommand}" IsEnabled="{Binding !IsRepairRunning}" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="{x:Static g:ButtonNames.CleanStore}" Command="{Binding RunDismCleanupCommand}" IsEnabled="{Binding !IsRepairRunning}" VerticalAlignment="Center" />
               </Grid>
             </Border>
 
@@ -447,7 +448,7 @@
                   <TextBlock Text="Clean Windows Temp Files" Classes="lg-body" FontWeight="Medium" />
                   <TextBlock Text="Deletes old system temporary files, crash reports and shared update downloads · Admin · ~30 sec" Classes="lg-caption" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="Clean Temp" Command="{Binding RunCleanupWindowsTempCommand}" IsEnabled="{Binding !IsRepairRunning}" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="{x:Static g:ButtonNames.CleanTemp}" Command="{Binding RunCleanupWindowsTempCommand}" IsEnabled="{Binding !IsRepairRunning}" VerticalAlignment="Center" />
               </Grid>
             </Border>
 
@@ -460,7 +461,7 @@
                   <TextBlock Text="{Binding PreviousWindowsUtc, StringFormat='Remove the Previous Windows from {0:MMM d, yyyy}'}" Classes="lg-body" FontWeight="Medium" />
                   <TextBlock Text="Often 10 to 30 GB. After this you cannot go back to it. Windows deletes it by itself some time after a big update · Admin · ~2–15 min" Classes="lg-caption" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="Remove Old Windows" Command="{Binding RemovePreviousWindowsCommand}" IsEnabled="{Binding !IsRepairRunning}" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="{x:Static g:ButtonNames.RemoveOldWindows}" Command="{Binding RemovePreviousWindowsCommand}" IsEnabled="{Binding !IsRepairRunning}" VerticalAlignment="Center" />
               </Grid>
             </Border>
 
@@ -473,7 +474,7 @@
                   <TextBlock Text="Optimize System Drive (TRIM)" Classes="lg-body" FontWeight="Medium" />
                   <TextBlock Text="Keeps SSD performance fast using built-in Windows servicing · Admin · ~30 sec" Classes="lg-caption" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="Optimize Drive" Command="{Binding RunOptimizeSystemDriveCommand}" IsEnabled="{Binding !IsRepairRunning}" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="{x:Static g:ButtonNames.OptimizeDrive}" Command="{Binding RunOptimizeSystemDriveCommand}" IsEnabled="{Binding !IsRepairRunning}" VerticalAlignment="Center" />
               </Grid>
             </Border>
           </StackPanel>

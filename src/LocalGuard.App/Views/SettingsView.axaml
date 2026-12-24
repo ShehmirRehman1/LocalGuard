@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:g="using:LocalGuard.Core.Guide"
              xmlns:vm="using:LocalGuard.App.ViewModels"
              xmlns:models="using:LocalGuard.Core.Models"
              xmlns:conv="using:LocalGuard.App.Converters"
@@ -18,7 +19,7 @@
                 <LucideIcon Kind="SlidersHorizontal" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                <TextBlock Text="What to Update" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="{x:Static g:SettingNames.WhatToUpdate}" Classes="lg-body" FontWeight="Medium" />
                 <TextBlock Text="{Binding SelectedUpdateScope, Converter={x:Static conv:UpdateScopeToDescriptionConverter.Instance}, StringFormat='{}{0}. Scheduled updates follow this too.'}" Classes="lg-caption" TextWrapping="Wrap" />
               </StackPanel>
               <ComboBox Grid.Column="2" Classes="lg-combo-uniform"
@@ -40,7 +41,7 @@
                 <LucideIcon Kind="FlaskConical" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                <TextBlock Text="Also Offer Preview Versions" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="{x:Static g:SettingNames.PreviewVersions}" Classes="lg-body" FontWeight="Medium" />
                 <TextBlock Text="Preview versions are not finished and break more often. Scheduled updates install them too when this is on." Classes="lg-caption" TextWrapping="Wrap" />
               </StackPanel>
               <ToggleSwitch Grid.Column="2"
@@ -57,7 +58,7 @@
                 <LucideIcon Kind="Clock" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                <TextBlock Text="Wait Before Installing Brand-New Versions" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="{x:Static g:SettingNames.WaitForNewVersions}" Classes="lg-body" FontWeight="Medium" />
                 <TextBlock Text="Broken or tampered releases are often caught within days. Updates for Windows, browsers and known security holes never wait." Classes="lg-caption" TextWrapping="Wrap" />
               </StackPanel>
               <ComboBox Grid.Column="2" Classes="lg-combo-uniform"
@@ -79,7 +80,7 @@
                 <LucideIcon Kind="Globe" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                <TextBlock Text="Scheduled Updates on Metered Internet" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="{x:Static g:SettingNames.MeteredInternet}" Classes="lg-body" FontWeight="Medium" />
                 <TextBlock Text="Off: scheduled updates wait for an unmetered connection. They always wait while this PC runs on battery." Classes="lg-caption" TextWrapping="Wrap" />
               </StackPanel>
               <ToggleSwitch Grid.Column="2"
@@ -96,7 +97,7 @@
                 <LucideIcon Kind="Layers" Size="14" Foreground="{DynamicResource LgInfo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                <TextBlock Text="Scan History Kept" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="{x:Static g:SettingNames.ScansKept}" Classes="lg-body" FontWeight="Medium" />
                 <TextBlock Text="Number of past device checks stored locally on this PC" Classes="lg-caption" />
               </StackPanel>
               <NumericUpDown Grid.Column="2"
@@ -112,7 +113,7 @@
                 <LucideIcon Kind="Monitor" Size="14" Foreground="{DynamicResource LgTextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                <TextBlock Text="Keep Running in System Tray" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="{x:Static g:SettingNames.KeepInTray}" Classes="lg-body" FontWeight="Medium" />
                 <TextBlock Text="Hide to the notification area when closing the window" Classes="lg-caption" />
               </StackPanel>
               <ToggleSwitch Grid.Column="2"
@@ -128,7 +129,7 @@
                 <LucideIcon Kind="Shield" Size="14" Foreground="{DynamicResource LgAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                <TextBlock Text="Anonymize AI Briefs &amp; Reports" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="{x:Static g:SettingNames.Anonymize}" Classes="lg-body" FontWeight="Medium" />
                 <TextBlock Text="Hides your PC name, username paths, and local IP addresses when exporting" Classes="lg-caption" />
               </StackPanel>
               <ToggleSwitch Grid.Column="2"
@@ -144,7 +145,7 @@
                 <LucideIcon Kind="Terminal" Size="14" Foreground="{DynamicResource LgTextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                <TextBlock Text="Expand Technical Details by Default" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="{x:Static g:SettingNames.ExpandDetails}" Classes="lg-body" FontWeight="Medium" />
                 <TextBlock Text="Shows raw evidence records automatically inside finding inspectors" Classes="lg-caption" />
               </StackPanel>
               <ToggleSwitch Grid.Column="2"
@@ -160,10 +161,10 @@
                 <LucideIcon Kind="Clock" Size="14" Foreground="{DynamicResource LgSuccess}" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                <TextBlock Text="In-App Refresh While in Tray" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="{x:Static g:SettingNames.RefreshInTray}" Classes="lg-body" FontWeight="Medium" />
                 <TextBlock Text="Only runs while LocalGuard is open. It stays silent, except when attackers use a hole in one of your apps." TextWrapping="Wrap" Classes="lg-caption" />
                 <Button Classes="lg-link"
-                        Content="Manage Windows Scheduled Tasks →"
+                        Content="{x:Static g:ButtonNames.ManageScheduledTasks}"
                         HorizontalAlignment="Left"
                         Margin="0,2,0,0"
                         Command="{Binding OpenScheduledTasksCommand}" />
@@ -187,7 +188,7 @@
     <StackPanel Spacing="0">
       <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
         <TextBlock Grid.Column="0" Text="UPDATE EXCLUSIONS" Classes="lg-group-label" VerticalAlignment="Center" />
-        <Button Grid.Column="1" Classes="lg-link" Content="View all skipped, pinned &amp; excluded →" Command="{Binding OpenUpdateRulesCommand}" />
+        <Button Grid.Column="1" Classes="lg-link" Content="{x:Static g:ButtonNames.ViewAllRules}" Command="{Binding OpenUpdateRulesCommand}" />
       </Grid>
       <Border Classes="lg-inset-group">
         <StackPanel Spacing="0">
@@ -200,7 +201,7 @@
                         PlaceholderText="Pick an installed package to exclude…"
                         HorizontalAlignment="Stretch" />
               <Button Grid.Column="1" Classes="lg-btn-subtle lg-btn-uniform"
-                      Content="Add Selected"
+                      Content="{x:Static g:ButtonNames.AddSelected}"
                       Command="{Binding AddExclusionCommand}" />
             </Grid>
           </Border>
@@ -211,7 +212,7 @@
                        PlaceholderText="Type a package ID to skip (e.g., Git.Git)…"
                        Text="{Binding NewExcludePackageId}" />
               <Button Grid.Column="1" Classes="lg-btn-primary lg-btn-uniform"
-                      Content="Add Exclusion"
+                      Content="{x:Static g:ButtonNames.AddExclusion}"
                       Command="{Binding AddExclusionCommand}" />
             </Grid>
           </Border>
@@ -228,7 +229,7 @@
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <TextBlock Grid.Column="0" Text="{Binding}" VerticalAlignment="Center" Classes="lg-mono" />
                     <Button Grid.Column="1" Classes="lg-btn-danger"
-                            Content="Remove"
+                            Content="{x:Static g:ButtonNames.RemoveExclusion}"
                             Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RemoveExclusionCommand}"
                             CommandParameter="{Binding}" />
                   </Grid>
@@ -254,7 +255,7 @@
                 <TextBlock Text="Local Data Folder" Classes="lg-body" FontWeight="Medium" />
                 <TextBlock Text="{Binding DataDirectoryPath}" Classes="lg-mono" TextTrimming="CharacterEllipsis" />
               </StackPanel>
-              <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="Open Folder" Command="{Binding OpenDataFolderCommand}" VerticalAlignment="Center" />
+              <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="{x:Static g:ButtonNames.OpenFolder}" Command="{Binding OpenDataFolderCommand}" VerticalAlignment="Center" />
             </Grid>
           </Border>
 
@@ -291,20 +292,20 @@
                            TextWrapping="Wrap"
                            IsVisible="{Binding AvailableAppUpdateSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <Button Classes="lg-link"
-                        Content="View release notes on GitHub →"
+                        Content="{x:Static g:ButtonNames.ViewReleaseNotes}"
                         HorizontalAlignment="Left"
                         Margin="0,2,0,0"
                         Command="{Binding OpenAppReleaseNotesCommand}" />
               </StackPanel>
               <WrapPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button Classes="lg-btn-primary lg-btn-uniform"
-                        Content="Update Now"
+                        Content="{x:Static g:ButtonNames.UpdateNow}"
                         Command="{Binding DownloadAndInstallAppUpdateCommand}"
                         IsVisible="{Binding HasAppUpdateAvailable}"
                         IsEnabled="{Binding !IsDownloadingAppUpdate}"
                         Margin="0,0,8,0" />
                 <Button Classes="lg-btn-subtle lg-btn-uniform"
-                        Content="Check for Updates"
+                        Content="{x:Static g:ButtonNames.CheckForUpdates}"
                         Command="{Binding CheckForAppUpdatesCommand}"
                         IsEnabled="{Binding !IsCheckingAppUpdate}" />
               </WrapPanel>
@@ -317,7 +318,7 @@
                 <LucideIcon Kind="RefreshCw" Size="14" Foreground="{DynamicResource LgSuccess}" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                <TextBlock Text="Check for LocalGuard Updates During Online Scans" Classes="lg-body" FontWeight="Medium" />
+                <TextBlock Text="{x:Static g:SettingNames.CheckOwnUpdates}" Classes="lg-body" FontWeight="Medium" />
                 <TextBlock Text="Opt-in check against public GitHub Releases only when you run an Online Scan; zero telemetry." Classes="lg-caption" TextWrapping="Wrap" />
               </StackPanel>
               <ToggleSwitch Grid.Column="2"
@@ -351,8 +352,8 @@
           <Border Classes="lg-inset-row-last">
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
               <TextBox Grid.Column="0" PlaceholderText="Paste offline license key…" Text="{Binding LicenseKeyInput}" />
-              <Button Grid.Column="1" Classes="lg-btn-primary lg-btn-uniform" Content="Activate" Command="{Binding ActivateLicenseCommand}" />
-              <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="Revert Personal" Command="{Binding ClearLicenseCommand}" />
+              <Button Grid.Column="1" Classes="lg-btn-primary lg-btn-uniform" Content="{x:Static g:ButtonNames.ActivateLicense}" Command="{Binding ActivateLicenseCommand}" />
+              <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-uniform" Content="{x:Static g:ButtonNames.RevertLicense}" Command="{Binding ClearLicenseCommand}" />
             </Grid>
           </Border>
         </StackPanel>

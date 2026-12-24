@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:g="using:LocalGuard.Core.Guide"
              xmlns:vm="using:LocalGuard.App.ViewModels"
              xmlns:models="using:LocalGuard.Core.Models"
              xmlns:conv="using:LocalGuard.App.Converters"
@@ -38,7 +39,7 @@
 
           <WrapPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
             <Button Classes="lg-btn-subtle"
-                    Content="Malware Scan"
+                    Content="{x:Static g:ButtonNames.MalwareScan}"
                     AutomationProperties.Name="Defender Malware Scan"
                     Command="{Binding RunDefenderQuickScanCommand}"
                     Margin="0,0,8,0" />
@@ -47,7 +48,7 @@
                     Command="{Binding RunDefenderUpdateSignaturesCommand}">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <LucideIcon Kind="ShieldCheck" Size="13" />
-                <TextBlock Text="Update Defender" VerticalAlignment="Center" />
+                <TextBlock Text="{x:Static g:ButtonNames.UpdateDefender}" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
           </WrapPanel>
@@ -61,19 +62,19 @@
         <StackPanel Orientation="Horizontal" Spacing="2">
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Posture}"
-                  Content="Posture"
+                  Content="{x:Static g:TabNames.Posture}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Posture" />
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Advisories}"
-                  Content="Vulnerabilities"
+                  Content="{x:Static g:TabNames.Vulnerabilities}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Advisories" />
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Asr}"
-                  Content="Exploit Protection"
+                  Content="{x:Static g:TabNames.ExploitProtection}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Asr" />
           <Button Classes="lg-segment"
                   Classes.active="{Binding ActiveSubView, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=Persistence}"
-                  Content="Startup &amp; Network"
+                  Content="{x:Static g:TabNames.StartupAndNetwork}"
                   Command="{Binding SelectSubViewCommand}" CommandParameter="Persistence" />
         </StackPanel>
       </Border>
@@ -167,7 +168,7 @@
                 <TextBlock Text="Windows hides this setting from standard accounts. Run a quick Admin check to verify it."
                            Classes="lg-caption" TextWrapping="Wrap" />
                 <Button Classes="lg-btn-subtle lg-btn-compact"
-                        Content="Check with Admin"
+                        Content="{x:Static g:ButtonNames.CheckWithAdmin}"
                         HorizontalAlignment="Left"
                         Command="{Binding $parent[UserControl].((vm:SecurityViewModel)DataContext).RunPrivilegedTpmProbeCommand}" />
               </StackPanel>
@@ -182,14 +183,14 @@
             </Border>
 
             <Button Classes="lg-btn-primary"
-                    Content="Fix This Setting"
+                    Content="{x:Static g:ButtonNames.FixThisSetting}"
                     HorizontalAlignment="Stretch"
                     IsVisible="{Binding SuggestedBrokerAction, Converter={x:Static conv:NullToBoolConverter.Instance}}"
                     Command="{Binding $parent[UserControl].((vm:SecurityViewModel)DataContext).RunSecurityActionCommand}"
                     CommandParameter="{Binding}" />
 
             <Button Classes="lg-btn-subtle"
-                    Content="Undo This Change"
+                    Content="{x:Static g:ButtonNames.UndoThisChange}"
                     HorizontalAlignment="Stretch"
                     IsVisible="{Binding $parent[UserControl].((vm:SecurityViewModel)DataContext).SelectedCheckCanUndo}"
                     Command="{Binding $parent[UserControl].((vm:SecurityViewModel)DataContext).UndoSelectedCheckCommand}" />
@@ -227,8 +228,8 @@
       <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
         <TextBlock Grid.Column="0" Text="KNOWN VULNERABILITIES &amp; END-OF-LIFE" Classes="lg-group-label" VerticalAlignment="Center" />
         <WrapPanel Grid.Column="1" Orientation="Horizontal">
-          <Button Classes="lg-btn-subtle lg-btn-compact" Content="Update Security List" Command="{Binding RefreshAdvisoriesCommand}" Margin="0,0,6,0" />
-          <Button Classes="lg-btn-subtle lg-btn-compact" Content="Check Packages Online" Command="{Binding RefreshOsvAdvisoriesCommand}" />
+          <Button Classes="lg-btn-subtle lg-btn-compact" Content="{x:Static g:ButtonNames.UpdateSecurityList}" Command="{Binding RefreshAdvisoriesCommand}" Margin="0,0,6,0" />
+          <Button Classes="lg-btn-subtle lg-btn-compact" Content="{x:Static g:ButtonNames.CheckPackagesOnline}" Command="{Binding RefreshOsvAdvisoriesCommand}" />
         </WrapPanel>
       </Grid>
 
@@ -320,7 +321,7 @@
       <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
         <TextBlock Grid.Column="0" Text="EXPLOIT &amp; RANSOMWARE PROTECTION" Classes="lg-group-label" VerticalAlignment="Center" />
         <Button Grid.Column="1" Classes="lg-btn-subtle lg-btn-compact"
-                Content="Enable Audit Rules"
+                Content="{x:Static g:ButtonNames.EnableAuditRules}"
                 Command="{Binding EnableCoreAsrAuditCommand}" />
       </Grid>
 
@@ -369,11 +370,11 @@
                     </StackPanel>
                     <TextBlock Grid.Column="1" Text="{Binding StateText}" Classes="lg-body" FontWeight="SemiBold" VerticalAlignment="Center" />
                     <Panel Grid.Column="2" VerticalAlignment="Center" MinWidth="72">
-                      <Button Classes="lg-btn-subtle lg-btn-compact" Content="Turn On" IsVisible="{Binding CanTurnOn}"
+                      <Button Classes="lg-btn-subtle lg-btn-compact" Content="{x:Static g:ButtonNames.TurnOn}" IsVisible="{Binding CanTurnOn}"
                               AutomationProperties.Name="{Binding Title, StringFormat='Turn on: {0}'}"
                               Command="{Binding $parent[UserControl].((vm:SecurityViewModel)DataContext).TurnOnProtectionCommand}"
                               CommandParameter="{Binding}" />
-                      <Button Classes="lg-btn-subtle lg-btn-compact" Content="Undo" IsVisible="{Binding CanUndo}"
+                      <Button Classes="lg-btn-subtle lg-btn-compact" Content="{x:Static g:ButtonNames.Undo}" IsVisible="{Binding CanUndo}"
                               AutomationProperties.Name="{Binding Title, StringFormat='Undo: {0}'}"
                               Command="{Binding $parent[UserControl].((vm:SecurityViewModel)DataContext).UndoProtectionCommand}"
                               CommandParameter="{Binding}" />

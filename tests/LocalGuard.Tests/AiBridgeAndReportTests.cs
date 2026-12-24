@@ -267,7 +267,7 @@ public sealed class AiBridgeAndReportTests
         [
             new DiagnosticFinding
             {
-                RuleId = "path.shadow",
+                RuleId = "diagnostics.path.shadowing",
                 Category = "Environment",
                 Severity = FindingSeverity.High,
                 Title = "Shadowed command",

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:g="using:LocalGuard.Core.Guide"
              xmlns:vm="using:LocalGuard.App.ViewModels"
              xmlns:models="using:LocalGuard.Core.Models"
              xmlns:coverage="using:LocalGuard.Core.Coverage"
@@ -72,7 +73,7 @@
               <TextBlock Text="{Binding CoverageHeadlineText}" Classes="lg-body" FontWeight="Medium" />
               <TextBlock Text="{Binding CoverageDetailText}" Classes="lg-caption" TextWrapping="Wrap" />
             </StackPanel>
-            <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact" Content="See Every Check" Command="{Binding ShowEveryCheckCommand}" VerticalAlignment="Center" />
+            <Button Grid.Column="2" Classes="lg-btn-subtle lg-btn-compact" Content="{x:Static g:ButtonNames.SeeEveryCheck}" Command="{Binding ShowEveryCheckCommand}" VerticalAlignment="Center" />
           </Grid>
         </Border>
         <Expander IsVisible="{Binding IsCoverageIncomplete}" HorizontalAlignment="Stretch" AutomationProperties.Name="Checks that could not be fully done">
@@ -99,7 +100,7 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-            <Button Classes="lg-btn-subtle lg-btn-compact" Content="See Every Check" Command="{Binding ShowEveryCheckCommand}" HorizontalAlignment="Left" />
+            <Button Classes="lg-btn-subtle lg-btn-compact" Content="{x:Static g:ButtonNames.SeeEveryCheck}" Command="{Binding ShowEveryCheckCommand}" HorizontalAlignment="Left" />
           </StackPanel>
         </Expander>
       </StackPanel>
@@ -114,7 +115,7 @@
           <StackPanel Spacing="5">
             <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
               <LucideIcon Kind="Download" Size="13" Foreground="{DynamicResource LgTextMuted}" />
-              <TextBlock Text="Updates" Classes="lg-muted" />
+              <TextBlock Text="{x:Static g:ScreenNames.Updates}" Classes="lg-muted" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="6">
               <TextBlock Text="{Binding UpdatesCountText}" Classes="lg-metric-value" />
@@ -132,7 +133,7 @@
           <StackPanel Spacing="5">
             <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
               <LucideIcon Kind="Shield" Size="13" Foreground="{DynamicResource LgTextMuted}" />
-              <TextBlock Text="Security" Classes="lg-muted" />
+              <TextBlock Text="{x:Static g:ScreenNames.Security}" Classes="lg-muted" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="5">
               <TextBlock Text="{Binding SecurityPassText}" Classes="lg-metric-value" />
@@ -154,7 +155,7 @@
           <StackPanel Spacing="5">
             <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
               <LucideIcon Kind="Trash" Size="13" Foreground="{DynamicResource LgTextMuted}" />
-              <TextBlock Text="Safe Cache" Classes="lg-muted" />
+              <TextBlock Text="{x:Static g:ButtonNames.SafeCacheTile}" Classes="lg-muted" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="5">
               <TextBlock Text="{Binding CacheSizeNumberText}" Classes="lg-metric-value" />
@@ -172,7 +173,7 @@
           <StackPanel Spacing="6">
             <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
               <LucideIcon Kind="Monitor" Size="13" Foreground="{DynamicResource LgTextMuted}" />
-              <TextBlock Text="System" Classes="lg-muted" />
+              <TextBlock Text="{x:Static g:ButtonNames.SystemTile}" Classes="lg-muted" />
             </StackPanel>
             <TextBlock Text="{Binding SystemStateTitle}" Classes="lg-subhead" TextTrimming="CharacterEllipsis" />
             <TextBlock Text="{Binding SystemUptimeCaption}" Classes="lg-caption" TextTrimming="CharacterEllipsis" />
@@ -276,7 +277,7 @@
               </StackPanel>
             </Border>
 
-            <!-- Actionable Primary CTA wired via LocalGuardActionCatalog (Zero dead ends!) -->
+            <!-- Starts the fix, or opens the place where it is -->
             <Button Classes="lg-btn-primary"
                     Content="{Binding $parent[UserControl].((vm:OverviewViewModel)DataContext).SelectedFindingActionLabel}"
                     HorizontalAlignment="Stretch"

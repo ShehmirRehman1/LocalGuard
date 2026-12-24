@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:g="using:LocalGuard.Core.Guide"
              xmlns:vm="using:LocalGuard.App.ViewModels"
              x:Class="LocalGuard.App.Views.LeftoversView"
              x:DataType="vm:LeftoversViewModel">
@@ -9,7 +10,7 @@
       <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
         <TextBlock Grid.Column="0" Text="{Binding FoundTitle}" Classes="lg-group-label" VerticalAlignment="Center" />
         <Button Grid.Column="1" Classes="lg-btn-primary"
-                Content="Move Ticked Aside…"
+                Content="{x:Static g:ButtonNames.MoveTickedAside}"
                 IsVisible="{Binding HasFound}"
                 Command="{Binding MoveAsideCommand}" />
       </Grid>
@@ -56,10 +57,10 @@
                       <TextBlock Text="{Binding When}" Classes="lg-caption" />
                     </StackPanel>
                     <TextBlock Grid.Column="1" Text="{Binding Size}" Classes="lg-mono" VerticalAlignment="Center" />
-                    <Button Grid.Column="2" Classes="lg-btn-subtle" Content="Put Back" VerticalAlignment="Center"
+                    <Button Grid.Column="2" Classes="lg-btn-subtle" Content="{x:Static g:ButtonNames.PutBack}" VerticalAlignment="Center"
                             Command="{Binding $parent[UserControl].((vm:LeftoversViewModel)DataContext).PutBackCommand}"
                             CommandParameter="{Binding}" />
-                    <Button Grid.Column="3" Classes="lg-btn-danger" Content="Delete for Good…" VerticalAlignment="Center"
+                    <Button Grid.Column="3" Classes="lg-btn-danger" Content="{x:Static g:ButtonNames.DeleteForGood}" VerticalAlignment="Center"
                             Command="{Binding $parent[UserControl].((vm:LeftoversViewModel)DataContext).DeleteForGoodCommand}"
                             CommandParameter="{Binding}" />
                   </Grid>
