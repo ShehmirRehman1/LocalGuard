@@ -145,7 +145,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         [
             Home, _updatesPages, new AppsPages(Apps, Updates, _updatesPages, pictures, _shell), new StoragePages(Storage, new SpaceFinderViewModel(), _shell),
             new SecurityPages(Security, pictures, _shell, Home.ProblemsOf, updates => Updates.UpdateAsync([.. updates.Select(UpdatesViewModel.KeyOf)])), new PcPages(Pc, PathFolders, AppLists, pictures, _shell, Home.ProblemsOf),
-            new ActivityPages(Activity, Reports, new LogViewModel(logger), _shell, Security.CheckAsAdministratorAsync),
+            new ActivityPages(Activity, Reports, new LogViewModel(logger), _shell, Security.CheckAsAdministratorAsync, () => Home.Problems),
             new SettingsPages(Settings, OwnUpdate, _shell, () => (Schedule.SavedUpdate is not null, Updates.Rules.Count))
         ]);
         pictures.Changed += (_, _) =>

@@ -71,7 +71,9 @@ public sealed partial class UpdatesPages : IPageSource
         groups.AddGroup("Last updates", _updates.LastResults.Select(ResultRow), most: 4, footer: _updates.LastSummary);
         groups.AddGroup("Crash since their update", Crashing.Select((c, i) => new Row($"crash{i}", c.Name) { Picture = _pictures.For(c.Name, null), Value = $"{Words.Count(c.Crashes, "crash", "crashes")}", Path = Crash + i }), Tone.Bad);
         groups.AddGroup("Fix now", urgent.Select(RowOf), Tone.Bad);
-        groups.AddGroup(ready.Count > 0 ? "Can wait" : string.Empty, UpdateGroup.All.Where(IsShown).Select(GroupRow), ready.Count > urgent.Count ? Tone.Wait : Tone.Quiet);
+        var waiting = UpdateGroup.All.Where(g => In(g).Exists(i => UpdatesViewModel.IsReady(i) && !IsUrgent(i))).ToList();
+        groups.AddGroup("Can wait", waiting.Select(GroupRow), Tone.Wait);
+        groups.AddGroup(string.Empty, UpdateGroup.All.Where(IsShown).Except(waiting).Select(GroupRow));
         groups.Add(new Group(string.Empty,
         [
             new Row("you", TabNames.NeedYou) { Value = NeedsYouCount is > 0 and var n ? $"{n}" : "Nothing", Path = "updates/you" },
@@ -114,6 +116,10 @@ public sealed partial class UpdatesPages : IPageSource
     // Windows is always there, because its page can also ask Windows itself
     private bool IsShown(UpdateGroup group) => group == UpdateGroup.Windows || In(group).Count > 0;
 
+    /// <summary>No update in the list only means "up to date" when Windows answered.</summary>
+    private string NothingFor(UpdateGroup group) =>
+        !_updates.HasLookedOnline ? "Not looked yet" : group == UpdateGroup.Windows && WithoutAnswer.Contains("Windows Update", StringComparer.Ordinal) ? "No answer" : In(group).Count > 0 ? "Nothing to install" : "Up to date";
+
     private Row GroupRow(UpdateGroup group)
     {
         var all = In(group);
@@ -121,7 +127,7 @@ public sealed partial class UpdatesPages : IPageSource
         return new Row(group.Key, group.Name)
         {
             Icon = IconOf(group), Path = $"{Root}/{group.Key}",
-            Value = ready > 0 ? $"{ready}" : all.Count > 0 ? group == UpdateGroup.Drivers ? $"{all.Count} optional" : $"{all.Count} held back" : _updates.HasLookedOnline ? "Up to date" : "Not looked yet"
+            Value = ready > 0 ? $"{ready}" : all.Count > 0 ? group == UpdateGroup.Drivers ? $"{all.Count} optional" : $"{all.Count} held back" : NothingFor(group)
         };
     }
 
@@ -149,13 +155,13 @@ public sealed partial class UpdatesPages : IPageSource
         {
             groups.AddGroup("Optional", optional.Select(RowOf), most: 6);
             groups.AddGroup("Held back", held.Select(HeldRow), most: 6);
-            if (group == UpdateGroup.Windows) groups.Add(WindowsItself());
+            if (group == UpdateGroup.Windows) groups.Add(WindowsItself(isDone: NothingFor(group) == "Up to date"));
         }
 
         return new Page
         {
             Kind = PageKind.Hub, Title = group.Name, Groups = groups,
-            Lead = _shell.Lead(ready.Count > 0 ? Words.Count(ready.Count, "update") : _updates.HasLookedOnline ? "Up to date" : "Not looked yet"),
+            Lead = _shell.Lead(ready.Count > 0 ? Words.Count(ready.Count, "update") : NothingFor(group)),
             Buttons = isChoosing
                 ? _shell.Buttons(new PageButton("Cancel", () => Choose(null), ButtonRole.Second), _chosen.Count > 0 ? new PageButton($"{ButtonNames.UpdateSelected} ({_chosen.Count})", UpdateChosenAsync) : null)
                 : _shell.Buttons(choosable.Count > 1 ? new PageButton(ButtonNames.Select, () => Choose(group.Key), ButtonRole.Second) : null,
@@ -163,9 +169,9 @@ public sealed partial class UpdatesPages : IPageSource
         };
     }
 
-    private Group WindowsItself() => new("Windows itself",
+    private Group WindowsItself(bool isDone) => new("Windows itself",
     [
-        new Row("all", "All Windows updates") { Icon = PageIcon.Windows, Button = _shell.RowButton(ButtonNames.InstallWindowsUpdates, _updates.InstallWindowsUpdatesAsync) },
+        new Row("all", "All Windows updates") { Icon = PageIcon.Windows, Value = isDone ? "Up to date" : string.Empty, Button = isDone ? null : _shell.RowButton(ButtonNames.InstallWindowsUpdates, _updates.InstallWindowsUpdatesAsync) },
         new Row("linux", "Linux part of Windows") { Icon = PageIcon.Terminal, Button = _shell.RowButton(ButtonNames.UpdateWslKernel, _updates.UpdateLinuxPartAsync) }
     ]);
 

@@ -41,6 +41,7 @@ public sealed class NothingHiddenTests
         ["VulnerabilityAdvisoryMatch.FixState"] = "The Security page shows Remediation, which says it in words.",
         ["InstalledApplication.CanonicalId"] = "Internal name used to find duplicates.",
         ["InstalledApplication.WindowsEntries"] = "Only used to list an app once instead of twice.",
+        ["MakerUpdate.Sha256"] = "LocalGuard compares it. The question before the download says so in words.",
         ["CacheFootprintItem.Exists"] = "Folders that do not exist are not listed.",
     };
 

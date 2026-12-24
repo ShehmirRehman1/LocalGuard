@@ -137,10 +137,9 @@ public sealed partial class UpdatesPages
         };
     }
 
-    private Page HistoryPage() => new()
+    private Page HistoryPage() => _updates.History.Count == 0 ? new Page { Kind = PageKind.One, Icon = PageIcon.Update, Title = "Nothing updated yet" } : new Page
     {
         Kind = PageKind.Hub, Title = TabNames.InstalledLately,
-        Lead = _updates.History.Count == 0 ? "LocalGuard has not updated anything yet." : string.Empty,
         Groups = [.. _updates.History.GroupBy(r => r.TimestampUtc.ToLocalTime().Date).Select(day => new Group(day.Key.ToString("MMMM d", CultureInfo.InvariantCulture), day.Select(HistoryRow)) { Most = 6 })]
     };
 

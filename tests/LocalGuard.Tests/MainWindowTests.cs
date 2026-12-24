@@ -24,11 +24,23 @@ public sealed class MainWindowTests : IDisposable
     [Fact]
     public void EveryMenuEntry_OpensItsPart_AndIsMarked()
     {
-        foreach (var entry in Main.Menu.Reverse())
+        var before = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new OneThread());
+        try
         {
-            entry.Open.Execute(null);
-            Assert.Same(entry, Assert.Single(Main.Menu, m => m.IsActive));
+            foreach (var entry in Main.Menu.Reverse())
+            {
+                entry.Open.Execute(null);
+                Assert.Same(entry, Assert.Single(Main.Menu, m => m.IsActive));
+            }
         }
+        finally { SynchronizationContext.SetSynchronizationContext(before); }
+    }
+
+    /// <summary>In the app, whatever was read in the background waits until the thread of the window is free. Without this, the log refreshes the page while the test opens the next one.</summary>
+    private sealed class OneThread : SynchronizationContext
+    {
+        public override void Post(SendOrPostCallback d, object? state) { /* the thread of this test is never free */ }
     }
 
     [Fact]

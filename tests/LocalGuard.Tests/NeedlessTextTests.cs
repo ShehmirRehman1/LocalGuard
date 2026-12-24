@@ -52,8 +52,7 @@ public sealed partial class NeedlessTextTests
         "Windows did not say what is in it.",
         "Its maker offers a newer version.",
         "Windows did not say what is planned.",
-        "It started to crash after its update.",
-        "LocalGuard has not updated anything yet."
+        "It started to crash after its update."
     };
 
     [GeneratedRegex("""(?:\bLead = |\bFooter = |\bfooter: )(?<rest>[^;]{0,600})""", RegexOptions.ExplicitCapture, 2000)]

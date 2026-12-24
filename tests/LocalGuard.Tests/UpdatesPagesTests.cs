@@ -81,9 +81,10 @@ public sealed class UpdatesPagesTests : IDisposable
         var hub = _stage.At("updates");
 
         Assert.Equal("7 updates", hub.Title);
-        Assert.Equal(["Crash since their update", "Fix now", "Can wait", ""], hub.Groups.Select(g => g.Heading));
+        Assert.Equal(["Crash since their update", "Fix now", "Can wait", "", ""], hub.Groups.Select(g => g.Heading));
         Assert.Equal("Attacked", Assert.Single(hub.Groups[1].Visible).Title);
-        Assert.Equal(["Apps", "Microsoft Store", "Windows", "Drivers", "For developers"], hub.Groups[2].Visible.Select(r => r.Title));
+        Assert.Equal(["Apps", "Microsoft Store", "Windows", "For developers"], hub.Groups[2].Visible.Select(r => r.Title));
+        Assert.Equal("Drivers", Assert.Single(hub.Groups[3].Visible).Title);
         Assert.Equal(("3", "1 optional", "2"), (((Row)hub.Groups[2].Visible.First()).Value, hub.Row("Drivers")!.Value, hub.Row("For developers")!.Value));
         Assert.Equal(("4", "On", "1", "1"), (hub.Row("Need you")!.Value, hub.Row("Automatic updates")!.Value, hub.Row("Apps with a rule")!.Value, hub.Row("Installed lately")!.Value));
         Assert.Equal([ButtonNames.LookAgain, ButtonNames.UpdateAll], hub.Buttons.Select(b => b.Text));

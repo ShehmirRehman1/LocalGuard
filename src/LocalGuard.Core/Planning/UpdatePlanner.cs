@@ -153,12 +153,12 @@ public static class UpdatePlanner
                 planItem.Disposition = PlanItemDisposition.SkippedByPolicy;
                 planItem.Reason = "Its source cut off the name or the version, so LocalGuard cannot tell for certain which update this is.";
             }
-            else if (overlapSuppressedKeys.TryGetValue(normKey, out var overlapOwner))
+            else if (!IsAnotherPython(item, snapshot.SoftwareInventory.Applications) && overlapSuppressedKeys.TryGetValue(normKey, out var overlapOwner))
             {
                 planItem.Disposition = PlanItemDisposition.SkippedOverlap;
                 planItem.Reason = $"The same copy of {overlapOwner.Canonical} gets its updates from {overlapOwner.PreferredManager}.";
             }
-            else if ((onlySet is null || onlySet.Contains("WinGet")) &&
+            else if (!IsAnotherPython(item, snapshot.SoftwareInventory.Applications) && (onlySet is null || onlySet.Contains("WinGet")) &&
                      srcPrefix.Equals("Chocolatey", StringComparison.OrdinalIgnoreCase) &&
                      chocoCanonicalById.TryGetValue(trimmedId, out var canonical) &&
                      wingetCanonicalIds.Contains(canonical))
@@ -193,6 +193,21 @@ public static class UpdatePlanner
         }
 
         return plan;
+    }
+
+    /// <summary>
+    /// Python 3.13 and 3.14 stand side by side, so the updates of one do nothing for the other.
+    /// Windows has to list this version too: a package manager can still remember one that is long gone, and an update would install it again.
+    /// </summary>
+    private static bool IsAnotherPython(PendingUpdateItem item, List<InstalledApplication> apps)
+    {
+        if (LineOf(item.CurrentVersion) is not { } line) return false;
+        var pythons = apps.FindAll(a => a.CanonicalId == "python");
+        return pythons.Exists(a => a.PackageId == item.Id && IsFrom(a, item.Source)) &&
+               !pythons.Exists(a => IsFrom(a, "WinGet") && LineOf(a.Version) == line) &&
+               pythons.Exists(a => !IsFrom(a, "WinGet") && !IsFrom(a, "Chocolatey") && LineOf(a.Version) == line);
+
+        static string? LineOf(string version) => version.Split('.') is [var major, var minor, ..] ? $"{major}.{minor}" : null;
     }
 
     private static Dictionary<string, (string Canonical, string PreferredManager)> BuildOverlapSuppressedMap(

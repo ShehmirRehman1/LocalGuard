@@ -89,12 +89,16 @@ public sealed partial class SecurityPages
     private Page ClosedHoles()
     {
         var closed = Now.ClosedHoles;
+        if (closed.Count == 0)
+        {
+            var why = _security.Scan?.Coverage.WhyUnknown("SecurityPosture.ClosedHoles");
+            return new Page { Kind = PageKind.One, Icon = PageIcon.Time, Title = _security.Scan is null ? "Not looked yet" : why is null ? "No hole has gone yet" : "This is not known", Lead = why ?? string.Empty };
+        }
+
         return new Page
         {
-            Kind = PageKind.Hub, Title = closed.Count > 0 ? $"{Words.Count(closed.Sum(h => h.CveIds.Count), "hole")} gone" : "Gone in the last year",
-            Groups = [closed.Count > 0
-                ? new Group(string.Empty, closed.Select((h, i) => new Row($"{i}", h.ProductName) { Picture = _pictures.For(h.ProductName, h.ProductName), Value = $"{Words.Count(h.CveIds.Count, "hole")}, {PageParts.Ago(h.ClosedUtc)}", Path = $"{Closed}{i}" })) { Most = 10 }
-                : new Group(string.Empty, [PageParts.Empty(_security.Scan, "SecurityPosture.ClosedHoles", "None.")])]
+            Kind = PageKind.Hub, Title = $"{Words.Count(closed.Sum(h => h.CveIds.Count), "hole")} gone",
+            Groups = [new Group(string.Empty, closed.Select((h, i) => new Row($"{i}", h.ProductName) { Picture = _pictures.For(h.ProductName, h.ProductName), Value = $"{Words.Count(h.CveIds.Count, "hole")}, {PageParts.Ago(h.ClosedUtc)}", Path = $"{Closed}{i}" })) { Most = 10 }]
         };
     }
 

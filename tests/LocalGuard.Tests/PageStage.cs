@@ -107,7 +107,7 @@ internal sealed class PageStage : IDisposable
         LicensePublicKey = _licenseKey.ExportSubjectPublicKeyInfo();
         Settings = new SettingsViewModel(Db, new OfflineLicenseService(Db, LicensePublicKey), Shell, () => Did.Add("plan"));
         Reports = new ReportsViewModel(Db, Logger, Shell, () => Settings.HidesPersonalDetails, text => { Copied = text; return Task.FromResult(true); }) { OpenPath = (path, _, _) => Did.Add($"open {Path.GetFileName(path)}") };
-        ActivityPages = new ActivityPages(Activity, Reports, Log, Shell, () => Do("administrator"));
+        ActivityPages = new ActivityPages(Activity, Reports, Log, Shell, () => Do("administrator"), () => Activity.Scan is { } scan ? [.. Core.Reports.TodoList.Build(scan, null).Items] : []);
         _releases = new OwnReleases(() => OwnVersion);
         _ownUpdates = new AppUpdateService(httpHandler: _releases, currentVersionOverride: "0.7.0");
         OwnUpdate = new OwnUpdateViewModel(Db, _ownUpdates, Shell, Dir) { StartInstaller = (_, _, _) => { Did.Add("installer"); return Task.FromResult<string?>("The person said no."); } };

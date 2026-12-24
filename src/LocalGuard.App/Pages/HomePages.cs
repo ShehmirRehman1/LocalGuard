@@ -237,7 +237,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
             Buttons = _work is not null ? []
                 : fix is not null ? [new PageButton(fix.Verb, fix.Run)]
                 : item.InWindows is { } help ? [new PageButton(ButtonNames.OpenInWindows, () => actions.OpenWindows(help.Page))]
-                : place is not null ? [new PageButton($"Open {item.Place!.Tab ?? item.Place.Screen}", () => Opened?.Invoke(place))]
+                : place is not null ? [new PageButton(item.Place!.Tab == TabNames.NeedYou ? "Open List" : $"Open {item.Place.Tab ?? item.Place.Screen}", () => Opened?.Invoke(place))]
                 : []
         };
     }

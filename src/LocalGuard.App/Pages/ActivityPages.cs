@@ -1,6 +1,7 @@
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Reports;
 
 namespace LocalGuard.App.Pages;
 
@@ -20,14 +21,15 @@ public sealed partial class ActivityPages : IPageSource
     private readonly LogViewModel _log;
     private readonly Shell _shell;
     private readonly Func<Task> _checkAsAdministrator;
+    private readonly Func<IReadOnlyList<TodoItem>> _problems;
     private readonly SearchField _didSearch;
     private readonly SearchField _checkSearch;
     private readonly SearchField _logSearch;
     private bool _showsEveryAction;
 
-    public ActivityPages(ActivityViewModel activity, ReportsViewModel reports, LogViewModel log, Shell shell, Func<Task> checkAsAdministrator)
+    public ActivityPages(ActivityViewModel activity, ReportsViewModel reports, LogViewModel log, Shell shell, Func<Task> checkAsAdministrator, Func<IReadOnlyList<TodoItem>> problems)
     {
-        (_activity, _reports, _log, _shell, _checkAsAdministrator) = (activity, reports, log, shell, checkAsAdministrator);
+        (_activity, _reports, _log, _shell, _checkAsAdministrator, _problems) = (activity, reports, log, shell, checkAsAdministrator, problems);
         _didSearch = new SearchField("Search what was done", Tell);
         _checkSearch = new SearchField("Search checks", Tell);
         _logSearch = new SearchField("Search the log", Tell);
@@ -89,7 +91,7 @@ public sealed partial class ActivityPages : IPageSource
     // ---- what changed
 
     /// <summary>Problems one by one, apps only as numbers.</summary>
-    private static List<Row> ShortChanges(SnapshotDiff diff)
+    private List<Row> ShortChanges(SnapshotDiff diff)
     {
         List<Row> rows = [.. ProblemRows(diff.NewFindings, "new", "New", Tone.Wait), .. ProblemRows(diff.ResolvedFindings, "solved", "Solved", Tone.Good)];
         void Add(string id, string title, int count)
@@ -105,8 +107,13 @@ public sealed partial class ActivityPages : IPageSource
         return rows;
     }
 
-    private static IEnumerable<Row> ProblemRows(IEnumerable<DiagnosticFinding> findings, string id, string value, Tone tone) =>
-        findings.Select((f, i) => new Row($"{id}{i}", f.Title) { Value = value, Tone = tone, Path = Changes });
+    private IEnumerable<Row> ProblemRows(IEnumerable<DiagnosticFinding> findings, string id, string value, Tone tone) =>
+        findings.Select((f, i) => ProblemOf(f) is { } open
+            ? new Row($"{id}{i}", open.Title) { Value = value, Tone = tone, Path = HomePages.PathOf(open) }
+            : new Row($"{id}{i}", f.Title) { Value = value, Tone = tone, Path = value.Length > 0 ? Changes : null });
+
+    /// <summary>The same problem has the same name and the same page everywhere, as long as it is there.</summary>
+    private TodoItem? ProblemOf(DiagnosticFinding finding) => _problems().FirstOrDefault(p => p.Id == finding.RuleId);
 
     private Page ChangesPage()
     {
@@ -117,10 +124,10 @@ public sealed partial class ActivityPages : IPageSource
         };
     }
 
-    private static List<Group> LongChanges(SnapshotDiff diff)
+    private List<Group> LongChanges(SnapshotDiff diff)
     {
         List<Group> groups = [];
-        groups.AddGroup("New", diff.NewFindings.Select((f, i) => new TextRow($"{i}", f.Title)), Tone.Wait, most: 6);
+        groups.AddGroup("New", ProblemRows(diff.NewFindings, "new", string.Empty, Tone.Quiet), Tone.Wait, most: 6);
         groups.AddGroup("Solved", diff.ResolvedFindings.Select((f, i) => new TextRow($"{i}", f.Title)), Tone.Good, most: 6);
         groups.AddGroup("Apps updated", diff.UpdatedApplications.Select((a, i) => new Row($"{i}", a.Name) { Value = $"{a.PreviousVersion} → {a.CurrentVersion}" }), most: 6, detail: $"{diff.UpdatedApplications.Count}");
         groups.AddGroup("Apps added", diff.AddedApplications.Select((a, i) => new Row($"{i}", a.Name) { Value = $"{a.Version} · {SourceNames.Of(a.Source)}" }), most: 6, detail: $"{diff.AddedApplications.Count}");

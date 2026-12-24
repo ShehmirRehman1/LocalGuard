@@ -88,6 +88,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **A full Recycle Bin** can be emptied from the first Storage page.
 - **Services can be switched off through Windows:** each one has a button that opens the right window of Windows.
 - **Plain dates and names** for drivers, planned tasks, network adapters, AI tools and drive encryption, in place of the raw words of Windows.
+- **"Up to date" needs an answer:** when Windows Update did not answer, its row says so instead of "Up to date". When it did, there is no button to install nothing.
+- **Python versions side by side** each get their own updates. An update of 3.13 used to be held back when 3.14 came from another package manager.
+- **A check that found a problem leads to it,** and a new problem under Activity has the same name and page as on Home.
 - **The command line** shows arrows and dashes instead of question marks.
 - *Settings > What to Update* always explained *Only security fixes*, whatever was chosen.
 - **The line at the top says what LocalGuard waits for:** it was empty during uninstalls and some updates.

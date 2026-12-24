@@ -40,13 +40,13 @@ public static class BrokerErrorTranslator
 
         if (raw.Contains("not found alongside the application", StringComparison.OrdinalIgnoreCase))
         {
-            return "The security helper (LocalGuard.Broker) is missing from the app folder. Reinstall or rebuild LocalGuard to restore elevated actions.";
+            return "A part of LocalGuard is missing. Install LocalGuard again.";
         }
 
         // Strip verbose Windows process start paths so raw developer file paths never leak into user toasts
         if (raw.Contains("An error occurred trying to start process", StringComparison.OrdinalIgnoreCase))
         {
-            return "Could not launch the Administrator helper for this action. Approve the Windows permission prompt and try again.";
+            return "This needs permission, and its helper did not start. Try again and choose Yes when Windows asks.";
         }
 
         return raw.Length > 180 ? raw[..177] + "…" : raw;

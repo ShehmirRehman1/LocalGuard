@@ -22,7 +22,7 @@ public sealed class UxRedesignRegressionTests
         var friendly = BrokerErrorTranslator.ToUserMessage(BrokerActionId.DismCheckHealth, rawError);
         Assert.DoesNotContain(".exe", friendly, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("C:\\Users", friendly, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Administrator helper", friendly, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("choose Yes when Windows asks", friendly, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

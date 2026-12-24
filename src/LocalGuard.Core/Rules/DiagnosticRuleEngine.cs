@@ -543,7 +543,7 @@ public static class DiagnosticRuleEngine
                 RuleId = "maintenance.cache.large",
                 Category = "Maintenance",
                 Severity = FindingSeverity.Low,
-                Title = $"{diagnostics.TotalReclaimableCacheMb / 1024.0:F2} GB of caches and old temporary files",
+                Title = $"{diagnostics.TotalReclaimableCacheMb / 1024.0:0.#} GB of caches and old temporary files",
                 PlainSummary = "Browsers, apps and tools keep copies of things they can download again. Deleting them frees space without touching your apps, sign-ins or documents.",
                 TechnicalDetails = string.Join(Environment.NewLine,
                     diagnostics.CacheFootprints.Where(c => c.IsSafeCache && c.Exists)
