@@ -67,7 +67,8 @@ internal static class OldFileCleanup
         }
     }
 
-    private static bool TryDelete(string path, DateTime cutoff)
+    /// <summary>The last check before a file is gone: it must really be at this place, not be a link, and still be old.</summary>
+    internal static bool TryDelete(string path, DateTime cutoff)
     {
         try
         {

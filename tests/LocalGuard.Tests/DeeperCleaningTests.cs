@@ -264,6 +264,31 @@ public sealed class DeeperCleaningTests : IDisposable
         }, places);
     }
 
+    /// <summary>Between finding a file and deleting it, somebody could put a link in its way. The open file tells where it really is.</summary>
+    [WindowsFact]
+    public void HelperCleaning_ChecksTheOpenFileOnceMoreBeforeDeleting()
+    {
+        var cutoff = DateTime.UtcNow.AddDays(-7);
+        var old = Put("real", "old.txt");
+        var fresh = Put("real", "new.txt");
+        MakeOld(old, 20);
+        var link = Path.Combine(_root, "way");
+        using (var made = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", ["/c", "mklink", "/J", link, Path.Combine(_root, "real")]) { CreateNoWindow = true, RedirectStandardOutput = true })!) made.WaitForExit();
+
+        Assert.False(OldFileCleanup.TryDelete(Path.Combine(link, "old.txt"), cutoff)); // reached through a link
+        Assert.False(OldFileCleanup.TryDelete(link, DateTime.MaxValue)); // a link itself
+        Assert.False(OldFileCleanup.TryDelete(fresh, cutoff)); // no longer old
+        Assert.True(File.Exists(old));
+        Assert.True(File.Exists(fresh));
+        Assert.True(Directory.Exists(link));
+        Directory.Delete(link);
+
+        var real = Path.Combine(FileHandles.RealPath(Path.Combine(_root, "real")), "old.txt");
+        using (new FileStream(real, FileMode.Open, FileAccess.Read, FileShare.Read)) Assert.Equal((0, 1), OldFileCleanup.DeleteFile(real, TimeSpan.FromDays(7)));
+        Assert.Equal((1, 0), OldFileCleanup.DeleteFile(real, TimeSpan.FromDays(7)));
+        Assert.Equal((0, 0), OldFileCleanup.DeleteFile(real, TimeSpan.FromDays(7))); // nothing there any more
+    }
+
     /// <summary>An unpacked file keeps the date it had in the archive. Seen on a two hour old Windows, where 304 MB counted as older than a week.</summary>
     [Fact]
     public void AFileUnpackedToday_IsNotOld_HoweverOldItsContentIs()

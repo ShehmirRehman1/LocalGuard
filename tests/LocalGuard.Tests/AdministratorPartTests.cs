@@ -101,6 +101,93 @@ public sealed class AdministratorPartTests
     }
 
     [WindowsFact]
+    public void LookingAtTheWindowsImage_DoesNotRepairIt()
+    {
+        Assert.Contains("CheckHealth", BrokerCommands.ResolveCommand(BrokerActionId.DismCheckHealth, null, null, null).Args[^1], StringComparison.Ordinal);
+        Assert.Contains("ScanHealth", BrokerCommands.ResolveCommand(BrokerActionId.DismScanHealth, null, null, null).Args[^1], StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(BrokerActionId.ScheduleScanTask, "--headless-scan", "--headless-update")]
+    [InlineData(BrokerActionId.ScheduleUnattendedUpdateTask, "--headless-update", "--headless-scan")]
+    public void AScheduledScan_NeverUpdatesAnything(BrokerActionId action, string does, string doesNot)
+    {
+        var script = BrokerCommands.ScheduleScript(action, @"C:\Program Files\LocalGuard\LocalGuard.App.exe", "DAILY@09:30");
+        Assert.Contains(does, script, StringComparison.Ordinal);
+        Assert.DoesNotContain(doesNot, script, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(BrokerActionId.ChocoInstallPackage, null, "install git -y --limit-output")]
+    [InlineData(BrokerActionId.ChocoInstallPackage, "1.2", "install git --version 1.2 -y --limit-output")]
+    [InlineData(BrokerActionId.ChocoUpgradePackage, null, "upgrade git -y --limit-output")]
+    [InlineData(BrokerActionId.ChocoRollbackPackage, "1.2", "upgrade git --version 1.2 --allow-downgrade -y --limit-output")]
+    [InlineData(BrokerActionId.ChocoUninstallPackage, null, "uninstall git -y --limit-output")]
+    public void Chocolatey_GetsExactlyThisCommand(BrokerActionId action, string? version, string arguments) =>
+        Assert.Equal(arguments, string.Join(' ', ChocolateyCommands.Arguments(action, "git", version)));
+
+    [Theory]
+    [InlineData(BrokerActionId.AptUpgradePackage, "apt-get", "install -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold -- curl")]
+    [InlineData(BrokerActionId.AptRollbackPackage, "apt-get", "install -y --allow-downgrades -- curl=8.1")]
+    [InlineData(BrokerActionId.AptRemovePackage, "apt-get", "remove -y -- curl")]
+    [InlineData(BrokerActionId.DnfUpgradePackage, "dnf", "upgrade -y -- curl")]
+    [InlineData(BrokerActionId.DnfRollbackPackage, "dnf", "downgrade -y -- curl-8.1")]
+    [InlineData(BrokerActionId.DnfRemovePackage, "dnf", "remove -y -- curl")]
+    [InlineData(BrokerActionId.PacmanUpgradePackage, "pacman", "-S --noconfirm -- curl")]
+    [InlineData(BrokerActionId.PacmanRemovePackage, "pacman", "-R --noconfirm -- curl")]
+    [InlineData(BrokerActionId.SnapRefreshPackage, "snap", "refresh -- curl")]
+    [InlineData(BrokerActionId.SnapRevertPackage, "snap", "revert -- curl")]
+    [InlineData(BrokerActionId.SnapRemovePackage, "snap", "remove -- curl")]
+    public void OnLinux_TheNameComesAfterTheEndOfTheOptions(BrokerActionId action, string program, string arguments)
+    {
+        var (file, args, extraEnv, supported, _) = BrokerCommands.ForLinux(action, "curl", "8.1");
+        Assert.True(supported);
+        Assert.StartsWith("/", file, StringComparison.Ordinal);
+        Assert.EndsWith("/" + program, file, StringComparison.Ordinal);
+        Assert.Equal(arguments, string.Join(' ', args));
+        Assert.Equal(program == "apt-get" ? "noninteractive" : null, extraEnv?["DEBIAN_FRONTEND"]); // apt must not stop and wait for an answer
+    }
+
+    [Fact]
+    public void OnLinux_WindowsActionsDoNotExist() => Assert.False(BrokerCommands.ForLinux(BrokerActionId.SfcScanNow, null, null).Supported);
+
+    [Theory]
+    [InlineData("..")]
+    [InlineData(".")]
+    [InlineData(@"..\..\Windows")]
+    [InlineData("a/b")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void ADriverBackup_AlwaysStaysInItsOwnFolder(string? name)
+    {
+        var parent = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "LocalGuard", "driver-backups");
+        var folder = BrokerCommands.ResolveDriverBackupDirectory(name);
+        Assert.Equal(parent, Path.GetDirectoryName(folder));
+        Assert.StartsWith("drivers-", Path.GetFileName(folder), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AListWithoutTokenOrSteps_AndUnknownActions_AreRefused()
+    {
+        var good = Step("a", BrokerActionId.SfcVerifyOnly);
+        Assert.True(BrokerRequestRules.ValidateBatch(List(good)).IsValid);
+        foreach (var bad in new[]
+        {
+            new BrokerBatchRequest { SessionToken = "", Steps = [good] },
+            new BrokerBatchRequest { SessionToken = "  ", Steps = [good] },
+            List(),
+            List(good, Step("b", (BrokerActionId)9999))
+        })
+        {
+            var (ok, problem) = BrokerRequestRules.ValidateBatch(bad);
+            Assert.False(ok);
+            Assert.False(string.IsNullOrWhiteSpace(problem));
+        }
+
+        Assert.False(BrokerRequestRules.ValidateRequest(new BrokerRequest { Action = (BrokerActionId)9999 }).IsValid);
+    }
+
+    [WindowsFact]
     public void ALinuxUpdateInsideWindows_PassesTheNameAsOneArgument()
     {
         var (_, args, _, supported, _) = BrokerCommands.ResolveCommand(BrokerActionId.WslDistroUpdate, "Ubuntu-24.04", null, null);
@@ -148,7 +235,9 @@ public sealed class AdministratorPartTests
         Assert.Empty(ran);
         Assert.False(result.Succeeded);
         Assert.Equal((0, 2), (result.CompletedCount, result.FailedCount));
-        Assert.Equal("Error", Assert.Single(events).EventType);
+        var said = Assert.Single(events);
+        Assert.Equal(("Error", false, 2), (said.EventType, said.Succeeded, said.ExitCode));
+        Assert.Contains("step #2", said.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -207,8 +296,10 @@ public sealed class AdministratorPartTests
     public async Task CancelledBeforeTheStart_RunsNothing()
     {
         var ran = new List<BrokerActionId>();
-        var result = await BrokerExecutor.ExecuteBatchAsync(List(Step("a", BrokerActionId.SfcVerifyOnly)), null, Work(ran), new CancellationToken(canceled: true));
+        var events = new List<BrokerStreamEvent>();
+        var result = await BrokerExecutor.ExecuteBatchAsync(List(Step("a", BrokerActionId.SfcVerifyOnly)), events.Add, Work(ran), new CancellationToken(canceled: true));
         Assert.Empty(ran);
+        Assert.Equal(("Error", "a", "Cancelled before running a.", false), (events[0].EventType, events[0].StepId, events[0].Message, events[0].Succeeded));
         Assert.True(result.Cancelled);
         Assert.False(result.Succeeded);
         Assert.Empty(result.StepResults);

@@ -106,31 +106,12 @@ internal static class BrokerCommands
                         ? (wingetExe, WingetCommands.Arguments(action, targetId!, targetVersion, installerType), null, true, null)
                         : (null, [], null, false, "Trusted winget.exe installation was not found.");
                 case BrokerActionId.ChocoInstallPackage:
-                {
-                    var chocoExe = TrustedProgramLocator.ResolveTrustedChoco();
-                    if (chocoExe is null) return (null, [], null, false, "Chocolatey was not found, or its folder does not belong to the administrators.");
-                    return string.IsNullOrWhiteSpace(targetVersion)
-                        ? (chocoExe, ["install", targetId!, "-y", "--limit-output"], null, true, null)
-                        : (chocoExe, ["install", targetId!, "--version", targetVersion, "-y", "--limit-output"], null, true, null);
-                }
                 case BrokerActionId.ChocoUpgradePackage:
-                {
-                    var chocoExe = TrustedProgramLocator.ResolveTrustedChoco();
-                    if (chocoExe is null) return (null, [], null, false, "Chocolatey was not found, or its folder does not belong to the administrators.");
-                    return (chocoExe, ["upgrade", targetId!, "-y", "--limit-output"], null, true, null);
-                }
                 case BrokerActionId.ChocoRollbackPackage:
-                {
-                    var chocoExe = TrustedProgramLocator.ResolveTrustedChoco();
-                    if (chocoExe is null) return (null, [], null, false, "Chocolatey was not found, or its folder does not belong to the administrators.");
-                    return (chocoExe, ["upgrade", targetId!, "--version", targetVersion!, "--allow-downgrade", "-y", "--limit-output"], null, true, null);
-                }
                 case BrokerActionId.ChocoUninstallPackage:
-                {
-                    var chocoExe = TrustedProgramLocator.ResolveTrustedChoco();
-                    if (chocoExe is null) return (null, [], null, false, "Chocolatey was not found, or its folder does not belong to the administrators.");
-                    return (chocoExe, ["uninstall", targetId!, "-y", "--limit-output"], null, true, null);
-                }
+                    return TrustedProgramLocator.ResolveTrustedChoco() is { } chocoExe
+                        ? (chocoExe, ChocolateyCommands.Arguments(action, targetId!, targetVersion), null, true, null)
+                        : (null, [], null, false, "Chocolatey was not found, or its folder does not belong to the administrators.");
                 case BrokerActionId.PowerShellUpdateModule:
                     return ForModule(targetId!, PowerShellModuleScripts.Update(targetId!), powershellExe);
                 case BrokerActionId.PowerShellRollbackModule:
@@ -149,17 +130,10 @@ internal static class BrokerCommands
                          "if command -v apt-get >/dev/null; then DEBIAN_FRONTEND=noninteractive apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold; elif command -v dnf >/dev/null; then dnf upgrade -y; elif command -v pacman >/dev/null; then pacman -Syu --noconfirm; else echo 'No supported package manager found in distro'; exit 1; fi"],
                         null, true, null);
                 case BrokerActionId.ScheduleScanTask:
-                {
-                    var appExe = TrustedProgramLocator.ResolveAppExecutablePath();
-                    if (appExe is null) return (null, [], null, false, "Could not locate LocalGuard.App.exe in a verified install directory.");
-                    return (powershellExe, ["-NoProfile", "-Command", BrokerSchedule.BuildScheduleScript(appExe, targetId, unattendedUpdate: false)], null, true, null);
-                }
                 case BrokerActionId.ScheduleUnattendedUpdateTask:
-                {
-                    var appExe = TrustedProgramLocator.ResolveAppExecutablePath();
-                    if (appExe is null) return (null, [], null, false, "Could not locate LocalGuard.App.exe in a verified install directory.");
-                    return (powershellExe, ["-NoProfile", "-Command", BrokerSchedule.BuildScheduleScript(appExe, targetId, unattendedUpdate: true)], null, true, null);
-                }
+                    return TrustedProgramLocator.ResolveAppExecutablePath() is { } appExe
+                        ? (powershellExe, ["-NoProfile", "-Command", ScheduleScript(action, appExe, targetId)], null, true, null)
+                        : (null, [], null, false, "Could not locate LocalGuard.App.exe in a verified install directory.");
                 case BrokerActionId.RemoveScheduledScanTask:
                     return (schtasksExe, ["/Delete", "/TN", @"LocalGuard\ScheduledScan", "/F"], null, true, null);
                 case BrokerActionId.RemoveAutoUpdateTask:
@@ -194,32 +168,37 @@ internal static class BrokerCommands
             };
         }
 
-        if (OperatingSystem.IsLinux())
-        {
-            var aptEnv = new Dictionary<string, string>(StringComparer.Ordinal) { ["DEBIAN_FRONTEND"] = "noninteractive" };
-            var aptGet = TrustedProgramLocator.ResolveFirstExisting(["/usr/bin/apt-get", "/bin/apt-get"]) ?? "/usr/bin/apt-get";
-            var dnf = TrustedProgramLocator.ResolveFirstExisting(["/usr/bin/dnf", "/bin/dnf"]) ?? "/usr/bin/dnf";
-            var pacman = TrustedProgramLocator.ResolveFirstExisting(["/usr/bin/pacman", "/bin/pacman"]) ?? "/usr/bin/pacman";
-            var snap = TrustedProgramLocator.ResolveFirstExisting(["/usr/bin/snap", "/snap/bin/snap"]) ?? "/usr/bin/snap";
-
-            return action switch
-            {
-                BrokerActionId.AptUpgradePackage => (aptGet, ["install", "-y", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "--", targetId!], aptEnv, true, null),
-                BrokerActionId.AptRollbackPackage => (aptGet, ["install", "-y", "--allow-downgrades", "--", $"{targetId}={targetVersion}"], aptEnv, true, null),
-                BrokerActionId.AptRemovePackage => (aptGet, ["remove", "-y", "--", targetId!], aptEnv, true, null),
-                BrokerActionId.DnfUpgradePackage => (dnf, ["upgrade", "-y", "--", targetId!], null, true, null),
-                BrokerActionId.DnfRollbackPackage => (dnf, ["downgrade", "-y", "--", $"{targetId}-{targetVersion}"], null, true, null),
-                BrokerActionId.DnfRemovePackage => (dnf, ["remove", "-y", "--", targetId!], null, true, null),
-                BrokerActionId.PacmanUpgradePackage => (pacman, ["-S", "--noconfirm", "--", targetId!], null, true, null),
-                BrokerActionId.PacmanRemovePackage => (pacman, ["-R", "--noconfirm", "--", targetId!], null, true, null),
-                BrokerActionId.SnapRefreshPackage => (snap, ["refresh", "--", targetId!], null, true, null),
-                BrokerActionId.SnapRevertPackage => (snap, ["revert", "--", targetId!], null, true, null),
-                BrokerActionId.SnapRemovePackage => (snap, ["remove", "--", targetId!], null, true, null),
-                _ => (null, [], null, false, null)
-            };
-        }
+        if (OperatingSystem.IsLinux()) return ForLinux(action, targetId, targetVersion);
 
         return (null, [], null, false, null);
+    }
+
+    internal static string ScheduleScript(BrokerActionId action, string appExe, string? schedule) =>
+        BrokerSchedule.BuildScheduleScript(appExe, schedule, unattendedUpdate: action == BrokerActionId.ScheduleUnattendedUpdateTask);
+
+    internal static (string? File, string[] Args, IReadOnlyDictionary<string, string>? ExtraEnv, bool Supported, string? Error) ForLinux(BrokerActionId action, string? targetId, string? targetVersion)
+    {
+        var aptEnv = new Dictionary<string, string>(StringComparer.Ordinal) { ["DEBIAN_FRONTEND"] = "noninteractive" };
+        var aptGet = TrustedProgramLocator.ResolveFirstExisting(["/usr/bin/apt-get", "/bin/apt-get"]) ?? "/usr/bin/apt-get";
+        var dnf = TrustedProgramLocator.ResolveFirstExisting(["/usr/bin/dnf", "/bin/dnf"]) ?? "/usr/bin/dnf";
+        var pacman = TrustedProgramLocator.ResolveFirstExisting(["/usr/bin/pacman", "/bin/pacman"]) ?? "/usr/bin/pacman";
+        var snap = TrustedProgramLocator.ResolveFirstExisting(["/usr/bin/snap", "/snap/bin/snap"]) ?? "/usr/bin/snap";
+
+        return action switch
+        {
+            BrokerActionId.AptUpgradePackage => (aptGet, ["install", "-y", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "--", targetId!], aptEnv, true, null),
+            BrokerActionId.AptRollbackPackage => (aptGet, ["install", "-y", "--allow-downgrades", "--", $"{targetId}={targetVersion}"], aptEnv, true, null),
+            BrokerActionId.AptRemovePackage => (aptGet, ["remove", "-y", "--", targetId!], aptEnv, true, null),
+            BrokerActionId.DnfUpgradePackage => (dnf, ["upgrade", "-y", "--", targetId!], null, true, null),
+            BrokerActionId.DnfRollbackPackage => (dnf, ["downgrade", "-y", "--", $"{targetId}-{targetVersion}"], null, true, null),
+            BrokerActionId.DnfRemovePackage => (dnf, ["remove", "-y", "--", targetId!], null, true, null),
+            BrokerActionId.PacmanUpgradePackage => (pacman, ["-S", "--noconfirm", "--", targetId!], null, true, null),
+            BrokerActionId.PacmanRemovePackage => (pacman, ["-R", "--noconfirm", "--", targetId!], null, true, null),
+            BrokerActionId.SnapRefreshPackage => (snap, ["refresh", "--", targetId!], null, true, null),
+            BrokerActionId.SnapRevertPackage => (snap, ["revert", "--", targetId!], null, true, null),
+            BrokerActionId.SnapRemovePackage => (snap, ["remove", "--", targetId!], null, true, null),
+            _ => (null, [], null, false, null)
+        };
     }
 
     public static string ResolveDriverBackupDirectory(string? slug)
