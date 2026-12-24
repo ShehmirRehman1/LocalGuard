@@ -18,6 +18,9 @@ public sealed class CliInvocation
     public bool Unattended { get; set; }
     public bool Online { get; set; }
     public bool Notify { get; set; }
+
+    /// <summary>Opened by LocalGuard's own installer after an update.</summary>
+    public bool IsAfterUpdate { get; set; }
     public bool Cleanup { get; set; }
     public MaintenanceProfile Profile { get; set; } = MaintenanceProfile.Balanced;
     public List<string> OnlySources { get; set; } = [];
@@ -72,6 +75,7 @@ public static class CliCommandParser
             else if (arg.Equals("--yes", StringComparison.OrdinalIgnoreCase) || arg.Equals("-y", StringComparison.OrdinalIgnoreCase)) inv.Yes = true;
             else if (arg.Equals("--online", StringComparison.OrdinalIgnoreCase)) inv.Online = true;
             else if (arg.Equals("--notify", StringComparison.OrdinalIgnoreCase)) inv.Notify = true;
+            else if (arg.Equals("--updated", StringComparison.OrdinalIgnoreCase)) inv.IsAfterUpdate = true;
             else if (arg.Equals("--cleanup", StringComparison.OrdinalIgnoreCase)) inv.Cleanup = true;
             else if (arg.Equals("--profile", StringComparison.OrdinalIgnoreCase))
             {

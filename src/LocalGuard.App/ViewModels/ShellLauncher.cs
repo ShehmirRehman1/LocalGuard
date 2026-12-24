@@ -276,44 +276,6 @@ internal static class ShellLauncher
         return true;
     }
 
-    internal static bool LaunchVerifiedInstaller(
-        string? installerPath,
-        string? allowedUpdatesDir,
-        string? expectedSha256,
-        out string? error)
-    {
-        if (!TryValidateVerifiedInstallerPath(installerPath, allowedUpdatesDir, out var fullPath, out error))
-        {
-            return false;
-        }
-
-        try
-        {
-            // The file sits in a user-writable folder while the confirmation is open, so check it again and keep it
-            // locked against changes until Windows has started it.
-            using var verified = OpenIfHashMatches(fullPath!, expectedSha256);
-            if (verified is null)
-            {
-                error = "The installer changed after it was verified. Download it again.";
-                return false;
-            }
-
-            using var proc = Process.Start(new ProcessStartInfo
-            {
-                FileName = fullPath!,
-                UseShellExecute = true
-            });
-            error = null;
-            return true;
-        }
-        catch (Exception ex)
-        {
-            RunContext.Log.Error("ShellLauncher", "An installer could not be started", ex);
-            error = ex.Message;
-            return false;
-        }
-    }
-
     internal static FileStream? OpenIfHashMatches(string path, string? expectedSha256)
     {
         if (string.IsNullOrWhiteSpace(expectedSha256)) return null;

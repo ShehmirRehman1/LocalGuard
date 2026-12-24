@@ -71,16 +71,16 @@ public sealed class ElevationTrustTests : IDisposable
     }
 
     [Fact]
-    public void Installer_ChangedAfterVerification_IsNotLaunched()
+    public async Task Installer_ChangedAfterVerification_IsNotLaunched()
     {
         var path = Path.Combine(_dir, "LocalGuard-Setup-9.9.9-win-x64.exe");
-        File.WriteAllText(path, "verified bytes");
-        var hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
-        File.WriteAllText(path, "swapped bytes!");
+        await File.WriteAllTextAsync(path, "verified bytes");
+        var hash = Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(path)));
+        await File.WriteAllTextAsync(path, "swapped bytes!");
 
-        Assert.False(ShellLauncher.LaunchVerifiedInstaller(path, _dir, hash, out var error));
-        Assert.Contains("changed", error, StringComparison.OrdinalIgnoreCase);
-        Assert.False(ShellLauncher.LaunchVerifiedInstaller(path, _dir, null, out _));
+        Assert.Contains("changed", await OwnInstaller.StartAsync(path, _dir, hash), StringComparison.OrdinalIgnoreCase);
+        Assert.NotNull(await OwnInstaller.StartAsync(path, _dir, null));
+        Assert.NotNull(await OwnInstaller.StartAsync(path, Path.Combine(_dir, "other"), hash));
     }
 
     [Fact]

@@ -112,7 +112,7 @@ For notifications LocalGuard registers its name with Windows for this account on
 | `marketplace.visualstudio.com` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public VS Code extension metadata POST |
 | `proxy.golang.org` | `PackageRegistryHttpClient.cs` | User-triggered online update check — public Go module `@latest` GET |
 | `api.github.com` | `AppUpdateService.cs` | Opt-in *Check for Updates* (or opt-in Online Scan toggle) — public GitHub Releases metadata GET (zero device/user identifiers, 8s timeout, 2 MB cap) |
-| `github.com` / `objects.githubusercontent.com` / `release-assets.githubusercontent.com` | `AppUpdateService.cs` | Explicit user click on *Download & Install* only — downloads `checksums.txt` + `LocalGuard-Setup-X.Y.Z-win-x64.exe`, strictly verified with SHA-256 after download and again, with the file locked, right before launch |
+| `github.com` / `objects.githubusercontent.com` / `release-assets.githubusercontent.com` | `AppUpdateService.cs` | Explicit user click on *Update Now* only — downloads `checksums.txt` + `LocalGuard-Setup-X.Y.Z-win-x64.exe`, strictly verified with SHA-256 after download and again right before launch. The file stays locked until the installer has its permission |
 | The maker's own server, named in the confirmation window (for example `download.kde.org` or `github.com`) | `MakerUpdateService.cs` | Explicit user click on *Download and Open* only — anonymous HTTPS GET of the one installer named in the signed list (2 GB cap). The maker sees a normal download from your internet address. Nothing about the PC or its apps is sent |
 
 ### How the Daily Security List Is Made

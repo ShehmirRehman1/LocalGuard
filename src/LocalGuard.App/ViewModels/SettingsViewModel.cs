@@ -117,15 +117,19 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         ApplyTheme();
     }
 
-    /// <summary>Starts the downloaded installer and returns what went wrong, or null.</summary>
-    internal Func<string, string, string?, string?> StartInstaller { get; init; } = (file, folder, sha256) =>
-        ShellLauncher.LaunchVerifiedInstaller(file, folder, sha256, out var problem) ? null : problem ?? "Windows gave no reason.";
+    /// <summary>Starts the downloaded installer. Returns what went wrong, or null when it is ready and waits for LocalGuard to close.</summary>
+    internal Func<string, string, string?, Task<string?>> StartInstaller { get; init; } = OwnInstaller.StartAsync;
 
     /// <summary>Ends LocalGuard, because an installer cannot replace the files of a running program.</summary>
     internal Action? CloseForInstaller { get; set; }
 
     /// <summary>True while a check or an update runs, which must not be cut off.</summary>
     internal Func<bool> IsWorking { get; set; } = () => false;
+
+    /// <summary>Keeps other work from starting while the installer waits. False when something is running already.</summary>
+    internal Func<bool> TryBegin { get; set; } = () => true;
+
+    internal Action End { get; set; } = () => { };
 
     partial void OnSelectedProfileChanged(MaintenanceProfile value)
     {
@@ -344,13 +348,12 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 
         if (IsWorking())
         {
-            AppUpdateStatusText = "LocalGuard is still working. Update it when that is done.";
-            _onNotify?.Invoke(AppUpdateStatusText, ToastSeverity.Info);
+            SayStillWorking();
             return;
         }
 
         IsDownloadingAppUpdate = true;
-        AppUpdateStatusText = $"Downloading & verifying LocalGuard v{release.LatestVersion}…";
+        AppUpdateStatusText = $"Downloading LocalGuard {release.LatestVersion}…";
         try
         {
             var updatesDir = Path.Combine(DataDirectoryPath, "Updates");
@@ -363,38 +366,46 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            AppUpdateStatusText = $"SHA-256 verified for v{release.LatestVersion}. Ready to install.";
+            AppUpdateStatusText = $"LocalGuard {release.LatestVersion} is downloaded and checked.";
 
             var spec = new ActionConfirmationSpec
             {
-                Title = $"Install LocalGuard v{release.LatestVersion}",
+                Title = $"Update LocalGuard to {release.LatestVersion}",
                 Target = release.InstallerFileName ?? $"LocalGuard v{release.LatestVersion}",
                 Safety = SafetyClassification.Elevated,
-                WhatChanges = "Replaces the program files of LocalGuard. LocalGuard closes, and the installer offers to open it again.",
+                WhatChanges = "Replaces the program files of LocalGuard. LocalGuard closes, a small window shows the progress, and LocalGuard opens again.",
                 WhatStaysUntouched = "Your reports, logs and saved setup lists. History and settings stay too, unless the new version stores them in another way. Then they start again empty.",
                 ElevationNote = "Administrator (UAC) prompt · ~30 seconds",
                 AdminPromptNote = AdminPrompt.ForFile(download.VerifiedFilePath),
                 UndoNote = "Previous installers remain available on GitHub Releases.",
-                ConfirmVerb = "Run Verified Installer"
+                ConfirmVerb = "Update LocalGuard"
             };
 
             var confirmed = _onConfirmSpec is not null && await _onConfirmSpec(spec);
             if (!confirmed)
             {
-                AppUpdateStatusText = $"Verified installer saved; installation cancelled (v{release.LatestVersion}).";
+                AppUpdateStatusText = $"LocalGuard was not updated. {release.LatestVersion} is still available.";
                 _setShellStatus(AppUpdateStatusText);
                 return;
             }
 
-            if (StartInstaller(download.VerifiedFilePath, updatesDir, download.ActualSha256) is { } launchErr)
+            if (!TryBegin())
             {
-                AppUpdateStatusText = $"Could not launch installer: {launchErr}";
+                SayStillWorking();
+                return;
+            }
+
+            AppUpdateStatusText = "Windows asks for your permission. LocalGuard closes when you choose Yes.";
+            if (await StartInstaller(download.VerifiedFilePath, updatesDir, download.ActualSha256) is { } launchErr)
+            {
+                End();
+                AppUpdateStatusText = $"LocalGuard was not updated. {launchErr}";
                 _setShellStatus(AppUpdateStatusText);
                 _onNotify?.Invoke(AppUpdateStatusText, ToastSeverity.Error);
                 return;
             }
 
-            AppUpdateStatusText = $"Launched verified installer for LocalGuard v{release.LatestVersion}.";
+            AppUpdateStatusText = $"LocalGuard {release.LatestVersion} is being installed.";
             _setShellStatus(AppUpdateStatusText);
             _db.AppendAudit(new AuditRecord
             {
@@ -412,6 +423,12 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         {
             IsDownloadingAppUpdate = false;
         }
+    }
+
+    private void SayStillWorking()
+    {
+        AppUpdateStatusText = "LocalGuard is still working. Update it when that is done.";
+        _onNotify?.Invoke(AppUpdateStatusText, ToastSeverity.Info);
     }
 
     [RelayCommand]

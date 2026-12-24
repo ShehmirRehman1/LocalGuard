@@ -242,13 +242,14 @@
         <Border Grid.Row="2" Classes="lg-status-banner" IsVisible="{Binding IsAppUpdateBannerVisible}">
           <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
             <LucideIcon Grid.Column="0" Kind="Download" Size="14" Foreground="{DynamicResource LgAccent}" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="1" Text="{Binding AppUpdateBannerText}"
+            <TextBlock Grid.Column="1" Text="{Binding Settings.AppUpdateStatusText}"
                        Classes="lg-muted" Foreground="{DynamicResource LgTextPrimary}"
                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
             <Button Grid.Column="2" Classes="lg-btn-primary lg-btn-compact"
-                    AutomationProperties.Name="View available LocalGuard update"
-                    Content="View Update"
-                    Command="{Binding OpenAppUpdatesInSettingsCommand}"
+                    AutomationProperties.Name="Update LocalGuard now"
+                    Content="Update Now"
+                    Command="{Binding Settings.DownloadAndInstallAppUpdateCommand}"
+                    IsEnabled="{Binding !Settings.IsDownloadingAppUpdate}"
                     VerticalAlignment="Center" />
             <Button Grid.Column="3" Classes="lg-btn-ghost"
                     AutomationProperties.Name="Dismiss update banner"

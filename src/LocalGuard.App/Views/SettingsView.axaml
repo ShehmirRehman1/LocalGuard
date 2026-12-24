@@ -280,7 +280,7 @@
               </StackPanel>
               <WrapPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button Classes="lg-btn-primary lg-btn-uniform"
-                        Content="Download &amp; Install"
+                        Content="Update Now"
                         Command="{Binding DownloadAndInstallAppUpdateCommand}"
                         IsVisible="{Binding HasAppUpdateAvailable}"
                         IsEnabled="{Binding !IsDownloadingAppUpdate}"

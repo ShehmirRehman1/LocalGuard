@@ -552,6 +552,20 @@ public sealed partial class AppUpdateService : IDisposable
         return fullFilePath.StartsWith(dirWithSep, comparison);
     }
 
+    /// <summary>Deletes installers of LocalGuard that did their work. Other files in the folder stay.</summary>
+    public static void RemoveInstallers(string folder)
+    {
+        try
+        {
+            if (!Directory.Exists(folder)) return;
+            foreach (var file in Directory.EnumerateFiles(folder).Where(f => IsSafeInstallerFileName(Path.GetFileName(f).Replace(".part", string.Empty, StringComparison.Ordinal))).ToList()) File.Delete(file);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            RunContext.Log.Warn("AppUpdate", "An old installer could not be deleted", ex);
+        }
+    }
+
     private void TryDeleteFile(string path)
     {
         try

@@ -138,7 +138,7 @@ Release dates come from each package source, so a publisher could state a wrong 
 | Log of every scan, check, command, internet request and change, kept 90 days | Tested |
 | AI brief: a summary for an assistant, with names and local paths removed by default | Tested |
 | Command line: scan, update, preview, filter, clean, notify | Tested |
-| Update LocalGuard itself, with a file fingerprint check | Proven live from 0.6.9 to 0.7.0 |
+| Update LocalGuard itself with one click, with a file fingerprint check. It closes only when the installer has permission, and opens again by itself | Proven live with a rehearsal from 0.7.0 to a test version, also with the permission refused |
 
 ## Privacy and safety
 

@@ -73,7 +73,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _commandPaletteQuery = string.Empty;
     [ObservableProperty] private CommandPaletteItem? _selectedPaletteItem;
     [ObservableProperty] private bool _isAppUpdateBannerVisible;
-    [ObservableProperty] private string _appUpdateBannerText = string.Empty;
 
     public ObservableCollection<CommandPaletteItem> FilteredPaletteItems { get; } = [];
 
@@ -165,11 +164,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             onNotify: (msg, sev) => NotifyToast(msg, sev),
             onAppUpdateAvailable: res =>
             {
-                AppUpdateBannerText = res.StatusMessage;
-                IsAppUpdateBannerVisible = true;
+                IsAppUpdateBannerVisible = res.IsUpdateAvailable;
             });
 
         Settings.IsWorking = () => Volatile.Read(ref _busyGate) != 0;
+        Settings.TryBegin = TryAcquireBusy;
+        Settings.End = ReleaseBusy;
         Updates.ReloadRules();
 
         Diagnostics = new DiagnosticsViewModel(
@@ -680,11 +680,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    [RelayCommand]
-    private void OpenAppUpdatesInSettings()
+    /// <summary>LocalGuard was opened again by its own installer.</summary>
+    public void ReportOwnUpdate()
     {
-        IsAppUpdateBannerVisible = false;
-        Navigate("Settings");
+        AppUpdateService.RemoveInstallers(Path.Combine(LocalGuardDb.GetDefaultDataDirectory(), "Updates"));
+        var text = $"LocalGuard was updated to version {AppVersionInfo.CurrentVersion}.";
+        _db.AppendAudit(new AuditRecord { Source = "AppUpdates", Action = "OwnUpdateFinished", Target = AppVersionInfo.CurrentVersion, Reason = "Opened again by its own installer", Result = "Succeeded", VerificationStatus = "Verified", Details = text });
+        NotifyToast(text, ToastSeverity.Success);
     }
 
     [RelayCommand]

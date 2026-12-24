@@ -100,6 +100,7 @@ public partial class App : Application
             desktop.MainWindow = win;
             desktop.Exit += (_, _) => DisposeRuntimeResources();
             AttachTrayAndBackgroundTimer(desktop, win, mainVm, logger);
+            if (LocalGuard.Core.Models.CliCommandParser.Parse(desktop.Args ?? []).IsAfterUpdate) Dispatcher.UIThread.Post(mainVm.ReportOwnUpdate, DispatcherPriority.Background);
             if (OperatingSystem.IsWindows()) _showRequests = ShowRequest.Listen(ShowRequest.Name, () => Dispatcher.UIThread.Post(() => ShowWindow(win)));
             Dispatcher.UIThread.UnhandledException += (_, e) =>
             {
