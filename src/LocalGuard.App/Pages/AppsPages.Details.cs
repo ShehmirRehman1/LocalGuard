@@ -17,8 +17,8 @@ public sealed partial class AppsPages
     private Page Twice()
     {
         List<Group> groups = [];
-        groups.AddGroup("They get in each other's way", Inventory.Overlaps.Where(o => o.IsConflict).Select(CopiesRow), Tone.Wait, most: 6);
-        groups.AddGroup("Harmless", Inventory.Overlaps.Where(o => !o.IsConflict).Select(CopiesRow), most: 6);
+        groups.AddGroup("They get in each other's way", Inventory.Overlaps.Where(o => o.IsConflict).Select(CopiesRow), Tone.Wait);
+        groups.AddGroup("Harmless", Inventory.Overlaps.Where(o => !o.IsConflict).Select(CopiesRow));
         return new Page
         {
             Kind = PageKind.Hub, Title = TabNames.Duplicates, Groups = groups,
@@ -55,7 +55,7 @@ public sealed partial class AppsPages
         groups.AddGroup("Moved aside", left.SetAside.OrderByDescending(s => s.Info.SetAsideUtc).Select(s => new Row(s.Id, s.Info.AppName)
         {
             Picture = _pictures.For(s.Info.AppName, null), Value = LeftoversViewModel.Describe(s.Info.Kind), Path = Aside + s.Id
-        }), most: 6);
+        }));
         return new Page
         {
             Kind = PageKind.One, Icon = PageIcon.Leftovers, Groups = groups,

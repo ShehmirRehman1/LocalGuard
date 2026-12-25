@@ -68,7 +68,7 @@ public sealed partial class UpdatesPages : IPageSource
         var ready = _updates.Ready();
         var urgent = ready.Where(IsUrgent).ToList();
         List<Group> groups = [];
-        groups.AddGroup("Last updates", Results.Select(ResultRow), most: 4, footer: _updates.LastSummary);
+        groups.AddGroup("Last updates", Results.Select(ResultRow), footer: _updates.LastSummary);
         groups.AddGroup("Crash since their update", Crashing.Select(c => new Row($"crash {c.Key}", c.Item.Name) { Picture = _pictures.For(c.Item.Name, null), Value = $"{Words.Count(c.Item.Crashes, "crash", "crashes")}", Path = Crash + c.Key }), Tone.Bad);
         groups.AddGroup("Fix now", urgent.Select(RowOf), Tone.Bad);
         var waiting = UpdateGroup.All.Where(g => In(g).Exists(i => UpdatesViewModel.IsReady(i) && !IsUrgent(i))).ToList();
@@ -152,11 +152,11 @@ public sealed partial class UpdatesPages : IPageSource
         List<MaintenancePlanItem> choosable = [.. ready, .. optional];
 
         List<Group> groups = [];
-        groups.AddGroup(string.Empty, isChoosing ? choosable.Select(TickOf) : ready.Select(RowOf), most: 12);
+        groups.AddGroup(string.Empty, isChoosing ? choosable.Select(TickOf) : ready.Select(RowOf));
         if (!isChoosing)
         {
-            groups.AddGroup("Optional", optional.Select(RowOf), most: 6);
-            groups.AddGroup("Held back", held.Select(HeldRow), most: 6);
+            groups.AddGroup("Optional", optional.Select(RowOf));
+            groups.AddGroup("Held back", held.Select(HeldRow));
             if (group == UpdateGroup.Windows) groups.Add(WindowsItself(isDone: NothingFor(group) == "Up to date"));
         }
 

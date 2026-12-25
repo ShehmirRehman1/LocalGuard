@@ -32,10 +32,10 @@ public sealed partial class UpdatesPages
         groups.AddGroup("Failed", stuck.Where(i => i.Disposition == PlanItemDisposition.KeepsFailing).Select(i => HeldRow(i, ButtonNames.TryAgain)), Tone.Wait);
         groups.AddGroup("Uninstall and install again", stuck.Where(i => i.Disposition == PlanItemDisposition.NeedsFreshInstall).Select(HeldRow));
         var byHand = unwatched.Where(a => a.Reason == UncoveredReason.NewerExists).ToList();
-        groups.AddGroup("Update them yourself", byHand.Select(UncoveredRow), most: 6, footer:
+        groups.AddGroup("Update them yourself", byHand.Select(UncoveredRow), footer:
             "Look for updates in the menu of the app, often under Help.");
-        groups.AddGroup("Not watched", unwatched.Where(a => a.Reason is not (UncoveredReason.UpToDate or UncoveredReason.NewerExists)).Select(UncoveredRow), most: 5);
-        groups.AddGroup("Up to date, but they update themselves", unwatched.Where(a => a.Reason == UncoveredReason.UpToDate).Select(UncoveredRow), most: 5);
+        groups.AddGroup("Not watched", unwatched.Where(a => a.Reason is not (UncoveredReason.UpToDate or UncoveredReason.NewerExists)).Select(UncoveredRow));
+        groups.AddGroup("Up to date, but they update themselves", unwatched.Where(a => a.Reason == UncoveredReason.UpToDate).Select(UncoveredRow));
 
         return new Page
         {
@@ -135,8 +135,8 @@ public sealed partial class UpdatesPages
         var leftOut = _updates.SourcesLeftOut;
         var here = _sources.Where(s => asked.Contains(ScanCheckCatalog.UpdatePrefix + s.Id)).ToList();
         List<Group> groups = [];
-        groups.AddGroup("On this PC", here.Select(SwitchOf), most: 10);
-        groups.AddGroup(here.Count > 0 ? "Not found here" : string.Empty, _sources.Except(here).Select(SwitchOf), most: here.Count > 0 ? 3 : 0);
+        groups.AddGroup("On this PC", here.Select(SwitchOf));
+        groups.AddGroup(here.Count > 0 ? "Not found here" : string.Empty, _sources.Except(here).Select(SwitchOf));
         return new Page { Kind = PageKind.Hub, Title = TabNames.UpdateSources, Groups = groups };
 
         SwitchRow SwitchOf(UpdateSource source) => new(source.Id, source.Name, !leftOut.Contains(source.Id, StringComparer.OrdinalIgnoreCase), on => _updates.UseSource(source.Id, on));

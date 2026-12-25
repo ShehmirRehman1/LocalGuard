@@ -17,10 +17,10 @@ internal static class PageParts
     }, severity >= FindingSeverity.High ? Tone.Bad : severity == FindingSeverity.Medium ? Tone.Wait : Tone.Quiet);
 
     /// <summary>Adds the group unless it would be empty.</summary>
-    public static void AddGroup(this List<Group> groups, string heading, IEnumerable<Row> rows, Tone sign = Tone.Quiet, int most = 0, string footer = "", string detail = "")
+    public static void AddGroup(this List<Group> groups, string heading, IEnumerable<Row> rows, Tone sign = Tone.Quiet, string footer = "", string detail = "")
     {
         var all = rows.ToList();
-        if (all.Count > 0) groups.Add(new Group(heading, all) { Sign = sign, Most = most, Footer = footer, Detail = detail });
+        if (all.Count > 0) groups.Add(new Group(heading, all) { Sign = sign, Footer = footer, Detail = detail });
     }
 
     /// <summary>While something runs, its Stop button takes the place of all others.</summary>

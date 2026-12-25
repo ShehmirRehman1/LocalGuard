@@ -18,8 +18,8 @@ public sealed partial class SecurityPages
     {
         var (holes, coverage) = (OpenHoles, Now.HoleCoverage);
         List<Group> groups = [];
-        groups.AddGroup("Used in attacks", holes.Where(h => h.Item.ExploitedCveIds.Count > 0).Select(HoleRow), Tone.Bad, most: 6);
-        groups.AddGroup("Known", holes.Where(h => h.Item.ExploitedCveIds.Count == 0).OrderByDescending(h => h.Item.AttackLikelihood ?? 0).ThenByDescending(h => h.Item.Severity).Select(HoleRow), Tone.Wait, most: 6);
+        groups.AddGroup("Used in attacks", holes.Where(h => h.Item.ExploitedCveIds.Count > 0).Select(HoleRow), Tone.Bad);
+        groups.AddGroup("Known", holes.Where(h => h.Item.ExploitedCveIds.Count == 0).OrderByDescending(h => h.Item.AttackLikelihood ?? 0).ThenByDescending(h => h.Item.Severity).Select(HoleRow), Tone.Wait);
 
         List<Row> list = [new("list", "List of known holes") { Icon = PageIcon.List, Value = coverage is null ? "Not here yet" : PageParts.Ago(coverage.ListGeneratedUtc), Tone = coverage?.IsOutdated(DateTimeOffset.UtcNow) == true ? Tone.Wait : Tone.Quiet, Button = _shell.RowButton(ButtonNames.UpdateSecurityList, _security.UpdateHoleListAsync) }];
         list.Add(new Row("packages", "Developer packages") { Icon = PageIcon.Terminal, Button = _shell.RowButton(ButtonNames.CheckPackagesOnline, _security.CheckPackagesOnlineAsync) });
@@ -81,8 +81,8 @@ public sealed partial class SecurityPages
     {
         var coverage = Now.HoleCoverage ?? new HoleCoverage();
         List<Group> groups = [];
-        groups.AddGroup("Not in the list", coverage.AppsWithoutData.Order(StringComparer.CurrentCultureIgnoreCase).Select((a, i) => new Row($"{i}", AppNames.Shown(a)) { Picture = _pictures.For(a, a), Path = AppsPages.PathOf(a, _security.Scan?.SoftwareInventory) }), most: 8, detail: $"{coverage.AppsWithoutData.Count}");
-        groups.AddGroup("Their version could not be read", coverage.AppsWithUnreadableVersion.Order(StringComparer.CurrentCultureIgnoreCase).Select((a, i) => new Row($"{i}", AppNames.Shown(a)) { Picture = _pictures.For(a, a), Path = AppsPages.PathOf(a, _security.Scan?.SoftwareInventory) }), most: 8);
+        groups.AddGroup("Not in the list", coverage.AppsWithoutData.Order(StringComparer.CurrentCultureIgnoreCase).Select((a, i) => new Row($"{i}", AppNames.Shown(a)) { Picture = _pictures.For(a, a), Path = AppsPages.PathOf(a, _security.Scan?.SoftwareInventory) }), detail: $"{coverage.AppsWithoutData.Count}");
+        groups.AddGroup("Their version could not be read", coverage.AppsWithUnreadableVersion.Order(StringComparer.CurrentCultureIgnoreCase).Select((a, i) => new Row($"{i}", AppNames.Shown(a)) { Picture = _pictures.For(a, a), Path = AppsPages.PathOf(a, _security.Scan?.SoftwareInventory) }));
         return new Page { Kind = PageKind.Hub, Title = "Could not be checked", Groups = groups };
     }
 
@@ -98,7 +98,7 @@ public sealed partial class SecurityPages
         return new Page
         {
             Kind = PageKind.Hub, Title = $"{Words.Count(closed.Sum(h => h.Item.CveIds.Count), "hole")} gone",
-            Groups = [new Group(string.Empty, closed.Select(h => new Row(h.Key, h.Item.ProductName) { Picture = _pictures.For(h.Item.ProductName, h.Item.ProductName), Value = $"{Words.Count(h.Item.CveIds.Count, "hole")}, {PageParts.Ago(h.Item.ClosedUtc)}", Path = Closed + h.Key })) { Most = 10 }]
+            Groups = [new Group(string.Empty, closed.Select(h => new Row(h.Key, h.Item.ProductName) { Picture = _pictures.For(h.Item.ProductName, h.Item.ProductName), Value = $"{Words.Count(h.Item.CveIds.Count, "hole")}, {PageParts.Ago(h.Item.ClosedUtc)}", Path = Closed + h.Key }))]
         };
     }
 

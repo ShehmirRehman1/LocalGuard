@@ -104,7 +104,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
 
     private Page Home()
     {
-        List<Group> groups = [.. ProblemGroups(Problems, Problems.Any(p => p.Urgency == TodoUrgency.FixNow) ? 4 : 7)];
+        List<Group> groups = [.. ProblemGroups(Problems)];
         if (LocalGuardRows() is { Count: > 0 } own) groups.Add(new Group("LocalGuard", own));
         if (Problems.Count == 0 && _scan is { } scan) groups.Add(new Group(string.Empty, FactsOf(scan)));
 
@@ -147,11 +147,11 @@ public sealed class HomePages(HomeActions actions) : IPageSource
         var n => $"{n} things are not known yet"
     };
 
-    private List<Group> ProblemGroups(IReadOnlyList<TodoItem> problems, int most = 4)
+    private List<Group> ProblemGroups(IReadOnlyList<TodoItem> problems)
     {
         List<Group> groups = [];
         groups.AddGroup("Fix now", problems.Where(p => p.Urgency == TodoUrgency.FixNow).Select(RowOf), Tone.Bad);
-        groups.AddGroup("Can wait", problems.Where(p => p.Urgency == TodoUrgency.FixSoon).Select(RowOf), Tone.Later, most: most);
+        groups.AddGroup("Can wait", problems.Where(p => p.Urgency == TodoUrgency.FixSoon).Select(RowOf), Tone.Later);
         return groups;
     }
 
@@ -180,7 +180,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
     {
         List<Group> groups = [];
         if (NotKnown.Count > 0) groups.Add(new Group("Not known yet", NotKnown.Select(RowOf)));
-        if (_todo.SmallHints.Count > 0) groups.Add(new Group("Small hints", Hints.Select(h => new Row(h.Key, h.Item.Title) { Path = Hint + h.Key })) { Most = 5 });
+        if (_todo.SmallHints.Count > 0) groups.Add(new Group("Small hints", Hints.Select(h => new Row(h.Key, h.Item.Title) { Path = Hint + h.Key })));
         if (_scan?.TrendReport is { } trends)
         {
             groups.Add(trends.Indicators.Count == 0
@@ -221,7 +221,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
         if (_todo.Items.FirstOrDefault(i => i.Id == id) is not { } item) return Solved();
         var fix = FixFor(item);
         List<Group> groups = [];
-        if (id == "coverage.gaps") groups.Add(new Group("Not known yet", _scan!.Coverage.Gaps.Select(g => new TextRow(g.Id, $"{g.Title}: {g.Reason}"))) { Most = 5 });
+        if (id == "coverage.gaps") groups.Add(new Group("Not known yet", _scan!.Coverage.Gaps.Select(g => new TextRow(g.Id, $"{g.Title}: {g.Reason}"))));
         var place = item.InWindows is null ? ElsewherePath(item.Place) : null;
         var steps = item.InWindows?.Steps ?? (place is null ? item.Steps : TodoList.StepsAtThePlace(item));
         if (fix is null && steps.Count > 0) groups.Add(new Group("What to do", steps.Select((step, i) => new TextRow($"{i}", step, steps.Count > 1 ? i + 1 : null))));

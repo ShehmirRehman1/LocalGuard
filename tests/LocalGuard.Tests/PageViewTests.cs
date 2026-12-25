@@ -40,13 +40,27 @@ public sealed class PageViewTests
     });
 
     [Fact]
-    public Task AClickOnARow_OpensItsPage_AndBackReturns() => Shown(s =>
+    public Task AClickOnAList_OpensItsPage_AndBackReturns() => Shown(s =>
     {
         s.Open("hub");
-        s.Click(s.Named<Button>("Kestrel, 131 to 132"));
-        Assert.Equal("hub/kestrel", s.Pages.Path);
+        s.Click(s.Named<Button>("Update rules"));
+        Assert.Equal("options", s.Pages.Path);
         s.Pages.BackCommand.Execute(null);
         Assert.Equal("hub", s.Pages.Path);
+    });
+
+    [Fact]
+    public Task AClickOnOneThing_OpensItBelowItsRow() => Shown(s =>
+    {
+        s.Open("hub");
+        var row = s.Named<Button>("Kestrel, 131 to 132");
+        var next = s.TopLeft(s.Named<Button>("Papyrus, 3.1 to 3.2")).Y;
+        s.Click(row);
+        Assert.Equal("hub", s.Pages.Path);
+        var lead = s.Seen<TextBlock>().Single(t => t.Text == "A newer version closes 2 security holes.");
+        Assert.InRange(s.TopLeft(lead).Y, s.TopLeft(row).Y + row.Bounds.Height, s.TopLeft(s.Named<Button>("Papyrus, 3.1 to 3.2")).Y);
+        s.Click(s.Named<Button>("Kestrel, 131 to 132"));
+        Assert.Equal(next, s.TopLeft(s.Named<Button>("Papyrus, 3.1 to 3.2")).Y);
     });
 
     /// <summary>The theme put a grey box behind the words of our buttons.</summary>
@@ -80,6 +94,7 @@ public sealed class PageViewTests
     [Fact]
     public Task ALongName_IsCut_AndPushesNothingOut() => Shown(s =>
     {
+        s.Window.Width = 828; // the smallest
         s.Open("hub");
         var name = s.Seen<TextBlock>().Single(t => t.Text?.StartsWith("A very long name", StringComparison.Ordinal) == true);
         Assert.True(name.TextLayout.TextLines[0].HasCollapsed);
@@ -94,6 +109,84 @@ public sealed class PageViewTests
         s.Source.KestrelIsDone = true;
         s.Settle();
         Assert.Equal("Papyrus, 3.1 to 3.2", AutomationProperties.GetName((Control)s.Window.FocusManager!.GetFocusedElement()!));
+    });
+
+    /// <summary>A click changes the page, and the marker of the keyboard then appeared in the corner of the row.</summary>
+    [Fact]
+    public Task AfterAClick_NoRowIsMarkedForTheKeyboard() => Shown(s =>
+    {
+        s.Open("options");
+        s.Click(s.Named<ToggleButton>("Update by itself"));
+        s.Source.KestrelIsDone = true;
+        s.Settle();
+        var focused = (Control)s.Window.FocusManager!.GetFocusedElement()!;
+        Assert.Equal("Update by itself", AutomationProperties.GetName(focused)); // the keyboard goes on from here
+        Assert.DoesNotContain(":focus-visible", focused.Classes);
+    });
+
+    [Fact]
+    public Task AfterAKey_TheRowStaysMarked() => Shown(s =>
+    {
+        s.Open("hub");
+        s.Named<Button>("Papyrus, 3.1 to 3.2").Focus(NavigationMethod.Tab);
+        s.Source.KestrelIsDone = true;
+        s.Settle();
+        Assert.Contains(":focus-visible", ((Control)s.Window.FocusManager!.GetFocusedElement()!).Classes);
+    });
+
+    /// <summary>In a big window the button stood near the middle, because it followed the list.</summary>
+    [Theory]
+    [InlineData(828)]
+    [InlineData(1168)]
+    [InlineData(1650)]
+    [InlineData(2300)]
+    public Task TheWayBack_IsInTheCorner_HoweverBigTheWindowIs(int width) => Shown(s =>
+    {
+        s.Window.Width = width;
+        s.Open("hub");
+        s.Pages.Open("options");
+        s.Settle(TimeSpan.FromSeconds(0.4));
+        Assert.Equal(32, s.TopLeft(s.Seen<Button>().Single(b => b.Classes.Contains("back"))).X);
+    });
+
+    [Fact]
+    public Task AListUsesMoreOfABigWindow() => Shown(s =>
+    {
+        double WidthAt(int window)
+        {
+            s.Window.Width = window;
+            s.Open("hub");
+            return s.Seen<Border>().First(b => b.Classes.Contains("lg-panel")).Bounds.Width;
+        }
+
+        Assert.Equal(828 - 64, WidthAt(828));
+        Assert.InRange(WidthAt(1650), 1000, 1200);
+    });
+
+    [Theory]
+    [InlineData(1200, false)]
+    [InlineData(560, true)]
+    public Task ShowMore_IsOnlyThere_WhenThePageDoesNotFit(int height, bool isThere) => Shown(s =>
+    {
+        s.Window.Height = height;
+        s.Open("hub");
+        Assert.Equal(isThere, s.Seen<Button>().Any(b => b.Classes.Contains("more")));
+        s.Window.Height = 1200; // a window that grows shows the rest by itself
+        s.Settle();
+        Assert.DoesNotContain(s.Seen<Button>(), b => b.Classes.Contains("more"));
+    });
+
+    /// <summary>What fits is counted and not measured, so the count has to be near the truth.</summary>
+    [Theory]
+    [InlineData("hub")]
+    [InlineData("options")]
+    [InlineData("hub/kestrel")]
+    public Task TheCountedHeight_IsTheDrawnHeight(string path) => Shown(s =>
+    {
+        s.Window.Height = 1600;
+        s.Open(path);
+        var drawn = s.Seen<StackPanel>().Single(p => p.Classes.Contains("lg-page")).Bounds.Height;
+        Assert.InRange(s.Pages.Current!.Height - drawn, -24, 24);
     });
 
     [Fact]
@@ -130,7 +223,6 @@ public sealed class PageViewTests
         Assert.InRange(s.TopLeft(title).Y - underBack, 24, 400);
         Assert.InRange(s.TopLeft(s.Window.GetVisualDescendants().OfType<ScrollViewer>().First()).Y - underBack, 0, 40); // rows never slide below it
         Assert.Equal(Brush("LgTextPrimary"), back.Foreground); // as easy to read as a title
-        if (s.Pages.Current!.IsHub) Assert.InRange(s.TopLeft(back).X - s.TopLeft(title).X, -1, 1); // one line down the page
     });
 
     [Fact]
@@ -337,7 +429,7 @@ public sealed class PageViewTests
                         new Row("tuba", "Tuba") { Icon = PageIcon.Sound, Busy = "Installing" },
                         new Row("long", "A very long name that nobody would ever give to an app but somebody did it anyway") { Icon = PageIcon.Archive, Value = "1.0 to 2.0", Path = "hub/kestrel" },
                         new Row("a", "Atlas") { Icon = PageIcon.Apps, Path = "hub/kestrel" }, new Row("b", "Drum") { Icon = PageIcon.Apps, Path = "hub/kestrel" }
-                    ]) { Most = 4, Detail = "6" },
+                    ]) { Detail = "6" },
                     new Group(string.Empty, [new Row("rules", "Update rules") { Icon = PageIcon.Settings, Path = "options" }, new Row("web", "Release notes") { Icon = PageIcon.Web, Outside = () => Did = "web" }]) { Footer = "Updates come from the makers of the apps." }
                 ]
             },
@@ -348,7 +440,7 @@ public sealed class PageViewTests
             },
             "options" => new Page
             {
-                Kind = PageKind.Hub, Title = "Options",
+                Kind = PageKind.Hub, Title = "Options", Lead = KestrelIsDone ? "Changed" : string.Empty,
                 Groups =
                 [
                     new Group("Automatic", [new SwitchRow("auto", "Update by itself", false, on => Did = $"auto {on}") { Icon = PageIcon.Update }, new SwitchRow("tell", "Tell me about holes", true, _ => { }), new ChoiceRow("wait", "Wait before updating", ["No wait", "3 days"], "3 days", _ => { })]),

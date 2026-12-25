@@ -4,9 +4,27 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace LocalGuard.App.Pages;
 
+/// <summary>What a click on a row leads to.</summary>
+internal enum Opening
+{
+    /// <summary>The row says all there is.</summary>
+    Nothing,
+
+    /// <summary>One thing, which unfolds below the row.</summary>
+    Here,
+
+    /// <summary>A list, or a page to type into. It gets the window for itself.</summary>
+    APage
+}
+
 /// <summary>One line of a page: a name, what is known about it, and what a person can do.</summary>
 public partial class Row(string id, string title) : ObservableObject
 {
+    /// <summary>What a click on the row unfolded below it, or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOpen), nameof(InsideTitle), nameof(HasInsideTitle), nameof(InsideButtons), nameof(HasInsideButtons))]
+    private Page? _inside;
+
     public string Id { get; } = id;
     public string Title { get; } = title;
     public PageIcon? Icon { get; init; }
@@ -14,6 +32,10 @@ public partial class Row(string id, string title) : ObservableObject
     /// <summary>The picture of an installed app. Goes before <see cref="Icon"/>.</summary>
     public IImage? Picture { get; init; }
     public string Value { get; init; } = string.Empty;
+
+    /// <summary>One small line below the title that says what it is.</summary>
+    public string Note { get; init; } = string.Empty;
+    public bool HasNote => Note.Length > 0;
     public Tone Tone { get; init; }
 
     /// <summary>A bit higher, for what is urgent.</summary>
@@ -34,21 +56,49 @@ public partial class Row(string id, string title) : ObservableObject
     public bool HasValue => Value.Length > 0 && !IsBusy;
     public bool IsBusy => Busy.Length > 0;
     public bool IsDone => Tone == Tone.Good && !IsBusy;
-    public bool CanOpen => Path is not null || Outside is not null;
+    public bool CanOpen => Path is not null ? Opens is not Opening.Nothing : Outside is not null;
+
+    /// <summary>True when a click unfolds the thing below its row, false when it opens another page.</summary>
+    public bool OpensHere => Path is not null && Opens is Opening.Here;
+    public bool IsOpen => Inside is not null;
+
+    /// <summary>Its place on the page, so that it is open again when the page is described again.</summary>
+    internal string Key { get; set; } = string.Empty;
+
+    /// <summary>Asked only for rows that are drawn, because the answer describes a page.</summary>
+    internal Func<string, Opening>? Asks { get; set; }
+
+    private Opening Opens => Path is null ? Opening.Nothing : Asks?.Invoke(Path) ?? Opening.APage;
+
+    /// <summary>What the thing says about itself, unless the row says the same.</summary>
+    public string InsideTitle => Inside is { } page && !page.Title.Equals(Title, StringComparison.OrdinalIgnoreCase) ? page.Title : string.Empty;
+    public bool HasInsideTitle => InsideTitle.Length > 0;
+
+    /// <summary>Without the one that the row has already.</summary>
+    public IReadOnlyList<PageButton> InsideButtons { get; private set; } = [];
+    public bool HasInsideButtons => InsideButtons.Count > 0;
 
     // Beside a button the arrow would be one sign too many
-    public bool ShowsArrow => Path is not null && !HasButton;
+    public bool ShowsArrow => Opens is Opening.APage && !HasButton;
+    public bool ShowsFold => OpensHere && !HasButton;
+    public bool ShowsFoldBesideButton => OpensHere && HasButton;
     public bool ShowsOutside => Outside is not null && !HasButton;
     public bool HasButton => Button is not null && !IsBusy;
 
+    partial void OnInsideChanged(Page? value) => InsideButtons = value is null ? [] : [.. value.Buttons.Where(b => b.Text != Button?.Text)];
+
     /// <summary>For screen readers, which read a row as one thing.</summary>
-    public string Spoken => string.Join(", ", new[] { Title, IsBusy ? Busy : Value }.Where(t => t.Length > 0));
+    public string Spoken => string.Join(", ", new[] { Title, Note, IsBusy ? Busy : Value }.Where(t => t.Length > 0));
 
     /// <summary>"Update" alone does not say what.</summary>
     public string SpokenButton => $"{Button?.Text} {Title}";
 
+    /// <summary>How high it is drawn.</summary>
+    internal virtual double Height => IsBig ? PageSizes.BigRow : PageSizes.Row;
+
     public virtual bool LooksLike(Row other) =>
-        GetType() == other.GetType() && (Id, Title, Icon, Value, Tone, IsBig, Path, Busy) == (other.Id, other.Title, other.Icon, other.Value, other.Tone, other.IsBig, other.Path, other.Busy) &&
+        GetType() == other.GetType() && (Id, Title, Icon, Value, Note, Tone, IsBig, Path, Busy) == (other.Id, other.Title, other.Icon, other.Value, other.Note, other.Tone, other.IsBig, other.Path, other.Busy) &&
+        (Inside is null ? other.Inside is null : other.Inside is not null && Inside.LooksLike(other.Inside)) &&
         ReferenceEquals(Picture, other.Picture) && Button?.Text == other.Button?.Text && Outside is null == other.Outside is null;
 }
 
@@ -58,6 +108,7 @@ public sealed class TextRow(string id, string text, int? number = null) : Row(id
 {
     public string Number { get; } = number?.ToString() ?? string.Empty;
     public bool HasNumber => Number.Length > 0;
+    internal override double Height => Math.Max(PageSizes.Row, PageSizes.TextEdges + (Math.Ceiling(Title.Length / (double)PageSizes.LettersInALine) * PageSizes.TextLine));
 }
 
 /// <summary>The button at the end of a row.</summary>
@@ -123,6 +174,7 @@ public sealed record BarPart(string Name, string Text, double Size, Tone Tone, b
 public sealed class BarRow(string id, IReadOnlyList<BarPart> parts) : Row(id, string.Join(", ", parts.Select(p => p.Spoken)))
 {
     public IReadOnlyList<BarPart> Parts { get; } = parts;
+    internal override double Height => PageSizes.Bar;
 }
 
 /// <summary>A row to type into, with the button that uses what was typed.</summary>
@@ -132,6 +184,7 @@ public sealed partial class InputRow(string id, string title, string text, Actio
 
     /// <summary>What was typed is not compared, so a page that is described again does not disturb the typing.</summary>
     public RowButton Use { get; } = button;
+    internal override double Height => PageSizes.Input;
 
     partial void OnTextChanged(string value) => change(value ?? string.Empty);
 }

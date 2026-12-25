@@ -20,8 +20,8 @@ public sealed partial class NetworkPages
         List<Group> groups = [];
         groups.AddGroup("Cut off", Now.Guard.CutOff.Select(c => new Row(c.RuleId, c.Name) { Picture = _pictures.For(c.Name, c.Name), Value = c.IsGone ? "Has moved" : string.Empty, Tone = c.IsGone ? Tone.Wait : Tone.Quiet, Path = OneProgram + c.RuleId, Button = _shell.RowButton(ButtonNames.GiveBack, () => _network.GiveBackAsync(c)) }));
         var online = _network.Traffic ?? [];
-        groups.AddGroup("On the internet", online.Where(p => p.Talks.Any(t => !t.IsLocal)).Select(OnlineRow), most: 12);
-        groups.AddGroup("Only in your network", online.Where(p => p.Talks.All(t => t.IsLocal)).Select(OnlineRow), most: 5);
+        groups.AddGroup("On the internet", online.Where(p => p.Talks.Any(t => !t.IsLocal)).Select(OnlineRow));
+        groups.AddGroup("Only in your network", online.Where(p => p.Talks.All(t => t.IsLocal)).Select(OnlineRow));
         if (_network.Traffic is { Count: 0 }) groups.Add(new Group(string.Empty, [new TextRow("none", "No program has a connection now.")]));
         return new Page { Kind = PageKind.Hub, Title = _network.Traffic is { Count: > 0 } ? $"{Words.Count(online.Count, "program")} online now" : TabNames.OnlineNow, Lead = _shell.Lead(_network.Traffic is null ? "Looking…" : "Calls, games and some websites can be missing."), Groups = groups };
     }
@@ -41,8 +41,8 @@ public sealed partial class NetworkPages
         var file = program?.Program ?? cutOff!.Program;
         List<Group> groups = [];
         if (cutOff is { IsGone: true }) groups.Add(new Group(string.Empty, [new TextRow("moved", "It is no longer in this folder, so it may be online again. That can happen after an update.")]) { Sign = Tone.Wait });
-        groups.AddGroup("On the internet", TalkRows(program, isLocal: false), most: 8);
-        groups.AddGroup("In your network", TalkRows(program, isLocal: true), most: 5);
+        groups.AddGroup("On the internet", TalkRows(program, isLocal: false));
+        groups.AddGroup("In your network", TalkRows(program, isLocal: true));
         var whyNot = GuardRules.WhyNotCutOff(file, AppContext.BaseDirectory.TrimEnd('\\'));
         if (whyNot is not null && cutOff is null) groups.Add(new Group("Cannot be cut off", [new TextRow("why", whyNot)]));
         groups.AddTechnical(_shell, file.Length > 0 ? [new TextRow("file", file)] : []);
@@ -74,9 +74,9 @@ public sealed partial class NetworkPages
         var all = AllDoors;
         var gone = all.Where(d => d.Item.IsGone).ToList();
         List<Group> groups = [];
-        groups.AddGroup("New", all.Where(d => d.Item is { IsNew: true, IsGone: false }).Select(DoorRow), Tone.Wait, most: 6);
-        groups.AddGroup("Their programs are gone", gone.Select(DoorRow), Tone.Wait, most: 4, detail: $"{gone.Count}");
-        groups.AddGroup("Programs", all.Where(d => d.Item is { IsNew: false, IsGone: false }).Select(DoorRow), most: 10);
+        groups.AddGroup("New", all.Where(d => d.Item is { IsNew: true, IsGone: false }).Select(DoorRow), Tone.Wait);
+        groups.AddGroup("Their programs are gone", gone.Select(DoorRow), Tone.Wait, detail: $"{gone.Count}");
+        groups.AddGroup("Programs", all.Where(d => d.Item is { IsNew: false, IsGone: false }).Select(DoorRow));
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_network.Scan, "Network.Doors", "The firewall lets nobody reach a program.")]));
         return new Page
         {
@@ -102,7 +102,7 @@ public sealed partial class NetworkPages
 
     private Page DoorPage(FirewallDoor door)
     {
-        List<Group> groups = [new Group("Others may reach it over", door.Openings.Select((o, i) => new TextRow($"{i}", o))) { Most = 6 }];
+        List<Group> groups = [new Group("Others may reach it over", door.Openings.Select((o, i) => new TextRow($"{i}", o)))];
         List<Row> facts = [PageParts.Fact("In public networks", IsPublicLocked == true ? "Locked" : door.IsOpenInPublic ? "Open" : "Closed", door.IsOpenInPublic && IsPublicLocked == false ? Tone.Wait : Tone.Quiet)];
         if (!door.IsGone && Path.GetDirectoryName(door.Program) is { Length: > 0 } folder && !folder.StartsWith(@"\\", StringComparison.Ordinal)) facts.Add(_shell.Folder("folder", ButtonNames.OpenInstallFolder, folder));
         groups.Add(new Group(string.Empty, facts));
@@ -121,8 +121,8 @@ public sealed partial class NetworkPages
     {
         var open = Now.SavedWifis.FindAll(w => w is { Lock: WifiLock.None, JoinsByItself: true });
         List<Group> groups = [];
-        groups.AddGroup("No password, joined by itself", open.Select(WifiRow), Tone.Wait, most: 8);
-        groups.AddGroup("Saved", Now.SavedWifis.Except(open).Select(WifiRow), most: 10);
+        groups.AddGroup("No password, joined by itself", open.Select(WifiRow), Tone.Wait);
+        groups.AddGroup("Saved", Now.SavedWifis.Except(open).Select(WifiRow));
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_network.Scan, "Network.SavedWifis", "This PC remembers none.")]));
         return new Page
         {
@@ -142,11 +142,11 @@ public sealed partial class NetworkPages
         var changed = _network.Scan?.SecurityPosture.CustomHostsEntries ?? [];
         List<Group> groups = [];
         var apps = outside.Where(p => !WindowsParts.Has(p.Key)).ToList();
-        groups.AddGroup("From your network", apps.Select(p => ProgramRow([.. p.Where(l => l.IsExposedExternally)])), most: 8);
-        groups.AddGroup("Parts of Windows", outside.Except(apps).Select(p => ProgramRow([.. p.Where(l => l.IsExposedExternally)])), most: 3);
-        groups.AddGroup("Only from this PC", all.Except(outside).Select(p => ProgramRow([.. p])), most: 4);
+        groups.AddGroup("From your network", apps.Select(p => ProgramRow([.. p.Where(l => l.IsExposedExternally)])));
+        groups.AddGroup("Parts of Windows", outside.Except(apps).Select(p => ProgramRow([.. p.Where(l => l.IsExposedExternally)])));
+        groups.AddGroup("Only from this PC", all.Except(outside).Select(p => ProgramRow([.. p])));
         if (all.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_network.Scan, "SecurityPosture.NetworkListeners", "No program waits for connections.")]));
-        groups.Add(new Group("Changed web addresses", changed.Count > 0 ? changed.Select((h, i) => new TextRow($"{i}", h)) : [PageParts.Empty(_network.Scan, "SecurityPosture.CustomHostsEntries", "None.")]) { Most = 5 });
+        groups.Add(new Group("Changed web addresses", changed.Count > 0 ? changed.Select((h, i) => new TextRow($"{i}", h)) : [PageParts.Empty(_network.Scan, "SecurityPosture.CustomHostsEntries", "None.")]));
         return new Page
         {
             Kind = PageKind.Hub, Title = TabNames.NetworkAccess, Groups = groups,
@@ -170,8 +170,8 @@ public sealed partial class NetworkPages
     {
         var ports = Listeners.Where(l => l.ProcessName.Equals(listener.ProcessName, StringComparison.OrdinalIgnoreCase)).OrderBy(l => l.Port).ToList();
         List<Group> groups = [];
-        groups.AddGroup("From your network", PortFacts(ports.Where(p => p.IsExposedExternally)), Tone.Wait, most: 8);
-        groups.AddGroup("Only from this PC", PortFacts(ports.Where(p => !p.IsExposedExternally)), most: 4);
+        groups.AddGroup("From your network", PortFacts(ports.Where(p => p.IsExposedExternally)), Tone.Wait);
+        groups.AddGroup("Only from this PC", PortFacts(ports.Where(p => !p.IsExposedExternally)));
         groups.AddTechnical(_shell, ports.Select((p, i) => new TextRow($"{i}", $"{p.Protocol} {p.LocalAddress}, port {p.Port}, process number {p.ProcessId}")));
         return new Page { Kind = PageKind.One, Picture = _pictures.For(NameOf(listener), listener.ProcessName), Icon = PageIcon.Network, Title = NameOf(listener), Groups = groups };
 

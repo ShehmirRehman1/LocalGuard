@@ -59,12 +59,13 @@
   <SolidColorBrush x:Key="LgDanger" Color="{StaticResource LgColorDanger}" />
 
   <!-- Pages: a list page, a page about one thing, and Home with the score beside the list -->
-  <sys:Double x:Key="LgPageHubWidth">840</sys:Double>
+  <sys:Double x:Key="LgPageHubWidth">1104</sys:Double>
   <sys:Double x:Key="LgPageOneWidth">640</sys:Double>
-  <sys:Double x:Key="LgPageHomeWidth">1120</sys:Double>
+  <sys:Double x:Key="LgPageHomeWidth">1280</sys:Double>
   <sys:Double x:Key="LgBarHeight">84</sys:Double>
   <sys:Double x:Key="LgRowHeight">68</sys:Double>
   <sys:Double x:Key="LgRowHeightBig">78</sys:Double>
+  <sys:Double x:Key="LgRowHeightInside">50</sys:Double>
   <sys:Double x:Key="LgRowIcon">44</sys:Double>
   <sys:Double x:Key="LgPageIcon">116</sys:Double>
   <SolidColorBrush x:Key="LgSeparator" Color="#12FFFFFF" />

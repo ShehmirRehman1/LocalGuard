@@ -188,8 +188,8 @@ public sealed partial class PcPages : IPageSource
         {
             Picture = _pictures.For(ProgramOf(p.Key), ProgramOf(p.Key)), Path = Crash + p.Key,
             Value = p.Count() == 1 ? PageParts.Ago(p.First().TimestampUtc) : $"{p.Count()} times, {PageParts.Ago(p.Max(c => c.TimestampUtc)).ToLowerInvariant()}"
-        }), most: 6);
-        groups.AddGroup("Shutdowns nobody asked for, last 30 days", Hardware.UnexpectedShutdownEvents.Keyed(KeyOf).Select(c => new Row(c.Key, NameOf(c.Item)) { Icon = PageIcon.Restart, Value = PageParts.Ago(c.Item.TimestampUtc), Path = Crash + c.Key }), most: 6);
+        }));
+        groups.AddGroup("Shutdowns nobody asked for, last 30 days", Hardware.UnexpectedShutdownEvents.Keyed(KeyOf).Select(c => new Row(c.Key, NameOf(c.Item)) { Icon = PageIcon.Restart, Value = PageParts.Ago(c.Item.TimestampUtc), Path = Crash + c.Key }));
         if (Hardware.RecentCrashes.Count == 0) groups.Insert(0, new Group(string.Empty, [PageParts.Empty(_pc.Scan, "HardwareInfo.RecentCrashes", "No app crashed in the last 7 days.")]));
         if (Hardware.UnexpectedShutdownEvents.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_pc.Scan, "HardwareInfo.UnexpectedShutdownEvents", "No unexpected shutdown in the last 30 days.")]));
         return new Page { Kind = PageKind.Hub, Title = TabNames.Crashes, Groups = groups };
@@ -205,7 +205,7 @@ public sealed partial class PcPages : IPageSource
         var all = Hardware.RecentCrashes.FindAll(c => c.ProductName.Equals(crash.ProductName, StringComparison.OrdinalIgnoreCase));
         List<Group> groups = [];
         if (AppsPages.PathOf(ProgramOf(crash.ProductName), _pc.Scan?.SoftwareInventory) is { } app) groups.Add(new Group(string.Empty, [new Row("app", ProgramOf(crash.ProductName)) { Picture = _pictures.For(ProgramOf(crash.ProductName), ProgramOf(crash.ProductName)), Path = app }]));
-        groups.AddGroup("Last 7 days", all.OrderByDescending(c => c.TimestampUtc).Select((c, i) => new Row($"{i}", Details.When(c.TimestampUtc)) { Value = c.Source.Contains("Hang", StringComparison.OrdinalIgnoreCase) ? "Stopped answering" : "Crashed" }), most: 8);
+        groups.AddGroup("Last 7 days", all.OrderByDescending(c => c.TimestampUtc).Select((c, i) => new Row($"{i}", Details.When(c.TimestampUtc)) { Value = c.Source.Contains("Hang", StringComparison.OrdinalIgnoreCase) ? "Stopped answering" : "Crashed" }));
         groups.AddTechnical(_shell, all.Select(c => c.Summary).Where(s => s.Length > 0).Distinct(StringComparer.Ordinal).Take(3).Select((s, i) => new TextRow($"said{i}", s)));
         return new Page { Kind = PageKind.One, Picture = _pictures.For(ProgramOf(crash.ProductName), ProgramOf(crash.ProductName)), Icon = PageIcon.Warning, Title = NameOf(crash), Groups = groups };
     }

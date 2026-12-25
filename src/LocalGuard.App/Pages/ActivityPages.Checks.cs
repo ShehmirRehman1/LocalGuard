@@ -33,8 +33,8 @@ public sealed partial class ActivityPages
     private List<Group> CheckGroups(List<CheckRecord> open)
     {
         List<Group> groups = [];
-        groups.AddGroup("Not fully checked", open.Select(CheckRow), Tone.Wait, most: 5);
-        groups.AddGroup("Problems found", Coverage.Checks.Where(c => c.Outcome == CheckOutcome.Problem).Select(CheckRow), Tone.Wait, most: 5);
+        groups.AddGroup("Not fully checked", open.Select(CheckRow), Tone.Wait);
+        groups.AddGroup("Problems found", Coverage.Checks.Where(c => c.Outcome == CheckOutcome.Problem).Select(CheckRow), Tone.Wait);
         groups.AddGroup("Checked", Coverage.Checks.Where(c => c.IsAnswered).GroupBy(c => c.Area, StringComparer.Ordinal).Select(g => new Row(g.Key, g.Key) { Value = $"{g.Count()}", Path = Area + g.Key }), Tone.Good);
 
         List<Row> more = [];
@@ -53,7 +53,7 @@ public sealed partial class ActivityPages
     private List<Group> FoundChecks()
     {
         var found = Coverage.Checks.Where(c => _checkSearch.Finds(c.Title, c.Area, c.Reason, c.Limit, c.HowToFix, CoverageText.Label(c.Outcome))).Select(CheckRow).ToList();
-        return [new Group(string.Empty, found.Count > 0 ? found : [new TextRow("none", "No check matches.")]) { Most = 12 }];
+        return [new Group(string.Empty, found.Count > 0 ? found : [new TextRow("none", "No check matches.")])];
     }
 
     private static Row CheckRow(CheckRecord check) => new(check.Id, check.Title)
@@ -69,7 +69,7 @@ public sealed partial class ActivityPages
         return new Page
         {
             Kind = PageKind.Hub, Title = area,
-            Groups = [new Group(string.Empty, checks.OrderBy(c => c.Outcome == CheckOutcome.Problem ? 0 : 1).ThenBy(c => c.Title, StringComparer.OrdinalIgnoreCase).Select(CheckRow)) { Most = 12 }]
+            Groups = [new Group(string.Empty, checks.OrderBy(c => c.Outcome == CheckOutcome.Problem ? 0 : 1).ThenBy(c => c.Title, StringComparer.OrdinalIgnoreCase).Select(CheckRow))]
         };
     }
 
@@ -81,7 +81,7 @@ public sealed partial class ActivityPages
         return new Page
         {
             Kind = PageKind.Hub, Title = "Left out",
-            Groups = [.. left.GroupBy(c => c.Reason, StringComparer.Ordinal).OrderByDescending(g => g.Count()).Select(g => new Group(string.Empty, [new TextRow("why", g.Key.Length > 0 ? g.Key : "No reason was given."), .. g.Select(CheckRow)]) { Most = 4 })]
+            Groups = [.. left.GroupBy(c => c.Reason, StringComparer.Ordinal).OrderByDescending(g => g.Count()).Select(g => new Group(string.Empty, [new TextRow("why", g.Key.Length > 0 ? g.Key : "No reason was given."), .. g.Select(CheckRow)]))]
         };
     }
 
@@ -90,7 +90,7 @@ public sealed partial class ActivityPages
         if (Coverage.Checks.FirstOrDefault(c => c.Id == id) is not { } check) return PageParts.Gone("This check is no longer there");
         List<Group> groups = [];
         groups.AddGroup("What was found", new[] { check.Reason }.Where(t => t.Length > 0).Select(t => new TextRow("reason", t)));
-        groups.AddGroup("Problems", _problems().Where(p => ScanCheckCatalog.ForRule(p.Id)?.Id == id).Select(p => new Row(p.Id, p.Title) { Icon = HomePages.IconOf(p), Path = HomePages.PathOf(p) }), Tone.Wait, most: 6);
+        groups.AddGroup("Problems", _problems().Where(p => ScanCheckCatalog.ForRule(p.Id)?.Id == id).Select(p => new Row(p.Id, p.Title) { Icon = HomePages.IconOf(p), Path = HomePages.PathOf(p) }), Tone.Wait);
         if (!check.IsAnswered && check.HowToFix.Length > 0 && !ScanCheckCatalog.WaitsForPermission(check)) groups.Add(new Group("What helps", [new TextRow("fix", check.HowToFix)]));
         if (check.Limit.Length > 0) groups.Add(new Group("What it does not see", [new TextRow("limit", check.Limit)]));
 
@@ -112,7 +112,7 @@ public sealed partial class ActivityPages
         List<Group> groups = [];
         foreach (var purpose in Coverage.NetworkContacts.GroupBy(c => c.Purpose, StringComparer.Ordinal))
         {
-            groups.AddGroup(purpose.Key, purpose.Select(c => new Row(c.Host, c.Host) { Value = $"{Words.Count(c.Requests, "request")}{(c.Failed > 0 ? $", {c.Failed} failed" : string.Empty)}", Tone = c.Failed > 0 ? Tone.Wait : Tone.Quiet }), most: 8);
+            groups.AddGroup(purpose.Key, purpose.Select(c => new Row(c.Host, c.Host) { Value = $"{Words.Count(c.Requests, "request")}{(c.Failed > 0 ? $", {c.Failed} failed" : string.Empty)}", Tone = c.Failed > 0 ? Tone.Wait : Tone.Quiet }));
         }
 
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [new TextRow("none", Coverage.Checks.Count > 0 ? "None." : "Not looked yet.")]));

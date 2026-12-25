@@ -1,0 +1,105 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace LocalGuard.App.Pages;
+
+/// <summary>How high things are drawn, so that a page knows what fits before it is drawn. A test compares them with the real heights.</summary>
+internal static class PageSizes
+{
+    public const double Row = 68;
+    public const double BigRow = 78;
+    public const double Bar = 98;
+    public const double Input = 76;
+    public const double Heading = 60;
+    public const double AroundRows = 10;
+    public const double MoreButton = 63;
+    public const double Footer = 36;
+    public const double GroupGap = 28;
+    public const double HubHeader = 124;
+    public const double OneHeader = 264;
+    public const double Lead = 34;
+    public const double Buttons = 78;
+    public const double PageEnd = 48;
+
+    public const double TextLine = 26;
+    public const double TextEdges = 36;
+    public const int LettersInALine = 90;
+}
+
+/// <summary>Rows that belong together, on one surface with their heading.</summary>
+public sealed partial class Group : ObservableObject
+{
+    /// <summary>So many rows still say what a list is about.</summary>
+    internal const int Least = 4;
+
+    /// <summary>More rows than this are slow to draw and nobody reads them in one go.</summary>
+    internal const int AtOnce = 100;
+
+    private readonly IReadOnlyList<Row> _rows;
+
+    public Group(string heading, IEnumerable<Row> rows)
+    {
+        Heading = heading;
+        _rows = [.. rows];
+        if (_rows.Count == 0) throw new ArgumentException($"{heading} has no rows.", nameof(rows));
+        if (_rows.Select(r => r.Id).Distinct(StringComparer.Ordinal).Count() != _rows.Count) throw new ArgumentException($"Two rows of {heading} have the same id.", nameof(rows));
+        Shown = Math.Min(_rows.Count, AtOnce);
+    }
+
+    public string Heading { get; }
+    internal IReadOnlyList<Row> All => _rows;
+    public int Count => _rows.Count;
+    public bool HasHeading => Heading.Length > 0;
+
+    /// <summary>The small sign before the heading. Quiet shows none.</summary>
+    public Tone Sign { get; init; }
+
+    /// <summary>At the end of the heading, such as how many there are.</summary>
+    public string Detail { get; init; } = string.Empty;
+
+    /// <summary>One small line below the group.</summary>
+    public string Footer { get; init; } = string.Empty;
+    public bool HasFooter => Footer.Length > 0;
+
+    /// <summary>How many rows are drawn. The page decides that by the room it has, see <see cref="Page.Fit"/>.</summary>
+    internal int Shown { get; private set; }
+
+    /// <summary>How many rows a person asked for with "Show more". 0 when nobody asked.</summary>
+    internal int Asked { get; private set; }
+
+    // One hidden row is no reason for a click
+    internal bool CanBeShorter => Asked == 0 && _rows.Count > Least + 1;
+    public bool HasMore => Shown < _rows.Count;
+    public string MoreText => $"Show {Math.Min(_rows.Count - Shown, AtOnce)} More";
+    public IEnumerable<Row> Visible => _rows.Take(Shown);
+
+    internal double Height => PageSizes.GroupGap + PageSizes.AroundRows + (HasHeading ? PageSizes.Heading : 0) + (HasMore ? PageSizes.MoreButton : 0) + (HasFooter ? PageSizes.Footer : 0) + Visible.Sum(r => r.Height);
+
+    public bool LooksLike(Group other) =>
+        (Heading, Sign, Detail, Footer) == (other.Heading, other.Sign, other.Detail, other.Footer) &&
+        _rows.Count == other._rows.Count && _rows.Zip(other._rows).All(r => r.First.LooksLike(r.Second));
+
+    internal void ShowAll() => Show(Math.Max(Asked, AtOnce));
+
+    internal void ShowOnly(int rows) => Show(rows + 1 >= _rows.Count ? _rows.Count : rows);
+
+    /// <summary>What a person asked for before, when the page is described again.</summary>
+    internal void Ask(int rows)
+    {
+        Asked = rows;
+        ShowAll();
+    }
+
+    [RelayCommand]
+    private void ShowMore() => Ask(Shown < AtOnce ? AtOnce : Shown + AtOnce);
+
+    private void Show(int rows)
+    {
+        var shown = Math.Min(rows, _rows.Count);
+        if (shown == Shown) return;
+        Shown = shown;
+        OnPropertyChanged(nameof(HasMore));
+        OnPropertyChanged(nameof(MoreText));
+        OnPropertyChanged(nameof(Visible));
+    }
+}

@@ -195,7 +195,7 @@ public sealed class ActivityPagesTests : IDisposable
         Assert.All(new[] { ".html", ".pdf", ".txt", ".md", ".csv", ".json", ".zip" }, end => Assert.Contains(files, f => f!.EndsWith(end, StringComparison.Ordinal)));
         Assert.Contains(_stage.Did, d => d.StartsWith("open localguard-report", StringComparison.Ordinal) && d.EndsWith(".html", StringComparison.Ordinal));
         var group = _stage.At("activity/reports").Groups[0];
-        group.IsOpen = true;
+        group.Ask(int.MaxValue);
         Assert.All(group.Visible, r => Assert.Equal("Saved", r.Value));
         Assert.All(_stage.Db.GetRecentAuditEvents(8), a => Assert.True(ActionNames.IsKnown(a.Action), a.Action));
     }

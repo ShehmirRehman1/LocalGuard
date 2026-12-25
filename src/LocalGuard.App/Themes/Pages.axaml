@@ -81,6 +81,11 @@
     <Setter Property="TextWrapping" Value="Wrap" />
     <Setter Property="Foreground" Value="{DynamicResource LgTextSecondary}" />
   </Style>
+  <Style Selector="TextBlock.lg-type-note">
+    <Setter Property="FontSize" Value="{StaticResource LgTypeSmall}" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextSecondary}" />
+  </Style>
   <Style Selector="TextBlock.lg-type-score">
     <Setter Property="FontSize" Value="{StaticResource LgTypeScore}" />
     <Setter Property="FontWeight" Value="SemiBold" />
@@ -102,6 +107,10 @@
     <Setter Property="LineHeight" Value="26" />
     <Setter Property="TextWrapping" Value="Wrap" />
     <Setter Property="Foreground" Value="{DynamicResource LgTextBody}" />
+  </Style>
+  <Style Selector="TextBlock.lg-type-answer.strong">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextPrimary}" />
   </Style>
   <Style Selector="TextBlock.lg-type-answer.small">
     <Setter Property="FontSize" Value="{StaticResource LgTypeSmall}" />
@@ -190,6 +199,12 @@
   <Style Selector="Button.lg-row-button:pointerover">
     <Setter Property="Background" Value="{DynamicResource LgFillHover}" />
   </Style>
+  <Style Selector="Button.lg-row-button.danger">
+    <Setter Property="Background" Value="{DynamicResource LgDelete}" />
+  </Style>
+  <Style Selector="Button.lg-row-button.danger:pointerover">
+    <Setter Property="Background" Value="{DynamicResource LgDeleteHover}" />
+  </Style>
   <Style Selector="Button.lg-row-button:pressed">
     <Setter Property="Opacity" Value="0.85" />
   </Style>
@@ -243,7 +258,7 @@
   <Style Selector="Border.lg-line.tick">
     <Setter Property="Margin" Value="58,0,14,0" />
   </Style>
-  <Style Selector="ItemsControl.lg-rows > ContentPresenter:nth-child(1) Border.lg-line">
+  <Style Selector="ItemsControl.lg-rows > ContentPresenter:nth-child(1) > Grid > Border.lg-line, ItemsControl.lg-rows > ContentPresenter:nth-child(1) > StackPanel > Grid > Border.lg-line">
     <Setter Property="IsVisible" Value="False" />
   </Style>
   <Style Selector="Grid.lg-row">
@@ -251,6 +266,29 @@
   </Style>
   <Style Selector="Grid.lg-row.big">
     <Setter Property="Height" Value="{StaticResource LgRowHeightBig}" />
+  </Style>
+  <!-- What a row unfolds stands below its words, and is closer together than the rows of the page -->
+  <Style Selector="ContentControl.lg-inside">
+    <Setter Property="Margin" Value="14,2,14,22" />
+  </Style>
+  <Style Selector="ContentControl.lg-inside.icon">
+    <Setter Property="Margin" Value="76,2,14,22" />
+  </Style>
+  <Style Selector="ContentControl.lg-inside Grid.lg-row">
+    <Setter Property="Height" Value="{StaticResource LgRowHeightInside}" />
+  </Style>
+  <Style Selector="ContentControl.lg-inside Grid.lg-text-row">
+    <Setter Property="MinHeight" Value="{StaticResource LgRowHeightInside}" />
+  </Style>
+  <Style Selector="ContentControl.lg-inside Grid.lg-text-row > SelectableTextBlock">
+    <Setter Property="Margin" Value="14,11" />
+  </Style>
+  <Style Selector="LucideIcon.lg-fold">
+    <Setter Property="RenderTransform" Value="rotate(0deg)" />
+    <Setter Property="Transitions"><Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" /></Transitions></Setter>
+  </Style>
+  <Style Selector="LucideIcon.lg-fold.open">
+    <Setter Property="RenderTransform" Value="rotate(180deg)" />
   </Style>
   <Style Selector="Button.lg-hit">
     <Setter Property="Background" Value="Transparent" />
@@ -355,6 +393,9 @@
 
   <Style Selector="Grid.lg-text-row">
     <Setter Property="MinHeight" Value="{StaticResource LgRowHeight}" />
+  </Style>
+  <Style Selector="Grid.lg-text-row > SelectableTextBlock">
+    <Setter Property="Margin" Value="14,18" />
   </Style>
   <Style Selector="Grid.lg-text-row :is(TextBlock).lg-type-row">
     <Setter Property="TextWrapping" Value="Wrap" />

@@ -60,56 +60,6 @@ public sealed record Score(int? Points, Tone Tone)
     public double Angle => (Points ?? 0) * 3.6;
 }
 
-/// <summary>Rows that belong together, on one surface with their heading.</summary>
-public sealed partial class Group : ObservableObject
-{
-    private readonly IReadOnlyList<Row> _rows;
-    [ObservableProperty] private bool _isOpen;
-
-    public Group(string heading, IEnumerable<Row> rows)
-    {
-        Heading = heading;
-        _rows = [.. rows];
-        if (_rows.Count == 0) throw new ArgumentException($"{heading} has no rows.", nameof(rows));
-        if (_rows.Select(r => r.Id).Distinct(StringComparer.Ordinal).Count() != _rows.Count) throw new ArgumentException($"Two rows of {heading} have the same id.", nameof(rows));
-    }
-
-    public string Heading { get; }
-    public int Count => _rows.Count;
-    public bool HasHeading => Heading.Length > 0;
-
-    /// <summary>The small sign before the heading. Quiet shows none.</summary>
-    public Tone Sign { get; init; }
-
-    /// <summary>At the end of the heading, such as how many there are.</summary>
-    public string Detail { get; init; } = string.Empty;
-
-    /// <summary>One small line below the group.</summary>
-    public string Footer { get; init; } = string.Empty;
-    public bool HasFooter => Footer.Length > 0;
-
-    /// <summary>More rows than this wait behind "Show more". 0 shows all.</summary>
-    public int Most { get; init; }
-
-    // One hidden row is no reason for a click
-    public bool HasMore => !IsOpen && Most > 0 && _rows.Count > Most + 1;
-    public string MoreText => $"Show {_rows.Count - Most} More";
-    public IEnumerable<Row> Visible => HasMore ? _rows.Take(Most) : _rows;
-
-    public bool LooksLike(Group other) =>
-        (Heading, Sign, Detail, Footer) == (other.Heading, other.Sign, other.Detail, other.Footer) &&
-        _rows.Count == other._rows.Count && _rows.Zip(other._rows).All(r => r.First.LooksLike(r.Second));
-
-    [RelayCommand]
-    private void ShowMore() => IsOpen = true;
-
-    partial void OnIsOpenChanged(bool value)
-    {
-        OnPropertyChanged(nameof(HasMore));
-        OnPropertyChanged(nameof(Visible));
-    }
-}
-
 /// <summary>A place to type above a page. The page keeps one and the same, so typing goes on while the rows change.</summary>
 public sealed partial class SearchField(string hint, Action change) : ObservableObject
 {
@@ -156,6 +106,10 @@ public sealed class Page
     /// <summary>With a search field, the title stays above it instead.</summary>
     public bool ScrollsHeader => IsHub && Search is null;
     public bool IsOne => Kind == PageKind.One;
+
+    internal Opening Opening => !IsOne || Search is not null ? Opening.APage
+        : HasLead || HasButtons || Groups.Count > 0 ? Opening.Here
+        : Opening.Nothing;
     public bool IsHome => Kind == PageKind.Home;
     /// <summary>Home with its list beside the score.</summary>
     public bool IsSplit => IsHome && !IsCalm;
@@ -164,6 +118,39 @@ public sealed class Page
 
     /// <summary>Home without problems.</summary>
     public bool IsCalm => IsHome && Groups.All(g => g.Sign is Tone.Quiet or Tone.Good);
+
+    /// <summary>How high the page is drawn. Home counts only its list, because the score stands beside it.</summary>
+    internal double Height => HeaderHeight + Groups.Sum(g => g.Height) + PageSizes.PageEnd;
+
+    private double HeaderHeight => Kind switch
+    {
+        PageKind.Home => 0,
+        PageKind.Hub => PageSizes.HubHeader + (HasLead ? PageSizes.Lead : 0),
+        _ => PageSizes.OneHeader + (HasLead ? PageSizes.Lead : 0) + (HasButtons ? PageSizes.Buttons : 0)
+    };
+
+    /// <summary>Shortens lists only when the page is higher than the window, and only as far as needed.
+    /// The last list pushes nothing away, so it stays whole. On Home it is shortened too, to keep the score in sight.</summary>
+    internal void Fit(double room)
+    {
+        foreach (var group in Groups) group.ShowAll();
+        if (room <= 0 || Height <= room) return;
+        var longLists = (IsHome ? Groups : Groups.SkipLast(1)).Where(g => g.CanBeShorter).ToList();
+        foreach (var group in longLists) group.ShowOnly(Group.Least);
+
+        // What is left of the room goes to the lists in turn, so no list takes it all
+        for (var grew = true; grew;)
+        {
+            grew = false;
+            foreach (var group in longLists.Where(g => g.HasMore))
+            {
+                var before = group.Shown;
+                group.ShowOnly(before + 1);
+                if (Height <= room) grew = true;
+                else group.ShowOnly(before);
+            }
+        }
+    }
 
     /// <summary>True when a person would see no difference. What a click does is not compared, so actions look up what they need when they run.</summary>
     public bool LooksLike(Page other) =>

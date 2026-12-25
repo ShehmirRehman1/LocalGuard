@@ -68,7 +68,7 @@ public sealed class StoragePages : IPageSource
             ]));
         }
 
-        if (cleanable.Count > 0) groups.Add(new Group($"{SizeText.OfMb(canGo)} can go", cleanable.OrderByDescending(p => p.IsSelectedForCleanup).ThenByDescending(p => p.SizeMb ?? 0).Select(TickOf)) { Most = 6 });
+        if (cleanable.Count > 0) groups.Add(new Group($"{SizeText.OfMb(canGo)} can go", cleanable.OrderByDescending(p => p.SizeMb ?? 0).ThenBy(p => p.Category, StringComparer.CurrentCultureIgnoreCase).Select(TickOf)));
         else groups.Add(new Group(string.Empty, [PageParts.Empty(scan, "Diagnostics.CacheFootprints", "No temporary files worth cleaning.")]));
 
         var isBinFull = scan.Diagnostics.RecycleBin is { SizeMb: > MbPerGb };
@@ -114,8 +114,8 @@ public sealed class StoragePages : IPageSource
     private Page WhatIsCleaned()
     {
         List<Group> groups = [];
-        groups.AddGroup("Cleaned", _storage.Places.Where(p => p is { IsSafeCache: true, IsSelectedForCleanup: true }).Select(RowOf), most: 8);
-        groups.AddGroup("Left alone", _storage.Places.Where(p => p is { IsSafeCache: true, IsSelectedForCleanup: false }).Select(RowOf), most: 8);
+        groups.AddGroup("Cleaned", _storage.Places.Where(p => p is { IsSafeCache: true, IsSelectedForCleanup: true }).Select(RowOf));
+        groups.AddGroup("Left alone", _storage.Places.Where(p => p is { IsSafeCache: true, IsSelectedForCleanup: false }).Select(RowOf));
         groups.AddGroup("Never cleaned", _storage.Places.Where(p => !p.IsSafeCache).Select(RowOf));
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_storage.Scan, "Diagnostics.CacheFootprints", "Nothing was found that could be cleaned.")]));
         return new Page { Kind = PageKind.Hub, Title = TabNames.WhatIsCleaned, Lead = "Sign-ins, passwords and documents are never touched.", Groups = groups };
@@ -146,8 +146,8 @@ public sealed class StoragePages : IPageSource
         if (!_finder.IsSearching) groups.Add(new Group(string.Empty, [new ChoiceRow("where", "Look in", [.. _finder.Places.Select(p => p.Title)], _finder.Place.Title, _finder.Choose)]));
         if (_finder.Found is { } found)
         {
-            groups.AddGroup("Files", found.Files.Select((f, i) => Outside($"f{i}", f, IconOf(f.Name))), most: 6);
-            groups.AddGroup("Folders", found.Folders.Select((f, i) => Outside($"d{i}", f, PageIcon.Folder, new RowButton(ButtonNames.LookInside, () => _finder.LookInsideAsync(f)))), most: 6);
+            groups.AddGroup("Files", found.Files.Select((f, i) => Outside($"f{i}", f, IconOf(f.Name))));
+            groups.AddGroup("Folders", found.Folders.Select((f, i) => Outside($"d{i}", f, PageIcon.Folder, new RowButton(ButtonNames.LookInside, () => _finder.LookInsideAsync(f)))));
         }
 
         return new Page
@@ -194,7 +194,7 @@ public sealed class StoragePages : IPageSource
     private Page CleanedLately()
     {
         List<Group> groups = [];
-        groups.AddGroup(string.Empty, _storage.History.Select(h => new Row($"{h.Id}", h.Category) { Value = $"{SizeText.OfMb(h.ReclaimedMb)}, {Words.Count(h.ItemsRemoved, "file")}, {PageParts.Ago(h.TimestampUtc)}" }), most: 10);
+        groups.AddGroup(string.Empty, _storage.History.Select(h => new Row($"{h.Id}", h.Category) { Value = $"{SizeText.OfMb(h.ReclaimedMb)}, {Words.Count(h.ItemsRemoved, "file")}, {PageParts.Ago(h.TimestampUtc)}" }));
         return new Page
         {
             Kind = groups.Count > 0 ? PageKind.Hub : PageKind.One, Icon = PageIcon.Time, Title = groups.Count > 0 ? $"{SizeText.OfMb(_storage.History.Sum(h => h.ReclaimedMb))} came free" : "Nothing cleaned yet",

@@ -64,10 +64,10 @@ public sealed partial class PcPages
     private Page PathPage()
     {
         List<Group> groups = [];
-        if (_path.CanClean) groups.Add(new Group("Cleaning removes", _path.Preview.RemovedEntries.Select((e, i) => new TextRow($"{i}", e))) { Sign = Tone.Wait, Most = 6 });
-        groups.AddGroup("Not there any more", Diagnostics.MissingPathDirectories.Select((d, i) => new TextRow($"{i}", d)), most: 4);
-        groups.AddGroup("There more than once", Diagnostics.DuplicatePathEntries.Select((d, i) => new Row($"{i}", d.Directory) { Value = $"{d.Count} times" }), most: 4);
-        groups.AddGroup("Commands that exist more than once", Diagnostics.CommandShadows.Select((c, i) => new TextRow($"{i}", $"{c.Command}: Windows runs {c.WinningPath}, not {string.Join(" or ", c.ShadowedPaths)}")), most: 6);
+        if (_path.CanClean) groups.Add(new Group("Cleaning removes", _path.Preview.RemovedEntries.Select((e, i) => new TextRow($"{i}", e))) { Sign = Tone.Wait });
+        groups.AddGroup("Not there any more", Diagnostics.MissingPathDirectories.Select((d, i) => new TextRow($"{i}", d)));
+        groups.AddGroup("There more than once", Diagnostics.DuplicatePathEntries.Select((d, i) => new Row($"{i}", d.Directory) { Value = $"{d.Count} times" }));
+        groups.AddGroup("Commands that exist more than once", Diagnostics.CommandShadows.Select((c, i) => new TextRow($"{i}", $"{c.Command}: Windows runs {c.WinningPath}, not {string.Join(" or ", c.ShadowedPaths)}")));
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_pc.Scan, "Diagnostics.DuplicatePathEntries", "No doubled or missing folder.")]));
         return new Page
         {
@@ -85,7 +85,7 @@ public sealed partial class PcPages
         var points = Points() ?? [];
         List<Group> groups = [new Group(string.Empty, [PageParts.Fact("Goes back", "Windows and settings"), PageParts.Fact("Stays as it is", "Your own files")])];
         groups.Add(points.Count > 0
-            ? new Group("Saved restore points", points.Select(p => new Row($"{p.SequenceNumber}", p.Description.Length > 0 ? p.Description : p.Type) { Value = p.CreationTimeUtc is { } made ? PageParts.Ago(made) : Unknown })) { Most = 5 }
+            ? new Group("Saved restore points", points.Select(p => new Row($"{p.SequenceNumber}", p.Description.Length > 0 ? p.Description : p.Type) { Value = p.CreationTimeUtc is { } made ? PageParts.Ago(made) : Unknown }))
             : new Group("Saved restore points", [new TextRow("state", _pc.Scan?.RecoveryInfo.SystemRestoreSummary ?? "Not looked yet.")]));
         if (points.Count > 0) groups.Add(new Group(string.Empty, [new Row("back", ButtonNames.GoBackToRestorePoint) { Outside = () => _shell.OpenWindows(WindowsPages.SystemRestore) }]));
         return new Page
@@ -101,7 +101,7 @@ public sealed partial class PcPages
     private Page Lists()
     {
         List<Group> groups = [];
-        groups.AddGroup("Saved lists", _lists.Lists.Select(l => new Row(l.Id, l.Name) { Icon = PageIcon.List, Value = PageParts.Ago(l.CreatedUtc), Path = ListPath + l.Id }), most: 5);
+        groups.AddGroup("Saved lists", _lists.Lists.Select(l => new Row(l.Id, l.Name) { Icon = PageIcon.List, Value = PageParts.Ago(l.CreatedUtc), Path = ListPath + l.Id }));
         groups.Add(new Group("From another PC", [new Row("open", "List from a file") { Icon = PageIcon.Folder, Button = _shell.RowButton(ButtonNames.OpenFile, _lists.OpenFileAsync) }]));
         return new Page
         {
@@ -124,10 +124,10 @@ public sealed partial class PcPages
         groups.AddGroup("Missing here", missing.Select(a => new Row(KeyOf(a), a.Name)
         {
             Picture = _pictures.For(a.Name, a.Id), Value = SourceNames.Title(a.Source), Button = a.CanAutoInstall ? _shell.RowButton(ButtonNames.InstallOne, () => _lists.InstallAsync([a])) : null
-        }), most: 8, detail: $"{missing.Count}");
-        groups.AddGroup("Get these from their makers", report.MissingManualApps.Select((a, i) => new Row($"{i}", a.Name) { Value = string.Join(", ", new[] { a.Publisher, a.Version }.Where(t => t.Length > 0)) }), most: 5);
-        groups.AddGroup("Other version here", report.VersionDrifts.Select(d => new Row($"{d.Source}:{d.Id}", d.Name) { Value = $"{d.BaselineVersion} in the list, {d.CurrentVersion} here" }), most: 4);
-        groups.AddGroup("Only on this PC", report.ExtraPackages.DistinctBy(KeyOf, StringComparer.OrdinalIgnoreCase).Select(a => new Row(KeyOf(a), a.Name) { Value = a.Version }), most: 4);
+        }), detail: $"{missing.Count}");
+        groups.AddGroup("Get these from their makers", report.MissingManualApps.Select((a, i) => new Row($"{i}", a.Name) { Value = string.Join(", ", new[] { a.Publisher, a.Version }.Where(t => t.Length > 0)) }));
+        groups.AddGroup("Other version here", report.VersionDrifts.Select(d => new Row($"{d.Source}:{d.Id}", d.Name) { Value = $"{d.BaselineVersion} in the list, {d.CurrentVersion} here" }));
+        groups.AddGroup("Only on this PC", report.ExtraPackages.DistinctBy(KeyOf, StringComparer.OrdinalIgnoreCase).Select(a => new Row(KeyOf(a), a.Name) { Value = a.Version }));
         groups.Add(new Group(string.Empty, [PageParts.Fact("The same on both", Words.Count(report.MatchingCount, "app")), PageParts.Fact("Saved", Converters.Details.When(list.CreatedUtc)), PageParts.Fact("Made on", Known(list.Platform))]));
         return new Page
         {

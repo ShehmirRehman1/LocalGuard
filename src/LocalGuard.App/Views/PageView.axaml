@@ -39,6 +39,37 @@
                 Content="{Binding Hint.Title}" Command="{Binding $parent[views:PageView].((p:PageNavigator)DataContext).OpenRowCommand}" CommandParameter="{Binding Hint}" />
       </StackPanel>
     </DataTemplate>
+
+    <!-- One thing, unfolded below its row -->
+    <DataTemplate x:Key="Inside" DataType="p:Row">
+      <StackPanel>
+        <TextBlock Classes="lg-type-answer strong" Text="{Binding InsideTitle}" IsVisible="{Binding HasInsideTitle}" />
+        <TextBlock Classes="lg-type-answer" Text="{Binding Inside.Lead}" IsVisible="{Binding Inside.HasLead, FallbackValue=False}" />
+        <ItemsControl ItemsSource="{Binding Inside.Groups}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="p:Group">
+              <StackPanel Margin="0,14,0,0">
+                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasHeading}">
+                  <TextBlock Classes="lg-type-note" Text="{Binding Heading}" />
+                  <TextBlock Grid.Column="1" Classes="lg-type-note" Text="{Binding Detail}" />
+                </Grid>
+                <ItemsControl Classes="lg-rows" ItemsSource="{Binding Visible}" Margin="-14,0" />
+                <Button Classes="lg-quiet" Margin="-14,0" HorizontalAlignment="Left" IsVisible="{Binding HasMore}" Content="{Binding MoreText}" Command="{Binding ShowMoreCommand}" />
+                <TextBlock Classes="lg-type-note" Margin="0,8,0,0" IsVisible="{Binding HasFooter}" Text="{Binding Footer}" TextWrapping="Wrap" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ItemsControl ItemsSource="{Binding InsideButtons}" IsVisible="{Binding HasInsideButtons}" Margin="0,16,0,0">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="10" LineSpacing="10" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="p:PageButton">
+              <Button Classes="lg-row-button" Classes.danger="{Binding IsDanger}" Content="{Binding Text}" Command="{Binding Command}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
   </UserControl.Resources>
 
   <UserControl.DataTemplates>
@@ -82,7 +113,7 @@
     <DataTemplate DataType="p:TextRow">
       <Grid Classes="lg-text-row" ColumnDefinitions="Auto,*">
         <TextBlock Classes="lg-type-value" Text="{Binding Number}" Width="34" Margin="14,0,0,0" IsVisible="{Binding HasNumber}" />
-        <SelectableTextBlock Grid.Column="1" Classes="lg-type-row" Text="{Binding Title}" Margin="14,18" />
+        <SelectableTextBlock Grid.Column="1" Classes="lg-type-row" Text="{Binding Title}" />
         <Border Grid.ColumnSpan="2" Classes="lg-line" />
       </Grid>
     </DataTemplate>
@@ -113,30 +144,38 @@
     </DataTemplate>
 
     <DataTemplate DataType="p:Row">
-      <Grid Classes="lg-row" Classes.big="{Binding IsBig}" ColumnDefinitions="*,Auto">
-        <Button Grid.ColumnSpan="2" Classes="lg-hit" IsVisible="{Binding CanOpen}" AutomationProperties.Name="{Binding Spoken}"
-                Command="{Binding $parent[views:PageView].((p:PageNavigator)DataContext).OpenRowCommand}" CommandParameter="{Binding}" />
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="14,0" IsHitTestVisible="False">
-          <Image Grid.Column="0" Width="{StaticResource LgRowIcon}" Height="{StaticResource LgRowIcon}" Margin="0,0,18,0" VerticalAlignment="Center" IsVisible="{Binding HasPicture}" Source="{Binding Converter={x:Static conv:PictureConverter.Instance}}" />
-          <TextBlock Grid.Column="1" Classes="lg-type-row" Text="{Binding Title}" />
-          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="7" Margin="20,0,0,0" MaxWidth="390" IsVisible="{Binding HasValue}">
-            <LucideIcon Kind="Check" Size="20" StrokeWidth="2.4" Foreground="{DynamicResource LgSuccess}" VerticalAlignment="Center" IsVisible="{Binding IsDone}" />
-            <TextBlock Classes="lg-type-value" Classes.bad="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Bad}}" Classes.wait="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Wait}}" Classes.good="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Good}}" Text="{Binding Value}" />
-          </StackPanel>
-          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" Margin="20,0,0,0" IsVisible="{Binding IsBusy}">
-            <TextBlock Classes="lg-type-value" Text="{Binding Busy}" />
-            <Arc Classes="lg-spinner" />
-          </StackPanel>
-          <!-- The air inside the two signs is taken away, so that they end where switches, buttons and lines end -->
-          <Panel Grid.Column="3" VerticalAlignment="Center">
-            <LucideIcon Kind="ChevronRight" Size="20" Foreground="{DynamicResource LgTextFaint}" Margin="12,0,-7,0" IsVisible="{Binding ShowsArrow}" />
-            <LucideIcon Kind="ArrowUpRight" Size="20" Foreground="{DynamicResource LgTextFaint}" Margin="12,0,-6,0" IsVisible="{Binding ShowsOutside}" />
-          </Panel>
+      <StackPanel>
+        <Grid Classes="lg-row" Classes.big="{Binding IsBig}" ColumnDefinitions="*,Auto,Auto">
+          <Button Grid.ColumnSpan="3" Classes="lg-hit" IsVisible="{Binding CanOpen}" AutomationProperties.Name="{Binding Spoken}"
+                  Command="{Binding $parent[views:PageView].((p:PageNavigator)DataContext).OpenRowCommand}" CommandParameter="{Binding}" />
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="14,0" IsHitTestVisible="False">
+            <Image Grid.Column="0" Width="{StaticResource LgRowIcon}" Height="{StaticResource LgRowIcon}" Margin="0,0,18,0" VerticalAlignment="Center" IsVisible="{Binding HasPicture}" Source="{Binding Converter={x:Static conv:PictureConverter.Instance}}" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Classes="lg-type-row" Text="{Binding Title}" />
+              <TextBlock Classes="lg-type-note" Text="{Binding Note}" IsVisible="{Binding HasNote}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="7" Margin="20,0,0,0" MaxWidth="390" IsVisible="{Binding HasValue}">
+              <LucideIcon Kind="Check" Size="20" StrokeWidth="2.4" Foreground="{DynamicResource LgSuccess}" VerticalAlignment="Center" IsVisible="{Binding IsDone}" />
+              <TextBlock Classes="lg-type-value" Classes.bad="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Bad}}" Classes.wait="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Wait}}" Classes.good="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Good}}" Text="{Binding Value}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" Margin="20,0,0,0" IsVisible="{Binding IsBusy}">
+              <TextBlock Classes="lg-type-value" Text="{Binding Busy}" />
+              <Arc Classes="lg-spinner" />
+            </StackPanel>
+            <!-- The air inside the signs is taken away, so that they end where switches, buttons and lines end -->
+            <Panel Grid.Column="3" VerticalAlignment="Center">
+              <LucideIcon Kind="ChevronRight" Size="20" Foreground="{DynamicResource LgTextFaint}" Margin="12,0,-7,0" IsVisible="{Binding ShowsArrow}" />
+              <LucideIcon Kind="ChevronDown" Classes="lg-fold" Classes.open="{Binding IsOpen}" Size="20" Foreground="{DynamicResource LgTextFaint}" Margin="12,0,-5,0" IsVisible="{Binding ShowsFold}" />
+              <LucideIcon Kind="ArrowUpRight" Size="20" Foreground="{DynamicResource LgTextFaint}" Margin="12,0,-6,0" IsVisible="{Binding ShowsOutside}" />
+            </Panel>
+          </Grid>
+          <Button Grid.Column="1" Classes="lg-row-button" VerticalAlignment="Center" Margin="5,0,14,0" IsVisible="{Binding HasButton}"
+                  Content="{Binding Button.Text}" Command="{Binding Button.Command}" AutomationProperties.Name="{Binding SpokenButton}" />
+          <LucideIcon Grid.Column="2" Kind="ChevronDown" Classes="lg-fold" Classes.open="{Binding IsOpen}" Size="20" Foreground="{DynamicResource LgTextFaint}" Margin="0,0,9,0" VerticalAlignment="Center" IsHitTestVisible="False" IsVisible="{Binding ShowsFoldBesideButton}" />
+          <Border Grid.ColumnSpan="3" Classes="lg-line" Classes.icon="{Binding HasPicture}" />
         </Grid>
-        <Button Grid.Column="1" Classes="lg-row-button" VerticalAlignment="Center" Margin="5,0,14,0" IsVisible="{Binding HasButton}"
-                Content="{Binding Button.Text}" Command="{Binding Button.Command}" AutomationProperties.Name="{Binding SpokenButton}" />
-        <Border Grid.ColumnSpan="2" Classes="lg-line" Classes.icon="{Binding HasPicture}" />
-      </Grid>
+        <ContentControl Classes="lg-inside" Classes.icon="{Binding HasPicture}" Focusable="False" IsVisible="{Binding IsOpen}" Content="{Binding}" ContentTemplate="{StaticResource Inside}" />
+      </StackPanel>
     </DataTemplate>
 
     <DataTemplate DataType="p:Group">
@@ -188,7 +227,7 @@
 
   <DockPanel Classes="lg-body" Classes.under="{Binding CanGoBack}">
   <Panel x:Name="Bar" DockPanel.Dock="Top" Classes="lg-bar" IsVisible="{Binding CanGoBack}">
-    <Panel MaxWidth="{StaticResource LgPageHubWidth}" Margin="32,0">
+    <Panel Margin="32,0">
       <Button Classes="lg-quiet back" Command="{Binding BackCommand}" AutomationProperties.Name="{Binding BackText, StringFormat='Back to {0}'}">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <LucideIcon Kind="ChevronLeft" Size="22" VerticalAlignment="Center" />

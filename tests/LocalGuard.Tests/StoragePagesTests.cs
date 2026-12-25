@@ -68,7 +68,7 @@ public sealed class StoragePagesTests : IDisposable
         Assert.Equal(("120 GB free", "Of 500 GB on drive C."), (page.Title, page.Lead));
         Assert.Equal(["In use: 376 GB", "Can go: 4.5 GB", "Free: 120 GB"], ((BarRow)page.Groups[0].Visible.First()).Parts.Select(p => p.Spoken));
         Assert.NotNull(page.Button("Clean 4 GB"));
-        Assert.Equal(["Web browser", "npm", "Locked", "Game graphics"], page.Groups[1].Visible.Select(r => r.Title));
+        Assert.Equal(["Web browser", "npm", "Game graphics", "Locked"], page.Groups[1].Visible.Select(r => r.Title));
         Assert.Equal("Unknown", page.Row("Locked")!.Value);
         Assert.Equal(Tone.Wait, page.Row("Drive D")!.Tone);
     }
@@ -88,6 +88,21 @@ public sealed class StoragePagesTests : IDisposable
         var places = Scan(_stage.Dir).Diagnostics.CacheFootprints;
         _stage.Db.ApplyCleaningChoices(places);
         Assert.Equal(["npm", "shaders", "empty", "dark"], places.Where(p => p.IsSelectedForCleanup).Select(p => p.CategoryId));
+    }
+
+    /// <summary>The rows sorted themselves again below the mouse.</summary>
+    [Fact]
+    public void ATick_LeavesEveryRowInItsPlace()
+    {
+        _stage.Show(Scan(_stage.Dir));
+        List<string> Order() => [.. _stage.At("storage").Groups.SelectMany(g => g.Visible).OfType<TickRow>().Select(r => r.Id)];
+        var before = Order();
+        foreach (var id in before.ToList())
+        {
+            var row = _stage.At("storage").Groups.SelectMany(g => g.Visible).OfType<TickRow>().Single(r => r.Id == id);
+            row.IsTicked = !row.IsTicked;
+            Assert.Equal(before, Order());
+        }
     }
 
     /// <summary>A saved choice must never make a place deletable that LocalGuard only measures.</summary>

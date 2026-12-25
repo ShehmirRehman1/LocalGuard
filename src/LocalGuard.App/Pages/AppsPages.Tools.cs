@@ -13,13 +13,13 @@ public sealed partial class AppsPages
     {
         var here = _apps.Managers.Where(m => m.IsHere).ToList();
         List<Group> groups = [];
-        groups.AddGroup("Package managers", here.Select(ManagerRow), most: 8);
+        groups.AddGroup("Package managers", here.Select(ManagerRow));
         groups.AddGroup("Linux", Inventory.WslDistros.Select(d => new Row($"linux:{d.Name}", d.Name)
         {
             Icon = PageIcon.Terminal, Value = $"{d.State}{(d.IsDefault ? ", standard" : string.Empty)}, WSL {d.Version}", Button = IsPartOfDocker(d.Name) ? null : _shell.RowButton(ButtonNames.UpdateLinuxPackages, () => _apps.UpdateLinuxAsync(d.Name))
         }));
         if (Inventory.WslDistros.Count == 0 && WhyUnknown("SoftwareInventory.WslDistros") is { } why) groups.Add(new Group("Linux", [new TextRow("unknown", $"This could not be fully checked. {why}")]));
-        groups.AddGroup("Not on this PC", _apps.Managers.Where(m => !m.IsHere).Select(ManagerRow), most: 3);
+        groups.AddGroup("Not on this PC", _apps.Managers.Where(m => !m.IsHere).Select(ManagerRow));
         return new Page
         {
             Kind = PageKind.Hub, Title = TabNames.DeveloperTools, Groups = groups,
@@ -42,7 +42,7 @@ public sealed partial class AppsPages
         List<Group> groups = [];
         groups.AddGroup("Problems", manager.Answers.Where(a => !a.Succeeded).Select((a, i) => new TextRow($"{i}", $"{Question(a)}: {a.ErrorMessage ?? "it did not answer."}")), Tone.Wait);
         groups.AddGroup("Last scan", manager.Answers.Select((a, i) => new Row($"{i}", Question(a)) { Value = $"{a.ItemCount}, {Details.Took(a.DurationMs)}", Tone = a.Succeeded ? Tone.Quiet : Tone.Wait }));
-        groups.AddGroup("Installed with it", _apps.Apps.Where(a => a.App.Source.Equals(manager.Id, StringComparison.OrdinalIgnoreCase)).Select(RowOf), most: 8);
+        groups.AddGroup("Installed with it", _apps.Apps.Where(a => a.App.Source.Equals(manager.Id, StringComparison.OrdinalIgnoreCase)).Select(RowOf));
         return new Page
         {
             Kind = PageKind.One, Icon = PageIcon.Terminal, Title = manager.Name, Groups = groups,
@@ -64,10 +64,10 @@ public sealed partial class AppsPages
         groups.AddGroup("Tools", ai.DetectedTools.Select((t, i) => new Row($"tool{i}", t.Name)
         {
             Icon = PageIcon.Assistant, Value = string.Join(", ", new[] { t.Version, t.Manager }.Where(x => x.Length > 0)), Outside = ShowFile(t.ResolvedPath.Length > 0 ? t.ResolvedPath : t.Command)
-        }), most: 6);
-        groups.AddGroup("Servers they use", Servers.Select(s => new Row($"server {s.Key}", s.Item.Name) { Value = s.Item.IsEnabled ? "On" : "Off", Path = Server + s.Key }), most: 6);
-        groups.AddGroup("Space they use", ai.DirectoryBloat.OrderByDescending(d => d.SizeMb).Select((d, i) => new Row($"space{i}", d.Name) { Icon = PageIcon.Folder, Value = $"{SizeText.OfMb(d.SizeMb)}, {Words.Count(d.FileCount, "file")}", Outside = OpenFolder(d.Path) }), most: 4);
-        groups.AddGroup("Skills and add-ons", ai.SkillAndPluginDirs.Select(d => new Row(d, d) { Icon = PageIcon.Folder, Outside = OpenFolder(d) }), most: 4);
+        }));
+        groups.AddGroup("Servers they use", Servers.Select(s => new Row($"server {s.Key}", s.Item.Name) { Value = s.Item.IsEnabled ? "On" : "Off", Path = Server + s.Key }));
+        groups.AddGroup("Space they use", ai.DirectoryBloat.OrderByDescending(d => d.SizeMb).Select((d, i) => new Row($"space{i}", d.Name) { Icon = PageIcon.Folder, Value = $"{SizeText.OfMb(d.SizeMb)}, {Words.Count(d.FileCount, "file")}", Outside = OpenFolder(d.Path) }));
+        groups.AddGroup("Skills and add-ons", ai.SkillAndPluginDirs.Select(d => new Row(d, d) { Icon = PageIcon.Folder, Outside = OpenFolder(d) }));
         return new Page
         {
             Kind = PageKind.Hub, Title = TabNames.AiTools, Groups = groups,

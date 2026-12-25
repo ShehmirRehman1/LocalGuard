@@ -52,7 +52,7 @@ public sealed partial class NetworkPages
 
         List<Group> groups = [];
         groups.AddGroup("Attackers look for these", router.Doors.Where(d => d.IsRisky).Select(DoorRow), Tone.Bad);
-        groups.AddGroup("Open to the internet", router.Doors.Where(d => !d.IsRisky).Select(DoorRow), most: 6);
+        groups.AddGroup("Open to the internet", router.Doors.Where(d => !d.IsRisky).Select(DoorRow));
         if (router.Doors.Count == 0) groups.Add(new Group("Open to the internet", [new TextRow("none", router.OpensDoorsByItself ? "No device has opened a door." : "The router does not say. Programs cannot open doors by themselves, which is the safer setting.")]));
         groups.Add(new Group(string.Empty,
         [
@@ -74,8 +74,8 @@ public sealed partial class NetworkPages
         if (Now.Current is not { IsOwn: true }) return OnlyInYourOwn(PageIcon.Devices, TabNames.Devices, "LocalGuard then looks which devices are in your network and tells you when a new one appears. Leave it off in networks of others.");
         var all = AllDevices;
         List<Group> groups = [];
-        groups.AddGroup("New", all.Where(d => d.Item.IsNew).Select(d => DeviceRow(d, isNew: true)), Tone.Wait, most: 6);
-        groups.AddGroup("Known", all.Where(d => !d.Item.IsNew).Select(d => DeviceRow(d, isNew: false)), most: 10);
+        groups.AddGroup("New", all.Where(d => d.Item.IsNew).Select(d => DeviceRow(d, isNew: true)), Tone.Wait);
+        groups.AddGroup("Known", all.Where(d => !d.Item.IsNew).Select(d => DeviceRow(d, isNew: false)));
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_network.Scan, "Network.Devices", "No other device answered.")]));
         return new Page { Kind = PageKind.Hub, Title = all.Count > 0 ? Words.Count(all.Count, "device") : TabNames.Devices, Lead = _shell.Lead(all.Count > 0 ? "Devices that sleep are missing." : string.Empty), Groups = groups };
     }

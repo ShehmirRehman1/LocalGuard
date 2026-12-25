@@ -242,6 +242,35 @@ public sealed class WholeWindowTests
         Picture(window, "r-search");
     });
 
+    /// <summary>In every part of the app, one thing opens where it is, also in a big window.</summary>
+    [Theory]
+    [InlineData("home")]
+    [InlineData("updates")]
+    [InlineData("security")]
+    [InlineData("network")]
+    [InlineData("apps")]
+    [InlineData("storage")]
+    [InlineData("pc")]
+    [InlineData("activity")]
+    [InlineData("settings")]
+    public Task OneThing_OpensWhereItIs(string path) => Opened((window, env, settle) =>
+    {
+        (window.Width, window.Height) = (1720, 1040);
+        env.Main.LoadSyntheticDemoSnapshot();
+        env.Main.Navigate(path, null);
+        settle();
+        var rows = env.Main.Pages.Current!.Groups.SelectMany(g => g.Visible).Where(r => r.OpensHere).ToList();
+        foreach (var row in rows.Where((_, i) => i is 0 or 2))
+        {
+            env.Main.Pages.OpenRowCommand.Execute(row);
+            Assert.NotNull(row.Inside);
+        }
+
+        settle();
+        Picture(window, "f-" + path);
+        IsOpen(env, path);
+    });
+
     /// <summary>The pictures beside the features in the README are those of the app.</summary>
     private static void SavePictures()
     {

@@ -137,7 +137,7 @@ public sealed partial class SecurityPages : IPageSource
         var checks = AntivirusChecks();
         var main = checks.Find(c => c.Id is "defender.realtime" or "av.registered" or "av.unknown");
         List<Group> groups = [];
-        groups.AddGroup(string.Empty, checks.Where(c => c != main).Select(CheckRow), most: 6);
+        groups.AddGroup(string.Empty, checks.Where(c => c != main).Select(CheckRow));
         groups.Add(new Group(string.Empty, [new Row("list", "List of known malware") { Value = _security.LastDefenderUpdate is { Succeeded: true } run ? $"Updated here {PageParts.Ago(run.When).ToLowerInvariant()}" : string.Empty, Button = _shell.RowButton(ButtonNames.UpdateDefender, _security.UpdateDefenderAsync) }]));
         if (_security.LastMalwareScan is { } last) groups.Add(new Group("Last scan from here", [PageParts.Fact("When", Converters.Details.When(last.When)), new TextRow("said", last.Summary.Length > 0 ? last.Summary : last.Succeeded ? "It finished." : "It did not finish.")]) { Sign = last.Succeeded ? Tone.Good : Tone.Wait });
         if (main is { TechnicalDetails.Length: > 0 }) groups.AddTechnical(_shell, [new TextRow("details", main.TechnicalDetails)]);
@@ -154,9 +154,9 @@ public sealed partial class SecurityPages : IPageSource
     {
         var checks = WindowsChecks();
         List<Group> groups = [];
-        groups.AddGroup("Needs a look", checks.Where(c => c.Status is HealthStatus.Critical or HealthStatus.AttentionRequired).OrderByDescending(c => c.Status == HealthStatus.Critical).Select(CheckRow), Tone.Wait, most: 8);
+        groups.AddGroup("Needs a look", checks.Where(c => c.Status is HealthStatus.Critical or HealthStatus.AttentionRequired).OrderByDescending(c => c.Status == HealthStatus.Critical).Select(CheckRow), Tone.Wait);
         groups.AddGroup("Not known", checks.Where(c => c.Status == HealthStatus.Unknown).Select(CheckRow));
-        groups.AddGroup("Fine", checks.Where(c => c.Status == HealthStatus.Healthy).Select(CheckRow), Tone.Good, most: 6);
+        groups.AddGroup("Fine", checks.Where(c => c.Status == HealthStatus.Healthy).Select(CheckRow), Tone.Good);
         var isUnknown = checks.Exists(c => c.Status == HealthStatus.Unknown);
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [new TextRow("none", "Not looked yet.")]));
         return new Page
@@ -210,12 +210,12 @@ public sealed partial class SecurityPages : IPageSource
     private Page ExtraProtection()
     {
         List<Group> groups = [];
-        groups.AddGroup("Off", Extras().Where(e => e.State.IsOn == false).Select(e => ExtraRow(e.State, e.Setting)), most: 8);
-        groups.AddGroup("On", Extras().Where(e => e.State.IsOn == true).Select(e => ExtraRow(e.State, e.Setting)), Tone.Good, most: 6);
+        groups.AddGroup("Off", Extras().Where(e => e.State.IsOn == false).Select(e => ExtraRow(e.State, e.Setting)));
+        groups.AddGroup("On", Extras().Where(e => e.State.IsOn == true).Select(e => ExtraRow(e.State, e.Setting)), Tone.Good);
         groups.AddGroup("Not known", Extras().Where(e => e.State.IsOn is null).Select(e => ExtraRow(e.State, e.Setting)));
         groups.Add(new Group("Not sure?", [new Row("audit", ButtonNames.EnableAuditRules) { Button = _shell.RowButton(ButtonNames.TurnOn, _security.OnlyWriteDownAsync) }]));
         groups.Add(Now.AsrRules.Count > 0
-            ? new Group("Attack rules of Defender", AttackRules.Select(r => new Row(r.Key, r.Item.RuleName) { Value = ModeOf(r.Item), Path = Rule + r.Key })) { Most = 5 }
+            ? new Group("Attack rules of Defender", AttackRules.Select(r => new Row(r.Key, r.Item.RuleName) { Value = ModeOf(r.Item), Path = Rule + r.Key }))
             : new Group("Attack rules of Defender", [PageParts.Empty(_security.Scan, "SecurityPosture.AsrRules", "None is set.")]));
         return new Page { Kind = PageKind.Hub, Title = TabNames.ExtraProtection, Lead = _shell.Lead($"{Extras().Count(e => e.State.IsOn == true)} of {Extras().Count()} are on."), Groups = groups, Buttons = _shell.Buttons() };
     }

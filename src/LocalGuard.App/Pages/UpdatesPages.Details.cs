@@ -86,7 +86,7 @@ public sealed partial class UpdatesPages
         if (_updates.Find(key)?.Update is not { } update) return PageParts.Gone("Nothing waits any more");
         var news = _updates.NewsAbout(update);
         List<Group> groups = [];
-        if (news?.Text is { } text) groups.Add(new Group("From its maker", text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select((line, i) => new TextRow($"{i}", line.TrimStart('-', '*', '•', ' ')))) { Most = 12 });
+        if (news?.Text is { } text) groups.Add(new Group("From its maker", text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select((line, i) => new TextRow($"{i}", line.TrimStart('-', '*', '•', ' ')))));
         if (news?.Page is { } page) groups.Add(new Group(string.Empty, [_shell.Web("page", ButtonNames.OpenMakersPage, page)]));
         return new Page
         {
@@ -136,7 +136,7 @@ public sealed partial class UpdatesPages
     private Page HistoryPage() => _updates.History.Count == 0 ? new Page { Kind = PageKind.One, Icon = PageIcon.Update, Title = "Nothing updated yet" } : new Page
     {
         Kind = PageKind.Hub, Title = TabNames.InstalledLately,
-        Groups = [.. _updates.History.GroupBy(r => r.TimestampUtc.ToLocalTime().Date).Select(day => new Group(day.Key.ToString("MMMM d", CultureInfo.InvariantCulture), day.Select(HistoryRow)) { Most = 6 })]
+        Groups = [.. _updates.History.GroupBy(r => r.TimestampUtc.ToLocalTime().Date).Select(day => new Group(day.Key.ToString("MMMM d", CultureInfo.InvariantCulture), day.Select(HistoryRow)))]
     };
 
     private Row HistoryRow(PackageRollbackRecord record) => new($"{record.Id}", record.PackageName)

@@ -27,12 +27,19 @@ public sealed record Thing(string Name, string Where, string Path, PageIcon Icon
 public sealed partial class PageNavigator : ObservableObject
 {
     private readonly IReadOnlyList<IPageSource> _sources;
+    private string _shownPath = string.Empty;
     private readonly List<Stop> _stops = [];
+
+    /// <summary>What the rows lead to. Kept as long as a page is open, because a page asks for each of its rows.</summary>
+    private readonly Dictionary<string, Opening> _openings = new(StringComparer.Ordinal);
 
     [ObservableProperty] private Page? _current;
 
     /// <summary>How far down the page is scrolled. The view keeps it up to date, so Back returns to the same place.</summary>
     [ObservableProperty] private double _offset;
+
+    /// <summary>How high the part of the window is that shows the page. The view keeps it up to date.</summary>
+    [ObservableProperty] private double _room;
 
     public PageNavigator(IReadOnlyList<IPageSource> sources)
     {
@@ -75,11 +82,45 @@ public sealed partial class PageNavigator : ObservableObject
         Show(Build(Path), _stops[^1]);
     }
 
+    /// <summary>One thing unfolds below its row, so nobody has to walk back and forth. A list opens as a page.</summary>
     [RelayCommand]
     private void OpenRow(Row row)
     {
-        if (row.Path is { } path) Open(path);
-        else row.Outside?.Invoke();
+        if (row.IsOpen)
+        {
+            row.Inside = null;
+            _stops[^1].Unfolded.Remove(row.Key);
+        }
+        else if (row.Path is not { } path) row.Outside?.Invoke();
+        else if (row.Key.Length > 0 && Build(path) is { Opening: Opening.Here } inside)
+        {
+            _stops[^1].Unfolded.Add(row.Key);
+            Prepare(inside, row.Key, _stops[^1]);
+            row.Inside = inside;
+        }
+        else if (row.CanOpen) Open(path);
+    }
+
+    /// <summary>Tells every row how it opens, and unfolds again what was open.</summary>
+    private void Prepare(Page page, string place, Stop stop)
+    {
+        foreach (var group in page.Groups)
+        {
+            foreach (var row in group.All)
+            {
+                row.Key = $"{place}/{group.Heading}/{row.Id}";
+                row.Asks = OpeningOf;
+                if (row.Path is null || !stop.Unfolded.Contains(row.Key) || Build(row.Path) is not { Opening: Opening.Here } inside) continue;
+                Prepare(inside, row.Key, stop);
+                row.Inside = inside;
+            }
+        }
+    }
+
+    private Opening OpeningOf(string path)
+    {
+        if (!_openings.TryGetValue(path, out var opening)) _openings[path] = opening = Build(path).Opening;
+        return opening;
     }
 
     /// <summary>Describes the open page again and stays at the same place. A page that would look the same is left alone,
@@ -88,6 +129,7 @@ public sealed partial class PageNavigator : ObservableObject
     {
         if (_stops.Count == 0) return;
         var page = Build(Path);
+        Prepare(page, Path, _stops[^1]);
         if (Current is { } shown && page.LooksLike(shown)) return;
         Remember();
         _stops[^1] = _stops[^1] with { Title = NameOf(Path, page) };
@@ -98,12 +140,18 @@ public sealed partial class PageNavigator : ObservableObject
     private void Remember()
     {
         if (_stops.Count == 0 || Current is null) return;
-        _stops[^1] = _stops[^1] with { Offset = Offset, Opened = [.. Current.Groups.Where(g => g.IsOpen).Select(g => g.Heading)] };
+        _stops[^1] = _stops[^1] with { Offset = Offset, Asked = Current.Groups.Where(g => g.Asked > 0).DistinctBy(g => g.Heading, StringComparer.Ordinal).ToDictionary(g => g.Heading, g => g.Asked, StringComparer.Ordinal) };
     }
+
+    partial void OnRoomChanged(double value) => Current?.Fit(value);
 
     private void Show(Page page, Stop stop)
     {
-        foreach (var group in page.Groups) group.IsOpen = stop.Opened.Contains(group.Heading, StringComparer.Ordinal);
+        if (stop.Path != _shownPath) _openings.Clear();
+        _shownPath = stop.Path;
+        Prepare(page, stop.Path, stop);
+        foreach (var group in page.Groups) group.Ask(stop.Asked.GetValueOrDefault(group.Heading));
+        page.Fit(Room);
         Current = page;
         Offset = stop.Offset;
         OnPropertyChanged(nameof(Path));
@@ -121,6 +169,11 @@ public sealed partial class PageNavigator : ObservableObject
     private sealed record Stop(string Path, string Title)
     {
         public double Offset { get; init; }
-        public IReadOnlyList<string> Opened { get; init; } = [];
+
+        /// <summary>The rows whose thing is shown below them.</summary>
+        public HashSet<string> Unfolded { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>The rows a person asked for, by the heading of their group.</summary>
+        public IReadOnlyDictionary<string, int> Asked { get; init; } = new Dictionary<string, int>(StringComparer.Ordinal);
     }
 }

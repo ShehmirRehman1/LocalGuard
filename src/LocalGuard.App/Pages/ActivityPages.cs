@@ -71,7 +71,7 @@ public sealed partial class ActivityPages : IPageSource
     {
         _log.Need();
         List<Group> groups = [];
-        if (_activity.Changes is { } changes) groups.Add(new Group($"New since {Lower(changes.PreviousTimestampUtc)}", ShortChanges(changes)) { Most = 4 });
+        if (_activity.Changes is { } changes) groups.Add(new Group($"New since {Lower(changes.PreviousTimestampUtc)}", ShortChanges(changes)));
 
         var coverage = _activity.Scan?.Coverage;
         groups.Add(new Group(string.Empty,
@@ -128,13 +128,13 @@ public sealed partial class ActivityPages : IPageSource
     private List<Group> LongChanges(SnapshotDiff diff)
     {
         List<Group> groups = [];
-        groups.AddGroup("New", ProblemRows(diff.NewFindings, "new", string.Empty, Tone.Quiet), Tone.Wait, most: 6);
-        groups.AddGroup("Solved", diff.ResolvedFindings.Select((f, i) => new TextRow($"{i}", f.Title)), Tone.Good, most: 6);
-        groups.AddGroup("Apps updated", diff.UpdatedApplications.Select((a, i) => new Row($"{i}", a.Name) { Value = $"{a.PreviousVersion} → {a.CurrentVersion}" }), most: 6, detail: $"{diff.UpdatedApplications.Count}");
-        groups.AddGroup("Apps added", diff.AddedApplications.Select((a, i) => new Row($"{i}", a.Name) { Value = $"{a.Version} · {SourceNames.Of(a.Source)}" }), most: 6, detail: $"{diff.AddedApplications.Count}");
-        groups.AddGroup("Apps removed", diff.RemovedApplications.Select((a, i) => new Row($"{i}", a.Name) { Value = $"{a.Version} · {SourceNames.Of(a.Source)}" }), most: 6, detail: $"{diff.RemovedApplications.Count}");
+        groups.AddGroup("New", ProblemRows(diff.NewFindings, "new", string.Empty, Tone.Quiet), Tone.Wait);
+        groups.AddGroup("Solved", diff.ResolvedFindings.Select((f, i) => new TextRow($"{i}", f.Title)), Tone.Good);
+        groups.AddGroup("Apps updated", diff.UpdatedApplications.Select((a, i) => new Row($"{i}", a.Name) { Value = $"{a.PreviousVersion} → {a.CurrentVersion}" }), detail: $"{diff.UpdatedApplications.Count}");
+        groups.AddGroup("Apps added", diff.AddedApplications.Select((a, i) => new Row($"{i}", a.Name) { Value = $"{a.Version} · {SourceNames.Of(a.Source)}" }), detail: $"{diff.AddedApplications.Count}");
+        groups.AddGroup("Apps removed", diff.RemovedApplications.Select((a, i) => new Row($"{i}", a.Name) { Value = $"{a.Version} · {SourceNames.Of(a.Source)}" }), detail: $"{diff.RemovedApplications.Count}");
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [new TextRow("none", diff.NotComparable.Count == 0 ? "Nothing changed." : "Nothing changed in what could be compared.")]));
-        groups.AddGroup("Could not be compared", diff.NotComparable.Select((text, i) => new TextRow($"{i}", text)), most: 6);
+        groups.AddGroup("Could not be compared", diff.NotComparable.Select((text, i) => new TextRow($"{i}", text)));
         return groups;
     }
 
@@ -149,9 +149,6 @@ public sealed partial class ActivityPages : IPageSource
             Groups =
             [
                 new Group(string.Empty, _activity.Scans.Select(s => new Row(s.Id, Details.When(s.TimestampUtc)) { Value = $"{s.Points} points", Path = s.Id == _activity.Scan?.Id ? null : OneScan + s.Id }))
-                {
-                    Most = 8
-                }
             ]
         };
     }
@@ -181,8 +178,8 @@ public sealed partial class ActivityPages : IPageSource
             .Where(a => (_showsEveryAction || !_didSearch.IsEmpty || ActionNames.IsChange(a.Action)) && _didSearch.Finds(ActionNames.Of(a.Action), a.Target, a.Reason, a.Details, ActionNames.ResultOf(a))).ToList();
         var days = shown.GroupBy(a => PageParts.Ago(a.TimestampUtc), StringComparer.Ordinal).ToList();
         List<Group> groups = [];
-        foreach (var day in days.Take(DaysApart)) groups.AddGroup(day.Key, day.Select(a => ActionRow(a, withDay: false)), most: 6);
-        groups.AddGroup("Before that", days.Skip(DaysApart).SelectMany(d => d).Select(a => ActionRow(a, withDay: true)), most: 6);
+        foreach (var day in days.Take(DaysApart)) groups.AddGroup(day.Key, day.Select(a => ActionRow(a, withDay: false)));
+        groups.AddGroup("Before that", days.Skip(DaysApart).SelectMany(d => d).Select(a => ActionRow(a, withDay: true)));
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [new TextRow("none", _didSearch.IsEmpty ? "Nothing yet." : "Nothing matches.")]));
         return new Page
         {

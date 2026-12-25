@@ -18,6 +18,7 @@ public sealed partial class PageView : UserControl
     private PageNavigator? _pages;
     private string _shownPath = string.Empty;
     private string? _focusedName;
+    private bool _isKeyboardUsed;
 
     public PageView()
     {
@@ -27,6 +28,7 @@ public sealed partial class PageView : UserControl
             if (_pages is not null) _pages.Offset = Scroller.Offset.Y;
             Bar.Classes.Set("scrolled", Scroller.Offset.Y > TitleIsGone);
         };
+        Scroller.SizeChanged += (_, e) => TellRoom(e.NewSize.Height);
     }
 
     protected override void OnDataContextChanged(EventArgs e)
@@ -40,8 +42,14 @@ public sealed partial class PageView : UserControl
 
         _pages = DataContext as PageNavigator;
         if (_pages is null) return;
+        TellRoom(Scroller.Bounds.Height);
         _pages.PropertyChanging += OnPageChanging;
         _pages.PropertyChanged += OnPagesChanged;
+    }
+
+    private void TellRoom(double height)
+    {
+        if (_pages is not null) _pages.Room = height;
     }
 
     /// <summary>The focus goes away together with the old rows, so it is noted before.</summary>
@@ -50,6 +58,7 @@ public sealed partial class PageView : UserControl
         if (e.PropertyName != nameof(PageNavigator.Current)) return;
         var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control;
         _focusedName = focused is not null && this.IsVisualAncestorOf(focused) ? AutomationProperties.GetName(focused) : null;
+        _isKeyboardUsed = focused?.Classes.Contains(":focus-visible") == true;
     }
 
     private void OnPagesChanged(object? sender, PropertyChangedEventArgs e)
@@ -69,7 +78,7 @@ public sealed partial class PageView : UserControl
         Dispatcher.UIThread.Post(() =>
         {
             Scroller.Offset = new Vector(0, offset);
-            if (name is not null) this.GetVisualDescendants().OfType<Control>().FirstOrDefault(c => c.Focusable && AutomationProperties.GetName(c) == name)?.Focus(NavigationMethod.Tab);
+            if (name is not null) this.GetVisualDescendants().OfType<Control>().FirstOrDefault(c => c.Focusable && AutomationProperties.GetName(c) == name)?.Focus(_isKeyboardUsed ? NavigationMethod.Tab : NavigationMethod.Pointer); // only the keyboard needs the marker
         }, DispatcherPriority.Loaded);
     }
 }

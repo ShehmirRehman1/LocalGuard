@@ -23,16 +23,71 @@ public sealed class PageModelTests
         Assert.Throws<ArgumentException>(() => new Group("Twice", [Line("a"), Line("a")]));
     }
 
-    [Theory]
-    [InlineData(3, 3, false)]
-    [InlineData(4, 4, false)] // one hidden row is no reason for a click
-    [InlineData(5, 3, true)]
-    public void ALongGroup_ShowsTheFirstRowsUntilAskedForMore(int rows, int visible, bool hasMore)
+    private static Group Lines(string heading, int count) => new(heading, Enumerable.Range(0, count).Select(i => Line($"{i}")));
+
+    [Fact]
+    public void APageThatFits_ShowsEverything()
     {
-        var group = new Group("Files", Enumerable.Range(0, rows).Select(i => Line($"{i}"))) { Most = 3 };
-        Assert.Equal((visible, hasMore), (group.Visible.Count(), group.HasMore));
+        var page = Hub("x", Lines("a", 8), Lines("b", 3));
+        page.Fit(page.Height);
+        Assert.All(page.Groups, g => Assert.False(g.HasMore));
+    }
+
+    [Fact]
+    public void AListThatPushesOthersAway_IsShortened_ButOnlyAsFarAsNeeded()
+    {
+        var page = Hub("x", Lines("a", 30), Lines("b", 3));
+        page.Fit(1000);
+        var shown = page.Groups[0].Visible.Count();
+        Assert.True(page.Groups[0].HasMore);
+        Assert.InRange(shown, Group.Least + 1, 29);
+        Assert.InRange(page.Height, 1000 - 2 * PageSizes.Row, 1000);
+        Assert.Equal($"Show {30 - shown} More", page.Groups[0].MoreText);
+
+        page.Fit(200); // too small for anything: a few rows still say what the list is
+        Assert.Equal(Group.Least, page.Groups[0].Visible.Count());
+    }
+
+    /// <summary>Below the last list there is nothing to push away, so scrolling is easier than a click.</summary>
+    [Fact]
+    public void TheLastList_IsNotShortened_ExceptOnHome()
+    {
+        var page = Hub("x", Lines("a", 2), Lines("b", 30));
+        page.Fit(700);
+        Assert.False(page.Groups[1].HasMore);
+
+        var home = new Page { Kind = PageKind.Home, Title = "x", Groups = [new Group("Can wait", Enumerable.Range(0, 30).Select(i => Line($"{i}"))) { Sign = Tone.Later }] };
+        home.Fit(700);
+        Assert.True(home.Groups[0].HasMore); // the score beside it stays in sight
+    }
+
+    [Fact]
+    public void OneHiddenRow_IsNoReasonForAClick()
+    {
+        var page = Hub("x", Lines("a", Group.Least + 1), Lines("b", 1));
+        page.Fit(100);
+        Assert.False(page.Groups[0].HasMore);
+    }
+
+    [Fact]
+    public void WhatWasAskedFor_StaysOpen_WhenTheWindowChanges()
+    {
+        var page = Hub("x", Lines("a", 30), Lines("b", 3));
+        page.Fit(700);
+        page.Groups[0].ShowMoreCommand.Execute(null);
+        page.Fit(600);
+        Assert.Equal((30, false), (page.Groups[0].Visible.Count(), page.Groups[0].HasMore));
+    }
+
+    [Fact]
+    public void AVeryLongList_ComesInParts()
+    {
+        var group = Lines("Drivers", 250);
+        Assert.Equal((Group.AtOnce, "Show 100 More"), (group.Visible.Count(), group.MoreText));
         group.ShowMoreCommand.Execute(null);
-        Assert.Equal((rows, false), (group.Visible.Count(), group.HasMore));
+        Assert.Equal((200, "Show 50 More"), (group.Visible.Count(), group.MoreText));
+        group.ShowMoreCommand.Execute(null);
+        Assert.Equal((250, false), (group.Visible.Count(), group.HasMore));
     }
 
     [Fact]
@@ -55,10 +110,83 @@ public sealed class PageModelTests
         Assert.False(Home(Tone.Bad).IsCalm);
     }
 
+    private static Row First(PageNavigator pages) => pages.Current!.Groups[0].Visible.First();
+
+    /// <summary>A page for every little thing makes a person walk back and forth.</summary>
+    [Fact]
+    public void ARowAboutOneThing_OpensWhereItIs_AndClosesAgain()
+    {
+        var pages = new PageNavigator([new Things()]);
+        pages.OpenRoot("hub");
+        Assert.True(First(pages).OpensHere);
+        pages.OpenRowCommand.Execute(First(pages));
+        Assert.Equal(("hub", "About a"), (pages.Path, First(pages).Inside?.Lead));
+
+        pages.OpenRowCommand.Execute(First(pages));
+        Assert.Null(First(pages).Inside);
+    }
+
+    [Fact]
+    public void ARowThatLeadsToAList_OpensThePage()
+    {
+        var pages = new PageNavigator([new Things()]);
+        pages.OpenRoot("hub");
+        var list = pages.Current!.Groups[0].Visible.Last();
+        Assert.False(list.OpensHere);
+        pages.OpenRowCommand.Execute(list);
+        Assert.Equal("list", pages.Path);
+    }
+
+    [Fact]
+    public void WhatIsOpen_StaysOpen_WhenThePageIsDescribedAgain_AndAfterBack()
+    {
+        var things = new Things();
+        var pages = new PageNavigator([things]);
+        pages.OpenRoot("hub");
+        pages.OpenRowCommand.Execute(First(pages));
+        things.About = "News about ";
+        Assert.Equal("News about a", First(pages).Inside?.Lead);
+
+        pages.Open("list");
+        pages.BackCommand.Execute(null);
+        Assert.Equal("News about a", First(pages).Inside?.Lead);
+    }
+
+    [Fact]
+    public void ARowInsideARow_OpensToo()
+    {
+        var pages = new PageNavigator([new Things()]);
+        pages.OpenRoot("hub");
+        pages.OpenRowCommand.Execute(First(pages));
+        pages.OpenRowCommand.Execute(First(pages).Inside!.Groups[0].Visible.First());
+        Assert.Equal(("hub", "About b"), (pages.Path, First(pages).Inside!.Groups[0].Visible.First().Inside?.Lead));
+    }
+
+    /// <summary>"None" already says it. A click that only says it again wastes a click.</summary>
+    [Fact]
+    public void ARowWithNothingBehindIt_CannotBeOpened()
+    {
+        var pages = new PageNavigator([new Things()]);
+        pages.OpenRoot("nothing");
+        Assert.Equal((false, false, false), (First(pages).CanOpen, First(pages).OpensHere, First(pages).ShowsArrow));
+        pages.OpenRowCommand.Execute(First(pages));
+        Assert.Equal(("nothing", false), (pages.Path, First(pages).IsOpen));
+    }
+
+    /// <summary>The same button twice, one below the other, makes people wonder what is different.</summary>
+    [Fact]
+    public void AButtonOfTheRow_IsNotRepeatedInside()
+    {
+        var pages = new PageNavigator([new Things()]);
+        pages.OpenRoot("hub");
+        pages.OpenRowCommand.Execute(First(pages));
+        Assert.Equal(["Skip"], First(pages).InsideButtons.Select(b => b.Text));
+    }
+
     [Fact]
     public void Back_ReturnsToTheSamePlace_WithTheSameGroupsOpen()
     {
-        var pages = new PageNavigator([new Source()]);
+        var pages = new PageNavigator([new Source()]) { Room = 300 };
         pages.OpenRoot("updates");
         pages.Current!.Groups[0].ShowMoreCommand.Execute(null);
         pages.Offset = 240;
@@ -66,7 +194,7 @@ public sealed class PageModelTests
         Assert.Equal(("updates/4", "updates", "Updates", 0d), (pages.Path, pages.Root, pages.BackText, pages.Offset));
 
         pages.BackCommand.Execute(null);
-        Assert.Equal(("updates", 240d, true, false), (pages.Path, pages.Offset, pages.Current.Groups[0].IsOpen, pages.CanGoBack));
+        Assert.Equal(("updates", 240d, false, false), (pages.Path, pages.Offset, pages.Current.Groups[0].HasMore, pages.CanGoBack));
         Assert.False(pages.BackCommand.CanExecute(null));
     }
 
@@ -106,6 +234,32 @@ public sealed class PageModelTests
         Assert.Equal("updates", pages.Path);
     }
 
+    private sealed class Things : IPageSource
+    {
+        private string _about = "About ";
+
+        public event EventHandler? Changed;
+
+        public string About
+        {
+            get => _about;
+            set { _about = value; Changed?.Invoke(this, EventArgs.Empty); }
+        }
+
+        public Page? Build(string path) => path switch
+        {
+            "hub" => Hub("Hub", new Group("All", [new Row("a", "a") { Path = "a", Button = new RowButton("Update", () => Task.CompletedTask) }, Line("list", "list")])),
+            "nothing" => Hub("Nothing", new Group("All", [new Row("old", "Leftovers") { Value = "None", Path = "empty" }])),
+            "empty" => new Page { Kind = PageKind.One, Title = "Nothing left behind" },
+            "list" => Hub("List", new Group("All", [Line("a", "a")])),
+            _ => new Page
+            {
+                Kind = PageKind.One, Title = path, Lead = About + path, Groups = [new Group("More", [Line("b", "b")])],
+                Buttons = [new PageButton("Skip", () => { }, ButtonRole.Second), new PageButton("Update", () => { })]
+            }
+        };
+    }
+
     private sealed class Source : IPageSource
     {
         private string _value = "Old";
@@ -121,6 +275,6 @@ public sealed class PageModelTests
         public void Raise() => Changed?.Invoke(this, EventArgs.Empty);
 
         public Page? Build(string path) => path.StartsWith("nowhere", StringComparison.Ordinal) ? null
-            : Hub(path, new Group("All", Enumerable.Range(0, 9).Select(i => new Row($"{i}", $"{i}") { Path = $"{path}/{i}", Value = Value })) { Most = 3 });
+            : Hub(path, new Group("All", Enumerable.Range(0, 9).Select(i => new Row($"{i}", $"{i}") { Path = $"{path}/{i}", Value = Value })), new Group("Below", [Line("below")]));
     }
 }

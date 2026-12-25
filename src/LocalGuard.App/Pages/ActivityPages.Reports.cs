@@ -41,7 +41,7 @@ public sealed partial class ActivityPages
                     Button = _reports.Saving is null ? new RowButton(ButtonNames.SaveReport, () => _reports.SaveAsync(k.Kind)) : null
                 }))
                 {
-                    Most = 3, Footer = _reports.HidesPersonalDetails ? string.Empty : "Reports contain your name and this PC's name."
+                    Footer = _reports.HidesPersonalDetails ? string.Empty : "Reports contain your name and this PC's name."
                 },
                 folder
             ]
@@ -70,7 +70,7 @@ public sealed partial class ActivityPages
         var found = lines.Select((line, i) => (Line: line, Id: lines.Count - i)).Where(l => (!_log.OnlyProblems || l.Line.IsProblem) && _logSearch.Finds(l.Line.Message, l.Line.Component, l.Line.Detail)).ToList();
         groups.Add(new Group(string.Empty, found.Count > 0 ? found.Take(MostLinesShown).Select(l => LineRow(l.Line, l.Id)) : [new TextRow("none", read is null ? "Reading…" : lines.Count == 0 ? "The log is empty." : "No line matches.")])
         {
-            Most = 20, Footer = found.Count > MostLinesShown ? $"The newest {MostLinesShown} of {found.Count}." : string.Empty
+            Footer = found.Count > MostLinesShown ? $"The newest {MostLinesShown} of {found.Count}." : string.Empty
         });
         if (_log.Folder is { } folder) groups.Add(new Group(string.Empty, [_shell.Folder("folder", ButtonNames.LogFolder, folder)]));
 

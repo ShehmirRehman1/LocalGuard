@@ -78,7 +78,7 @@ public sealed partial class AppsPages : IPageSource
         {
             List<Row> notable = [.. Inventory.Overlaps.Where(o => o.IsConflict).Select(CopiesRow)];
             if (_apps.Leftovers.Found.Count > 0) notable.Add(new Row("left", $"Left by {_apps.Leftovers.From}") { Icon = PageIcon.Leftovers, Value = $"{_apps.Leftovers.Found.Count}", Path = LeftoversPath });
-            groups.AddGroup("Worth a look", notable, Tone.Wait, most: 4);
+            groups.AddGroup("Worth a look", notable, Tone.Wait);
             groups.Add(new Group(string.Empty,
             [
                 new Row("all", TabNames.AllApps) { Icon = PageIcon.Apps, Value = $"{apps}", Path = "apps/all" },
@@ -110,9 +110,9 @@ public sealed partial class AppsPages : IPageSource
     {
         var found = _apps.Apps.Where(a => _search.Finds(a.Name, a.Id, a.App.Publisher)).ToList();
         List<Group> groups = [];
-        groups.AddGroup("Apps", found.Where(a => a.IsApp).Select(RowOf), most: 12);
-        groups.AddGroup("Developer packages", found.Where(a => a.IsPackage && !a.IsPart).Select(RowOf), most: 12);
-        groups.AddGroup(Parts, found.Where(a => a.IsPart).Select(RowOf), most: 12);
+        groups.AddGroup("Apps", found.Where(a => a.IsApp).Select(RowOf));
+        groups.AddGroup("Developer packages", found.Where(a => a.IsPackage && !a.IsPart).Select(RowOf));
+        groups.AddGroup(Parts, found.Where(a => a.IsPart).Select(RowOf));
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [new TextRow("none", "No app has this name.")]));
         return groups;
     }
@@ -121,7 +121,6 @@ public sealed partial class AppsPages : IPageSource
     {
         var isChoosing = _isChoosing && _shell.Work() is null;
         var apps = _apps.Apps.Where(a => a.IsApp && _search.Finds(a.Name, a.Id, a.App.Publisher)).ToList();
-        var most = _search.IsEmpty ? 8 : 0;
         List<Group> groups = [];
         if (isChoosing)
         {
@@ -130,10 +129,10 @@ public sealed partial class AppsPages : IPageSource
         else
         {
             var waiting = apps.Where(a => ReadyFor(a) is not null).ToList();
-            groups.AddGroup("Update ready", waiting.Select(RowOf), most: _search.IsEmpty ? 3 : 0, detail: $"{waiting.Count}");
-            groups.AddGroup(waiting.Count > 0 ? "Other apps" : string.Empty, apps.Except(waiting).Select(RowOf), most: most, detail: waiting.Count > 0 ? $"{apps.Count - waiting.Count}" : string.Empty);
+            groups.AddGroup("Update ready", waiting.Select(RowOf), detail: $"{waiting.Count}");
+            groups.AddGroup(waiting.Count > 0 ? "Other apps" : string.Empty, apps.Except(waiting).Select(RowOf), detail: waiting.Count > 0 ? $"{apps.Count - waiting.Count}" : string.Empty);
             var parts = _apps.Apps.Where(a => a.IsPart && _search.Finds(a.Name, a.Id, a.App.Publisher)).ToList();
-            groups.AddGroup(Parts, parts.Select(RowOf), most: _search.IsEmpty ? 3 : 0, detail: $"{parts.Count}");
+            groups.AddGroup(Parts, parts.Select(RowOf), detail: $"{parts.Count}");
         }
 
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [new TextRow("none", _search.IsEmpty ? "No app was found." : "No app has this name.")]));

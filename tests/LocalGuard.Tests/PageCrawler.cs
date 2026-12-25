@@ -14,7 +14,7 @@ internal static class PageCrawler
             if (path.Split('/')[0] != root || pages.ContainsKey(path)) continue;
             var page = source.Build(path) ?? throw new InvalidOperationException($"No page is called {path}.");
             pages[path] = page;
-            foreach (var group in page.Groups) group.IsOpen = true;
+            foreach (var group in page.Groups) group.Ask(int.MaxValue);
             foreach (var row in page.Groups.SelectMany(g => g.Visible).Append(page.Hint).OfType<Row>().Where(r => r.Path is not null)) open.Enqueue(row.Path!);
         }
 

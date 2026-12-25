@@ -37,7 +37,7 @@ public sealed partial class PcPages
             Value = string.Join(", ", new[] { m.CapacityGb is { } gb ? $"{gb:0.#} GB" : null, m.SpeedMhz is { } mhz ? $"{mhz} MHz" : null, m.Manufacturer }.Where(t => !string.IsNullOrWhiteSpace(t)))
         })));
         groups.Add(new Group("Graphics", Rows(pc.Gpus.Keyed(g => g.Name), "HardwareInfo.Gpus", "No graphics card was found.", (g, _) => new Row(g.Key, g.Item.Name) { Path = Graphics + g.Key })));
-        groups.Add(new Group("Network", Rows([.. Adapters.OrderBy(n => IsVirtual(n.Item)).ThenByDescending(n => IsUp(n.Item))], "HardwareInfo.NetworkAdapters", "No network adapter was found.", (n, _) => new Row(n.Key, n.Item.Name) { Value = IsUp(n.Item) ? "Connected" : "Not connected", Path = Network + n.Key })) { Most = 5 });
+        groups.Add(new Group("Network", Rows([.. Adapters.OrderBy(n => IsVirtual(n.Item)).ThenByDescending(n => IsUp(n.Item))], "HardwareInfo.NetworkAdapters", "No network adapter was found.", (n, _) => new Row(n.Key, n.Item.Name) { Value = IsUp(n.Item) ? "Connected" : "Not connected", Path = Network + n.Key })));
         return new Page { Kind = PageKind.Hub, Title = Known(os.Edition), Lead = os.LifecycleNote, Groups = groups };
     }
 
@@ -87,13 +87,13 @@ public sealed partial class PcPages
         List<Group> groups = [];
         if (_driverSearch.IsEmpty)
         {
-            groups.AddGroup("Saved copies", _pc.DriverCopies.Select(c => new Row(c.Id, PageParts.Ago(c.CreatedUtc)) { Icon = PageIcon.Archive, Value = c.DriverCount is { } count ? Words.Count(count, "driver") : "Not counted", Path = Copy + c.Id }), most: 3);
-            groups.AddGroup("Not signed", found.Where(d => d.Item.IsSigned == false).Select(DriverRow), Tone.Wait, most: 5);
-            groups.AddGroup("Older than 3 years, not from Microsoft", found.Where(d => d.Item is { IsAgingThirdPartyDriver: true, IsSigned: not false }).Select(DriverRow), most: 5);
+            groups.AddGroup("Saved copies", _pc.DriverCopies.Select(c => new Row(c.Id, PageParts.Ago(c.CreatedUtc)) { Icon = PageIcon.Archive, Value = c.DriverCount is { } count ? Words.Count(count, "driver") : "Not counted", Path = Copy + c.Id }));
+            groups.AddGroup("Not signed", found.Where(d => d.Item.IsSigned == false).Select(DriverRow), Tone.Wait);
+            groups.AddGroup("Older than 3 years, not from Microsoft", found.Where(d => d.Item is { IsAgingThirdPartyDriver: true, IsSigned: not false }).Select(DriverRow));
             found.RemoveAll(d => d.Item.IsAgingThirdPartyDriver || d.Item.IsSigned == false);
         }
 
-        groups.AddGroup(!_driverSearch.IsEmpty ? "Found" : groups.Exists(g => g.Heading != "Saved copies") ? "All others" : "All", found.Select(DriverRow), most: 6, detail: $"{found.Count}");
+        groups.AddGroup(!_driverSearch.IsEmpty ? "Found" : groups.Exists(g => g.Heading != "Saved copies") ? "All others" : "All", found.Select(DriverRow), detail: $"{found.Count}");
         if (all.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_pc.Scan, "HardwareInfo.Drivers", "Windows lists no driver.")]));
         else if (groups.Count == 0) groups.Add(new Group(string.Empty, [new TextRow("nothing", "No driver has this name.")]));
         return new Page
