@@ -23,9 +23,6 @@ public static class ScreenNames
 /// <summary>The tabs of the pages.</summary>
 public static class TabNames
 {
-    public const string Windows = "Windows";
-    public const string DriverUpdates = "Drivers";
-
     public const string Antivirus = "Antivirus";
     public const string WindowsProtection = "Windows protection";
     public const string ExtraProtection = "Extra protection";

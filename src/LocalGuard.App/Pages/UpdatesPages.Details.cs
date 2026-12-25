@@ -30,8 +30,8 @@ public sealed partial class UpdatesPages
         var isBusy = _updates.Doing.TryGetValue(key, out var doing);
         return new Page
         {
-            Kind = PageKind.One, Picture = PictureOf(update), Title = update.Name, Groups = groups,
-            Lead = isBusy ? $"{doing}…" : !UpdatesViewModel.IsReady(item) ? item.Reason : hole is not null ? hole.Summary : $"Version {update.AvailableVersion} is ready.",
+            Kind = PageKind.One, Picture = PictureOf(update), Title = NameOf(update), Groups = groups,
+            Lead = isBusy ? $"{doing}…" : !UpdatesViewModel.IsReady(item) ? item.Reason : hole?.Summary ?? string.Empty,
             Buttons = item.Disposition switch
             {
                 PlanItemDisposition.NeedsFreshInstall => _shell.Buttons(new PageButton("Open Apps", () => _shell.OpenPage(AppGuide.PathTo("Uninstall")))),
@@ -45,7 +45,7 @@ public sealed partial class UpdatesPages
     {
         yield return PageParts.Fact("Installed", update.CurrentVersion);
         yield return PageParts.Fact("New", update.IsPreRelease ? $"{update.AvailableVersion}, not finished yet" : update.AvailableVersion);
-        yield return PageParts.Fact("Released", update.ReleasedUtc is { } day ? Details.Day(day) : "Unknown");
+        if (update.ReleasedUtc is { } day) yield return PageParts.Fact("Released", Details.Day(day));
         yield return PageParts.Fact("Comes from", SourceNames.Title(update.Source));
         yield return PageParts.Fact("Asks for permission", update.RequiresElevation ? "Yes" : "No");
     }
@@ -54,6 +54,7 @@ public sealed partial class UpdatesPages
     {
         if (update.PageUrl is { Length: > 0 } url) yield return _shell.Web("web", ButtonNames.WebPage, url);
         if (update.InstallFolder is { Length: > 0 } folder) yield return _shell.Folder("folder", ButtonNames.OpenInstallFolder, folder);
+        if (NameOf(update) != update.Name) yield return new TextRow("name", update.Name);
         yield return PageParts.Fact("Name at its source", update.Id);
     }
 
@@ -94,7 +95,6 @@ public sealed partial class UpdatesPages
         if (news is null) yield return new Row("asking", "From its maker") { Busy = "Asking" };
         foreach (var (line, i) in (news?.Text ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select((line, i) => (line, i))) yield return new TextRow($"{i}", line);
         if (news?.Problem is { } problem) yield return new Row("problem", problem) { Button = _shell.RowButton(ButtonNames.TryAgain, () => { _updates.AskAgain(update); return Task.CompletedTask; }) };
-        else if (news is { Text: null, Page: null }) yield return new TextRow("nothing", "Its maker wrote nothing about this version.");
         if (news?.Page is { } page) yield return _shell.Web("page", ButtonNames.OpenMakersPage, page);
     }
 

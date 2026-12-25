@@ -56,9 +56,9 @@ public sealed class UpdatesPagesTests : IDisposable
         List<Page> pages = [stage.At("updates")];
         stage.Show(Busy(stage.Db));
         pages.AddRange(PageCrawler.Crawl(stage.UpdatesPages, "updates").Values);
-        stage.At("updates/winget").Button(ButtonNames.Select)!.Command.Execute(null);
-        ((TickRow)stage.At("updates/winget").Groups[0].Visible.First()).IsTicked = true;
-        pages.Add(stage.At("updates/winget"));
+        stage.At("updates").Button(ButtonNames.Select)!.Command.Execute(null);
+        ((TickRow)stage.At("updates").Groups[0].Visible.First()).IsTicked = true;
+        pages.Add(stage.At("updates"));
         return pages;
     }
 
@@ -68,24 +68,23 @@ public sealed class UpdatesPagesTests : IDisposable
         _stage.Show(Busy(_stage.Db));
         var pages = PageCrawler.Crawl(_stage.UpdatesPages, "updates");
 
-        Assert.True(pages.Count > 15, string.Join(", ", pages.Keys));
+        Assert.True(pages.Count > 12, string.Join(", ", pages.Keys));
         Assert.All(AppGuide.Screens.Single(s => s.Name == ScreenNames.Updates).Tabs, tab => Assert.Contains($"updates/{tab.Key}", pages.Keys));
         Assert.All(pages.Where(p => p.Value.IsOne), p => Assert.True(p.Value.HasButtons || p.Value.Groups.Count > 0, p.Key));
     }
 
     [Fact]
-    public void TheHub_PutsWhatIsUrgentOnTop_AndGroupsTheRest()
+    public void TheHub_PutsWhatIsUrgentOnTop_AndTheRestUnderItsSource()
     {
         _stage.Show(Busy(_stage.Db));
         var hub = _stage.At("updates");
 
         Assert.Equal("7 updates", hub.Title);
-        Assert.Equal(["Crash since their update", "Fix now", "Can wait", "", "From their makers", "Failed", "Uninstall and install again", "Update them yourself"], hub.Groups.Select(g => g.Heading));
+        Assert.Equal(["Crash since their update", "Fix now", "Microsoft Store", "npm", "Windows", "WinGet", "Drivers", "Held back", "From their makers", "Failed", "Uninstall and install again", "Update them yourself"], hub.Groups.Select(g => g.Heading));
         Assert.Equal("Attacked", Assert.Single(hub.Groups[1].Visible).Title);
-        Assert.Equal(["Microsoft Store", "npm", "Windows", "WinGet"], hub.Groups[2].Visible.Select(r => r.Title)); // the sources this PC really has
-        Assert.Equal("Drivers", Assert.Single(hub.Groups[3].Visible).Title);
-        Assert.Equal(("3", "1 optional", "2"), (hub.Row("WinGet")!.Value, hub.Row("Drivers")!.Value, hub.Row("npm")!.Value));
-        Assert.Equal([ButtonNames.LookAgain, ButtonNames.UpdateAll], hub.Buttons.Select(b => b.Text));
+        Assert.Equal(["Calm", "Quiet"], hub.Groups.Single(g => g.Heading == "WinGet").Visible.Select(r => r.Title).Order(StringComparer.Ordinal)); // the updates themselves, not a page that lists them
+        Assert.Equal("Optional", hub.Groups.Single(g => g.Heading == "Drivers").Detail);
+        Assert.Equal([ButtonNames.LookAgain, ButtonNames.Select, ButtonNames.UpdateAll], hub.Buttons.Select(b => b.Text));
     }
 
     [Theory]
@@ -118,15 +117,15 @@ public sealed class UpdatesPagesTests : IDisposable
     public async Task OnlyTickedUpdates_AreInstalled()
     {
         _stage.Show(Busy(_stage.Db));
-        _stage.At("updates/winget").Button(ButtonNames.Select)!.Command.Execute(null);
-        Assert.DoesNotContain(_stage.At("updates/winget").Buttons, b => b.Text.StartsWith(ButtonNames.UpdateSelected, StringComparison.Ordinal));
+        _stage.At("updates").Button(ButtonNames.Select)!.Command.Execute(null);
+        Assert.DoesNotContain(_stage.At("updates").Buttons, b => b.Text.StartsWith(ButtonNames.UpdateSelected, StringComparison.Ordinal));
 
-        foreach (var name in new[] { "Quiet", "Calm" }) ((TickRow)_stage.At("updates/winget").Row(name)!).IsTicked = true;
-        await _stage.At("updates/winget").Buttons.Single(b => b.Text == "Update Selected (2)").Command.ExecuteAsync(null);
+        foreach (var name in new[] { "Quiet", "Calm" }) ((TickRow)_stage.At("updates").Row(name)!).IsTicked = true;
+        await _stage.At("updates").Buttons.Single(b => b.Text == "Update Selected (2)").Command.ExecuteAsync(null);
 
         Assert.Equal("Update 2 apps?", _stage.Asked!.Title);
         Assert.Equal(["Calm", "Quiet"], _stage.Asked.Lists.Single().Things.Select(t => t.Name));
-        Assert.DoesNotContain(_stage.At("updates/winget").Groups[0].Visible, r => r is TickRow);
+        Assert.DoesNotContain(_stage.At("updates").Groups.SelectMany(g => g.Visible), r => r is TickRow);
     }
 
     [Fact]
@@ -138,8 +137,7 @@ public sealed class UpdatesPagesTests : IDisposable
         Assert.Equal("As usual", choice.Chosen);
 
         choice.Chosen = "Skip 2.0";
-        Assert.Null(_stage.At("updates/winget").Row("Quiet"));
-        Assert.NotNull(_stage.Open("updates/winget", "You skipped this version").Row("Quiet"));
+        Assert.Equal("You skipped this version", _stage.At("updates").Groups.Single(g => g.Heading == "Held back").Visible.Single(r => r.Title == "Quiet").Value);
         Assert.Contains("You skipped version 2.0", _stage.At($"updates/app/{Quiet}").Lead, StringComparison.Ordinal);
 
         ((ChoiceRow)_stage.At($"updates/app/{Quiet}").Row(ButtonNames.UpdateThisApp)!).Chosen = "Never";
@@ -149,7 +147,7 @@ public sealed class UpdatesPagesTests : IDisposable
         Assert.Equal(PageKind.One, _stage.At("settings/rules").Kind); // unfolds below its row
         _stage.At("settings/rules").Row("quiet")!.Button!.Command.Execute(null);
         Assert.Empty(_stage.Db.GetExcludedPackageIds());
-        Assert.Equal("1.0 → 2.0", _stage.At("updates/winget").Row("Quiet")!.Value);
+        Assert.Equal("1.0 → 2.0", _stage.At("updates").Row("Quiet")!.Value);
     }
 
     [Fact]
@@ -160,7 +158,7 @@ public sealed class UpdatesPagesTests : IDisposable
 
         Assert.Contains("turned off updates from npm", _stage.At("updates/app/npm:tool").Lead, StringComparison.Ordinal);
         Assert.Equal("All but 1", _stage.At("settings").Row(TabNames.UpdateSources)!.Value);
-        Assert.Equal("2 held back", _stage.At("updates").Row("npm")!.Value);
+        Assert.Equal("Updates from npm are off", _stage.At("updates").Row("Tool")!.Value);
     }
 
     [Fact]
@@ -178,18 +176,12 @@ public sealed class UpdatesPagesTests : IDisposable
     }
 
     [Fact]
-    public void WhatIsHeldBack_IsOneLineForEachReason()
+    public void WhatIsHeldBack_IsNamedRightThere_WithItsReason()
     {
-        var scan = Busy(_stage.Db);
-        scan.Updates.PendingUpdates.AddRange([Update("held"), Update("kept")]);
-        foreach (var id in new[] { "held", "kept" }) _stage.Db.PinPackage(new PinnedPackageRecord { Source = "WinGet", PackageId = id, PinnedVersion = "1.0" });
-        _stage.Show(scan);
-        var held = _stage.At("updates/winget").Groups.Single(g => g.Heading == "Held back");
-
-        var reason = Assert.IsType<Row>(Assert.Single(held.Visible)); // what failed is on the first page
-        Assert.Equal(("You chose to stay at a version", "3 updates"), (reason.Title, reason.Value));
-        var inside = _stage.At(reason.Path!);
-        Assert.Equal((Opening.Here, "Held,Kept,Pinned"), (inside.Opening, string.Join(",", inside.Groups.SelectMany(g => g.Visible).Select(r => r.Title).Order(StringComparer.Ordinal))));
+        _stage.Show(Busy(_stage.Db));
+        var held = Assert.Single(_stage.At("updates").Groups.Single(g => g.Heading == "Held back").Visible); // what failed has its own group
+        Assert.Equal(("Pinned", "You chose to stay at a version"), (held.Title, held.Value));
+        Assert.Contains(_stage.At(held.Path!).Groups[0].Visible, r => r is { Title: "New", Value: "2.0" });
     }
 
     [Fact]
@@ -256,7 +248,7 @@ public sealed class UpdatesPagesTests : IDisposable
 
         var hub = _stage.At("updates");
         Assert.Equal((before.Title, before.Lead, before.Buttons.Count), (hub.Title, hub.Lead, hub.Buttons.Count));
-        Assert.DoesNotContain(new[] { "updates", "updates/windows", $"updates/app/{Quiet}" }.SelectMany(p => _stage.At(p).Buttons), b => b.Command.CanExecute(null));
+        Assert.DoesNotContain(new[] { "updates", $"updates/app/{Quiet}" }.SelectMany(p => _stage.At(p).Buttons), b => b.Command.CanExecute(null));
     }
 
     [Fact]
@@ -279,23 +271,26 @@ public sealed class UpdatesPagesTests : IDisposable
     public async Task WindowsItself_CanAlwaysBeUpdated()
     {
         _stage.Show(new DeviceScanSnapshot { SoftwareInventory = new SoftwareInventory { WslDistros = [new WslDistroInfo { Name = "Ubuntu" }] } });
-        var page = _stage.At("updates/windows");
+        var page = _stage.At("updates");
         await page.Row("All Windows updates")!.Button!.Command.ExecuteAsync(null);
         await page.Row("Linux part of Windows")!.Button!.Command.ExecuteAsync(null);
         Assert.Equal(["WindowsUpdateInstall", "WslUpdate"], _stage.Did);
     }
 
     [Theory]
-    [InlineData("WinGet", "WinGet", "updates/winget")]
-    [InlineData("chocolatey", "Chocolatey", "updates/chocolatey")]
-    [InlineData("MicrosoftStore", "Microsoft Store", "updates/microsoftstore")]
-    [InlineData("WindowsUpdate", "Windows", "updates/windows")]
-    [InlineData("WSL:Ubuntu", "Windows", "updates/windows")]
-    [InlineData("WindowsDriver", "Drivers", "updates/drivers")]
-    [InlineData("something new", "something new", "updates/something new")]
-    public void EverySource_HasItsOwnList(string source, string name, string path)
-    {
-        var group = UpdateGroup.Of(Update("x", source));
-        Assert.Equal((name, path), (group.Name, group.Place.Path));
-    }
+    [InlineData("WinGet", "WinGet")]
+    [InlineData("chocolatey", "Chocolatey")]
+    [InlineData("MicrosoftStore", "Microsoft Store")]
+    [InlineData("WindowsUpdate", "Windows")]
+    [InlineData("WSL:Ubuntu", "Windows")]
+    [InlineData("WindowsDriver", "Drivers")]
+    [InlineData("something new", "something new")]
+    public void EverySource_HasItsOwnHeading(string source, string name) => Assert.Equal(name, UpdateGroup.Of(Update("x", source)).Name);
+
+    /// <summary>Windows gives its updates names that say nothing to most people.</summary>
+    [Theory]
+    [InlineData("Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.467.158.0) - Current Channel (Broad)", "Microsoft Defender threat list")]
+    [InlineData("2026-12 Cumulative Update for Windows 11 Version 26H2 for x64-based Systems (KB5071234) (26300.1)", "2026-12 Cumulative Update for Windows 11 Version 26H2")]
+    [InlineData("Papyrus", "Papyrus")]
+    public void AWindowsUpdate_HasAPlainName(string name, string expected) => Assert.Equal(expected, LocalGuard.Core.Identity.AppNames.ShownUpdate(name));
 }

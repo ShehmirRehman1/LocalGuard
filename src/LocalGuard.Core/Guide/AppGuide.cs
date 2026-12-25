@@ -12,11 +12,7 @@ public static partial class AppGuide
     public static IReadOnlyList<GuideScreen> Screens { get; } =
     [
         new(ScreenNames.Home, "home", "A score and every open problem, worst first. A click on a problem opens a page that says why and what to do.", []),
-        new(ScreenNames.Updates, "updates", "Newer versions of apps, developer tools, drivers and Windows, one list for each source such as WinGet. Urgent ones and those that need the person are right on the page.",
-        [
-            new(TabNames.Windows, "windows", "Updates of Windows itself and of its Linux part."),
-            new(TabNames.DriverUpdates, "drivers", "Newer device drivers. They are optional.")
-        ]),
+        new(ScreenNames.Updates, "updates", "Newer versions of apps, developer tools, drivers and Windows, grouped by where they come from, such as WinGet. Urgent ones are on top, held back ones below with the reason.", []),
         new(ScreenNames.Security, "security", "Protection of Windows, known security holes in installed apps, and what starts by itself.",
         [
             new(TabNames.Antivirus, "antivirus", "Whether an antivirus watches this PC, and a scan for malware."),

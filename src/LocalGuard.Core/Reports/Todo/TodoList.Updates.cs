@@ -1,3 +1,4 @@
+using LocalGuard.Core.Identity;
 using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Planning;
@@ -23,7 +24,7 @@ public static partial class TodoList
         private static readonly GuidePlace All = GuidePlace.To(AppGuide.Get("UpdateAll"));
         private readonly HashSet<PendingUpdateItem> _mentioned = [];
 
-        private static GuidePlace PlaceOf(PendingUpdateItem update) => UpdateGroup.Of(update).Place;
+        private static readonly GuidePlace One = GuidePlace.To(AppGuide.Get("UpdateThis"));
 
         public IEnumerable<TodoItem> Holes()
         {
@@ -57,13 +58,14 @@ public static partial class TodoList
             var twins = group.ToList();
             var hole = twins[0];
             var name = hole.ProductName;
+            var shown = AppNames.Shown(name);
             var isAttacked = hole.ExploitedCveIds.Count > 0;
             var item = new TodoItem
             {
                 Id = $"advisory.{hole.AdvisoryId}.{name}", About = ScreenNames.Security,
                 Urgency = UrgencyOf(hole),
-                Icon = TodoIcon.Danger, Title = hole.CveIds.Count == 0 ? $"{name} has a known hole" : $"{name} has {Words.Count(hole.CveIds.Count, "known hole")}",
-                AppName = name, Version = name.Contains(hole.InstalledVersion, StringComparison.OrdinalIgnoreCase) ? string.Empty : hole.InstalledVersion, Things = TodoThings.Of(hole),
+                Icon = TodoIcon.Danger, Title = hole.CveIds.Count == 0 ? $"{shown} has a known hole" : $"{shown} has {Words.Count(hole.CveIds.Count, "known hole")}",
+                AppName = shown, Version = hole.InstalledVersion, Things = TodoThings.Of(hole),
                 Reason = isAttacked ? "Attackers use a hole in it" : hole.CveIds.Count == 1 ? "It has a known security hole" : "It has known security holes",
                 Why = isAttacked ? $"Attackers already use a hole in this version. {hole.Summary}" : hole.Summary,
                 Steps = [], Note = "Files and settings stay as they are.", RowName = name
@@ -105,7 +107,7 @@ public static partial class TodoList
             // Without a look at the internet nobody knows yet whether there is an update
             return scan.Updates.OnlineChecksPerformed
                 ? item with { Steps = [$"Get {(hole.FixedInVersion is { Length: > 0 } version ? $"version {version} or newer" : "the newest version")} from its maker's own web page.", $"Click {ButtonNames.ScanPc} in LocalGuard to check."], RowName = null, Note = string.Empty }
-                : item with { Place = GuidePlace.To(AppGuide.Get("LookForUpdates")), LastButton = AppGuide.Get("UpdateThis"), Steps = [.. StepsTo(GuidePlace.To(AppGuide.Get("LookForUpdates")), null), $"Click {ButtonNames.Update} beside {name}."], Note = hole.Remediation, RowName = null };
+                : item with { Place = GuidePlace.To(AppGuide.Get("LookForUpdates")), LastButton = AppGuide.Get("UpdateThis"), Steps = [.. StepsTo(GuidePlace.To(AppGuide.Get("LookForUpdates")), null), $"Open {name}.", $"Click {ButtonNames.Update}."], Note = hole.Remediation, RowName = null };
         }
 
         private TodoItem WithUpdate(TodoItem item, PendingUpdateItem update)
@@ -115,10 +117,10 @@ public static partial class TodoList
             var decision = plan?.Items.Find(i => i.Update.Id == update.Id && i.Update.Source == update.Source);
             if (decision is null or { Disposition: PlanItemDisposition.WillUpdate })
             {
-                return row with { Place = PlaceOf(update), Steps = StepsTo(PlaceOf(update), update.Name), Updates = [update] };
+                return row with { Place = One, Steps = StepsTo(One, update.Name), Updates = [update] };
             }
 
-            var entry = decision.Disposition == PlanItemDisposition.NeedsFreshInstall ? GuidePlace.To(AppGuide.Get("Uninstall")) : PlaceOf(update);
+            var entry = decision.Disposition == PlanItemDisposition.NeedsFreshInstall ? GuidePlace.To(AppGuide.Get("Uninstall")) : One;
             return row with { Place = entry, Steps = StepsTo(entry, update.Name), Note = $"Why LocalGuard does not install it by itself: {decision.Reason}" };
         }
 

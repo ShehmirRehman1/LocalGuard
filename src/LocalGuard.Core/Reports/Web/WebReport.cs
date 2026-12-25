@@ -57,7 +57,7 @@ public static class WebReport
         if (item.Place?.AppScreen is not { } screen) return null;
         var step = 1;
         int? tabAt = item.Place.Tab is null ? null : ++step;
-        int? rowAt = item.RowName is null || item.Place.Entry is { IsBehindTheRow: false } ? null : ++step;
+        int? rowAt = item.RowName is null || item.Place.Entry is { IsSwitch: true } ? null : ++step;
         int? buttonAt = item.Place.Entry is null ? null : step + 1;
         return new Scene(screen.Name, item.Place.Tab, tabAt, item.RowName, item.RowDetail, rowAt, item.Place.Entry?.Button, buttonAt);
     }

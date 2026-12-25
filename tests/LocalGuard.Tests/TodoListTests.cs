@@ -51,8 +51,8 @@ public sealed partial class TodoListTests
 
         var item = Assert.Single(TodoList.Build(scan, null).Items);
 
-        Assert.Equal(["Open Updates.", "Choose WinGet.", "Click Update beside Papyrus."], item.Steps);
-        Assert.Equal("updates/winget", item.Place?.Path);
+        Assert.Equal(["Open Updates.", "Open Papyrus.", "Click Update."], item.Steps);
+        Assert.Equal("updates", item.Place?.Path);
         Assert.Equal(("Papyrus", "1.0 → 2.0"), (item.RowName, item.RowDetail));
     }
 

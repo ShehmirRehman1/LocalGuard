@@ -23,8 +23,8 @@ public sealed partial class UpdatesPages
         {
             Picture = _pictures.For(m.Name, null), Value = m.NewVersion, Path = Maker + m.Name, Button = _shell.RowButton(ButtonNames.UpdateFromMaker, () => _updates.UpdateFromMakerAsync(m))
         }));
-        groups.AddGroup("Failed", Stuck().Where(i => i.Disposition == PlanItemDisposition.KeepsFailing).Select(i => HeldRow(i, ButtonNames.TryAgain)), Tone.Wait);
-        groups.AddGroup("Uninstall and install again", Stuck().Where(i => i.Disposition == PlanItemDisposition.NeedsFreshInstall).Select(HeldRow));
+        groups.AddGroup("Failed", Stuck().Where(i => i.Disposition == PlanItemDisposition.KeepsFailing).Select(FailedRow), Tone.Wait);
+        groups.AddGroup("Uninstall and install again", Stuck().Where(i => i.Disposition == PlanItemDisposition.NeedsFreshInstall).Select(i => HeldRow(i, ChangeOf(i.Update))));
         groups.AddGroup("Update them yourself", Unwatched().Where(a => a.Reason == UncoveredReason.NewerExists).Select(UncoveredRow), footer: "Look for updates in the menu of the app, often under Help.");
     }
 
@@ -59,13 +59,13 @@ public sealed partial class UpdatesPages
         };
     }
 
-    private Row HeldRow(MaintenancePlanItem item, string button)
+    private Row FailedRow(MaintenancePlanItem item)
     {
         var key = UpdatesViewModel.KeyOf(item.Update);
         return new Row(key, item.Update.Name)
         {
             Picture = PictureOf(item.Update), Value = item.Update.AvailableVersion, Path = One + key, Busy = _updates.Doing.GetValueOrDefault(key, string.Empty),
-            Button = _shell.RowButton(button, () => _updates.TryAgainAsync(key))
+            Button = _shell.RowButton(ButtonNames.TryAgain, () => _updates.TryAgainAsync(key))
         };
     }
 

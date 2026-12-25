@@ -48,9 +48,7 @@ public sealed class WholeWindowTests
 
     [Theory]
     [InlineData("updates")]
-    [InlineData("updates/winget")]
     [InlineData("updates/app/WinGet:quiet")]
-    [InlineData("updates/windows")]
     [InlineData("settings/auto")]
     [InlineData("settings/each")]
     [InlineData("settings/rules")]
@@ -420,27 +418,21 @@ public sealed class WholeWindowTests
         File.WriteAllLines(Path.Combine(folder, "depth.txt"), depth.OrderBy(d => d.Value.Depth).Select(d => $"{d.Value.Depth} {d.Key}  <- {d.Value.From}"));
     });
 
-    /// <summary>To look at the app with a real scan: set LOCALGUARD_SCAN to a copy of its database, and LOCALGUARD_PICTURES to a folder outside the repository.</summary>
-    [Fact]
-    public Task ASavedScan_CanBeLookedAt() => Opened((window, env, settle) =>
+    /// <summary>
+    /// Walks through the whole app like a person: opens every page, clicks every row and writes down what each click gave.
+    /// Set LOCALGUARD_SCAN to a copy of a database and LOCALGUARD_PICTURES to a folder outside the repository.
+    /// </summary>
+    [Theory]
+    [InlineData("home,updates,settings")]
+    [InlineData("security,network,activity")]
+    [InlineData("apps,storage,pc")]
+    public Task ASavedScan_CanBeWalkedThrough(string areas) => Opened((window, env, settle) =>
     {
-        if (Environment.GetEnvironmentVariable("LOCALGUARD_SCAN") is not { Length: > 0 } copy) return;
+        if (Environment.GetEnvironmentVariable("LOCALGUARD_SCAN") is not { Length: > 0 } copy || Environment.GetEnvironmentVariable("LOCALGUARD_PICTURES") is not { Length: > 0 } folder) return;
         env.Main.ApplySnapshot(new LocalGuard.Core.Storage.LocalGuardDb(copy).GetLatestSnapshot()!, null);
-
-        var seen = new Dictionary<string, int>(StringComparer.Ordinal);
-        var open = new Queue<string>(env.Main.Menu.Select(m => m.Key));
-        while (open.TryDequeue(out var path))
-        {
-            // Of many pages of one kind, such as those of 200 apps, three are enough to look at
-            var parts = path.Split('/');
-            var kind = parts.Length > 2 ? string.Join('/', parts[..^1]) : path;
-            if (seen.GetValueOrDefault(path) > 0 || (seen[kind] = seen.GetValueOrDefault(kind) + 1) > 3) continue;
-            seen[path] = 1;
-            env.Main.Navigate(parts[0], path.Contains('/', StringComparison.Ordinal) ? path[(parts[0].Length + 1)..] : null);
-            foreach (var row in env.Main.Pages.Current!.Groups.SelectMany(g => g.Visible).Append(env.Main.Pages.Current.Hint).OfType<LocalGuard.App.Pages.Row>()) if (row.Path is { } next) open.Enqueue(next);
-            settle();
-            Picture(window, "y-" + string.Concat(path.Select(c => char.IsAsciiLetterOrDigit(c) ? c : '-')));
-        }
+        var walk = new AppWalk(window, env, settle);
+        foreach (var area in areas.Split(',')) walk.Through(area);
+        File.WriteAllText(Path.Combine(folder, $"walk-{areas.Split(',')[0]}.txt"), walk.Notes);
     });
 
     internal static IEnumerable<T> Seen<T>(Window window) where T : Control => window.GetVisualDescendants().OfType<T>().Where(c => c.IsEffectivelyVisible);

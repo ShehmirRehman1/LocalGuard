@@ -78,6 +78,10 @@ public sealed partial class Group : ObservableObject
 
     internal double Height => PageSizes.GroupGap + PageSizes.AroundRows + (HasHeading ? PageSizes.Heading : 0) + (HasMore ? PageSizes.MoreButton : 0) + (HasFooter ? PageSizes.Footer : 0) + Visible.Sum(r => r.Height);
 
+    /// <summary>The group without some rows, or null when none is left.</summary>
+    internal Group? Without(Predicate<Row> isLeftOut) =>
+        !_rows.Any(r => isLeftOut(r)) ? this : _rows.Where(r => !isLeftOut(r)).ToList() is { Count: > 0 } left ? new Group(Heading, left) { Sign = Sign, Detail = Detail, Footer = Footer } : null;
+
     public bool LooksLike(Group other) =>
         (Heading, Sign, Detail, Footer) == (other.Heading, other.Sign, other.Detail, other.Footer) &&
         _rows.Count == other._rows.Count && _rows.Zip(other._rows).All(r => r.First.LooksLike(r.Second));

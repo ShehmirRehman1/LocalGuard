@@ -24,12 +24,22 @@ public static partial class AppNames
         return shown.Length > 0 ? shown : name;
     }
 
+    /// <summary>Windows writes the number, the processor and the channel into the names of its updates.</summary>
+    public static string ShownUpdate(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        return name.StartsWith("Security Intelligence Update for Microsoft Defender", StringComparison.OrdinalIgnoreCase) ? "Microsoft Defender threat list" : WindowsUpdate().Replace(name, string.Empty).Trim();
+    }
+
     public static bool IsPart(InstalledApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
         var id = app.PackageId ?? app.Name;
         return id.EndsWith(".sdb", StringComparison.OrdinalIgnoreCase) || Array.Exists(PartIds, p => id.StartsWith(p, StringComparison.OrdinalIgnoreCase));
     }
+
+    [GeneratedRegex(@"\s+for (x64|arm64|x86)-based systems\b.*$|\s*\(KB\d+\).*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, 500)]
+    private static partial Regex WindowsUpdate();
 
     [GeneratedRegex(@"\s*\((x86|32-bit)[^)]*\)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, 500)]
     private static partial Regex Older();

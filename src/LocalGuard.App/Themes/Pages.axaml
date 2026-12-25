@@ -234,11 +234,26 @@
     <Setter Property="Background" Value="{DynamicResource LgFill}" />
     <Setter Property="Foreground" Value="{DynamicResource LgTextPrimary}" />
   </Style>
-  <Style Selector="Button.lg-quiet.more">
-    <Setter Property="MinHeight" Value="58" />
-    <Setter Property="FontSize" Value="{StaticResource LgTypeText}" />
-    <Setter Property="FontWeight" Value="Medium" />
-    <Setter Property="HorizontalAlignment" Value="Stretch" />
+  <!-- More of a list. It has a surface and an arrow, so that nobody takes it for a line of text -->
+  <Style Selector="Button.lg-more">
+    <Setter Property="Theme" Value="{StaticResource LgBareButton}" />
+    <Setter Property="Background" Value="{DynamicResource LgFill}" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextPrimary}" />
+    <Setter Property="CornerRadius" Value="20" />
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="Padding" Value="20,0,14,0" />
+    <Setter Property="FontSize" Value="{StaticResource LgTypeSmall}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border BorderBrush="{DynamicResource LgFocus}" BorderThickness="2" CornerRadius="22" Margin="-2" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.lg-more:pointerover">
+    <Setter Property="Background" Value="{DynamicResource LgFillHover}" />
   </Style>
 
   <!-- Panels and rows -->
@@ -271,13 +286,16 @@
   </Style>
   <!-- What a row unfolds stands below its words, and is closer together than the rows of the page -->
   <Style Selector="ContentControl.lg-inside">
-    <Setter Property="Margin" Value="14,2,14,22" />
+    <Setter Property="Margin" Value="14,12,14,24" />
   </Style>
   <Style Selector="ContentControl.lg-inside.icon">
-    <Setter Property="Margin" Value="76,2,14,22" />
+    <Setter Property="Margin" Value="76,12,14,24" />
   </Style>
   <Style Selector="ContentControl.lg-inside Grid.lg-row">
     <Setter Property="Height" Value="{StaticResource LgRowHeightInside}" />
+  </Style>
+  <Style Selector="ContentControl.lg-inside Grid.lg-row.two">
+    <Setter Property="Height" Value="{StaticResource LgRowHeight}" />
   </Style>
   <Style Selector="ContentControl.lg-inside Grid.lg-text-row">
     <Setter Property="MinHeight" Value="{StaticResource LgRowHeightInside}" />

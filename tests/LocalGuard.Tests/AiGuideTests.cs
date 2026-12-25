@@ -43,7 +43,7 @@ public sealed class AiGuideTests
     {
         var first = Report(full)["todo"]!["items"]![0]!;
         Assert.Equal("Update Papyrus", first["title"]!.ToString());
-        Assert.Equal("Updates → WinGet", first["where"]!.ToString());
+        Assert.Equal("Updates", first["where"]!.ToString());
         Assert.Equal(ButtonNames.Update, first["button"]!.ToString());
         Assert.NotEmpty(first["why"]!.ToString());
         Assert.Contains("Updated apps", first["undo"]!.ToString(), StringComparison.Ordinal);

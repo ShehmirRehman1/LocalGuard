@@ -172,10 +172,10 @@ public sealed class PageViewTests
     {
         s.Window.Height = height;
         s.Open("hub");
-        Assert.Equal(isThere, s.Seen<Button>().Any(b => b.Classes.Contains("more")));
+        Assert.Equal(isThere, s.Seen<Button>().Any(b => b.Classes.Contains("lg-more")));
         s.Window.Height = 1200; // a window that grows shows the rest by itself
         s.Settle();
-        Assert.DoesNotContain(s.Seen<Button>(), b => b.Classes.Contains("more"));
+        Assert.DoesNotContain(s.Seen<Button>(), b => b.Classes.Contains("lg-more"));
     });
 
     /// <summary>What fits is counted and not measured, so the count has to be near the truth.</summary>

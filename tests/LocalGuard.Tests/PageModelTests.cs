@@ -187,6 +187,20 @@ public sealed class PageModelTests
         Assert.Contains("Skip", row.InsideButtons.Select(b => b.Text));
     }
 
+    /// <summary>A click costs attention. It is not there to read the same words again.</summary>
+    [Fact]
+    public void WhatTheRowAlreadySays_IsNotRepeatedInside()
+    {
+        var row = new Row("a", "Papyrus") { Value = "1.0 → 2.0", Note = "Couldn't check" };
+        row.Inside = new Page
+        {
+            Kind = PageKind.One, Title = "Papyrus", Lead = "Couldn't check.",
+            Groups = [new Group("Versions", [PageParts.Fact("Installed", "1.0"), PageParts.Fact("New", "2.0")]), new Group("More", [PageParts.Fact("New", "2.0"), PageParts.Fact("Maker", "Papyrus Ltd")])]
+        };
+        Assert.Empty(row.InsideLead);
+        Assert.Equal(["Maker"], row.InsideGroups.SelectMany(g => g.Visible).Select(r => r.Title));
+    }
+
     /// <summary>A switch turns something, an arrow opens something. One row never does both.</summary>
     [Fact]
     public void ASwitch_NeverAlsoOpensSomething() =>

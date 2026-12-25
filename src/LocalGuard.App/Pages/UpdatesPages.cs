@@ -1,5 +1,6 @@
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Guide;
+using LocalGuard.Core.Identity;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Planning;
 using LocalGuard.Core.Reports;
@@ -13,7 +14,6 @@ public sealed partial class UpdatesPages : IPageSource
     private const string One = "updates/app/";
     private const string Result = "updates/result/";
     private const string Crash = "updates/crash/";
-    private const string Held = "updates/held/";
     private const string Maker = "updates/maker/";
 
     private readonly UpdatesViewModel _updates;
@@ -21,8 +21,8 @@ public sealed partial class UpdatesPages : IPageSource
     private readonly Shell _shell;
     private readonly HashSet<string> _chosen = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The group in which updates are being ticked, or null.</summary>
-    private string? _choosing;
+    /// <summary>True while updates are being ticked.</summary>
+    private bool _isChoosing;
 
     public UpdatesPages(UpdatesViewModel updates, AppPictures pictures, Shell shell)
     {
@@ -43,9 +43,7 @@ public sealed partial class UpdatesPages : IPageSource
             _ when path.StartsWith(One, StringComparison.Ordinal) => AppPage(path[One.Length..]),
             _ when path.StartsWith(Result, StringComparison.Ordinal) => Results.PageOf(path[Result.Length..], ResultPage),
             _ when path.StartsWith(Crash, StringComparison.Ordinal) => Crashing.PageOf(path[Crash.Length..], CrashPage),
-            _ when path.StartsWith(Held, StringComparison.Ordinal) => HeldPage(path[Held.Length..]),
             _ when path.StartsWith(Maker, StringComparison.Ordinal) => MakerPage(path[Maker.Length..]),
-            _ when path.StartsWith(Root + "/", StringComparison.Ordinal) => GroupPage(path[(Root.Length + 1)..]),
             _ => null
         };
     }
@@ -78,24 +76,47 @@ public sealed partial class UpdatesPages : IPageSource
     {
         if (_shell.Work()?.Progress is { } progress) return new Page { Kind = PageKind.Hub, Title = "Looking for updates", Groups = PageParts.GroupsOf(progress) };
         var ready = _updates.Ready();
+        if (_isChoosing && _shell.Work() is null) return Choosing(ready);
         var urgent = ready.Where(IsUrgent).ToList();
         List<Group> groups = [];
         if (WithoutAnswer.Count > 1) groups.AddGroup("No answer", WithoutAnswer.Select(s => new Row($"none:{s}", s)), Tone.Unknown);
         groups.AddGroup("Last updates", Results.Select(ResultRow), footer: _updates.LastSummary);
         groups.AddGroup("Crash since their update", Crashing.Select(c => new Row($"crash {c.Key}", c.Item.Name) { Picture = _pictures.For(c.Item.Name, null), Value = $"{Words.Count(c.Item.Crashes, "crash", "crashes")}", Path = Crash + c.Key }), Tone.Bad);
         groups.AddGroup("Fix now", urgent.Select(RowOf), Tone.Bad);
-        var waiting = Sources().Where(g => In(g).Exists(i => UpdatesViewModel.IsReady(i) && !IsUrgent(i))).ToList();
-        groups.AddGroup("Can wait", waiting.Select(GroupRow), Tone.Later);
-        groups.AddGroup(string.Empty, Sources().Except(waiting).Select(GroupRow));
+        foreach (var source in BySource(ready.Except(urgent))) groups.AddGroup(source.Key, source.Select(RowOf).Concat(source.Key == UpdateGroup.Windows.Name ? WindowsItself() : []));
+        if (!groups.Exists(g => g.Heading == UpdateGroup.Windows.Name)) groups.AddGroup(UpdateGroup.Windows.Name, WindowsItself());
+        groups.AddGroup(UpdateGroup.Drivers.Name, Optional().Select(RowOf), detail: "Optional");
+        groups.AddGroup("Held back", HeldBack().Select(i => HeldRow(i, WhyHeld(i))));
         AddWhatNeedsThePerson(groups);
 
         return new Page
         {
             Kind = PageKind.Hub, Title = Title(ready.Count), Lead = Lead(ready), Groups = groups,
             Buttons = !_updates.HasLookedOnline ? _shell.Buttons(new PageButton(ButtonNames.LookForUpdates, _shell.LookOnline))
-                : _shell.Buttons(new PageButton(ButtonNames.LookAgain, _shell.LookOnline, ButtonRole.Second), ready.Count > 0 ? new PageButton(ButtonNames.UpdateAll, _updates.UpdateAllAsync) : null)
+                : _shell.Buttons(new PageButton(ButtonNames.LookAgain, _shell.LookOnline, ButtonRole.Second),
+                    ready.Count + Optional().Count > 1 ? new PageButton(ButtonNames.Select, () => Choose(true), ButtonRole.Second) : null,
+                    ready.Count > 0 ? new PageButton(ButtonNames.UpdateAll, _updates.UpdateAllAsync) : null)
         };
     }
+
+    /// <summary>The same lists with a tick box beside each update.</summary>
+    private Page Choosing(IReadOnlyList<MaintenancePlanItem> ready)
+    {
+        List<Group> groups = [];
+        foreach (var source in BySource(ready)) groups.AddGroup(source.Key, source.Select(TickOf));
+        groups.AddGroup(UpdateGroup.Drivers.Name, Optional().Select(TickOf), detail: "Optional");
+        return new Page
+        {
+            Kind = PageKind.Hub, Title = Title(ready.Count), Lead = Lead(ready), Groups = groups,
+            Buttons = _shell.Buttons(new PageButton("Cancel", () => Choose(false), ButtonRole.Second), _chosen.Count > 0 ? new PageButton($"{ButtonNames.UpdateSelected} ({_chosen.Count})", UpdateChosenAsync) : null)
+        };
+    }
+
+    /// <summary>In the order in which people look for a name.</summary>
+    private static IEnumerable<IGrouping<string, MaintenancePlanItem>> BySource(IEnumerable<MaintenancePlanItem> updates) =>
+        updates.GroupBy(i => UpdateGroup.Of(i.Update).Name, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase);
+
+    private List<MaintenancePlanItem> Optional() => [.. _updates.Plan.Items.Where(i => i.Disposition == PlanItemDisposition.OptionalDriver)];
 
     private List<(string Key, UpdateTrouble Item)> Crashing => (_updates.Scan?.Updates.CrashingSinceUpdate ?? []).Keyed(c => $"{c.Source}:{c.Name}");
 
@@ -119,93 +140,36 @@ public sealed partial class UpdatesPages : IPageSource
 
     private bool IsUrgent(MaintenancePlanItem item) => _updates.HoleOf(item.Update) is { } hole && TodoList.UrgencyOf(hole) == TodoUrgency.FixNow;
 
-    private List<MaintenancePlanItem> In(UpdateGroup group) => [.. _updates.Plan.Items.Where(i => UpdateGroup.Of(i.Update) == group)];
-
-    /// <summary>The sources that have something. Windows is always there, because its page can also ask Windows itself.</summary>
-    private IEnumerable<UpdateGroup> Sources() => _updates.Plan.Items.Select(i => UpdateGroup.Of(i.Update)).Append(UpdateGroup.Windows).Distinct().OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase);
-
     /// <summary>No update in the list only means "up to date" when Windows answered.</summary>
-    private string NothingFor(UpdateGroup group) =>
-        !_updates.HasLookedOnline ? "Not looked yet" : group == UpdateGroup.Windows && WithoutAnswer.Contains("Windows Update", StringComparer.Ordinal) ? "No answer" : In(group).Count > 0 ? "Nothing to install" : "Up to date";
+    private bool IsWindowsUpToDate => _updates.HasLookedOnline && !WithoutAnswer.Contains("Windows Update", StringComparer.Ordinal) && !_updates.Plan.Items.Exists(i => UpdateGroup.Of(i.Update) == UpdateGroup.Windows);
 
-    private Row GroupRow(UpdateGroup group)
+    private IEnumerable<Row> WindowsItself()
     {
-        var all = In(group);
-        var ready = all.Count(UpdatesViewModel.IsReady);
-        return new Row(group.Key, group.Name)
-        {
-            Icon = IconOf(group), Path = $"{Root}/{group.Key}",
-            Value = ready > 0 ? $"{ready}" : all.Count > 0 ? group == UpdateGroup.Drivers ? $"{all.Count} optional" : $"{all.Count} held back" : NothingFor(group)
-        };
+        yield return new Row("all", "All Windows updates") { Icon = PageIcon.Windows, Value = IsWindowsUpToDate ? "Up to date" : string.Empty, Button = IsWindowsUpToDate ? null : _shell.RowButton(ButtonNames.InstallWindowsUpdates, _updates.InstallWindowsUpdatesAsync) };
+        if (HasLinux) yield return new Row("linux", "Linux part of Windows") { Icon = PageIcon.Terminal, Button = _shell.RowButton(ButtonNames.UpdateWslKernel, _updates.UpdateLinuxPartAsync) };
     }
-
-    private static PageIcon IconOf(UpdateGroup group) => group.Key switch
-    {
-        "windows" => PageIcon.Windows,
-        "drivers" => PageIcon.Chip,
-        "microsoftstore" => PageIcon.Store,
-        "winget" => PageIcon.Apps,
-        "chocolatey" or "scoop" or "homebrew" or "flatpak" or "snap" => PageIcon.Archive,
-        "vscode" => PageIcon.Puzzle,
-        _ => PageIcon.Terminal
-    };
-
-    private Page GroupPage(string key)
-    {
-        if (Sources().Append(UpdateGroup.Drivers).FirstOrDefault(g => g.Key == key) is not { } group) return PageParts.Gone("Nothing waits any more");
-        var all = In(group);
-        var ready = all.Where(UpdatesViewModel.IsReady).ToList();
-        var optional = all.Where(i => i.Disposition == PlanItemDisposition.OptionalDriver).ToList();
-        var isChoosing = _choosing == group.Key && _shell.Work() is null;
-        List<MaintenancePlanItem> choosable = [.. ready, .. optional];
-
-        List<Group> groups = [];
-        groups.AddGroup(string.Empty, isChoosing ? choosable.Select(TickOf) : ready.Select(RowOf));
-        if (!isChoosing)
-        {
-            groups.AddGroup("Optional", optional.Select(RowOf));
-            groups.AddGroup("Held back", HeldIn(group).GroupBy(WhyHeld, StringComparer.Ordinal).Select(why => new Row(why.Key, why.Key) { Value = Words.Count(why.Count(), "update"), Path = $"{Held}{group.Key}/{why.Key}" }));
-            if (group == UpdateGroup.Windows) groups.Add(WindowsItself(isDone: NothingFor(group) == "Up to date"));
-        }
-
-        return new Page
-        {
-            Kind = PageKind.Hub, Title = group.Name, Groups = groups,
-            Lead = ready.Count > 0 ? Words.Count(ready.Count, "update") : NothingFor(group),
-            Buttons = isChoosing
-                ? _shell.Buttons(new PageButton("Cancel", () => Choose(null), ButtonRole.Second), _chosen.Count > 0 ? new PageButton($"{ButtonNames.UpdateSelected} ({_chosen.Count})", UpdateChosenAsync) : null)
-                : _shell.Buttons(choosable.Count > 1 ? new PageButton(ButtonNames.Select, () => Choose(group.Key), ButtonRole.Second) : null,
-                    ready.Count > 1 ? new PageButton(ButtonNames.UpdateAll, () => _updates.UpdateAsync([.. ready.Select(i => UpdatesViewModel.KeyOf(i.Update))])) : null)
-        };
-    }
-
-    private Group WindowsItself(bool isDone) => new("Windows itself",
-    [
-        new Row("all", "All Windows updates") { Icon = PageIcon.Windows, Value = isDone ? "Up to date" : string.Empty, Button = isDone ? null : _shell.RowButton(ButtonNames.InstallWindowsUpdates, _updates.InstallWindowsUpdatesAsync) },
-        .. HasLinux ? [new Row("linux", "Linux part of Windows") { Icon = PageIcon.Terminal, Button = _shell.RowButton(ButtonNames.UpdateWslKernel, _updates.UpdateLinuxPartAsync) }] : Array.Empty<Row>()
-    ]);
 
     /// <summary>Also true when it could not be checked.</summary>
     private bool HasLinux => _updates.Scan is not { } scan || scan.SoftwareInventory.WslDistros.Count > 0 || scan.Coverage.WhyUnknown("SoftwareInventory.WslDistros") is not null;
 
-    private void Choose(string? group)
+    private void Choose(bool isChoosing)
     {
         _chosen.Clear();
-        _choosing = group;
+        _isChoosing = isChoosing;
         Tell();
     }
 
     private async Task UpdateChosenAsync()
     {
         List<string> keys = [.. _chosen];
-        Choose(null);
+        Choose(false);
         await _updates.UpdateAsync(keys);
     }
 
     private TickRow TickOf(MaintenancePlanItem item)
     {
         var key = UpdatesViewModel.KeyOf(item.Update);
-        return new TickRow(key, item.Update.Name, _chosen.Contains(key), ticked =>
+        return new TickRow(key, NameOf(item.Update), _chosen.Contains(key), ticked =>
         {
             if (ticked) _chosen.Add(key);
             else _chosen.Remove(key);
@@ -213,44 +177,40 @@ public sealed partial class UpdatesPages : IPageSource
         }) { Picture = PictureOf(item.Update), Value = ChangeOf(item.Update) };
     }
 
-    private static string ChangeOf(PendingUpdateItem update) => $"{update.CurrentVersion} → {update.AvailableVersion}";
+    private static string ChangeOf(PendingUpdateItem update) => update.CurrentVersion == "Not installed" ? update.AvailableVersion : $"{update.CurrentVersion} → {update.AvailableVersion}";
+
+    private static string NameOf(PendingUpdateItem update) => UpdateGroup.Of(update) == UpdateGroup.Windows ? AppNames.ShownUpdate(update.Name) : update.Name;
 
     private Row RowOf(MaintenancePlanItem item)
     {
         var key = UpdatesViewModel.KeyOf(item.Update);
-        return new Row(key, item.Update.Name)
+        return new Row(key, NameOf(item.Update))
         {
             Picture = PictureOf(item.Update), Value = ChangeOf(item.Update), Path = One + key,
             Busy = _updates.Doing.GetValueOrDefault(key, string.Empty), Button = _shell.RowButton(ButtonNames.Update, () => _updates.UpdateOneAsync(key))
         };
     }
 
-    private Row HeldRow(MaintenancePlanItem item)
+    private Row HeldRow(MaintenancePlanItem item, string why)
     {
         var key = UpdatesViewModel.KeyOf(item.Update);
-        return new Row(key, item.Update.Name) { Picture = PictureOf(item.Update), Value = ChangeOf(item.Update), Path = One + key };
+        return new Row(key, NameOf(item.Update)) { Picture = PictureOf(item.Update), Value = why, Path = One + key };
     }
 
     private Avalonia.Media.IImage? PictureOf(PendingUpdateItem update) => _pictures.For(update.Name, update.Id);
 
-    /// <summary>What waits in the list of a source. What failed or needs a new install is on the first page.</summary>
-    private IEnumerable<MaintenancePlanItem> HeldIn(UpdateGroup group) => In(group).Where(i => !UpdatesViewModel.IsReady(i) && i.Disposition != PlanItemDisposition.OptionalDriver).Except(Stuck());
-
-    /// <param name="place">The source and the reason, such as "winget/Brand new".</param>
-    private Page HeldPage(string place)
-    {
-        var (key, why) = (place[..place.IndexOf('/', StringComparison.Ordinal)], place[(place.IndexOf('/', StringComparison.Ordinal) + 1)..]);
-        var held = Sources().Where(g => g.Key == key).SelectMany(HeldIn).Where(i => WhyHeld(i) == why).ToList();
-        return held.Count == 0 ? PageParts.Gone("Nothing waits any more") : new Page { Kind = PageKind.One, Icon = PageIcon.Time, Title = why, Groups = [new Group(string.Empty, [.. held.Select(HeldRow)])] };
-    }
+    /// <summary>What failed or needs a new install has its own group.</summary>
+    private IEnumerable<MaintenancePlanItem> HeldBack() =>
+        _updates.Plan.Items.Where(i => !UpdatesViewModel.IsReady(i) && i.Disposition != PlanItemDisposition.OptionalDriver).Except(Stuck()).OrderBy(WhyHeld, StringComparer.Ordinal).ThenBy(i => i.Update.Name, StringComparer.CurrentCultureIgnoreCase);
 
     /// <summary>The page of the update says it in full.</summary>
     private string WhyHeld(MaintenancePlanItem item) => item.Disposition switch
     {
         PlanItemDisposition.DeferredByLock => "Open right now",
-        PlanItemDisposition.SkippedOverlap => "Another source updates them",
+        PlanItemDisposition.SkippedOverlap => "Another source updates it",
+        PlanItemDisposition.ExcludedByUser when _updates.RuleOf(item.Update.Source, item.Update.Id) is null => $"Updates from {SourceNames.Title(item.Update.Source)} are off",
         PlanItemDisposition.ExcludedByUser => "You chose never",
-        PlanItemDisposition.WaitingForAge => "Just came out, so they wait some days",
+        PlanItemDisposition.WaitingForAge => "Just came out, waits some days",
         PlanItemDisposition.UnknownVersion => "Installed version unknown",
         _ => _updates.RuleOf(item.Update.Source, item.Update.Id)?.Rule switch
         {

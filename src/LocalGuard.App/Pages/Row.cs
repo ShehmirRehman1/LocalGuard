@@ -22,7 +22,7 @@ public partial class Row(string id, string title) : ObservableObject
 {
     /// <summary>What a click on the row unfolded below it, or null.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOpen), nameof(InsideTitle), nameof(HasInsideTitle), nameof(InsideButtons), nameof(HasInsideButtons), nameof(InsideGroups))]
+    [NotifyPropertyChangedFor(nameof(IsOpen), nameof(InsideTitle), nameof(HasInsideTitle), nameof(InsideButtons), nameof(HasInsideButtons), nameof(InsideGroups), nameof(InsideLead), nameof(HasInsideLead))]
     private Page? _inside;
 
     public string Id { get; } = id;
@@ -81,7 +81,11 @@ public partial class Row(string id, string title) : ObservableObject
     /// <summary>Those of the thing, and the one of the row, which has no room beside the arrow.</summary>
     public IReadOnlyList<PageButton> InsideButtons { get; private set; } = [];
     public bool HasInsideButtons => InsideButtons.Count > 0;
-    public IReadOnlyList<Group> InsideGroups => Inside?.Groups ?? [];
+    public IReadOnlyList<Group> InsideGroups { get; private set; } = [];
+
+    /// <summary>What the thing says first, unless the row says it already.</summary>
+    public string InsideLead => Inside is { } page && !IsSaid(page.Lead) ? page.Lead : string.Empty;
+    public bool HasInsideLead => InsideLead.Length > 0;
 
     // A row does one thing: it unfolds, it opens a page, it turns something or it has a button
     public bool ShowsArrow => Opens is Opening.APage && !HasButton;
@@ -91,10 +95,21 @@ public partial class Row(string id, string title) : ObservableObject
 
     /// <summary>What unfolds says its fact in a small line below the name.</summary>
     public bool HasValueBelow => HasValue && OpensHere;
+    /// <summary>Inside an unfolded row, where rows are lower, these need more room.</summary>
+    public bool IsTwoLines => HasPicture || HasNote || HasValueBelow;
     public bool HasValueBeside => HasValue && !OpensHere;
 
-    partial void OnInsideChanged(Page? value) =>
+    partial void OnInsideChanged(Page? value)
+    {
         InsideButtons = value is null ? [] : Button is { } own && value.Buttons.All(b => b.Text != own.Text) ? [own.ForAPage(), .. value.Buttons] : value.Buttons;
+        InsideGroups = value is null ? [] : [.. value.Groups.Select(g => g.Without(r => r.IsOnlyAFact && IsSaid(r.Value))).OfType<Group>()];
+    }
+
+    /// <summary>A name and a value, with nothing to click.</summary>
+    private bool IsOnlyAFact => GetType() == typeof(Row) && HasValue && Path is null && Outside is null && Button is null && Switch is null;
+
+    /// <summary>Whether the row has these words already, also as one side of "1.0 → 2.0".</summary>
+    private bool IsSaid(string text) => text.TrimEnd('.') is { Length: > 0 } words && new[] { Title, Note, Value }.Concat(Value.Split(" → ")).Contains(words, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>For screen readers, which read a row as one thing.</summary>
     public string Spoken => string.Join(", ", new[] { Title, Note, IsBusy ? Busy : Value }.Where(t => t.Length > 0));

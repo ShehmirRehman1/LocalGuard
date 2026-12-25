@@ -119,11 +119,11 @@ public sealed class PlainAndTrueTests : IDisposable
         var scan = UpdatesPagesTests.Busy(_stage.Db);
         scan.SoftwareInventory.WslDistros = [];
         _stage.Show(scan);
-        Assert.Null(_stage.At("updates/windows").Row("Linux part of Windows"));
+        Assert.Null(_stage.At("updates").Row("Linux part of Windows"));
 
         scan.SoftwareInventory.WslDistros = [new WslDistroInfo { Name = "Ubuntu" }];
         _stage.Show(scan);
-        Assert.NotNull(_stage.At("updates/windows").Row("Linux part of Windows"));
+        Assert.NotNull(_stage.At("updates").Row("Linux part of Windows"));
     }
 
     [Fact]

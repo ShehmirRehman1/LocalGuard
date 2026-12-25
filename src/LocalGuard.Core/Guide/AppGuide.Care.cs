@@ -7,7 +7,7 @@ public static partial class AppGuide
 {
     private static GuideEntry[] OfApps() =>
     [
-        new("Uninstall", ScreenNames.Apps, TabNames.AllApps, ButtonNames.Uninstall, "On the page of one app. Removes it with its own uninstaller or its package manager, checks that it is gone and looks for what it left behind.", GuideEffect.Deletes, GuideAdmin.Maybe, "Cannot be undone here. Install the app again to get it back.") { IsBehindTheRow = true },
+        new("Uninstall", ScreenNames.Apps, TabNames.AllApps, ButtonNames.Uninstall, "On the page of one app. Removes it with its own uninstaller or its package manager, checks that it is gone and looks for what it left behind.", GuideEffect.Deletes, GuideAdmin.Maybe, "Cannot be undone here. Install the app again to get it back."),
         new("SelectApps", ScreenNames.Apps, TabNames.AllApps, ButtonNames.Select, "Lets you tick several apps to uninstall."),
         new("UninstallTicked", ScreenNames.Apps, TabNames.AllApps, ButtonNames.UninstallTicked, "Removes all ticked apps one after the other, without questions where that is possible.", GuideEffect.Deletes, GuideAdmin.Maybe, "Cannot be undone here. Install the apps again to get them back."),
         new("OpenInstallFolder", ScreenNames.Apps, TabNames.AllApps, ButtonNames.OpenInstallFolder, "On the page of one app. Opens its folder in Explorer."),

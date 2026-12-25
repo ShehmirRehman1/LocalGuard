@@ -67,7 +67,7 @@ public sealed partial class SecurityPages
         var canUpdate = update is { NeedsFreshInstall: false, IsTruncated: false };
         if (!canUpdate && hole.Remediation.Length > 0) groups.Add(new Group("What to do", [new TextRow("do", hole.Remediation)]));
         if (update is not null) groups.Add(new Group("Waiting update", [new Row("update", update.Name) { Picture = _pictures.For(update.Name, update.Id), Value = update.AvailableVersion, Path = UpdatesPages.PathOf(update) }]));
-        else if (hole.IsWindowsItself) groups.Add(new Group("Waiting update", [new Row("update", TabNames.Windows) { Icon = PageIcon.Update, Path = "updates/windows" }]));
+        else if (hole.IsWindowsItself) groups.Add(new Group("Waiting update", [new Row("update", "Windows updates") { Icon = PageIcon.Update, Path = UpdatesPages.Root }]));
         groups.Add(new Group(string.Empty, facts));
         groups.AddHoles(_shell, hole);
         if (hole.AttackChanceText.Length > 0) groups.Add(new Group("Attacks", [new TextRow("chance", $"{hole.AttackChanceText}.")]) { Sign = hole.ExploitedCveIds.Count > 0 ? Tone.Bad : Tone.Quiet });

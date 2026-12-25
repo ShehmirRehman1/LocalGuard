@@ -48,13 +48,13 @@ public sealed class SecondRunFindingsTests : IDisposable
     }
 
     [Fact]
-    public void WhatIsUpToDate_DoesNotStandUnderCanWait()
+    public void WhatIsUpToDate_DoesNotStandBetweenWaitingUpdates()
     {
         _stage.Show(new DeviceScanSnapshot { Updates = new UpdateSummary { OnlineChecksPerformed = true, PendingUpdates = [new PendingUpdateItem { Name = "Tool", Id = "Example.Tool", Source = "WinGet", CurrentVersion = "1.0", AvailableVersion = "1.1" }] } });
-        var waiting = _stage.At("updates").Groups.Single(g => g.Heading == "Can wait");
+        var waiting = _stage.At("updates").Groups.Single(g => g.Heading == "WinGet");
 
-        Assert.Equal(["WinGet"], waiting.Visible.Select(r => r.Title));
-        Assert.Equal("Up to date", _stage.At("updates").Row(TabNames.Windows)!.Value);
+        Assert.Equal(["Tool"], waiting.Visible.Select(r => r.Title));
+        Assert.Equal("Up to date", _stage.At("updates").Row("All Windows updates")!.Value);
     }
 
     [Theory]
@@ -72,15 +72,14 @@ public sealed class SecondRunFindingsTests : IDisposable
     public void ACleanWindows_IsNotAskedToInstallAgain()
     {
         _stage.Show(new DeviceScanSnapshot { Updates = new UpdateSummary { OnlineChecksPerformed = true } });
-        Assert.Equal("Up to date", _stage.At("updates/windows").Row("All Windows updates")!.Value);
-        Assert.Null(_stage.At("updates/windows").Row("All Windows updates")!.Button);
+        Assert.Equal("Up to date", _stage.At("updates").Row("All Windows updates")!.Value);
+        Assert.Null(_stage.At("updates").Row("All Windows updates")!.Button);
 
         _stage.Show(new DeviceScanSnapshot { Updates = new UpdateSummary { OnlineChecksPerformed = true, FailedChecks = ["Windows Update"] } });
-        Assert.Equal("No answer", _stage.At("updates").Row(TabNames.Windows)!.Value);
-        Assert.Equal("No answer", _stage.At("updates/windows").Lead);
-        Assert.NotNull(_stage.At("updates/windows").Row("All Windows updates")!.Button);
+        Assert.Contains("No answer from Windows Update", _stage.At("updates").Lead, StringComparison.Ordinal);
+        Assert.NotNull(_stage.At("updates").Row("All Windows updates")!.Button);
 
         _stage.Show(new DeviceScanSnapshot());
-        Assert.NotNull(_stage.At("updates/windows").Row("All Windows updates")!.Button); // nobody asked Windows yet
+        Assert.NotNull(_stage.At("updates").Row("All Windows updates")!.Button); // nobody asked Windows yet
     }
 }

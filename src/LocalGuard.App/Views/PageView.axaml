@@ -44,7 +44,7 @@
     <DataTemplate x:Key="Inside" DataType="p:Row">
       <StackPanel>
         <TextBlock Classes="lg-type-answer strong" Text="{Binding InsideTitle}" IsVisible="{Binding HasInsideTitle}" />
-        <TextBlock Classes="lg-type-answer" Text="{Binding Inside.Lead}" IsVisible="{Binding Inside.HasLead, FallbackValue=False}" />
+        <TextBlock Classes="lg-type-answer" Text="{Binding InsideLead}" IsVisible="{Binding HasInsideLead}" />
         <ItemsControl ItemsSource="{Binding InsideGroups}">
           <ItemsControl.ItemTemplate>
             <DataTemplate DataType="p:Group">
@@ -54,7 +54,12 @@
                   <TextBlock Grid.Column="1" Classes="lg-type-note" Text="{Binding Detail}" />
                 </Grid>
                 <ItemsControl Classes="lg-rows" ItemsSource="{Binding Visible}" Margin="-14,0" />
-                <Button Classes="lg-quiet" Margin="-14,0" HorizontalAlignment="Left" IsVisible="{Binding HasMore}" Content="{Binding MoreText}" Command="{Binding ShowMoreCommand}" />
+                <Button Classes="lg-more" Margin="0,8,0,0" HorizontalAlignment="Left" IsVisible="{Binding HasMore}" Command="{Binding ShowMoreCommand}" AutomationProperties.Name="{Binding MoreText}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="{Binding MoreText}" VerticalAlignment="Center" />
+                    <LucideIcon Kind="ChevronDown" Size="18" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
                 <TextBlock Classes="lg-type-note" Margin="0,8,0,0" IsVisible="{Binding HasFooter}" Text="{Binding Footer}" TextWrapping="Wrap" />
               </StackPanel>
             </DataTemplate>
@@ -138,7 +143,7 @@
 
     <DataTemplate DataType="p:Row">
       <StackPanel>
-        <Grid Classes="lg-row" Classes.big="{Binding IsBig}" ColumnDefinitions="*,Auto,Auto">
+        <Grid Classes="lg-row" Classes.big="{Binding IsBig}" Classes.two="{Binding IsTwoLines}" ColumnDefinitions="*,Auto,Auto">
           <Button Grid.ColumnSpan="3" Classes="lg-hit" IsVisible="{Binding CanOpen}" AutomationProperties.Name="{Binding Spoken}"
                   Command="{Binding $parent[views:PageView].((p:PageNavigator)DataContext).OpenRowCommand}" CommandParameter="{Binding}" />
           <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="14,0" IsHitTestVisible="False">
@@ -185,7 +190,12 @@
               </Grid>
             </Panel>
             <ItemsControl Classes="lg-rows" ItemsSource="{Binding Visible}" Margin="0,5" />
-            <Button Classes="lg-quiet more" Margin="0,0,0,5" IsVisible="{Binding HasMore}" Content="{Binding MoreText}" Command="{Binding ShowMoreCommand}" />
+            <Button Classes="lg-more" Margin="0,8,0,15" HorizontalAlignment="Center" IsVisible="{Binding HasMore}" Command="{Binding ShowMoreCommand}" AutomationProperties.Name="{Binding MoreText}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{Binding MoreText}" VerticalAlignment="Center" />
+                <LucideIcon Kind="ChevronDown" Size="18" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
           </StackPanel>
         </Border>
         <TextBlock Classes="lg-type-small" Margin="24,14,24,0" IsVisible="{Binding HasFooter}" Text="{Binding Footer}" />
