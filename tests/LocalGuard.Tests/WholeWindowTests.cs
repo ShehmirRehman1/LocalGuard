@@ -214,26 +214,47 @@ public sealed class WholeWindowTests
     [Fact]
     public Task TheShowcase_IsDrawn() => Opened((window, env, settle) =>
     {
+        window.SetRenderScaling(2); // sharp on every screen
         env.Main.LoadSyntheticDemoSnapshot();
-        foreach (var name in new[] { "home", "updates", "security", "network", "apps", "storage", "pc", "activity", "settings" })
+        foreach (var path in new[] { "home", "updates", "security", "security/holes", "security/extra", "network", "network/devices", "apps", "storage", "pc", "activity", "activity/reports", "settings" })
         {
-            env.Main.Navigate(name, null);
+            var parts = path.Split('/', 2);
+            env.Main.Navigate(parts[0], parts.Length > 1 ? parts[1] : null);
             settle();
-            Picture(window, "r-" + name);
+            Picture(window, "r-" + path);
+            IsOpen(env, path);
             Assert.DoesNotContain(Seen<TextBlock>(window), t => t.Text == "Not looked yet.");
         }
 
-        env.Main.Navigate("home", null);
-        _ = env.Main.Ask!(LocalGuard.App.ViewModels.Question.For(LocalGuard.Core.Models.BrokerActionId.EnableFirewallAllProfiles, null, "x"));
+        SavePictures();
+        env.Main.Navigate("storage", null);
+        settle();
+        _ = env.Main.Pages.Current!.Buttons[0].Command.ExecuteAsync(null);
         settle();
         Picture(window, "r-question");
         window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        settle();
+        env.Main.Navigate("home", null);
         settle();
         env.Main.OpenSearchCommand.Execute(null);
         env.Main.SearchText = "quill";
         settle();
         Picture(window, "r-search");
     });
+
+    /// <summary>The pictures beside the features in the README are those of the app.</summary>
+    private static void SavePictures()
+    {
+        if (Environment.GetEnvironmentVariable("LOCALGUARD_PICTURES") is not { Length: > 0 } folder) return;
+        foreach (var icon in Enum.GetValues<LocalGuard.App.Pages.PageIcon>())
+        {
+            var picture = (Avalonia.Media.IImage)LocalGuard.App.Converters.PictureConverter.Instance.Convert(icon, typeof(object), null, System.Globalization.CultureInfo.InvariantCulture)!;
+            using var drawn = new Avalonia.Media.Imaging.RenderTargetBitmap(new Avalonia.PixelSize(128, 128));
+            using (var context = drawn.CreateDrawingContext()) context.DrawImage(picture, new Avalonia.Rect(picture.Size), new Avalonia.Rect(0, 0, 128, 128));
+            drawn.Save(Path.Combine(folder, $"i-{icon}.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+        }
+    }
+
 #endif
 
     /// <summary>To look at the app with a real scan: set LOCALGUARD_SCAN to a copy of its database, and LOCALGUARD_PICTURES to a folder outside the repository.</summary>
