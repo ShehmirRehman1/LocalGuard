@@ -220,31 +220,15 @@ pwsh -NoProfile -File scripts/build-release.ps1 `
 - [Changelog](CHANGELOG.md): every change
 - [Security policy](SECURITY.md): found a security problem? Tell us privately
 
-## Built on the work of others
+## We tested the best tools. Then we built one app.
 
-LocalGuard would not exist without people who shared their work. We learned from them, and we say so.
+There are good tools for updates, for cleaning, for uninstalling and for security. We studied how they work, ran several of them next to LocalGuard on a test PC, and kept what holds up. Then we went further:
 
-- **[Topgrade](https://github.com/topgrade-rs/topgrade), [UniGetUI](https://github.com/Devolutions/UniGetUI) and [Ultimate Updater](https://github.com/wbgcoding/UltimateUpdater):** one place that updates everything
-- **[Bulk Crap Uninstaller](https://github.com/Klocman/Bulk-Crap-Uninstaller):** uninstalling well, and finding what stays behind
-- **[HardeningKitty](https://github.com/scipag/HardeningKitty) and [Harden Windows Security](https://github.com/HotCakeX/Harden-Windows-Security):** the safe settings of Windows
-- **[czkawka](https://github.com/qarmin/czkawka) and [Sifty](https://github.com/avatGit/sifty):** big files, and which folders are only caches
-- **[Sophia Script](https://github.com/farag2/Sophia-Script-for-Windows), [WinUtil](https://github.com/ChrisTitusTech/winutil) and [PowerToys](https://github.com/microsoft/PowerToys):** careful repairs, and a helper kept apart from the window
-- **[CISA](https://www.cisa.gov/known-exploited-vulnerabilities-catalog), [NVD](https://nvd.nist.gov/), [FIRST](https://www.first.org/epss/), [LOLDrivers](https://www.loldrivers.io/) and [endoflife.date](https://endoflife.date/):** the public records of holes, attacks and end dates
+- **One set of rules.** 26 update sources, security, network and cleaning speak the same plain words and ask the same kind of question.
+- **An update is checked.** If the app no longer starts, its old version can come back.
+- **An uninstall is checked too.** LocalGuard looks whether the app is really gone.
+- **Leftovers need an exact match.** A similar name is not enough, and what is removed is moved aside first.
+- **Protections for homes.** From the long lists made for companies, only what helps on a home PC.
+- **Holes by danger.** The ones attackers use come first.
 
-[Everyone, with licenses and what exactly we used](THIRD-PARTY-NOTICES.md)
-
-<details>
-<summary><strong>The full credits</strong></summary>
-<br />
-
-LocalGuard is built on exceptional open-source foundations and public security data:
-
-- **UI & Framework:** [Avalonia](https://github.com/AvaloniaUI/Avalonia), [Semi.Avalonia](https://github.com/irihitech/Semi.Avalonia), [Irihi.Ursa](https://github.com/irihitech/Ursa.Avalonia), [Lucide Icons](https://lucide.dev/), [Inter Typeface](https://rsms.me/inter/), and [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet).
-- **Advisory Data:** [NVD](https://nvd.nist.gov/) (this product uses NVD data but is not endorsed or certified by the NVD), [CVE Program](https://www.cve.org/), [FIRST EPSS](https://www.first.org/epss/), [CISA Known Exploited Vulnerabilities Catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) (Public Domain), [LOLDrivers](https://www.loldrivers.io/) (Apache-2.0) and [OSV.dev](https://osv.dev/) (Apache-2.0, opt-in only).
-- **Open-Source Inspirations (Concepts Only):** Grateful credit to [Topgrade](https://github.com/topgrade-rs/topgrade), [UniGetUI](https://github.com/Devolutions/UniGetUI), [Ultimate Updater](https://github.com/wbgcoding/UltimateUpdater), [UpdateEverything](https://github.com/briankronberg/UpdateEverything), [mise](https://github.com/jdx/mise), [CC Switch](https://github.com/farion1231/cc-switch), [PowerToys](https://github.com/microsoft/PowerToys), [Harden-Windows-Security](https://github.com/HotCakeX/Harden-Windows-Security), [osquery](https://github.com/osquery/osquery), and [WinUtil](https://github.com/ChrisTitusTech/winutil).
-
-Full package versions and licenses are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-
-</details>
-
-LocalGuard is free software under the [GNU General Public License v3.0](LICENSE).
+LocalGuard is free software under the [GNU General Public License v3.0](LICENSE). [Licenses of the parts it uses](THIRD-PARTY-NOTICES.md)
