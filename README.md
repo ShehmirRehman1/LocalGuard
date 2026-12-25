@@ -193,7 +193,7 @@ dotnet run --project src/LocalGuard.App/LocalGuard.App.csproj
 pwsh -NoProfile -File scripts/build-release.ps1 `
   -OutputDir "artifacts/LocalGuard-win-x64" `
   -InstallerOutputDir "artifacts/release-assets" `
-  -AppVersion "1.5.0" `
+  -AppVersion "1.5.1" `
   -SelfContained `
   -BuildInstaller
 ```

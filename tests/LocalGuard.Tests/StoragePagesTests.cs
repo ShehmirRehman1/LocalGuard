@@ -68,7 +68,7 @@ public sealed class StoragePagesTests : IDisposable
         Assert.Equal(("120 GB free", "Of 500 GB on drive C."), (page.Title, page.Lead));
         Assert.Equal(["In use: 376 GB", "Can go: 4.5 GB", "Free: 120 GB"], ((BarRow)page.Groups[0].Visible.First()).Parts.Select(p => p.Spoken));
         Assert.NotNull(page.Button("Clean 4 GB"));
-        Assert.Equal(["Web browser", "npm", "Game graphics", "Locked"], page.Groups[1].Visible.Select(r => r.Title));
+        Assert.Equal(["Web browser", "npm", "Game graphics", "Locked"], page.Groups[2].Visible.Select(r => r.Title));
         Assert.Equal("Unknown", page.Row("Locked")!.Value);
         Assert.Equal(Tone.Wait, page.Row("Drive D")!.Tone);
     }
@@ -128,7 +128,8 @@ public sealed class StoragePagesTests : IDisposable
 
         await _stage.Storage.CleanAsync();
         Assert.True(File.Exists(Path.Combine(folder, "old.tmp")));
-        Assert.Equal("Clean 4 GB?", _stage.Asked!.Title);
+        Assert.Equal("Clean 4 GB of temporary files?", _stage.Asked!.Title);
+        Assert.StartsWith("The Recycle Bin, ", _stage.Asked.Stays, StringComparison.Ordinal);
         Assert.Null(_stage.Asked.WindowsAsks);
 
         _stage.Agrees = true;
@@ -137,6 +138,41 @@ public sealed class StoragePagesTests : IDisposable
         Assert.Contains("scan again", _stage.Did);
         Assert.Empty(_stage.Batches);
         Assert.NotEmpty(_stage.At("storage/done").Groups);
+    }
+
+    /// <summary>Somebody wanted to empty the Recycle Bin and pressed "Clean", because the bin was far below.</summary>
+    [Fact]
+    public void WhatIsInTheRecycleBin_StandsAboveTheTemporaryFiles_WithItsOwnButton()
+    {
+        var scan = Scan(_stage.Dir);
+        scan.Diagnostics.RecycleBin = new RecycleBinContents(12, 150);
+        _stage.Show(scan);
+
+        var groups = _stage.At("storage").Groups;
+        var bin = groups.ToList().FindIndex(g => g.Visible.Any(r => r.Title == TabNames.RecycleBin));
+        Assert.True(bin >= 0 && bin < groups.ToList().FindIndex(g => g.Heading.EndsWith(" can go", StringComparison.Ordinal)));
+        Assert.Equal(ButtonNames.EmptyRecycleBin, _stage.At("storage").Row(TabNames.RecycleBin)!.Button!.Text);
+    }
+
+    /// <summary>The message was one long sentence with everything that a tool had printed.</summary>
+    [Fact]
+    public async Task AfterCleaning_TheMessageIsShort_AndEachPlaceIsUnderCleanedLately()
+    {
+        if (OperatingSystem.IsMacOS()) return;
+        var folder = Directory.CreateDirectory(Path.Combine(_stage.Dir, "web")).FullName;
+        await File.WriteAllBytesAsync(Path.Combine(folder, "old.tmp"), new byte[2 * 1024 * 1024], TestContext.Current.CancellationToken);
+        _stage.Caches.Add(new CachePlace("web", "Web browser", folder));
+        _stage.Caches.Add(new CachePlace("npm", "npm", Directory.CreateDirectory(Path.Combine(_stage.Dir, "npm")).FullName) { Tool = new("no-such-tool", [], IsOnlyWay: true) });
+        _stage.Show(Scan(_stage.Dir));
+        _stage.Agrees = true;
+
+        await _stage.Storage.CleanAsync();
+
+        Assert.Contains("2 MB freed. npm could not be cleaned.", _stage.Did);
+        var row = Assert.Single(_stage.At("storage/done").Groups[0].Visible);
+        Assert.Equal("2 places", row.Title);
+        var inside = _stage.At(row.Path!).Groups.SelectMany(g => g.Visible).Select(r => (r.Title, r.Note)).ToList();
+        Assert.Equal([("npm", "no-such-tool was not found."), ("Web browser", "1 file deleted.")], inside);
     }
 
     [Fact]

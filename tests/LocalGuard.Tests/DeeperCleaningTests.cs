@@ -30,8 +30,8 @@ public sealed class DeeperCleaningTests : IDisposable
     private async Task<(bool IsComplete, string Summary)> CleanAsync(string id, bool isRunning = false)
     {
         var db = new LocalGuardDb(Path.Combine(_root, "db", "test.db"));
-        var (isComplete, _, summary) = await new SafeCacheCleaner(db, () => CachePlaces.Find(_folders), NullLocalGuardLogger.Instance, _ => isRunning).CleanSelectedCachesAsync([id]);
-        return (isComplete, summary);
+        var result = await new SafeCacheCleaner(db, () => CachePlaces.Find(_folders), NullLocalGuardLogger.Instance, _ => isRunning).CleanSelectedCachesAsync([id]);
+        return (result.IsComplete, result.Details);
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public sealed class DeeperCleaningTests : IDisposable
 
         Assert.True(File.Exists(cache));
         Assert.False(isComplete);
-        Assert.Contains("the app is open", summary, StringComparison.Ordinal);
+        Assert.Contains("The app is open", summary, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -167,7 +167,7 @@ public sealed class DeeperCleaningTests : IDisposable
     }
 
     [Fact]
-    public async Task TheSummary_CountsOnlyPlacesWhereSomethingWasFreed()
+    public async Task TheMessage_SaysWhatCameFree()
     {
         if (!OperatingSystem.IsWindows()) return;
         Put(Path.Combine("local", "pnpm-cache"), "a.json", 2 * 1024 * 1024);
@@ -175,16 +175,29 @@ public sealed class DeeperCleaningTests : IDisposable
         Put(Path.Combine("local", "Google", "Chrome", "User Data", "Default", "Cache"), "b");
         var db = new LocalGuardDb(Path.Combine(_root, "db", "test.db"));
 
-        var (_, _, summary) = await new SafeCacheCleaner(db, () => CachePlaces.Find(_folders), NullLocalGuardLogger.Instance, _ => true).CleanSelectedCachesAsync(["pnpm-cache", "scoop-cache", "browser-cache-chrome"], TestContext.Current.CancellationToken);
+        var result = await new SafeCacheCleaner(db, () => CachePlaces.Find(_folders), NullLocalGuardLogger.Instance, _ => true).CleanSelectedCachesAsync(["pnpm-cache", "scoop-cache", "browser-cache-chrome"], TestContext.Current.CancellationToken);
 
-        Assert.Contains("2.0 MB freed in 1 place)", summary, StringComparison.Ordinal);
+        Assert.Equal((2.0, "2 MB freed."), (result.FreedMb, result.Message.Split(" 1 open")[0]));
+    }
+
+    /// <summary>An app that is open is no failure. The question before the cleaning said that it keeps its files.</summary>
+    [Theory]
+    [InlineData(0, 0, "2.6 GB freed.")]
+    [InlineData(1, 0, "2.6 GB freed. 1 open app kept its files.")]
+    [InlineData(3, 0, "2.6 GB freed. 3 open apps kept their files.")]
+    [InlineData(1, 1, "2.6 GB freed. Store 0 could not be cleaned. 1 open app kept its files.")]
+    [InlineData(0, 2, "2.6 GB freed. 2 places could not be cleaned.")]
+    public void TheMessage_IsShort(int open, int failed, string message)
+    {
+        var result = new CleaningResult(2698.8, [new("Web", "", CleaningEnd.Done), .. Enumerable.Range(0, open).Select(i => new CleanedPlace($"App {i}", "", CleaningEnd.AppIsOpen)), .. Enumerable.Range(0, failed).Select(i => new CleanedPlace($"Store {i}", "", CleaningEnd.Failed))]);
+        Assert.Equal((message, failed > 0, open + failed == 0), (result.Message, result.HasFailed, result.IsComplete));
     }
 
     [Theory]
-    [InlineData(0, "npm download cache: cleaned by npm")]
-    [InlineData(1, "npm download cache: npm could not clean it. exit code 1: npm error EPERM")]
+    [InlineData(0, "Cleaned by npm.")]
+    [InlineData(1, "npm could not clean it, exit code 1: npm error EPERM.")]
     public void WhatAToolPrints_IsShownOnlyWhenItFailed(int exitCode, string note) =>
-        Assert.Equal(note, SafeCacheCleaner.NoteOf("npm download cache", "npm.cmd", new ProcessRunResult(true, exitCode, "", exitCode == 0 ? "npm warn using --force" : "npm error EPERM", false)));
+        Assert.Equal(note, SafeCacheCleaner.NoteOf("npm.cmd", new ProcessRunResult(true, exitCode, "", exitCode == 0 ? "npm warn using --force" : "╰─▶ npm error EPERM", false)));
 
     [Fact]
     public void FolderThatIsNoChromiumApp_IsNotListed()

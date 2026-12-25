@@ -30,7 +30,7 @@ public sealed class RecycleBinTests : IDisposable
 
     private StorageViewModel NewPage(bool agrees, bool isFree = true) => new(
         new SafeCacheCleaner(_db, () => []), _db,
-        new Shell { Confirm = spec => { _asked = spec; return Task.FromResult(agrees); }, TryBegin = () => isFree, Notify = (text, severity) => _said.Add((text, severity)) },
+        new Shell { Confirm = spec => { _asked = spec; return Task.FromResult(agrees); }, TryBegin = () => isFree, Notify = (text, severity) => _said.Add((text, severity)), NotifyAbout = (text, severity, _) => _said.Add((text, severity)) },
         new RecycleBinCleaner(_db, _bin, NullLocalGuardLogger.Instance));
 
     [Fact]

@@ -140,13 +140,13 @@ public static class CachePlaces
         })
         {
             var root = Path.Combine(local, folder);
-            if (Directory.Exists(root)) yield return new($"browser-cache-{id}", $"{name}: saved copies of websites", root) { IsChosen = false, Programs = [program], Note = WebNote, Folders = ChromiumCaches(root) };
+            if (Directory.Exists(root)) yield return new($"browser-cache-{id}", $"Websites saved by {name}", root) { IsChosen = false, Programs = [program], Note = WebNote, Folders = ChromiumCaches(root) };
         }
 
         foreach (var (id, name, folder, program) in new[] { ("firefox", "Firefox", Path.Combine("Mozilla", "Firefox", "Profiles"), "firefox"), ("thunderbird", "Thunderbird", Path.Combine("Thunderbird", "Profiles"), "thunderbird") })
         {
             var root = Path.Combine(local, folder);
-            if (Directory.Exists(root)) yield return new($"browser-cache-{id}", $"{name}: saved copies of websites", root) { IsChosen = false, Programs = [program], Note = WebNote, Folders = Existing(FoldersIn(root).SelectMany(p => new[] { Path.Combine(p, "cache2"), Path.Combine(p, "startupCache") })) };
+            if (Directory.Exists(root)) yield return new($"browser-cache-{id}", $"Websites saved by {name}", root) { IsChosen = false, Programs = [program], Note = WebNote, Folders = Existing(FoldersIn(root).SelectMany(p => new[] { Path.Combine(p, "cache2"), Path.Combine(p, "startupCache") })) };
         }
     }
 
@@ -156,7 +156,7 @@ public static class CachePlaces
         where Directory.Exists(Path.Combine(app, "Cache")) && Directory.Exists(Path.Combine(app, "Code Cache")) && File.Exists(Path.Combine(app, "Local State"))
         let folder = Path.GetFileName(app)
         let name = folder == "Code" ? "Visual Studio Code" : char.ToUpperInvariant(folder[0]) + folder[1..]
-        select new CachePlace($"app-cache-{folder.ToLowerInvariant()}", $"{name}: saved copies of online content", app) { IsChosen = false, Note = AppNote, Folders = [.. ChromiumCaches(app), .. Existing(EditorCaches.Select(c => Path.Combine(app, c)))] };
+        select new CachePlace($"app-cache-{folder.ToLowerInvariant()}", $"Online content saved by {name}", app) { IsChosen = false, Note = AppNote, Folders = [.. ChromiumCaches(app), .. Existing(EditorCaches.Select(c => Path.Combine(app, c)))] };
 
     private static List<string> ChromiumCaches(string root)
     {

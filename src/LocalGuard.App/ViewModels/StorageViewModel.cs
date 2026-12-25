@@ -74,9 +74,9 @@ public sealed class StorageViewModel(SafeCacheCleaner cleaner, LocalGuardDb db, 
         var size = ChosenMb > Nothing ? SizeText.OfMb(ChosenMb) : string.Empty;
         var isYes = await shell.Confirm(new Question
         {
-            Title = size.Length > 0 ? $"Clean {size}?" : "Clean now?", Lists = [new QuestionList(string.Empty, [.. places.Select(p => new TodoThing(p.Category, string.Empty)), .. windows.Select(w => new TodoThing(w.Name, string.Empty))])],
+            Title = size.Length > 0 ? $"Clean {size} of temporary files?" : "Clean now?", Lists = [new QuestionList(string.Empty, [.. places.Select(p => new TodoThing(p.Category, string.Empty)), .. windows.Select(w => new TodoThing(w.Name, string.Empty))])],
             WhatChanges = "Deletes these temporary files. An app that is open keeps its own.",
-            Stays = "Apps, documents, sign-ins, saved passwords and browsing history.",
+            Stays = "The Recycle Bin, apps, documents, sign-ins, saved passwords and browsing history.",
             Permission = windows.Count > 0 ? "Windows asks for permission once. Takes 2 to 6 minutes." : "No permission needed. Takes less than a minute.",
             WindowsAsks = windows.Count > 0 ? AdminPrompt.ForHelper() : null,
             Undo = "Cannot be undone, but apps make these files again when they need them.", Verb = ButtonNames.CleanSelected
@@ -84,15 +84,16 @@ public sealed class StorageViewModel(SafeCacheCleaner cleaner, LocalGuardDb db, 
         if (!isYes) return;
 
         List<string> said = [];
-        var isComplete = true;
+        var hasFailed = false;
         if (places.Count > 0)
         {
             if (!shell.TryBegin()) return;
             try
             {
                 shell.Say("Cleaning…");
-                (isComplete, _, var summary) = await cleaner.CleanSelectedCachesAsync([.. places.Select(p => p.CategoryId)]);
-                said.Add(summary);
+                var result = await cleaner.CleanSelectedCachesAsync([.. places.Select(p => p.CategoryId)]);
+                said.Add(result.Message);
+                hasFailed = result.HasFailed;
             }
             catch (Exception ex)
             {
@@ -109,11 +110,11 @@ public sealed class StorageViewModel(SafeCacheCleaner cleaner, LocalGuardDb db, 
         if (windows.Count > 0)
         {
             var result = await shell.RunManyAsAdmin(new BrokerBatchRequest { Steps = [.. windows.Select(w => new BrokerBatchStep { StepId = w.Id, Action = w.Action, DisplayName = w.Name, Reason = "Chosen for cleaning" })] });
-            isComplete &= result.Succeeded;
+            hasFailed |= !result.Succeeded;
             said.Add(result.Succeeded ? "Windows cleaned its own files." : $"The files of Windows could not be cleaned. {result.FailureReason ?? $"{ScreenNames.Activity} says why."}");
         }
 
-        await FinishAsync(string.Join(" ", said), isComplete);
+        await FinishAsync(string.Join(" ", said), !hasFailed);
     }
 
     public void OpenRecycleBin()
@@ -160,13 +161,13 @@ public sealed class StorageViewModel(SafeCacheCleaner cleaner, LocalGuardDb db, 
 
     public Task DeletePreviousWindowsAsync() => shell.RunAsAdmin(BrokerActionId.RemovePreviousWindows, null, "Delete the previous Windows");
 
-    private async Task FinishAsync(string summary, bool isComplete)
+    private async Task FinishAsync(string message, bool isFine)
     {
         await shell.LookAgainAsync();
         History = db.GetRecentCleanupHistory(50);
         shell.HistoryChanged();
         Tell();
-        shell.Notify(summary.Length > 0 ? summary : "Cleaned.", isComplete ? ToastSeverity.Success : ToastSeverity.Warning);
+        shell.NotifyAbout(message, isFine ? ToastSeverity.Success : ToastSeverity.Warning, StoragePages.Done);
     }
 
     private void Tell() => Changed?.Invoke(this, EventArgs.Empty);

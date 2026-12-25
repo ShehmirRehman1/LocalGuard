@@ -10,6 +10,7 @@ public sealed class StoragePages : IPageSource
 {
     public const string Root = "storage";
     private const string Place = "storage/place/";
+    internal const string Done = "storage/done";
     private const string OldWindows = "storage/old";
     private const double MbPerGb = 1024;
 
@@ -32,8 +33,9 @@ public sealed class StoragePages : IPageSource
         "storage/what" => WhatIsCleaned(),
         "storage/big" => BigFiles(),
         "storage/bin" => Bin(),
-        "storage/done" => CleanedLately(),
+        Done => CleanedLately(),
         OldWindows => PreviousWindows(),
+        _ when path.StartsWith(Done + "/", StringComparison.Ordinal) => Cleaning(path[(Done.Length + 1)..]),
         _ when path.StartsWith(Place, StringComparison.Ordinal) => PlacePage(path[Place.Length..]),
         _ => null
     };
@@ -80,11 +82,12 @@ public sealed class StoragePages : IPageSource
             ]));
         }
 
+        // Above the temporary files, because "Clean" does not touch it
+        var isBinFull = scan.Diagnostics.RecycleBin is { Items: > 0 };
+        if (isBinFull) groups.Add(new Group(string.Empty, [BinRow(scan)]));
         if (cleanable.Count > 0) groups.Add(new Group($"{SizeText.OfMb(canGo)} can go", Cleanable().Select(TickOf)));
         else groups.Add(new Group(string.Empty, [PageParts.Empty(scan, "Diagnostics.CacheFootprints", "No temporary files worth cleaning.")]));
 
-        var isBinFull = scan.Diagnostics.RecycleBin is { SizeMb: > MbPerGb };
-        if (isBinFull) groups.Add(new Group(string.Empty, [BinRow(scan)]));
         groups.Add(new Group("Files of Windows", StorageViewModel.WindowsParts.Select(p => new TickRow(p.Id, p.Name, _storage.IsChosen(p.Id), on => _storage.Choose(p.Id, on)))));
         if (scan.Diagnostics.PreviousWindowsUtc is { } old) groups.Add(new Group(string.Empty, [new Row("old", "Previous Windows") { Icon = PageIcon.Windows, Value = $"From {PageParts.Ago(old)}", Path = OldWindows }]));
         groups.Add(new Group(string.Empty,
@@ -92,7 +95,7 @@ public sealed class StoragePages : IPageSource
             new Row("big", TabNames.BigFiles) { Icon = PageIcon.Look, Value = _finder.Found is { } found ? $"{found.Files.Count} found" : string.Empty, Path = "storage/big" },
             .. isBinFull ? Array.Empty<Row>() : [BinRow(scan)],
             new Row("what", TabNames.WhatIsCleaned) { Icon = PageIcon.List, Value = Words.Count(_storage.Places.Count, "place"), Path = "storage/what" },
-            new Row("done", TabNames.CleanedLately) { Icon = PageIcon.Time, Value = _storage.History.Count > 0 ? PageParts.Ago(_storage.History[0].TimestampUtc) : "Never", Path = "storage/done" }
+            new Row("done", TabNames.CleanedLately) { Icon = PageIcon.Time, Value = _storage.History.Count > 0 ? PageParts.Ago(_storage.History[0].TimestampUtc) : "Never", Path = Done }
         ]));
         if (volumes.Count > 1) groups.Add(new Group("Other drives", volumes.Skip(1).Select(VolumeRow)));
 
@@ -205,12 +208,21 @@ public sealed class StoragePages : IPageSource
     private Page CleanedLately()
     {
         List<Group> groups = [];
-        groups.AddGroup(string.Empty, _storage.History.Select(h => new Row($"{h.Id}", h.Category) { Value = $"{SizeText.OfMb(h.ReclaimedMb)}, {Words.Count(h.ItemsRemoved, "file")}, {PageParts.Ago(h.TimestampUtc)}" }));
+        groups.AddGroup(string.Empty, _storage.History.Select(h => new Row($"{h.Id}", h.Category) { Value = $"{SizeText.OfMb(h.ReclaimedMb)}, {Words.Count(h.ItemsRemoved, "file")}, {PageParts.Ago(h.TimestampUtc)}", Path = $"{Done}/{h.Id}" }));
         return new Page
         {
             Kind = groups.Count > 0 ? PageKind.Hub : PageKind.One, Icon = PageIcon.Time, Title = groups.Count > 0 ? $"{SizeText.OfMb(_storage.History.Sum(h => h.ReclaimedMb))} came free" : "Nothing cleaned yet",
             Lead = groups.Count > 0 ? $"In the last {Words.Count(_storage.History.Count, "cleaning")}." : string.Empty, Groups = groups
         };
+    }
+
+    /// <summary>What one cleaning did, place by place.</summary>
+    private Page Cleaning(string id)
+    {
+        if (_storage.History.FirstOrDefault(h => $"{h.Id}" == id) is not { } record) return PageParts.Gone("This cleaning is no longer listed");
+        List<Group> groups = [];
+        groups.AddGroup(string.Empty, record.Details.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select((line, i) => line.Split(": ", 2) is [var place, var said] ? new Row($"{i}", place) { Note = said } : new TextRow($"{i}", line)));
+        return new Page { Kind = PageKind.One, Icon = PageIcon.Time, Title = record.Category, Lead = $"{SizeText.OfMb(record.ReclaimedMb)} freed.", Groups = groups };
     }
 
     private Page PreviousWindows() => _storage.Scan?.Diagnostics.PreviousWindowsUtc is not { } old

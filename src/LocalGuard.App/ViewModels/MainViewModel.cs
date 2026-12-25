@@ -127,7 +127,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Updates = new UpdatesViewModel(executor, _db, _shell, new UpdateHelpers
         {
             Makers = makers, GoBack = record => pipeline.RollbackRecordAsync(record),
-            CleanUp = async ct => (await cacheCleaner.CleanSelectedCachesAsync([.. (_shownSnapshot?.Diagnostics.CacheFootprints ?? []).Where(c => c is { IsSafeCache: true, IsSelectedForCleanup: true, CategoryId.Length: > 0 }).Select(c => c.CategoryId)], ct)).Item3
+            CleanUp = async ct => (await cacheCleaner.CleanSelectedCachesAsync([.. (_shownSnapshot?.Diagnostics.CacheFootprints ?? []).Where(c => c is { IsSafeCache: true, IsSelectedForCleanup: true, CategoryId.Length: > 0 }).Select(c => c.CategoryId)], ct)).Message
         });
         Schedule = new ScheduleViewModel(_db, notifications, _shell);
         _updatesPages = new UpdatesPages(Updates, pictures, _shell);

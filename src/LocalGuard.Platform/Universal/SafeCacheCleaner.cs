@@ -15,78 +15,74 @@ public sealed class SafeCacheCleaner(LocalGuardDb db, Func<IReadOnlyList<CachePl
     private readonly Func<string, bool> _isRunning = isRunning ?? IsRunning;
 
     /// <param name="selectedCategoryIds">Null for the places that are ticked without being asked.</param>
-    public async Task<(bool Succeeded, double ReclaimedMb, string Summary)> CleanSelectedCachesAsync(IReadOnlyCollection<string>? selectedCategoryIds, CancellationToken ct = default)
+    public async Task<CleaningResult> CleanSelectedCachesAsync(IReadOnlyCollection<string>? selectedCategoryIds, CancellationToken ct = default)
     {
         var places = findPlaces()
             .Where(p => p.IsCleanable && p.Folders.Any(Directory.Exists) && (selectedCategoryIds?.Contains(p.Id, StringComparer.OrdinalIgnoreCase) ?? p.IsChosen))
             .ToList();
-        if (places.Count == 0) return (true, 0, "There was nothing to clean in the chosen places.");
+        if (places.Count == 0) return new CleaningResult(0, []);
 
-        var notes = new List<string>();
-        var (removed, reclaimed, freedPlaces, isComplete) = (0, 0.0, 0, true);
+        var cleaned = new List<CleanedPlace>();
+        var (removed, reclaimed) = (0, 0.0);
         foreach (var place in places)
         {
-            if (ct.IsCancellationRequested) break;
+            if (ct.IsCancellationRequested)
+            {
+                cleaned.Add(new CleanedPlace(place.Title, "Not cleaned, because it was stopped before.", CleaningEnd.Stopped));
+                continue;
+            }
+
             if (place.Programs.Any(_isRunning) || CachePlaces.IsInUse(place))
             {
-                notes.Add($"{place.Title}: left alone, because the app is open");
-                isComplete = false;
+                cleaned.Add(new CleanedPlace(place.Title, "The app is open, so it kept its files.", CleaningEnd.AppIsOpen));
                 continue;
             }
 
             var before = await Task.Run(() => CachePlaces.MeasureMb(place, _logger, CancellationToken.None), CancellationToken.None).ConfigureAwait(false);
             int deleted;
-            string note;
-            bool isDone;
+            string said;
+            CleaningEnd end;
             try
             {
-                (deleted, note, isDone) = await EmptyAsync(place, ct).ConfigureAwait(false);
+                (deleted, said, end) = await EmptyAsync(place, ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
                 // Quiet: what was emptied before must still be recorded, and the summary says that it was stopped
-                (deleted, note, isDone) = (0, $"{place.Title}: stopped", false);
+                (deleted, said, end) = (0, "Stopped before the end.", CleaningEnd.Stopped);
             }
 
             var after = await Task.Run(() => CachePlaces.MeasureMb(place, _logger, CancellationToken.None), CancellationToken.None).ConfigureAwait(false);
 
             removed += deleted;
-            notes.Add(note);
-            isComplete &= isDone;
             if (before is { } old && after is { } now)
             {
                 reclaimed += Math.Max(0, old - now);
-                if (old > now) freedPlaces++;
             }
             else
             {
-                notes.Add($"Not measured: {place.Title}");
-                isComplete = false;
+                said += " Its size could not be measured.";
+                if (end == CleaningEnd.Done) end = CleaningEnd.NotMeasured;
             }
+
+            cleaned.Add(new CleanedPlace(place.Title, said, end));
         }
 
-        if (ct.IsCancellationRequested)
-        {
-            notes.Add("Stopped before the end");
-            isComplete = false;
-        }
-
-        reclaimed = Math.Round(reclaimed, 2);
-        var summary = $"{(isComplete ? "Cache cleanup complete" : "Cache cleanup finished only in part")} ({reclaimed:F1} MB freed in {freedPlaces} place{(freedPlaces == 1 ? string.Empty : "s")}). {string.Join("; ", notes)}";
-        Record(places, reclaimed, removed, summary, isComplete);
-        return (isComplete, reclaimed, summary);
+        var result = new CleaningResult(Math.Round(reclaimed, 2), cleaned);
+        Record(places, result, removed);
+        return result;
     }
 
-    private async Task<(int Deleted, string Note, bool IsDone)> EmptyAsync(CachePlace place, CancellationToken ct)
+    private async Task<(int Deleted, string Said, CleaningEnd End)> EmptyAsync(CachePlace place, CancellationToken ct)
     {
         if (place.Tool is { } tool && ProcessRunner.CommandExists(tool.Command))
         {
             var result = await ProcessRunner.RunAsync(tool.Command, tool.Arguments, ToolTimeoutMs, ct).ConfigureAwait(false);
             var logs = tool.AlsoEmpty is { } rest ? DeleteFiles(Path.Combine(place.Path, rest), null, _logger, ct).Deleted : 0;
-            return (logs, NoteOf(place.Title, tool.Command, result), Succeeded(result));
+            return (logs, NoteOf(tool.Command, result), Succeeded(result) ? CleaningEnd.Done : CleaningEnd.Failed);
         }
 
-        if (place.Tool is { IsOnlyWay: true } missing) return (0, $"{place.Title}: left alone, because {missing.Command} was not found", false);
+        if (place.Tool is { IsOnlyWay: true } missing) return (0, $"{missing.Command} was not found.", CleaningEnd.Failed);
 
         var (deleted, skipped) = (0, 0);
         foreach (var folder in place.Folders)
@@ -96,22 +92,23 @@ public sealed class SafeCacheCleaner(LocalGuardDb db, Func<IReadOnlyList<CachePl
             skipped += s;
         }
 
-        return (deleted, $"{place.Title}: {Words.Count(deleted, "file")} deleted{(skipped > 0 ? $", {skipped} in use and left alone" : string.Empty)}", true);
+        return (deleted, $"{Words.Count(deleted, "file")} deleted{(skipped > 0 ? $", {skipped} in use and left alone" : string.Empty)}.", CleaningEnd.Done);
     }
 
     /// <summary>Tools print warnings and version notices also when all went well, so their words are shown only when they failed.</summary>
-    internal static string NoteOf(string title, string command, ProcessRunResult result)
+    internal static string NoteOf(string command, ProcessRunResult result)
     {
         var tool = Path.GetFileNameWithoutExtension(command);
-        return Succeeded(result) ? $"{title}: cleaned by {tool}" : $"{title}: {tool} could not clean it. {ProcessRunner.Describe(result)}";
+        return Succeeded(result) ? $"Cleaned by {tool}." : $"{tool} could not clean it, {ProcessRunner.Describe(result).TrimEnd('.')}.";
     }
 
     private static bool Succeeded(ProcessRunResult result) => result is { Started: true, TimedOut: false, ExitCode: 0 };
 
-    private void Record(List<CachePlace> places, double reclaimed, int removed, string summary, bool isComplete)
+    private void Record(List<CachePlace> places, CleaningResult result, int removed)
     {
-        _logger.Info("SafeCacheCleaner", summary);
-        db.AppendCleanupHistory(new CleanupHistoryRecord { Category = string.Join(", ", places.Select(p => p.Id)), ReclaimedMb = reclaimed, ItemsRemoved = removed, Details = summary });
+        var details = result.Details;
+        _logger.Info("SafeCacheCleaner", $"{result.Message} {details.Replace("\n", " ", StringComparison.Ordinal)}");
+        db.AppendCleanupHistory(new CleanupHistoryRecord { Category = places.Count == 1 ? places[0].Title : Words.Count(places.Count, "place"), ReclaimedMb = result.FreedMb, ItemsRemoved = removed, Details = details });
         db.AppendAudit(new AuditRecord
         {
             Source = "SafeCacheCleaner",
@@ -119,9 +116,9 @@ public sealed class SafeCacheCleaner(LocalGuardDb db, Func<IReadOnlyList<CachePl
             Target = string.Join(",", places.Select(p => p.Id)),
             Reason = "Chosen places were cleaned",
             PrivilegeLevel = "StandardUser",
-            Result = $"Reclaimed {reclaimed:F1} MB ({removed} files)",
-            VerificationStatus = isComplete ? "Verified" : "Partial",
-            Details = summary
+            Result = $"Reclaimed {result.FreedMb:F1} MB ({removed} files)",
+            VerificationStatus = result.IsComplete ? "Verified" : "Partial",
+            Details = details
         });
     }
 

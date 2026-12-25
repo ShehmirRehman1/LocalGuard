@@ -24,7 +24,8 @@ public static partial class ProcessRunner
         if (result.TimedOut) return "it did not answer in time";
         if (InstallerExitCodes.Explain(result.ExitCode) is { } reason) return reason;
         var lastLine = result.StdErr.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault();
-        return lastLine is null ? $"exit code {result.ExitCode}" : $"exit code {result.ExitCode}: {SecretRedactor.Redact(lastLine)}";
+        lastLine = lastLine?.TrimStart([.. lastLine.TakeWhile(c => c > 127 && !char.IsLetterOrDigit(c)), ' ']); // some tools draw arrows and boxes
+        return string.IsNullOrEmpty(lastLine) ? $"exit code {result.ExitCode}" : $"exit code {result.ExitCode}: {SecretRedactor.Redact(lastLine)}";
     }
 
     public static bool CommandExists(string command) => ResolveExecutable(command) is not null;

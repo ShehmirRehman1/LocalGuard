@@ -186,8 +186,8 @@ internal static class Program
                     .Where(c => c.IsSafeCache && c.IsSelectedForCleanup && !string.IsNullOrWhiteSpace(c.CategoryId))
                     .Select(c => c.CategoryId)
                     .ToList();
-                var (_, _, cleanMsg) = await cleaner.CleanSelectedCachesAsync(safeIds, cts.Token).ConfigureAwait(false);
-                Console.WriteLine($"[Cleanup] {cleanMsg}");
+                var cleaned = await cleaner.CleanSelectedCachesAsync(safeIds, cts.Token).ConfigureAwait(false);
+                Console.WriteLine($"[Cleanup] {cleaned.Message}{Environment.NewLine}{cleaned.Details}");
             }
 
             var finalSnapshot = res.PostScanSnapshot ?? res.PreScanSnapshot;

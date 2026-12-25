@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.5.1] — 2026-12-24
+
+### Changed
+- **The message after cleaning is short,** such as "2.6 GB freed. 3 open apps kept their files." What happened to each place is under *Storage > Cleaned lately*.
+- **The Recycle Bin stands above the temporary files** when something is in it, with its own *Empty* button, because *Clean* does not touch it.
+
+### Fixed
+- An app that is open while cleaning is no longer shown as a problem.
+
 ## [1.5.0] — 2026-12-24
 
 ### Changed
