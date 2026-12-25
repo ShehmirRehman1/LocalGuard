@@ -25,6 +25,10 @@ internal static class PageSizes
     public const int LettersInALine = 90;
     public const double NoteLine = 18;
     public const int LettersInANote = 100;
+    public const double AroundShape = 34;
+    public const double ShapeLine = 32;
+    public const double FactLine = 62;
+    public const double LinkLine = 34;
 }
 
 /// <summary>Rows that belong together, on one surface with their heading.</summary>
@@ -45,7 +49,7 @@ public sealed partial class Group : ObservableObject
         if (_rows.Count == 0) throw new ArgumentException($"{heading} has no rows.", nameof(rows));
         if (_rows.Select(r => r.Id).Distinct(StringComparer.Ordinal).Count() != _rows.Count) throw new ArgumentException($"Two rows of {heading} have the same id.", nameof(rows));
         if (_rows.Any(r => r.Switch is not null && (r.Path ?? (object?)r.Outside) is not null)) throw new ArgumentException($"A row of {heading} is a switch and also opens something.", nameof(rows));
-        foreach (var row in _rows) row.Under = heading;
+        foreach (var row in _rows) row.In = this;
         Shown = Math.Min(_rows.Count, AtOnce);
     }
 
@@ -64,6 +68,32 @@ public sealed partial class Group : ObservableObject
     public string Footer { get; init; } = string.Empty;
     public bool HasFooter => Footer.Length > 0;
 
+    /// <summary>True when one of its rows unfolds.</summary>
+    internal bool HasFolds => _hasFolds ??= Visible.Any(r => r.OpensHere);
+    private bool? _hasFolds;
+
+    /// <summary>Short points, side by side in two columns.</summary>
+    public bool IsPoints { get; init; }
+
+    /// <summary>Facts about the thing itself, side by side.</summary>
+    public bool IsFacts => !IsPoints && !HasHeading && _rows.All(r => r.IsOnlyAFact && !r.HasNote);
+
+    /// <summary>A list of names with one fact each, in two columns.</summary>
+    public bool IsPairs => !IsPoints && HasHeading && _rows.All(r => r.IsOnlyAFact && !r.HasNote);
+
+    /// <summary>Ways out of the app, as small buttons in one line.</summary>
+    public bool IsLinks => _rows.All(r => r.Outside is not null && !r.HasNote && !r.HasPicture && (!r.HasValue || r.Tone == Tone.Bad));
+
+    /// <summary>Steps and sentences, close together.</summary>
+    public bool IsWords => !IsPoints && _rows.All(r => r is TextRow);
+
+    /// <summary>Only names, side by side. What is fine needs no sentence: who wants one holds the mouse over the name.</summary>
+    public bool IsNames => HasHeading && _rows.All(r => r.IsOnlyAName && (Sign == Tone.Good || !r.HasNote));
+    public bool IsRows => !IsPoints && !IsWords && !IsFacts && !IsPairs && !IsLinks && !IsNames;
+
+    /// <summary>How many rows are enough to begin with.</summary>
+    public int First { get => Shown; init => ShowOnly(value); }
+
     /// <summary>Only says whether the thing of its page is on.</summary>
     internal bool IsSwitch => _rows.Count > 0 && _rows.All(r => r.Switch is not null) && Heading.Length == 0;
 
@@ -74,19 +104,25 @@ public sealed partial class Group : ObservableObject
     internal int Asked { get; private set; }
 
     /// <summary>One hidden row is no reason for a click. What can be chosen is never hidden, as a person would not know that it exists.</summary>
-    internal bool CanBeShorter => Asked == 0 && _rows.Count > Least + 1 && !_rows.Any(r => r is SwitchRow or ChoiceRow);
+    internal bool CanBeShorter => Asked == 0 && IsRows && _rows.Count > Least + 1 && !_rows.Any(r => r is SwitchRow or ChoiceRow);
     public bool HasMore => Shown < _rows.Count;
     public string MoreText => $"Show {Math.Min(_rows.Count - Shown, AtOnce)} More";
     public IEnumerable<Row> Visible => _rows.Take(Shown);
 
-    internal double Height => PageSizes.GroupGap + PageSizes.AroundRows + (HasHeading ? PageSizes.Heading : 0) + (HasMore ? PageSizes.MoreButton : 0) + (HasFooter ? PageSizes.Footer : 0) + Visible.Sum(r => r.Height);
+    internal double Height => PageSizes.GroupGap + PageSizes.AroundRows + (HasHeading ? PageSizes.Heading : 0) + (HasMore ? PageSizes.MoreButton : 0) + (HasFooter ? PageSizes.Footer : 0) + RowsHeight;
+
+    private double RowsHeight =>
+        IsRows ? Visible.Sum(r => r.Height)
+        : PageSizes.AroundShape + (IsFacts ? Lines(Shown, 4) * PageSizes.FactLine : IsLinks ? PageSizes.LinkLine : IsWords ? Visible.Sum(r => Math.Ceiling(r.Title.Length / (double)PageSizes.LettersInALine) * PageSizes.ShapeLine) : Lines(Shown, 2) * PageSizes.ShapeLine);
+
+    private static double Lines(int things, int beside) => Math.Ceiling(things / (double)beside);
 
     /// <summary>The group without some rows, or null when none is left.</summary>
     internal Group? Without(Predicate<Row> isLeftOut) =>
-        !_rows.Any(r => isLeftOut(r)) ? this : _rows.Where(r => !isLeftOut(r)).ToList() is { Count: > 0 } left ? new Group(Heading, left) { Sign = Sign, Detail = Detail, Footer = Footer } : null;
+        !_rows.Any(r => isLeftOut(r)) ? this : _rows.Where(r => !isLeftOut(r)).ToList() is { Count: > 0 } left ? new Group(Heading, left) { Sign = Sign, Detail = Detail, Footer = Footer, IsPoints = IsPoints, First = First } : null;
 
     public bool LooksLike(Group other) =>
-        (Heading, Sign, Detail, Footer) == (other.Heading, other.Sign, other.Detail, other.Footer) &&
+        (Heading, Sign, Detail, Footer, IsPoints) == (other.Heading, other.Sign, other.Detail, other.Footer, other.IsPoints) &&
         _rows.Count == other._rows.Count && _rows.Zip(other._rows).All(r => r.First.LooksLike(r.Second));
 
     internal void ShowAll() => Show(Math.Max(Asked, AtOnce));

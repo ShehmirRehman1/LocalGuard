@@ -179,7 +179,7 @@ public sealed class AppSupportTests
     }
 
     [Theory]
-    [InlineData("3.10.2", HoleFixState.NoUpdateFound, "LocalGuard found no update within version 3.10. Tool 4 is newer and gets fixes until April 30, 2030. Programs made for the old version may need a change before you move.")]
+    [InlineData("3.10.2", HoleFixState.NoUpdateFound, "Move to Tool 4, which gets fixes until April 30, 2030.")]
     [InlineData("5.1", HoleFixState.NoUpdateFound, "as before")]
     [InlineData("9.0", HoleFixState.NoUpdateFound, "as before")]
     [InlineData("3.10.2", HoleFixState.UpdateClosesIt, "as before")]

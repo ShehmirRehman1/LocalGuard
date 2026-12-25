@@ -142,9 +142,8 @@ public sealed class StoragePages : IPageSource
         if (place.IsSafeCache) groups.Add(new Group(string.Empty, [new SwitchRow("clean", SettingNames.CleanThisPlace, place.IsSelectedForCleanup, on => _storage.Choose(id, on))]));
         if (place.Note.Length > 0) groups.Add(new Group("Good to know", [new TextRow("note", place.Note)]));
         if (place.RiskLevel is not (SafetyClassification.Routine or SafetyClassification.ReadOnly)) groups.Add(new Group(string.Empty, [PageParts.Fact("Safe to clean", "Not always", Tone.Wait)]));
-        List<Row> where = [new TextRow("path", place.Path)];
-        if (Directory.Exists(place.Path)) where.Add(_shell.Folder("folder", ButtonNames.OpenInstallFolder, place.Path));
-        groups.Add(new Group("Where it is", where));
+        groups.Add(new Group("Where it is", [new TextRow("path", place.Path)]));
+        if (Directory.Exists(place.Path)) groups.Add(new Group(string.Empty, [_shell.Folder("folder", ButtonNames.OpenInstallFolder, place.Path)]));
         return new Page
         {
             Kind = PageKind.One, Icon = PageIcon.Folder, Title = place.Category, Groups = groups,

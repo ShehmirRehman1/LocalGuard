@@ -47,13 +47,13 @@ public sealed partial class NetworkPages
     private Page Router()
     {
         if (!WasScanned) return Unknown(PageIcon.Router, TabNames.YourRouter);
-        if (Now.Current is not { IsOwn: true } here) return OnlyInYourOwn(PageIcon.Router, TabNames.YourRouter, "LocalGuard then asks the router what is open to the internet. Leave it off in networks of others.");
+        if (Now.Current is not { IsOwn: true } here) return OnlyInYourOwn(PageIcon.Router, TabNames.YourRouter, "Shows what the router opens to the internet. Leave it off elsewhere.");
         if (Now.Router is not { } router) return new Page { Kind = PageKind.One, Icon = PageIcon.Router, Title = TabNames.YourRouter, Lead = "It did not answer, so nobody knows what is open.", Groups = [new Group(string.Empty, [PageParts.Fact("Address", here.RouterAddress)])] };
 
         List<Group> groups = [];
         groups.AddGroup("Attackers look for these", router.Doors.Where(d => d.IsRisky).Select(DoorRow), Tone.Bad);
         groups.AddGroup("Open to the internet", router.Doors.Where(d => !d.IsRisky).Select(DoorRow));
-        if (router.Doors.Count == 0) groups.Add(new Group("Open to the internet", [new TextRow("none", router.OpensDoorsByItself ? "No device has opened anything." : "The router does not say. Programs cannot open anything by themselves, which is the safer setting.")]));
+        if (router.Doors.Count == 0) groups.Add(new Group("Open to the internet", [new TextRow("none", router.OpensDoorsByItself ? "No device has opened anything." : "The router does not say. Programs cannot open anything by themselves.")]));
         groups.Add(new Group(string.Empty,
         [
             PageParts.Fact("Made by", router.Maker.Length > 0 ? router.Maker : NotKnown), PageParts.Fact("Model", router.Model.Length > 0 ? router.Model : NotKnown), PageParts.Fact("Address", here.RouterAddress),
@@ -71,7 +71,7 @@ public sealed partial class NetworkPages
     private Page Devices()
     {
         if (!WasScanned) return Unknown(PageIcon.Devices, TabNames.Devices);
-        if (Now.Current is not { IsOwn: true }) return OnlyInYourOwn(PageIcon.Devices, TabNames.Devices, "LocalGuard then looks which devices are in your network and tells you when a new one appears. Leave it off in networks of others.");
+        if (Now.Current is not { IsOwn: true }) return OnlyInYourOwn(PageIcon.Devices, TabNames.Devices, "Tells you when a new device appears. Leave it off elsewhere.");
         var all = AllDevices;
         List<Group> groups = [];
         groups.AddGroup("New", all.Where(d => d.Item.IsNew).Select(d => DeviceRow(d, isNew: true)), Tone.Wait);
@@ -106,7 +106,7 @@ public sealed partial class NetworkPages
                 PageParts.Fact("First seen", device.FirstSeenUtc is { } seen ? PageParts.Ago(seen) : NotKnown)
             ])
         ];
-        if (device.IsNew) groups.Add(new Group("Not yours?", [new TextRow("not", "Change the password of your Wi-Fi in the settings of the router. Every device then has to sign in again.")]));
+        if (device.IsNew) groups.Add(new Group("Not yours?", [new TextRow("not", "Change the Wi-Fi password in the router. Every device signs in again.")]));
         groups.AddTechnical(_shell, [new TextRow("hardware", $"Hardware address {device.HardwareAddress}")]);
         return new Page
         {

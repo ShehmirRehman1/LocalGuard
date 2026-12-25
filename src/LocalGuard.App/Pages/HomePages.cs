@@ -233,7 +233,8 @@ public sealed class HomePages(HomeActions actions) : IPageSource
 
         return new Page
         {
-            Kind = PageKind.One, Icon = IconOf(item.Icon), Picture = PictureOf(item), Title = item.Title, Lead = item.Why, Groups = groups,
+            Kind = PageKind.One, Icon = IconOf(item.Icon), Picture = PictureOf(item), Title = item.Title, Groups = groups,
+            Lead = groups.Exists(g => g.All.Any(r => r.Title == SecurityPages.Attacks)) ? string.Empty : item.Why, // a fact says it already
             Buttons = _work is not null ? []
                 : fix is not null ? [new PageButton(fix.Verb, fix.Run)]
                 : buttons.Count > 0 ? buttons
@@ -262,7 +263,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
     /// <param name="isAtThePlace">What the steps lead to is already here, or one button away.</param>
     private static IEnumerable<Row> StepsOf(TodoItem item, bool isAtThePlace)
     {
-        var steps = item.InWindows?.Steps ?? (isAtThePlace ? TodoList.StepsAtThePlace(item) : item.Steps);
+        var steps = (item.InWindows?.Steps ?? (isAtThePlace ? TodoList.StepsAtThePlace(item) : item.Steps)).Where(s => s != TodoList.CheckStep).ToList(); // its button is on this page
         return steps.Select((step, i) => new TextRow($"{i}", step, steps.Count > 1 ? i + 1 : null));
     }
 

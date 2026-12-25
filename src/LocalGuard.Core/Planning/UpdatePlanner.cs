@@ -31,14 +31,13 @@ public static class UpdatePlanner
     public static MaintenancePlan ForThisPc(DeviceScanSnapshot snapshot, LocalGuardDb db)
     {
         ArgumentNullException.ThrowIfNull(db);
-        return BuildPlan(snapshot, db.GetUpdateChoices(), db.GetExcludedPackageIds(), db.GetPinnedPackages(), db.GetSkippedVersions(), holds: db.GetUpdateHoldRules(), leftOutSources: db.GetUpdateSourcesLeftOut());
+        return BuildPlan(snapshot, db.GetUpdateChoices(), db.GetExcludedPackageIds(), db.GetSkippedVersions(), holds: db.GetUpdateHoldRules(), leftOutSources: db.GetUpdateSourcesLeftOut());
     }
 
     public static MaintenancePlan BuildPlan(
         DeviceScanSnapshot snapshot,
         UpdateChoices choices,
         IReadOnlyCollection<string>? excludedPackageIds = null,
-        IReadOnlyCollection<PinnedPackageRecord>? pinnedPackages = null,
         IReadOnlyCollection<SkippedVersionRecord>? skippedVersions = null,
         IReadOnlyCollection<string>? onlySources = null,
         UpdateHoldRules? holds = null,
@@ -52,15 +51,6 @@ public static class UpdatePlanner
         var onlySet = onlySources is { Count: > 0 }
             ? new HashSet<string>(onlySources.Select(NormalizeSourcePrefix), StringComparer.OrdinalIgnoreCase)
             : null;
-
-        var pinnedByKey = (pinnedPackages ?? [])
-            .Where(p => !string.IsNullOrWhiteSpace(p.PackageId))
-            .GroupBy(p => $"{NormalizeSourcePrefix(p.Source)}|{p.PackageId.Trim()}", StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-        var pinnedById = (pinnedPackages ?? [])
-            .Where(p => string.IsNullOrWhiteSpace(p.Source) && !string.IsNullOrWhiteSpace(p.PackageId))
-            .GroupBy(p => p.PackageId.Trim(), StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
         var skippedByKey = (skippedVersions ?? [])
             .Where(s => !string.IsNullOrWhiteSpace(s.PackageId))
@@ -131,12 +121,6 @@ public static class UpdatePlanner
                 planItem.Disposition = PlanItemDisposition.ExcludedByUser;
                 planItem.Reason = "You chose never to update it.";
             }
-            else if (pinnedByKey.TryGetValue(normKey, out var pinMatch) ||
-                     pinnedById.TryGetValue(trimmedId, out pinMatch))
-            {
-                planItem.Disposition = PlanItemDisposition.SkippedByPolicy;
-                planItem.Reason = $"You chose to stay at version {(string.IsNullOrWhiteSpace(pinMatch.PinnedVersion) ? item.CurrentVersion : pinMatch.PinnedVersion)}.";
-            }
             else if ((skippedByKey.TryGetValue(normKey, out var skipMatch) || skippedById.TryGetValue(trimmedId, out skipMatch)) &&
                      NormalizeVersion(skipMatch.SkippedVersion).Equals(NormalizeVersion(item.AvailableVersion), StringComparison.OrdinalIgnoreCase))
             {
@@ -147,12 +131,12 @@ public static class UpdatePlanner
                      !choices.IncludePreviews)
             {
                 planItem.Disposition = PlanItemDisposition.SkippedByPolicy;
-                planItem.Reason = $"Version {item.AvailableVersion} is not finished yet. To get such versions too, turn on preview versions in Settings.";
+                planItem.Reason = $"Version {item.AvailableVersion} is not finished yet. Preview versions are off in Settings.";
             }
             else if (item.IsTruncated)
             {
                 planItem.Disposition = PlanItemDisposition.SkippedByPolicy;
-                planItem.Reason = "Its source cut off the name or the version, so LocalGuard cannot tell for certain which update this is.";
+                planItem.Reason = "Its source cut off the name or the version.";
             }
             else if (!IsAnotherPython(item, snapshot.SoftwareInventory.Applications) && overlapSuppressedKeys.TryGetValue(normKey, out var overlapOwner))
             {
@@ -171,11 +155,12 @@ public static class UpdatePlanner
                      !IsSecurityRelevantUpdate(item, advisoryMatchedProducts))
             {
                 planItem.Disposition = PlanItemDisposition.SkippedByPolicy;
-                planItem.Reason = "Not a known security fix, and you chose to install only security fixes.";
+                planItem.Reason = "You chose to install only security fixes.";
             }
             else if (holds.Check(item, snapshot.SecurityPosture.AdvisoryMatches ?? []) is { } hold)
             {
                 (planItem.Disposition, planItem.Reason) = hold;
+                if (hold.Disposition == PlanItemDisposition.WaitingForAge) planItem.ReadyUtc = holds.ReadyOn(item);
             }
             else if (item.IsBlockedByRunningProcess)
             {

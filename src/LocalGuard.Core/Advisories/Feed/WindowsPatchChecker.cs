@@ -46,12 +46,12 @@ public static partial class WindowsPatchChecker
 
     private static (HoleFixState, string) Advise(OsInfo os, UpdateSummary updates, HoleProduct product)
     {
-        if (os.PendingReboot == true) return (HoleFixState.UpdateMayCloseIt, "Restart this PC first. An installed Windows update may be waiting for it. Then scan again.");
+        if (os.PendingReboot == true) return (HoleFixState.UpdateMayCloseIt, "Restart this PC, then scan again.");
         if (os.LifecycleStatus == OsLifecycleStatus.EndOfLife) return (HoleFixState.NoUpdateFound, "This Windows release no longer gets free patches. Move to a supported release.");
         if (!updates.OnlineChecksPerformed) return (HoleFixState.NotChecked, "Run an online scan, then install the Windows updates it finds.");
 
         var pending = updates.PendingUpdates.Where(u => u.Source.Equals("WindowsUpdate", StringComparison.OrdinalIgnoreCase)).ToList();
-        if (pending.Count == 0) return (HoleFixState.NoUpdateFound, "Windows offers no update right now. Open Windows Settings → Windows Update, make sure updates are not paused, and check again.");
+        if (pending.Count == 0) return (HoleFixState.NoUpdateFound, "Open Windows Settings, then Windows Update, and check that updates are not paused.");
 
         // Windows puts the build an update leads to in its title: "2026-12 Security Update (KB5099999) (26300.300)"
         var left = pending

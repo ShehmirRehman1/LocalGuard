@@ -37,6 +37,10 @@ public sealed partial class RealScanFindingsTests
         Assert.StartsWith("3 times, ", row.Value, StringComparison.Ordinal);
         Assert.Equal(["Stopped answering", "Crashed", "Stopped answering"], In(_stage.At(row.Path!), "Last 7 days").Select(r => r.Value));
         Assert.Equal("Turned off without shutting down", Assert.Single(In(page, "Shutdowns nobody asked for, last 30 days")).Title);
+
+        ShowPc(new HardwareInfo { RecentCrashes = [At(1, "Application Error"), At(2, "Application Error")] });
+        var page2 = _stage.At(Assert.Single(In(_stage.At("pc/crashes"), "Apps, last 7 days")).Path!);
+        Assert.All(In(page2, "Crashed, last 7 days"), r => Assert.Empty(r.Value)); // the heading says it once
     }
 
     [Fact]

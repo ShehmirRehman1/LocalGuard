@@ -156,7 +156,7 @@ public sealed class AppsPagesTests : IDisposable
         var page = _stage.At("apps/all");
 
         Assert.Equal(("Update ready", "1"), (page.Groups[0].Heading, page.Groups[0].Detail));
-        Assert.Equal("2.0", page.Row("Papyrus")!.Value);
+        Assert.Equal("1.0 → 2.0", page.Row("Papyrus")!.Value);
         Assert.Equal(["WinGet 13", "Its own installer 1", "scoop 1"], page.Groups.Skip(1).Select(g => $"{g.Heading} {g.Detail}"));
     }
 
@@ -180,9 +180,9 @@ public sealed class AppsPagesTests : IDisposable
     public void TheRuleOfAnInstalledApp_IsTheOneUnderUpdates()
     {
         _stage.Show(Scan(_stage.Dir));
-        ((ChoiceRow)_stage.At("apps/app/WinGet:Papyrus").Row(ButtonNames.UpdateThisApp)!).Chosen = "Stay at 1.0";
+        ((ChoiceRow)_stage.At("apps/app/WinGet:Papyrus").Row(ButtonNames.UpdateThisApp)!).Chosen = "Never";
 
-        Assert.Equal("Stays at 1.0", _stage.At("settings/rules").Row("Papyrus")!.Value);
+        Assert.NotNull(_stage.At("settings/rules").Row("Papyrus"));
         Assert.Null(_stage.At("apps/app/WinGet:Papyrus").Button(ButtonNames.Update));
     }
 

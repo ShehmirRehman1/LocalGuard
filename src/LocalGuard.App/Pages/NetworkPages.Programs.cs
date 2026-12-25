@@ -1,3 +1,4 @@
+using LocalGuard.App.Converters;
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
@@ -40,7 +41,7 @@ public sealed partial class NetworkPages
         var name = program?.Name ?? cutOff!.Name;
         var file = program?.Program ?? cutOff!.Program;
         List<Group> groups = [];
-        if (cutOff is { IsGone: true }) groups.Add(new Group(string.Empty, [new TextRow("moved", "It is no longer in this folder, so it may be online again. That can happen after an update.")]) { Sign = Tone.Wait });
+        if (cutOff is { IsGone: true }) groups.Add(new Group(string.Empty, [new TextRow("moved", "It moved, so it may be online again. An update can do that.")]) { Sign = Tone.Wait });
         groups.AddGroup("On the internet", TalkRows(program, isLocal: false));
         groups.AddGroup("In your network", TalkRows(program, isLocal: true));
         var whyNot = GuardRules.WhyNotCutOff(file, AppContext.BaseDirectory.TrimEnd('\\'));
@@ -90,7 +91,7 @@ public sealed partial class NetworkPages
 
     private Row DoorRow((string Key, FirewallDoor Item) door) => new(door.Key, door.Item.Name)
     {
-        Note = Now.Doors.Count(d => d.Name.Equals(door.Item.Name, StringComparison.OrdinalIgnoreCase)) == 1 ? string.Empty : door.Item.Program.Length > 0 ? door.Item.Program : "Any program",
+        Note = Now.Doors.Count(d => d.Name.Equals(door.Item.Name, StringComparison.OrdinalIgnoreCase)) == 1 ? string.Empty : door.Item.Program.Length > 0 ? Details.ShortPath(door.Item.Program) : "Any program",
         Picture = _pictures.For(door.Item.Name, door.Item.Name), Path = Door + door.Key, Value = door.Item.Openings.Count == 1 ? door.Item.Openings[0] : Words.Count(door.Item.Openings.Count, "opening"),
         Button = door.Item is { IsNew: true, IsGone: false } ? _shell.RowButton(ButtonNames.IKnowIt, () => Known(door.Item)) : null
     };
@@ -107,7 +108,7 @@ public sealed partial class NetworkPages
         List<Row> facts = [PageParts.Fact("In public networks", IsPublicLocked == true ? "Locked" : door.IsOpenInPublic ? "Allowed" : "Not allowed", door.IsOpenInPublic && IsPublicLocked == false ? Tone.Wait : Tone.Quiet)];
         if (!door.IsGone && Path.GetDirectoryName(door.Program) is { Length: > 0 } folder && !folder.StartsWith(@"\\", StringComparison.Ordinal)) facts.Add(_shell.Folder("folder", ButtonNames.OpenInstallFolder, folder));
         groups.Add(new Group(string.Empty, facts));
-        if (door.IsInUserFolder && !door.IsGone) groups.Add(new Group("Good to know", [new TextRow("user", "This program is in your own folder. A harmful program could replace it without a question and then use its permission.")]));
+        if (door.IsInUserFolder && !door.IsGone) groups.Add(new Group("Good to know", [new TextRow("user", "It is in your own folder, where a harmful program could replace it.")]));
         groups.AddTechnical(_shell, door.RuleIds.Select((id, i) => new TextRow($"{i}", $"Rule {id}")).Prepend(new TextRow("file", door.Program.Length > 0 ? door.Program : "Any program")));
         return new Page
         {

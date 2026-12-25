@@ -430,6 +430,9 @@ public sealed class WholeWindowTests
     {
         if (Environment.GetEnvironmentVariable("LOCALGUARD_SCAN") is not { Length: > 0 } copy || Environment.GetEnvironmentVariable("LOCALGUARD_PICTURES") is not { Length: > 0 } folder) return;
         env.Main.ApplySnapshot(new LocalGuard.Core.Storage.LocalGuardDb(copy).GetLatestSnapshot()!, null);
+        env.Main.Updates.ReadWhatsNew = (_, _) => Task.FromResult(new LocalGuard.Platform.Universal.WhatsNew(
+            "## Added\n" + string.Join('\n', Enumerable.Range(1, 9).Select(i => $"- Example point {i} says what is new in this version (#{i})")) + "\n## Fixed\n" +
+            string.Join('\n', Enumerable.Range(1, 9).Select(i => $"- Example fix {i} for a list that did not open by @someone")), "https://example.com/new"));
         var walk = new AppWalk(window, env, settle);
         foreach (var area in areas.Split(',')) walk.Through(area);
         File.WriteAllText(Path.Combine(folder, $"walk-{areas.Split(',')[0]}.txt"), walk.Notes);

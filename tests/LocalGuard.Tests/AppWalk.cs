@@ -68,8 +68,15 @@ internal sealed class AppWalk(MainWindow window, AppTestEnv env, Action settle)
         settle();
         row = env.Main.Pages.Current!.Groups.SelectMany(g => g.Visible).First(r => r.Id == id);
         if (row.Inside is not { } inside) { _notes.AppendLine("      !! the click gave nothing"); return; }
+        // What was unfolded is what a person looks at now, so the picture has to show it
+        if (WholeWindowTests.Seen<Button>(window).FirstOrDefault(b => ReferenceEquals(b.DataContext, row)) is { } head && head.TranslatePoint(default, window) is { Y: > 200 } at)
+        {
+            env.Main.Pages.Offset += at.Y - 120;
+            settle();
+        }
+
         WholeWindowTests.Picture(window, "f-" + name);
-        _notes.AppendLine($"      > {row.InsideTitle} | {inside.Lead} | {Texts(row.InsideButtons)}");
+        _notes.AppendLine($"      > {row.InsideTitle} | {inside.Lead} | {string.Join(", ", row.EdgeButtons.Select(b => b.Text).Concat(row.LastButtons.Select(b => b.Text)))}");
         foreach (var group in row.InsideGroups)
         {
             _notes.AppendLine($"        [{group.Heading}] {group.Detail} {group.Footer} {(group.HasMore ? group.MoreText : string.Empty)}");

@@ -6,7 +6,7 @@ namespace LocalGuard.Tests;
 /// <summary>The rules of a page that the design depends on, and the way through the pages.</summary>
 public sealed class PageModelTests
 {
-    private static Row Line(string id, string? path = null) => new(id, id) { Path = path };
+    private static Row Line(string id, string? path = null) => new(id, id) { Path = path, Icon = PageIcon.List };
 
     private static Page Hub(string title, params Group[] groups) => new() { Kind = PageKind.Hub, Title = title, Groups = groups };
 
@@ -173,18 +173,19 @@ public sealed class PageModelTests
         Assert.Equal(("nothing", false), (pages.Path, First(pages).IsOpen));
     }
 
-    /// <summary>What unfolds has a name and an arrow. A fact goes below the name, a button goes inside.</summary>
+    /// <summary>The arrow stands before the name. A fact goes below the name and every button stands at the right edge, open or not.</summary>
     [Fact]
-    public void ARowThatUnfolds_HasNothingBesideItsArrow()
+    public void ARowThatUnfolds_KeepsItsButtonsAtTheEdge()
     {
         var pages = new PageNavigator([new Things()]);
         pages.OpenRoot("hub");
         var row = First(pages);
         Assert.NotNull(row.Button);
-        Assert.Equal((true, false, false), (row.ShowsFold, row.HasButton, row.HasValueBeside));
+        Assert.Equal((true, false), (row.HasFoldColumn, row.HasValueBeside));
+        Assert.Equal([row.Button.Text], row.EdgeButtons.Select(b => b.Text));
         pages.OpenRowCommand.Execute(row);
-        Assert.Equal(1, row.InsideButtons.Count(b => b.Text == row.Button.Text));
-        Assert.Contains("Skip", row.InsideButtons.Select(b => b.Text));
+        Assert.Equal(["Skip", row.Button.Text], row.EdgeButtons.Select(b => b.Text));
+        Assert.False(row.HasLastButtons);
     }
 
     /// <summary>A click costs attention. It is not there to read the same words again.</summary>

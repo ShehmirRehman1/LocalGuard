@@ -138,7 +138,7 @@ public sealed class HonestReaderTests
         ]));
 
         Assert.False(overlap.IsConflict);
-        Assert.Contains("left over", overlap.Explanation, StringComparison.Ordinal);
+        Assert.Contains("but Windows has", overlap.Explanation, StringComparison.Ordinal);
     }
 
     [Fact]

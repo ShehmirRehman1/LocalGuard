@@ -79,7 +79,7 @@ public sealed class WindowsRecoveryProvider(ILocalGuardLogger? logger = null) : 
             else
             {
                 info.SystemRestoreEnabled = registry.GetValue(RegistryArea.Machine, Settings, "RPSessionInterval") is int and > 0 ? true : null;
-                info.SystemRestoreSummary = "Windows shows restore points only to an administrator, so it is unknown whether any exist.";
+                info.SystemRestoreSummary = "Windows shows restore points only to an administrator.";
             }
         }), cancellationToken).ConfigureAwait(false);
 

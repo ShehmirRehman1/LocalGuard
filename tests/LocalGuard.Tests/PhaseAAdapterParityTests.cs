@@ -148,53 +148,15 @@ public sealed class PhaseAAdapterParityTests
     }
 
     [Fact]
-    public void VersionComparison_And_Pinning_Work_Deterministically()
+    public void VersionComparison_And_CutOffNames_Work_Deterministically()
     {
         Assert.True(PackageRegistryHttpClient.IsNewerVersion("1.9.0", "1.10.0"));
         Assert.False(PackageRegistryHttpClient.IsNewerVersion("2.0.0", "2.0.0"));
         Assert.True(PackageRegistryHttpClient.IsNewerVersion("1.0.0-beta.1", "1.0.0"));
 
-        var dbPath = Path.Combine(Path.GetTempPath(), $"lg-pin-{Guid.NewGuid():N}.db");
-        try
-        {
-            var db = new LocalGuardDb(dbPath);
-            db.PinPackage(new PinnedPackageRecord
-            {
-                Source = "npm",
-                PackageId = "typescript",
-                PinnedVersion = "5.8.2"
-            });
-
-            var pins = db.GetPinnedPackages();
-            Assert.Single(pins);
-
-            var snap = new DeviceScanSnapshot
-            {
-                Updates = new UpdateSummary
-                {
-                    PendingUpdates =
-                    [
-                        new PendingUpdateItem { Name = "typescript", Id = "typescript", Source = "npm", CurrentVersion = "5.8.2", AvailableVersion = "5.9.0" },
-                        new PendingUpdateItem { Name = "TruncatedPkg", Id = "Vendor.VeryLong…", Source = "WinGet", CurrentVersion = "1.0", AvailableVersion = "2.0", IsTruncated = true }
-                    ]
-                }
-            };
-
-            var plan = UpdatePlanner.BuildPlan(snap, new UpdateChoices(), excludedPackageIds: null, pinnedPackages: pins);
-            var tsItem = Assert.Single(plan.Items, i => i.Update.Id == "typescript");
-            var truncItem = Assert.Single(plan.Items, i => i.Update.Id == "Vendor.VeryLong…");
-            Assert.Equal(PlanItemDisposition.SkippedByPolicy, tsItem.Disposition);
-            Assert.Contains("stay at version", tsItem.Reason, StringComparison.OrdinalIgnoreCase);
-            Assert.Equal(PlanItemDisposition.SkippedByPolicy, truncItem.Disposition);
-            Assert.Contains("cut off", truncItem.Reason, StringComparison.Ordinal);
-
-            db.UnpinPackage("npm", "typescript");
-            Assert.Empty(db.GetPinnedPackages());
-        }
-        finally
-        {
-            try { File.Delete(dbPath); } catch { }
-        }
+        var cutOff = new PendingUpdateItem { Name = "TruncatedPkg", Id = "Vendor.VeryLong…", Source = "WinGet", CurrentVersion = "1.0", AvailableVersion = "2.0", IsTruncated = true };
+        var plan = UpdatePlanner.BuildPlan(new DeviceScanSnapshot { Updates = new UpdateSummary { PendingUpdates = [cutOff] } }, new UpdateChoices());
+        Assert.Contains("cut off", Assert.Single(plan.Items).Reason, StringComparison.Ordinal);
     }
 
     [Fact]

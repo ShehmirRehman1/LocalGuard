@@ -80,7 +80,7 @@ Windows does the blocking, so it works while LocalGuard is closed. LocalGuard ha
 | *Fix All* on Home: installs what is safe to install and turns on missing protections, after one question that names each step | Tested |
 | Check every source for updates, only when asked | Tested |
 | Choose what to update, preview without changes, cancel midway | Tested |
-| Skip one version, pin a version, or exclude a package | Tested |
+| Skip one version, or never update an app | Tested |
 | Choose all updates or only security fixes, and whether preview versions count | Tested |
 | Leave out preview versions, and hold back tools that are in use | Tested |
 | Run updates with one permission prompt per batch | Proven live with WinGet. The prompt itself was accepted automatically |

@@ -1,5 +1,6 @@
 using LocalGuard.App.Converters;
 using LocalGuard.App.ViewModels;
+using LocalGuard.Core.Advisories.Feed;
 using LocalGuard.Core.Guide;
 using LocalGuard.Core.Identity;
 using LocalGuard.Core.Models;
@@ -10,6 +11,8 @@ namespace LocalGuard.App.Pages;
 // Known holes in installed apps, in Windows and in drivers
 public sealed partial class SecurityPages
 {
+    internal const string Attacks = "Attacks";
+
     private string HolesInShort() => Now.AdvisoryMatches.Count > 0 ? $"{Now.AdvisoryMatches.Count}" : Now.HoleCoverage is null ? "Not checked yet" : IsReliable(Now.HoleCoverage) ? "None known" : "Not fully checked";
 
     /// <summary>An empty list only means something when apps were compared with a fresh list.</summary>
@@ -59,21 +62,20 @@ public sealed partial class SecurityPages
     {
         // Which version is installed is said by the row that opens this
         List<Row> facts = [PageParts.Danger(hole.Severity)];
-        if (hole.AttackChanceText.Length > 0) facts.Add(PageParts.Fact("Attacks", hole.AttackChanceText, hole.ExploitedCveIds.Count > 0 ? Tone.Bad : Tone.Quiet));
+        if (hole.AttackChanceText.Length > 0) facts.Add(PageParts.Fact(Attacks, hole.AttackChanceText, hole.ExploitedCveIds.Count > 0 ? Tone.Bad : Tone.Quiet));
         if (hole.FixedInVersion is { } better) facts.Add(PageParts.Fact("Fixed in", better));
         if (hole.Confidence != AdvisoryConfidence.High) facts.Add(PageParts.Fact("How sure", hole.Confidence.ToString()));
         if (hole.FoundUtc is { } found) facts.Add(PageParts.Fact("On this PC since", Details.Day(found)));
         List<Group> groups = [];
         var update = _security.Scan!.Updates.PendingUpdates.Find(u => hole.PackageId is { Length: > 0 } id && u.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
         var canUpdate = update is { NeedsFreshInstall: false, IsTruncated: false };
-        var steps = update is null && !hole.IsWindowsItself ? TodoList.StepsWithoutUpdate(hole) : canUpdate || hole.Remediation.Length == 0 ? [] : [hole.Remediation];
-        groups.AddGroup("What to do", steps.Select((step, i) => new TextRow($"{i}", step, steps.Count > 1 ? i + 1 : null)));
+        if (!canUpdate && hole is { IsWindowsItself: false }) groups.Add(new Group("What to do", [new TextRow("do", hole.Remediation.Length > 0 ? hole.Remediation : HoleFixAnnotator.FromItsMaker(hole))]));
+        groups.Add(new Group(string.Empty, facts));
         if (update is not null) groups.Add(new Group("Waiting update", [new Row("update", update.Name) { Picture = _pictures.For(update.Name, update.Id), Value = update.AvailableVersion, Path = UpdatesPages.PathOf(update) }]));
         else if (hole.IsWindowsItself) groups.Add(new Group("Waiting update", [new Row("update", "Windows updates") { Icon = PageIcon.Update, Path = UpdatesPages.Root }]));
-        groups.Add(new Group(string.Empty, facts));
         groups.AddHoles(_shell, hole);
         groups.AddTechnical(_shell, new[] { ("Record", hole.AdvisoryId), ("Known from", hole.Source), ("Package", hole.PackageId ?? string.Empty) }.Where(f => f.Item2.Length > 0).Select(f => PageParts.Fact(f.Item1, f.Item2)));
-        return new Page { Kind = PageKind.One, Picture = _pictures.For(hole.ProductName, hole.PackageId ?? hole.ProductName), Icon = PageIcon.Danger, Title = hole.ProductName, Lead = TodoList.WhyOf(hole), Groups = groups, Buttons = _shell.Buttons(canUpdate ? new PageButton(ButtonNames.Update, () => _update([update!])) : null) };
+        return new Page { Kind = PageKind.One, Picture = _pictures.For(hole.ProductName, hole.PackageId ?? hole.ProductName), Icon = PageIcon.Danger, Title = hole.ProductName, Lead = hole.IsWindowsItself || hole.CveIds.Count == 0 ? hole.Summary : string.Empty, Groups = groups, Buttons = _shell.Buttons(canUpdate ? new PageButton(ButtonNames.Update, () => _update([update!])) : null) };
     }
 
     private Page Unchecked()

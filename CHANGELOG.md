@@ -14,12 +14,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Updates by where they come from:** one list for each source this PC has, such as WinGet, npm or Windows. What LocalGuard cannot do alone is on the first page. Held back updates are one line for each reason.
 - **Each thing has one home:** choices about updates are only in *Settings*, updated apps and the way back only in *Activity*.
 - **On or off is a switch** everywhere, with one line that says what it does. It springs back when the change did not happen. The question before a change lists what may stop working.
-- **One row, one job:** a row is a switch, a button, or it opens. What unfolds has only its name and an arrow, with a fact below the name.
+- **One row, one job:** a row is a switch, or it opens. Its button stands at the right edge and stays there when the row is opened. The arrow stands before the name.
 - **How dangerous a problem is** is a small meter with one word, and what to do stands above it.
 - **Vulnerabilities are called vulnerabilities,** everywhere in the app.
 - **Every row that opens says something new.** Facts that were already on the row are gone from inside, and rows with nothing more to say no longer open.
 - **Extensions of VS Code have their real names,** such as "Prettier" instead of "esbenp.prettier-vscode".
-- **The button that helps stands on top** of what unfolds. Only a button that deletes stands below.
+- **What unfolds is easy to read:** facts side by side, what is new as short points in two columns, web pages as small buttons. It comes into sight by itself.
+- **Always, Skip this one or Never:** the choice for the updates of an app is one click. "Stay at this version" is gone, because it did the same as "Never".
+- **A new version that waits says until when,** such as "Waits until Dec 26".
+- **Much less to read:** settings that are fine are only named, and sentences are short.
 - **"Show More" is a clear button** that says how many rows it brings.
 - **What is not known has its own sign,** a question mark, like every other state.
 - **A scan shows its steps** and what each one found.
@@ -39,6 +42,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **License key:** the app never needed one.
 
 ### Fixed
+- Arrows at the edge of opened rows are no longer cut off.
 - A new version of LocalGuard with another database layout no longer says that scans were lost. *Activity* has the record.
 
 ## [1.0.0] — 2026-12-24

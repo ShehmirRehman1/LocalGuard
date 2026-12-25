@@ -69,9 +69,9 @@ public static class SupportChecker
     private static string? NameNewerLine(HoleProduct product, SupportInfo support, string installed, DateOnly today)
     {
         var version = HoleVersionSchemes.ReadInstalled(installed, product.VersionScheme).Lowest;
-        if (FindLine(support, version) is not { Line.Length: > 0 } line || FindNewerLine(support, version, today) is not { } newer) return null;
+        if (FindLine(support, version) is not { Line.Length: > 0 } || FindNewerLine(support, version, today) is not { } newer) return null;
         var until = newer.EndsOn is { } day ? $"gets fixes until {InWords(day)}" : "still gets fixes";
-        return $"LocalGuard found no update within version {line.Line}. {product.Name} {newer.Line} is newer and {until}. Programs made for the old version may need a change before you move.";
+        return $"Move to {product.Name} {newer.Line}, which {until}.";
     }
 
     private static SupportLine? FindLine(SupportInfo support, string version)
@@ -88,10 +88,10 @@ public static class SupportChecker
 
     private static string Describe(SupportLine line) => (line.Line.Length, line.EndsOn) switch
     {
-        (0, { } day) => $"The maker stopped it on {InWords(day)}. New vulnerabilities in it will never be fixed.",
-        (0, null) => "The maker stopped it. New vulnerabilities in it will never be fixed.",
-        (_, { } day) => $"Version {line.Line} stopped getting security fixes on {InWords(day)}. New vulnerabilities in it stay open.",
-        _ => $"Version {line.Line} no longer gets security fixes. New vulnerabilities in it stay open."
+        (0, { } day) => $"The maker stopped it on {InWords(day)}. New vulnerabilities stay open.",
+        (0, null) => "The maker stopped it. New vulnerabilities stay open.",
+        (_, { } day) => $"Version {line.Line} stopped getting security fixes on {InWords(day)}. New vulnerabilities stay open.",
+        _ => $"Version {line.Line} no longer gets security fixes. New vulnerabilities stay open."
     };
 
     private static SupportLine? FindNewerLine(SupportInfo support, string version, DateOnly today)
@@ -109,8 +109,8 @@ public static class SupportChecker
         var newer = FindNewerLine(support, version, today);
         if (newer is null) return "Move to a version that its maker still supports, or remove it.";
         return newer.EndsOn is { } day
-            ? $"Move to {name} {newer.Line}, which gets fixes until {InWords(day)}. If nothing uses the old version, remove it."
-            : $"Move to {name} {newer.Line}, which still gets fixes. If nothing uses the old version, remove it.";
+            ? $"Move to {name} {newer.Line}, which gets fixes until {InWords(day)}."
+            : $"Move to {name} {newer.Line}, which still gets fixes.";
     }
 
     private static string InWords(DateOnly day) => day.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture);

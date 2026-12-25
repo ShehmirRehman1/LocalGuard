@@ -9,11 +9,10 @@ public enum UpdateRule
 {
     AsUsual,
     SkipVersion,
-    StayAtVersion,
     Never
 }
 
-/// <param name="Version">The skipped version or the one to stay at. Empty for the other rules.</param>
+/// <param name="Version">The skipped version. Empty for the other rules.</param>
 public sealed record AppRule(string Source, string Id, UpdateRule Rule, string Version);
 
 /// <summary>Apps that get fewer updates, or none, and the updated ones whose old version can come back.</summary>
@@ -29,7 +28,6 @@ public sealed partial class UpdatesViewModel
         Rules =
         [
             .. _db.GetExcludedPackageIds().Select(id => new AppRule(string.Empty, id, UpdateRule.Never, string.Empty)),
-            .. _db.GetPinnedPackages().Select(p => new AppRule(p.Source, p.PackageId, UpdateRule.StayAtVersion, p.PinnedVersion)),
             .. _db.GetSkippedVersions().Select(s => new AppRule(s.Source, s.PackageId, UpdateRule.SkipVersion, s.SkippedVersion))
         ];
         History = _db.GetRecentRollbackRecords(30);
@@ -38,20 +36,17 @@ public sealed partial class UpdatesViewModel
     /// <summary>The strictest rule for this app, or null.</summary>
     public AppRule? RuleOf(string source, string id) => Rules.FirstOrDefault(r => r.Id.Equals(id, StringComparison.OrdinalIgnoreCase) && (r.Source.Length == 0 || r.Source.Equals(source, StringComparison.OrdinalIgnoreCase)));
 
-    /// <param name="installed">The version that is here now.</param>
     /// <param name="offered">The version to skip, or null when none is waiting.</param>
-    public void SetRule(string source, string id, UpdateRule rule, string installed, string? offered)
+    public void SetRule(string source, string id, UpdateRule rule, string? offered)
     {
         if (string.IsNullOrWhiteSpace(id)) return;
         _db.SetExcludedPackageIds(_db.GetExcludedPackageIds().Where(x => !x.Equals(id, StringComparison.OrdinalIgnoreCase)));
         foreach (var old in Rules.Where(r => r.Id.Equals(id, StringComparison.OrdinalIgnoreCase)))
         {
-            if (old.Rule == UpdateRule.StayAtVersion) _db.UnpinPackage(old.Source, old.Id);
-            else if (old.Rule == UpdateRule.SkipVersion) _db.ClearSkippedVersion(old.Source, old.Id);
+            if (old.Rule == UpdateRule.SkipVersion) _db.ClearSkippedVersion(old.Source, old.Id);
         }
 
         if (rule == UpdateRule.Never) _db.SetExcludedPackageIds([.. _db.GetExcludedPackageIds(), id]);
-        else if (rule == UpdateRule.StayAtVersion) _db.PinPackage(new PinnedPackageRecord { Source = source, PackageId = id, PinnedVersion = installed, Reason = "Chosen in LocalGuard" });
         else if (rule == UpdateRule.SkipVersion && offered is not null) _db.SkipPackageVersion(new SkippedVersionRecord { Source = source, PackageId = id, SkippedVersion = offered });
         RebuildPlan();
     }

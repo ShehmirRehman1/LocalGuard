@@ -117,10 +117,10 @@ public sealed class UpdateSettingsPages
         groups.AddGroup(string.Empty, _updates.Rules.Select((rule, i) => new Row($"{i}", NameOf(rule))
         {
             Picture = _pictures.For(NameOf(rule), rule.Id),
-            Value = rule.Rule switch { UpdateRule.Never => "Never", UpdateRule.StayAtVersion => $"Stays at {rule.Version}", _ => $"Skips {rule.Version}" },
+            Value = rule.Rule switch { UpdateRule.Never => "Never", _ => $"Skips {rule.Version}" },
             Button = _shell.RowButton(ButtonNames.AllowUpdates, () =>
             {
-                _updates.SetRule(rule.Source, rule.Id, UpdateRule.AsUsual, string.Empty, null);
+                _updates.SetRule(rule.Source, rule.Id, UpdateRule.AsUsual, null);
                 return Task.CompletedTask;
             })
         }));

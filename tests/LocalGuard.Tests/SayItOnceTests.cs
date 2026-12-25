@@ -127,7 +127,8 @@ public sealed partial class SayItOnceTests : IDisposable
         var steps = TodoList.Build(scan, null).Items.Single(i => i.Id.StartsWith("advisory.", StringComparison.Ordinal)).Steps;
 
         Assert.Equal("Update this package with the tool that installed it.", steps[0]);
-        Assert.Equal(steps, _stage.Open("security/holes", "pack").Groups.Single(g => g.Heading == "What to do").All.Select(r => r.Title));
+        Assert.Equal(TodoList.CheckStep, steps[^1]); // LocalGuard has a button for that
+        Assert.Equal(steps.SkipLast(1), _stage.Open("security/holes", "pack").Groups.Single(g => g.Heading == "What to do").All.Select(r => r.Title));
         Assert.Equal("High", _stage.Open("security/holes", "pack").Row("Danger")!.Value);
     }
 
@@ -136,7 +137,7 @@ public sealed partial class SayItOnceTests : IDisposable
     {
         var match = new VulnerabilityAdvisoryMatch { ProductName = "Tool", ListProductId = "tool", InstalledVersion = "1.0", FixedInVersion = "1.2" };
         HoleFixAnnotator.Annotate([match], new UpdateSummary { OnlineChecksPerformed = true }, new HoleFeed { Products = [new HoleProduct { Id = "tool", Name = "Tool" }] });
-        Assert.StartsWith("Get version 1.2 or newer from its maker's own web page.", match.Remediation, StringComparison.Ordinal);
+        Assert.StartsWith("Get version 1.2 or newer from its maker's web page.", match.Remediation, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -324,12 +325,12 @@ public sealed partial class SayItOnceTests : IDisposable
     }
 
     [Fact]
-    public void WhatHelpsComesFirst_AndDeletingLast()
+    public void WhatHelpsIsAtTheEdgeOfTheRow_AndDeletingBelow()
     {
         static PageButton Button(string text, bool isDanger) => new(text, () => { }, isDanger ? ButtonRole.Danger : ButtonRole.Second);
         var row = new Row("a", "Tool") { Path = "x" };
         row.Inside = new Page { Kind = PageKind.One, Title = "Tool", Buttons = [Button("Uninstall", true), Button("Update", false)] };
-        Assert.Equal(["Update"], row.FirstButtons.Select(b => b.Text));
+        Assert.Equal(["Update"], row.EdgeButtons.Select(b => b.Text));
         Assert.Equal(["Uninstall"], row.LastButtons.Select(b => b.Text));
     }
 

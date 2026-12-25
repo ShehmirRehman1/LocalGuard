@@ -168,8 +168,8 @@ public static partial class TodoList
             Title = newer.Count == 1 ? $"Update {AppNames.Shown(newer[0].Name)} yourself" : $"Update {newer.Count} apps yourself",
             Reason = "LocalGuard cannot do it", Why = newer.Count == 1 ? "A newer version exists." : "Newer versions exist.",
             Things = [.. newer.Select(a => new TodoThing(AppNames.Shown(a.Name), $"{a.Version} → {a.OfferedVersion}"))], AppName = newer.Count == 1 ? newer[0].Name : null,
-            Steps = ["Open the app and look for updates in its menu, often under Help.", "If there are none, get the newest version from its maker's own web page.", $"Click {ButtonNames.ScanPc} in LocalGuard to check."],
-            Note = "Take it only from the maker. Other download pages sometimes add unwanted programs."
+            Steps = ["Open the app and look for updates in its menu, often under Help.", "If there are none, get the newest version from its maker's web page.", CheckStep],
+            Note = "Take it only from the maker."
         };
     }
 
@@ -179,14 +179,17 @@ public static partial class TodoList
     {
         ArgumentNullException.ThrowIfNull(hole);
         if (hole.IsWindowsItself || hole.CveIds.Count == 0) return hole.Summary;
-        return hole.ExploitedCveIds.Count > 0 ? "Attackers already use a vulnerability in this version." : $"No known attack uses {(hole.CveIds.Count == 1 ? "it" : "them")} yet.";
+        return hole.ExploitedCveIds.Count > 0 ? "Attackers already use it." : "No attack is known yet.";
     }
+
+    /// <summary>The last step of what a person does outside LocalGuard.</summary>
+    public const string CheckStep = $"Click {ButtonNames.ScanPc} in LocalGuard to check.";
 
     /// <summary>For an app that no source has an update for.</summary>
     public static IReadOnlyList<string> StepsWithoutUpdate(VulnerabilityAdvisoryMatch hole)
     {
         ArgumentNullException.ThrowIfNull(hole);
-        return [hole.Remediation.Length > 0 ? hole.Remediation : HoleFixAnnotator.FromItsMaker(hole), $"Click {ButtonNames.ScanPc} in LocalGuard to check."];
+        return [hole.Remediation.Length > 0 ? hole.Remediation : HoleFixAnnotator.FromItsMaker(hole), CheckStep];
     }
 
     private static List<string> StepsTo(GuidePlace? place, string? row)

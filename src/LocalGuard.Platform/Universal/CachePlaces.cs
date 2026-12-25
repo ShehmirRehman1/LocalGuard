@@ -43,8 +43,8 @@ public sealed record UserFolders(string Profile, string Local, string Roaming, s
 /// </summary>
 public static class CachePlaces
 {
-    private const string WebNote = "Web pages load a little slower the first time. You stay signed in; history, passwords and cookies are not touched. Close it first.";
-    private const string AppNote = "Pictures and pages in the app load a little slower the first time. You stay signed in. Close the app first.";
+    private const string WebNote = "Pages load slower once. You stay signed in and keep your history. Close it first.";
+    private const string AppNote = "The app loads slower once. You stay signed in. Close it first.";
 
     private static readonly string[] ProfileCaches = ["Cache", "Code Cache", "GPUCache", "DawnGraphiteCache", "DawnWebGPUCache"];
     private static readonly string[] SharedCaches =
@@ -83,7 +83,7 @@ public static class CachePlaces
         var (profile, local, roaming, temp) = folders;
         yield return Npm(Path.Combine(local, "npm-cache"));
         yield return new("pnpm-cache", "pnpm metadata cache", Path.Combine(local, "pnpm-cache"));
-        yield return new("pnpm-store", "pnpm content store", Path.Combine(local, "pnpm")) { IsChosen = false, Folders = [Path.Combine(local, "pnpm", "store")], Tool = new("pnpm", ["store", "prune"], IsOnlyWay: true), Note = "Only packages that no project uses any more are deleted, so less than this size is freed." };
+        yield return new("pnpm-store", "pnpm content store", Path.Combine(local, "pnpm")) { IsChosen = false, Folders = [Path.Combine(local, "pnpm", "store")], Tool = new("pnpm", ["store", "prune"], IsOnlyWay: true), Note = "Only packages that no project uses are deleted, so less is freed." };
         yield return Pip(Path.Combine(local, "pip", "Cache"));
         yield return Uv(Path.Combine(local, "uv", "cache"));
         yield return new("nuget-http-cache", "NuGet v3 HTTP cache", Path.Combine(local, "NuGet", "v3-cache"));
@@ -94,7 +94,7 @@ public static class CachePlaces
         {
             IsChosen = false,
             Programs = ["java", "javaw", "studio64", "idea64"],
-            Note = "For Android and Java projects. The next build downloads its parts again, which needs the internet and can take long. Close Android Studio and other Java programs first."
+            Note = "For Android and Java projects. The next build downloads its parts again. Close Android Studio first."
         };
         yield return new("scoop-cache", "Scoop download cache", Path.Combine(profile, "scoop", "cache"));
         yield return new("bun-cache", "Bun package cache", Path.Combine(profile, ".bun", "install", "cache"));
@@ -206,7 +206,7 @@ public static class CachePlaces
                 foreach (var file in root.EnumerateFiles("*", options)) // size and date come with the listing, so no file is opened
                 {
                     ct.ThrowIfCancellationRequested();
-                    if (clock.Elapsed > MeasureLimit) throw new IOException($"It holds so many files that measuring takes longer than {MeasureLimit.TotalSeconds:F0} seconds.");
+                    if (clock.Elapsed > MeasureLimit) throw new IOException($"Measuring takes longer than {MeasureLimit.TotalSeconds:F0} seconds.");
                     if (FileAge.SinceUtc(file) < cutoff) bytes += file.Length;
                 }
             }

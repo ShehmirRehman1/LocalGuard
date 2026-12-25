@@ -202,13 +202,16 @@ public sealed partial class PcPages : IPageSource
 
     private static string ProgramOf(string file) => file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? file[..^4] : file;
 
+    private static string KindOf(ReliabilityEvent crash) => crash.Source.Contains("Hang", StringComparison.OrdinalIgnoreCase) ? "Stopped answering" : "Crashed";
+
     private Page CrashPage(ReliabilityEvent crash)
     {
         if (crash.ProductName.Length == 0) return new Page { Kind = PageKind.One, Icon = PageIcon.Restart, Title = NameOf(crash), Lead = $"{Details.When(crash.TimestampUtc)}." };
         var all = Hardware.RecentCrashes.FindAll(c => c.ProductName.Equals(crash.ProductName, StringComparison.OrdinalIgnoreCase));
         List<Group> groups = [];
         if (AppsPages.PathOf(ProgramOf(crash.ProductName), _pc.Scan?.SoftwareInventory) is { } app) groups.Add(new Group(string.Empty, [new Row("app", ProgramOf(crash.ProductName)) { Picture = _pictures.For(ProgramOf(crash.ProductName), ProgramOf(crash.ProductName)), Path = app }]));
-        groups.AddGroup("Last 7 days", all.OrderByDescending(c => c.TimestampUtc).Select((c, i) => new Row($"{i}", Details.When(c.TimestampUtc)) { Value = c.Source.Contains("Hang", StringComparison.OrdinalIgnoreCase) ? "Stopped answering" : "Crashed" }));
+        var kinds = all.Select(KindOf).Distinct(StringComparer.Ordinal).ToList();
+        groups.AddGroup(kinds.Count == 1 ? $"{kinds[0]}, last 7 days" : "Last 7 days", all.OrderByDescending(c => c.TimestampUtc).Select((c, i) => new Row($"{i}", Details.When(c.TimestampUtc)) { Value = kinds.Count == 1 ? string.Empty : KindOf(c) }));
         groups.AddTechnical(_shell, all.Select(c => c.Summary).Where(s => s.Length > 0).Distinct(StringComparer.Ordinal).Take(3).Select((s, i) => new TextRow($"said{i}", s)));
         return new Page { Kind = PageKind.One, Picture = _pictures.For(ProgramOf(crash.ProductName), ProgramOf(crash.ProductName)), Icon = PageIcon.Warning, Title = NameOf(crash), Groups = groups };
     }

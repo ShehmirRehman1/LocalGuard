@@ -13,7 +13,7 @@ namespace LocalGuard.Tests;
 public sealed class PhaseCGraphRulesReportsTests
 {
     [Fact]
-    public void Database_StoresPinsAndHardwareCache()
+    public void Database_StoresTheHardwareCache()
     {
         var dbPath = Path.Combine(Path.GetTempPath(), $"lg-v4-{Guid.NewGuid():N}.db");
         try
@@ -31,7 +31,6 @@ public sealed class PhaseCGraphRulesReportsTests
             var tables = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             using var r = cmd.ExecuteReader();
             while (r.Read()) tables.Add(r.GetString(0));
-            Assert.Contains("pinned_packages", tables);
             Assert.Contains("privileged_hardware_cache", tables);
         }
         finally

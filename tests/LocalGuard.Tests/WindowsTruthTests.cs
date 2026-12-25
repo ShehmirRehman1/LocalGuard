@@ -190,7 +190,7 @@ public sealed class WindowsTruthTests : IDisposable
     {
         var check = WindowsSecurityPostureProvider.DescribeHardening(tamperProtected: false, puaProtection: 0, string.Empty);
 
-        Assert.Contains("unwanted apps", check.PlainSummary, StringComparison.Ordinal);
+        Assert.Contains("unwanted apps", check.PlainSummary, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Tamper Protection", check.PlainSummary, StringComparison.Ordinal);
     }
 

@@ -146,7 +146,7 @@ public sealed class ChronologicalPipelineEngine
 
         // 3. PLAN
         UpdateStage(PipelineStageId.Plan, PipelineStageStatus.Running, "Choosing the updates…");
-        var plan = UpdatePlanner.BuildPlan(preScan, options.Choices, options.ExcludedPackageIds, _db.GetPinnedPackages(), _db.GetSkippedVersions(), options.OnlySources, _db.GetUpdateHoldRules(), options.OnlySources.Count > 0 ? [] : _db.GetUpdateSourcesLeftOut());
+        var plan = UpdatePlanner.BuildPlan(preScan, options.Choices, options.ExcludedPackageIds, _db.GetSkippedVersions(), options.OnlySources, _db.GetUpdateHoldRules(), options.OnlySources.Count > 0 ? [] : _db.GetUpdateSourcesLeftOut());
         result.Plan = plan;
         UpdateStage(PipelineStageId.Plan, PipelineStageStatus.Succeeded,
             $"{Words.Count(plan.ApprovedCount, "update")} chosen, {plan.DeferredCount} waiting for an open program, {plan.SkippedCount} left out.");

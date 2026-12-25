@@ -188,12 +188,6 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
         var loaded = db.GetRecentSnapshots(10);
         Assert.Single(loaded);
         Assert.Equal("good-snap", loaded[0].Id);
-
-        db.PinPackage(new PinnedPackageRecord { Source = "WinGet", PackageId = "Git.Git", PinnedVersion = "2.48.0", Reason = "stability" });
-        db.PinPackage(new PinnedPackageRecord { Source = "winget", PackageId = "git.git", PinnedVersion = "2.49.0", Reason = "updated" });
-        var pins = db.GetPinnedPackages();
-        Assert.Single(pins);
-        Assert.Equal("2.49.0", pins[0].PinnedVersion);
     }
 
     [Fact]
@@ -265,7 +259,6 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
                     new PendingUpdateItem { Name = "HugeVer", Id = "foo.bar", Source = "WinGet", CurrentVersion = "1.0.0", AvailableVersion = "99999999999.0.0" },
                     new PendingUpdateItem { Name = "CustomTool", Id = "custom.tool", Source = "WinGet", CurrentVersion = "1.0.0", AvailableVersion = "2.0.0" },
                     new PendingUpdateItem { Name = "LockedApp", Id = "locked.app", Source = "WinGet", CurrentVersion = "1.0.0", AvailableVersion = "1.1.0", BlockedBy = ["Process"] },
-                    new PendingUpdateItem { Name = "PinnedApp", Id = "pinned.app", Source = "WinGet", CurrentVersion = "1.0.0", AvailableVersion = "1.2.0" },
                     new PendingUpdateItem { Name = "SkippedApp", Id = "skipped.app", Source = "WinGet", CurrentVersion = "1.0.0", AvailableVersion = "1.3.0" },
                     new PendingUpdateItem { Name = "ExcludedApp", Id = "excluded.app", Source = "WinGet", CurrentVersion = "1.0.0", AvailableVersion = "1.4.0" },
                     new PendingUpdateItem { Name = "BetaApp", Id = "beta.app", Source = "WinGet", CurrentVersion = "1.0.0", AvailableVersion = "2.0.0-beta.1", IsPreRelease = true },
@@ -274,15 +267,13 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
             }
         };
 
-        var pins = new[] { new PinnedPackageRecord { Source = "WinGet", PackageId = "pinned.app", PinnedVersion = "1.0.0" } };
         var skips = new[] { new SkippedVersionRecord { Source = "WinGet", PackageId = "skipped.app", SkippedVersion = "1.3.0" } };
 
-        // Chocolatey git suppressed by WinGet overlap, PowerShell deduped, pins/skips/locks/exclusions/prerelease/truncation respected
+        // Chocolatey git suppressed by WinGet overlap, PowerShell deduped, skips/locks/exclusions/prerelease/truncation respected
         var everything = UpdatePlanner.BuildPlan(
             snapshot,
             new UpdateChoices(),
             excludedPackageIds: ["excluded.app"],
-            pinnedPackages: pins,
             skippedVersions: skips,
             onlySources: ["winget", "chocolatey", "npm"]);
 
@@ -293,7 +284,6 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
         Assert.Equal(PlanItemDisposition.SkippedOverlap, gitChoco.Disposition);
         Assert.Contains("gets its updates from WinGet", gitChoco.Reason, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(PlanItemDisposition.DeferredByLock, everything.Items.Single(i => i.Update.Id == "locked.app").Disposition);
-        Assert.Equal(PlanItemDisposition.SkippedByPolicy, everything.Items.Single(i => i.Update.Id == "pinned.app").Disposition);
         Assert.Equal(PlanItemDisposition.SkippedByPolicy, everything.Items.Single(i => i.Update.Id == "skipped.app").Disposition);
         Assert.Equal(PlanItemDisposition.ExcludedByUser, everything.Items.Single(i => i.Update.Id == "excluded.app").Disposition);
         Assert.Equal(PlanItemDisposition.SkippedByPolicy, everything.Items.Single(i => i.Update.Id == "beta.app").Disposition);

@@ -28,7 +28,7 @@ public sealed class UpdatesPagesTests : IDisposable
     {
         var failing = Update("failing");
         for (var i = 0; i < 3; i++) db.RecordUpdateFailure(failing, "Installer broke", DateTimeOffset.UtcNow.AddDays(-9));
-        db.PinPackage(new PinnedPackageRecord { Source = "WinGet", PackageId = "pinned", PinnedVersion = "1.0" });
+        db.SetExcludedPackageIds(["pinned"]);
         db.AppendRollbackRecord(new PackageRollbackRecord { Source = "WinGet", PackageId = "papyrus", PackageName = "Papyrus", PreviousVersion = "1.0", NewVersion = "2.0" });
         var fresh = Update("fresh");
         fresh.FreshInstallVersion = fresh.AvailableVersion;
@@ -133,20 +133,21 @@ public sealed class UpdatesPagesTests : IDisposable
     {
         _stage.Show(Busy(_stage.Db));
         var choice = Assert.IsType<ChoiceRow>(_stage.At($"updates/app/{Quiet}").Row(ButtonNames.UpdateThisApp));
-        Assert.Equal(["As usual", "Skip 2.0", "Stay at 1.0", "Never"], choice.Options);
-        Assert.Equal("As usual", choice.Chosen);
+        Assert.Equal(["Always", "Skip this one", "Never"], choice.Options);
+        Assert.Equal("Always", choice.Chosen);
+        Assert.True(choice.IsShort); // all answers can be seen without a click
 
-        choice.Chosen = "Skip 2.0";
+        choice.Chosen = "Skip this one";
         Assert.Equal("You skipped this version", _stage.At("updates").Groups.Single(g => g.Heading == "Held back").Visible.Single(r => r.Title == "Quiet").Value);
-        Assert.Contains("You skipped version 2.0", _stage.At($"updates/app/{Quiet}").Lead, StringComparison.Ordinal);
+        Assert.Empty(_stage.At($"updates/app/{Quiet}").Lead); // the row and the choice say it already
 
         ((ChoiceRow)_stage.At($"updates/app/{Quiet}").Row(ButtonNames.UpdateThisApp)!).Chosen = "Never";
-        Assert.Equal(["quiet"], _stage.Db.GetExcludedPackageIds());
+        Assert.Contains("quiet", _stage.Db.GetExcludedPackageIds());
         Assert.Empty(_stage.Db.GetSkippedVersions()); // one app has one rule
 
         Assert.Equal(PageKind.One, _stage.At("settings/rules").Kind); // unfolds below its row
         _stage.At("settings/rules").Row("quiet")!.Button!.Command.Execute(null);
-        Assert.Empty(_stage.Db.GetExcludedPackageIds());
+        Assert.DoesNotContain("quiet", _stage.Db.GetExcludedPackageIds());
         Assert.Equal("1.0 → 2.0", _stage.At("updates").Row("Quiet")!.Value);
     }
 
@@ -156,7 +157,6 @@ public sealed class UpdatesPagesTests : IDisposable
         _stage.Show(Busy(_stage.Db));
         ((SwitchRow)_stage.At("settings/sources").Row("npm")!).IsOn = false;
 
-        Assert.Contains("turned off updates from npm", _stage.At("updates/app/npm:tool").Lead, StringComparison.Ordinal);
         Assert.Equal("All but 1", _stage.At("settings").Row(TabNames.UpdateSources)!.Value);
         Assert.Equal("Updates from npm are off", _stage.At("updates").Row("Tool")!.Value);
     }
@@ -180,7 +180,7 @@ public sealed class UpdatesPagesTests : IDisposable
     {
         _stage.Show(Busy(_stage.Db));
         var held = Assert.Single(_stage.At("updates").Groups.Single(g => g.Heading == "Held back").Visible); // what failed has its own group
-        Assert.Equal(("Pinned", "You chose to stay at a version"), (held.Title, held.Value));
+        Assert.Equal(("Pinned", "You chose never"), (held.Title, held.Value));
         Assert.Contains(_stage.At(held.Path!).Groups[0].Visible, r => r is { Title: "New", Value: "2.0" });
     }
 
@@ -229,12 +229,13 @@ public sealed class UpdatesPagesTests : IDisposable
 
         _stage.UpdatesPages.Opened($"updates/app/{Quiet}");
         await Task.Yield();
-        Assert.Equal(["Faster.", "Nicer.", ButtonNames.OpenMakersPage], NewsOf(Quiet).Select(r => r.Title));
+        Assert.Equal(["Faster", "Nicer"], NewsOf(Quiet).Select(r => r.Title));
 
         _stage.UpdatesPages.Opened("updates/app/WinGet:calm");
         await Task.Yield();
         Assert.Equal(("WinGet did not answer.", ButtonNames.TryAgain), (NewsOf("WinGet:calm")[0].Title, NewsOf("WinGet:calm")[0].Button?.Text));
         Assert.Equal(2, asked);
+        Assert.Contains(_stage.At($"updates/app/{Quiet}").Groups.Single(g => g.IsLinks).Visible, r => r.Title == ButtonNames.OpenMakersPage);
 
         List<Row> NewsOf(string key) => [.. _stage.At($"updates/app/{key}").Groups.Single(g => g.Heading == ButtonNames.ShowWhatsNew).Visible];
     }

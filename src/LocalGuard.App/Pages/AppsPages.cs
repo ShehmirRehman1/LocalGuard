@@ -181,7 +181,8 @@ public sealed partial class AppsPages : IPageSource
     private Row RowOf(InstalledApp app) => new(app.Key, app.Name)
     {
         Picture = PictureOf(app), Path = One + app.Key, Busy = _apps.Doing.GetValueOrDefault(app.Key, string.Empty),
-        Value = ReadyFor(app) is { } waiting ? waiting.Update.AvailableVersion : app.App.Version
+        Value = ReadyFor(app) is { } waiting ? $"{app.App.Version} → {waiting.Update.AvailableVersion}" : app.App.Version,
+        Button = ReadyFor(app) is null ? null : _shell.RowButton(ButtonNames.Update, () => _updates.UpdateOneAsync(app.Key))
     };
 
     public IEnumerable<Thing> Things => _apps.Apps.Select(a => new Thing(a.Name, "App", One + a.Key, PageIcon.Apps, () => PictureOf(a)));
@@ -201,23 +202,21 @@ public sealed partial class AppsPages : IPageSource
         if (alone is not null) facts.Add(PageParts.Fact("Updates", alone.Reason switch { UncoveredReason.NewerExists => $"{alone.OfferedVersion} exists", UncoveredReason.UpToDate => "Up to date", UncoveredReason.VersionUnreadable => $"{alone.OfferedVersion} is the newest known", UncoveredReason.CouldNotSearch => "The search failed", _ => "Not watched" }, alone.Reason == UncoveredReason.NewerExists ? Tone.Wait : Tone.Quiet));
 
         List<Row> more = [];
-        if (app.App.InstallLocation is { Length: > 0 } folder && Directory.Exists(folder)) more.Add(_shell.Folder("folder", ButtonNames.OpenInstallFolder, folder));
         if (Inventory.Overlaps.Find(o => o.Installations.Exists(i => _apps.Find(i) == app)) is { } twice) more.Add(new Row("twice", TabNames.Duplicates) { Value = Words.Count(twice.Installations.Count, "copy", "copies"), Path = Copies + twice.CanonicalId });
-        more.Add(PageParts.Fact("Name at its source", app.Id));
+        List<Group> groups = [new Group(string.Empty, facts)];
+        if (alone is null) groups.Add(new Group(string.Empty, [_updatesPages.RuleRow(app.Name, app.App.Source, app.Id, offered)])); // what LocalGuard cannot update has no rule to choose
+        groups.AddGroup(string.Empty, more);
+        if (app.App.InstallLocation is { Length: > 0 } folder && Directory.Exists(folder)) groups.Add(new Group(string.Empty, [_shell.Folder("folder", ButtonNames.OpenInstallFolder, folder)]));
+        groups.AddTechnical(_shell, [PageParts.Fact("Name at its source", app.Id)]);
 
         return new Page
         {
             Kind = PageKind.One, Picture = PictureOf(app), Title = app.Name,
-            Lead = isBusy ? $"{doing}…" : waiting is not null ? $"Version {waiting.Update.AvailableVersion} is ready." : string.Empty,
+            Lead = isBusy ? $"{doing}…" : string.Empty,
             Buttons = _shell.Buttons(
                 waiting is null ? null : new PageButton(ButtonNames.Update, () => _updates.UpdateOneAsync(key)),
                 _apps.CanUninstall(app) ? new PageButton(ButtonNames.Uninstall, () => _apps.UninstallAsync(key), ButtonRole.Second) : null),
-            Groups = alone is not null ? [new Group(string.Empty, facts), new Group("More", more)] : // LocalGuard cannot update it, so there is no rule to choose
-            [
-                new Group(string.Empty, facts),
-                new Group(string.Empty, [_updatesPages.RuleRow(app.Name, app.App.Source, app.Id, app.App.Version, offered)]),
-                new Group("More", more)
-            ]
+            Groups = groups
         };
     }
 }

@@ -32,9 +32,9 @@ internal static class TodoTexts
             InWindows = new(WindowsPages.AntivirusSettings, ["Turn on Tamper Protection."])
         },
         ["defender.exclusions"] = new(TodoIcon.Shield, "Check places the antivirus skips", "Malware could hide there",
-            [InWindowsSecurity, "Choose Virus & threat protection, then Manage settings.", "At the bottom, click Add or remove exclusions and remove what you do not know."])
+            [InWindowsSecurity, "Choose Virus & threat protection, then Manage settings.", "Click Add or remove exclusions and remove what you do not know."])
         {
-            InWindows = new(WindowsPages.AntivirusSettings, ["At the bottom, click Add or remove exclusions and remove what you do not know."])
+            InWindows = new(WindowsPages.AntivirusSettings, ["Click Add or remove exclusions and remove what you do not know."])
         },
         ["firewall"] = new(TodoIcon.Door, "Turn on Windows Firewall", "Strangers in a network could get in"),
         ["uac"] = new(TodoIcon.Permission, "Let Windows ask before big changes", "Programs can change Windows without asking",
@@ -43,25 +43,25 @@ internal static class TodoTexts
             InWindows = new(WindowsPages.AskBeforeChanges, ["Move the slider to the second mark from the top.", "Click OK."])
         },
         ["smartscreen"] = new(TodoIcon.Web, "Let Windows check downloads", "Harmful downloads open without a warning",
-            [InWindowsSecurity, "Choose App & browser control, then Reputation-based protection settings.", "Turn on Check apps and files."])
+            [InWindowsSecurity, "Choose App & browser control, then Reputation-based protection.", "Turn on Check apps and files."])
         {
             InWindows = new(WindowsPages.AppControl, ["Open Reputation-based protection settings.", "Turn on Check apps and files."])
         },
         ["secureboot"] = new(TodoIcon.Chip, "Turn on Secure Boot", "Malware could start before Windows",
-            ["Save the recovery key of your drive first, if the drive is encrypted.", "Search the maker's help pages for the model of your PC and Secure Boot.", "Follow those steps. The setting is outside Windows."],
-            "Ask somebody with experience if you are not sure. A wrong setting there can keep the PC from starting."),
+            ["Save the recovery key of your drive first, if the drive is encrypted.", "Search the maker's help for your PC model and Secure Boot.", "Follow those steps. The setting is outside Windows."],
+            "A wrong setting there can keep the PC from starting. Ask for help if unsure."),
         ["tpm"] = new(TodoIcon.Chip, "Turn on the security chip", "It is there but not in use",
             ["Save the recovery key of your drive first, if the drive is encrypted.", "Search the maker's help pages for the model of your PC and TPM.", "Follow those steps. The setting is outside Windows."],
             "Do not clear the chip, even if a page offers it."),
         ["bitlocker"] = new(TodoIcon.Drive, "Encrypt the drive", "A thief could read your files",
             [InWindowsSettings, "Choose Privacy & security, then Device encryption.", "Turn it on and save the recovery key outside this PC."],
-            "Without the recovery key your files can be lost for good. If Device encryption is not there, type BitLocker in the Start menu.")
+            "Without the recovery key your files can be lost. No Device encryption there? Type BitLocker in Start.")
         {
             InWindows = new(WindowsPages.DeviceEncryption, ["Turn it on and save the recovery key outside this PC."])
         },
         ["hvci"] = new(TodoIcon.Chip, "Turn on Memory Integrity", "Harmful drivers could take over Windows",
             [InWindowsSecurity, "Choose Device security, then Core isolation details.", "Turn on Memory integrity and restart the PC."],
-            "If Windows names a driver that is in the way, update that driver first.")
+            "If Windows names a driver, update that driver first.")
         {
             InWindows = new(WindowsPages.CoreIsolation, ["Turn on Memory integrity and restart the PC."])
         },
@@ -74,7 +74,7 @@ internal static class TodoTexts
         },
         ["rdp"] = new(TodoIcon.Devices, "Secure Remote Desktop", "Others could try to sign in from outside",
             [InWindowsSettings, "Choose System, then Remote Desktop.", "Turn it off if you do not use it."],
-            "If you use it, open the arrow beside it and turn on Network Level Authentication.")
+            "If you use it, turn on Network Level Authentication below it.")
         {
             InWindows = new(WindowsPages.RemoteDesktop, ["Turn it off if you do not use it."])
         },
@@ -84,14 +84,14 @@ internal static class TodoTexts
             InWindows = new(WindowsPages.ExploitProtection, ["Set the ones that are off back to On by default."])
         },
         ["accounts.builtin"] = new(TodoIcon.Key, "Switch off a built-in account", "Attackers know its name",
-            ["Make sure that you can sign in with another administrator account.", "Right-click Start and open Computer Management, then Local Users and Groups, then Users.", "Open the account and tick Account is disabled."],
-            "Windows Home does not have this page. Ask somebody with experience there.")
+            ["Make sure that you can sign in with another administrator account.", "Right-click Start, then Computer Management, Local Users and Groups, Users.", "Open the account and tick Account is disabled."],
+            "Windows Home does not have this page.")
         {
             InWindows = new(WindowsPages.ComputerManagement, ["Make sure that you can sign in with another administrator account.", "Open Local Users and Groups, then Users.", "Open the account and tick Account is disabled."])
         },
         ["signin.automatic"] = new(TodoIcon.Key, "Turn off automatic sign-in", "Any program can read your password",
             ["Press the Windows key and R, type netplwiz and press Enter.", "Tick Users must enter a user name and password, then click OK.", "Change your Windows password."],
-            "If the box is missing, open Settings, then Accounts, then Sign-in options, and turn off the setting that allows only Windows Hello.")
+            "No box? Turn off the Windows Hello only setting under Sign-in options.")
         {
             InWindows = new(WindowsPages.SignIn, ["Tick Users must enter a user name and password, then click OK.", "Change your Windows password."])
         }
@@ -115,7 +115,7 @@ internal static class TodoTexts
         ("diagnostics.env.", new(TodoIcon.Web, "Check settings that block the internet", "Updates of some tools may fail", Note: "Leave them if you or your company set them on purpose.", LastStep: "See which settings they are.")),
         ("os.pending-reboot", new(TodoIcon.Restart, "Restart the PC", "Updates wait for it", Note: "Save your open work first.")),
         ("os.lifecycle.eol", new(TodoIcon.Windows, "Move to a newer Windows", "This one gets no more fixes",
-            ["Back up your important files.", InWindowsSettings, "Choose Windows Update and install the newer version it offers."], "If it offers none, this PC may be too old for it. Ask somebody with experience.")
+            ["Back up your important files.", InWindowsSettings, "Choose Windows Update and install the newer version it offers."], "If it offers none, this PC may be too old for it.")
         {
             InWindows = new(WindowsPages.WindowsUpdate, ["Back up your important files first.", "Install the newer version it offers."])
         }),

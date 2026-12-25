@@ -277,6 +277,12 @@
   <Style Selector="Border.lg-line.icon">
     <Setter Property="Margin" Value="76,0,14,0" />
   </Style>
+  <Style Selector="Border.lg-line.fold">
+    <Setter Property="Margin" Value="42,0,14,0" />
+  </Style>
+  <Style Selector="Border.lg-line.icon.fold">
+    <Setter Property="Margin" Value="104,0,14,0" />
+  </Style>
   <Style Selector="Border.lg-line.tick">
     <Setter Property="Margin" Value="58,0,14,0" />
   </Style>
@@ -291,10 +297,10 @@
   </Style>
   <!-- What a row unfolds stands below its words, and is closer together than the rows of the page -->
   <Style Selector="ContentControl.lg-inside">
-    <Setter Property="Margin" Value="14,12,14,24" />
+    <Setter Property="Margin" Value="42,4,14,26" />
   </Style>
   <Style Selector="ContentControl.lg-inside.icon">
-    <Setter Property="Margin" Value="76,12,14,24" />
+    <Setter Property="Margin" Value="104,4,14,26" />
   </Style>
   <Style Selector="ContentControl.lg-inside Grid.lg-row">
     <Setter Property="MinHeight" Value="{StaticResource LgRowHeightInside}" />
@@ -313,7 +319,7 @@
     <Setter Property="Transitions"><Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" /></Transitions></Setter>
   </Style>
   <Style Selector="LucideIcon.lg-fold.open">
-    <Setter Property="RenderTransform" Value="rotate(180deg)" />
+    <Setter Property="RenderTransform" Value="rotate(90deg)" />
   </Style>
   <Style Selector="Button.lg-hit">
     <Setter Property="Background" Value="Transparent" />
@@ -435,6 +441,104 @@
     <Setter Property="Foreground" Value="{DynamicResource LgTextSecondary}" />
     <Setter Property="HorizontalAlignment" Value="Right" />
     <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- A few answers side by side, of which one is on. Nothing opens, and all of them can be seen -->
+  <Style Selector="ListBox.lg-segments">
+    <Setter Property="Background" Value="{DynamicResource LgFill}" />
+    <Setter Property="CornerRadius" Value="11" />
+    <Setter Property="Padding" Value="3" />
+    <Setter Property="Margin" Value="0,0,14,0" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="ItemsPanel"><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2" /></ItemsPanelTemplate></Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+          <ItemsPresenter x:Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ListBox.lg-segments > ListBoxItem">
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Padding" Value="16,0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FontSize" Value="{StaticResource LgTypeSmall}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextSecondary}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border x:Name="Face" Background="Transparent" CornerRadius="8" MinHeight="{TemplateBinding MinHeight}" Padding="{TemplateBinding Padding}">
+          <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ListBox.lg-segments > ListBoxItem:pointerover"><Setter Property="Foreground" Value="{DynamicResource LgTextPrimary}" /></Style>
+  <Style Selector="ListBox.lg-segments > ListBoxItem:selected"><Setter Property="Foreground" Value="{DynamicResource LgTextPrimary}" /></Style>
+  <Style Selector="ListBox.lg-segments > ListBoxItem:selected /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource LgFillStrong}" /></Style>
+
+  <!-- A way out of the app -->
+  <Style Selector="Button.lg-link">
+    <Setter Property="Theme" Value="{StaticResource LgBareButton}" />
+    <Setter Property="Background" Value="{DynamicResource LgFill}" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextBody}" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="Padding" Value="14,0,11,0" />
+    <Setter Property="FontSize" Value="{StaticResource LgTypeSmall}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border BorderBrush="{DynamicResource LgFocus}" BorderThickness="2" CornerRadius="12" Margin="-2" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.lg-link:pointerover"><Setter Property="Background" Value="{DynamicResource LgFillHover}" /></Style>
+  <Style Selector="Button.lg-link TextBlock.bad"><Setter Property="Foreground" Value="{DynamicResource LgDanger}" /></Style>
+
+  <!-- Signs and highlights of rows reach over the edge of the text, so nothing may be cut off there -->
+  <Style Selector="ContentControl.lg-open, ContentControl.lg-open /template/ ContentPresenter, ContentControl.lg-open ItemsControl, ContentControl.lg-open ItemsControl > ContentPresenter">
+    <Setter Property="ClipToBounds" Value="False" />
+  </Style>
+
+  <!-- What is not in rows: facts, points, names and links -->
+  <Style Selector="ItemsControl.lg-shape">
+    <Setter Property="Margin" Value="0,14,0,20" />
+  </Style>
+  <Style Selector="ContentControl.lg-inside ItemsControl.lg-shape">
+    <Setter Property="Margin" Value="0,7,0,4" />
+  </Style>
+
+  <!-- A fact below its small name, and the points of a list -->
+  <Style Selector="TextBlock.lg-type-fact">
+    <Setter Property="FontSize" Value="{StaticResource LgTypeText}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextPrimary}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.lg-type-fact.bad"><Setter Property="Foreground" Value="{DynamicResource LgDanger}" /></Style>
+  <Style Selector="TextBlock.lg-type-fact.wait"><Setter Property="Foreground" Value="{DynamicResource LgWarning}" /></Style>
+  <Style Selector=":is(TextBlock).lg-type-point">
+    <Setter Property="FontSize" Value="{StaticResource LgTypeSmall}" />
+    <Setter Property="LineHeight" Value="22" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextBody}" />
+  </Style>
+  <Style Selector=":is(TextBlock).lg-type-point.strong">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource LgTextPrimary}" />
+  </Style>
+  <Style Selector=":is(TextBlock).lg-type-point.quiet"><Setter Property="Foreground" Value="{DynamicResource LgTextSecondary}" /></Style>
+  <Style Selector="Border.lg-point">
+    <Setter Property="Width" Value="5" />
+    <Setter Property="Height" Value="5" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Margin" Value="0,9,12,0" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Background" Value="{DynamicResource LgTextMuted}" />
   </Style>
 
   <!-- Up and down, so that a choice does not look like a row that unfolds -->

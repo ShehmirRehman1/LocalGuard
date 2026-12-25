@@ -32,10 +32,10 @@ public static class AbusedDriverChecker
             Severity = driver.IsMalware ? FindingSeverity.Critical : FindingSeverity.High,
             Summary = driver.IsMalware
                 ? $"This driver is known malware. {state} File: {file.Path}"
-                : $"This driver has a weakness that attackers use to switch off antivirus and take over Windows. {state} File: {file.Path}",
+                : $"Attackers use a weakness in this driver to switch off antivirus. {state} File: {file.Path}",
             Remediation = driver.IsMalware
                 ? "Run a full Microsoft Defender scan, and change important passwords from another device."
-                : "Update or uninstall the program it belongs to. The folder it sits in often tells you which one. Do not delete the file by hand."
+                : "Update or uninstall the program it belongs to. Do not delete the file by hand."
         };
     }
 }

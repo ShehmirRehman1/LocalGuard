@@ -103,6 +103,9 @@ public sealed partial class PageNavigator : ObservableObject
     }
 
     /// <summary>One thing unfolds below its row, so nobody has to walk back and forth. A list opens as a page.</summary>
+    /// <summary>A person opened this row, so what is in it has to be in sight.</summary>
+    internal Action<string>? Unfolded { get; set; }
+
     [RelayCommand]
     private void OpenRow(Row row)
     {
@@ -118,6 +121,7 @@ public sealed partial class PageNavigator : ObservableObject
             TellOpened(path);
             Prepare(inside, row.Key, _stops[^1]);
             row.Inside = inside;
+            Unfolded?.Invoke(row.Key);
         }
         else if (row.CanOpen) Open(path);
     }
@@ -131,6 +135,7 @@ public sealed partial class PageNavigator : ObservableObject
             {
                 row.Key = $"{place}/{group.Heading}/{row.Id}";
                 row.Asks = OpeningOf;
+                if (row.Path is not null && row.Button is null && group.Sign is not (Tone.Quiet or Tone.Good) && Build(row.Path) is { Opening: Opening.Here } solves) row.Offers = solves.Buttons;
                 if (row.Path is null || !stop.Unfolded.Contains(row.Key) || Build(row.Path) is not { Opening: Opening.Here } inside) continue;
                 Prepare(inside, row.Key, stop);
                 row.Inside = inside;

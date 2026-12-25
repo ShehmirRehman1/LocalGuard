@@ -296,7 +296,7 @@ public static class SoftwareIdentityResolver
             if (distinctPackageManagers.Count > 1)
             {
                 var display = Rules.FirstOrDefault(r => r.CanonicalId == group.Key)?.DisplayName ?? group.Key;
-                if (DescribeStaleRecord(display, items) is { } stale)
+                if (DescribeStaleRecord(items) is { } stale)
                 {
                     overlaps.Add(new SoftwareOverlap { CanonicalId = group.Key, DisplayName = display, Installations = items, Explanation = stale.Explanation, Recommendation = stale.Recommendation });
                     continue;
@@ -308,9 +308,9 @@ public static class SoftwareIdentityResolver
                     DisplayName = display,
                     Installations = items,
                     Explanation = distinctPackageManagers.TrueForAll(m => m.Equals("WinGet", StringComparison.OrdinalIgnoreCase) || m.Equals("Chocolatey", StringComparison.OrdinalIgnoreCase))
-                        ? $"{NamesOf(distinctPackageManagers)} both know {display}. When both update it, they can get in each other's way."
-                        : $"{display} came from {NamesOf(distinctPackageManagers)}. These can be separate copies, so LocalGuard updates each of them.",
-                    Recommendation = $"Keep the copy you use (for example, the one from {SourceNames.Of(distinctPackageManagers[0])}) and remove the others, so that no old copy with vulnerabilities stays behind."
+                        ? $"{NamesOf(distinctPackageManagers)} both update it."
+                        : $"It came from {NamesOf(distinctPackageManagers)}. LocalGuard updates each copy.",
+                    Recommendation = "Keep the copy you use and uninstall the others."
                 });
             }
         }
@@ -348,14 +348,14 @@ public static class SoftwareIdentityResolver
     private static string NamesOf(IEnumerable<string> managers) => string.Join(" and ", managers.Select(SourceNames.Of));
 
     /// <summary>Chocolatey keeps its own list, which stays behind when an app updates itself or is removed another way.</summary>
-    private static (string Explanation, string Recommendation)? DescribeStaleRecord(string display, List<InstalledApplication> items)
+    private static (string Explanation, string Recommendation)? DescribeStaleRecord(List<InstalledApplication> items)
     {
         var inWindows = items.Where(i => i.Source.Equals("WindowsRegistry", StringComparison.OrdinalIgnoreCase)).ToList();
         var stale = items.Where(i => i.Source.Equals("Chocolatey", StringComparison.OrdinalIgnoreCase)).ToList();
         if (inWindows.Count == 0 || stale.Count == 0 || stale.Exists(c => inWindows.Exists(w => IsSameVersion(c.Version, w.Version)))) return null;
 
-        return ($"Chocolatey still lists {display} {string.Join(", ", stale.Select(i => i.Version).Distinct(StringComparer.OrdinalIgnoreCase))}, but Windows shows {string.Join(", ", inWindows.Select(i => i.Version).Distinct(StringComparer.OrdinalIgnoreCase))}. The Chocolatey entry is probably left over from an older install.",
-            "Remove the old entry from Chocolatey, so that it does not try to update something that is gone.");
+        return ($"Chocolatey still lists {string.Join(", ", stale.Select(i => i.Version).Distinct(StringComparer.OrdinalIgnoreCase))}, but Windows has {string.Join(", ", inWindows.Select(i => i.Version).Distinct(StringComparer.OrdinalIgnoreCase))}.",
+            "Remove the old entry from Chocolatey.");
     }
 
     // 3.14.11 and 3.14.11150.0 name the same Python, so the first two parts decide

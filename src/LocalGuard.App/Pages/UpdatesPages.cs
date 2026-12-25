@@ -1,3 +1,4 @@
+using LocalGuard.App.Converters;
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Guide;
 using LocalGuard.Core.Identity;
@@ -213,11 +214,10 @@ public sealed partial class UpdatesPages : IPageSource
         PlanItemDisposition.SkippedOverlap => "Another source updates it",
         PlanItemDisposition.ExcludedByUser when _updates.RuleOf(item.Update.Source, item.Update.Id) is null => $"Updates from {SourceNames.Title(item.Update.Source)} are off",
         PlanItemDisposition.ExcludedByUser => "You chose never",
-        PlanItemDisposition.WaitingForAge => "Just came out, waits some days",
+        PlanItemDisposition.WaitingForAge => item.ReadyUtc is { } ready ? $"Waits until {Details.ShortDay(ready)}" : "Just came out",
         PlanItemDisposition.UnknownVersion => "Installed version unknown",
         _ => _updates.RuleOf(item.Update.Source, item.Update.Id)?.Rule switch
         {
-            UpdateRule.StayAtVersion => "You chose to stay at a version",
             UpdateRule.SkipVersion => "You skipped this version",
             _ => "Left out by the settings"
         }

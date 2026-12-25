@@ -34,7 +34,16 @@ public static class Details
     public static string Day(string date) =>
         DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day.ToString(FullDay, CultureInfo.InvariantCulture) : date;
 
+    /// <summary>The day in the maker's own country. A release at midnight there is not a day earlier here.</summary>
+    public static string ReleaseDay(DateTimeOffset time) => time.UtcDateTime.ToString(FullDay, CultureInfo.InvariantCulture);
+
+    /// <summary>For a day that is near, such as "Dec 26".</summary>
+    public static string ShortDay(DateTimeOffset time) => time.LocalDateTime.ToString("MMM d", CultureInfo.InvariantCulture);
+
     public static string WhenExactly(DateTimeOffset time) => $"{time.LocalDateTime.ToString(DayAndMonth, CultureInfo.InvariantCulture)}, {time.LocalDateTime.ToString("T", CultureInfo.CurrentCulture)}";
+
+    /// <summary>The drive and the last two parts of a path, which say where something is.</summary>
+    public static string ShortPath(string path) => path.Split('\\') is { Length: > 4 } parts ? $@"{parts[0]}\…\{parts[^2]}\{parts[^1]}" : path;
 
     public static string Took(long milliseconds) => milliseconds < 1000 ? "under 1 second" : $"{(milliseconds / 1000.0).ToString("0.#", CultureInfo.CurrentCulture)} seconds";
 

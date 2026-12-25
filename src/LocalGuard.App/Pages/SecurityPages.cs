@@ -156,7 +156,9 @@ public sealed partial class SecurityPages : IPageSource
         List<Group> groups = [];
         groups.AddGroup("Needs a look", checks.Where(c => c.Status is HealthStatus.Critical or HealthStatus.AttentionRequired).OrderByDescending(c => c.Status == HealthStatus.Critical).Select(WithoutState), Tone.Wait);
         groups.AddGroup("Not known", checks.Where(c => c.Status == HealthStatus.Unknown).Select(WithoutState), Tone.Unknown);
-        groups.AddGroup("Fine", checks.Where(c => c.Status == HealthStatus.Healthy).Select(WithoutState), Tone.Good);
+        var fine = checks.Where(c => c.Status == HealthStatus.Healthy).ToLookup(c => SwitchOf(c) is not null);
+        groups.AddGroup("Turned on by LocalGuard", fine[true].Select(WithoutState), Tone.Good);
+        groups.AddGroup("Fine", fine[false].Select(WithoutState), Tone.Good);
         var isUnknown = checks.Exists(c => c.Status == HealthStatus.Unknown);
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [new TextRow("none", "Not looked yet.")]));
         return new Page
@@ -175,7 +177,7 @@ public sealed partial class SecurityPages : IPageSource
         ? new Row(check.Id, check.Title) { Switch = turn, Note = check.PlainSummary }
         : new Row(check.Id, check.Title)
         {
-            Value = state, Tone = PageParts.ToneOf(check.Status), Note = state.Length > 0 && HasMore(check) ? string.Empty : check.PlainSummary, Path = HasMore(check) ? Check + check.Id : null,
+            Value = state, Tone = PageParts.ToneOf(check.Status), Note = (state.Length > 0 || check.Status == HealthStatus.Healthy) && HasMore(check) ? string.Empty : check.PlainSummary, Path = HasMore(check) ? Check + check.Id : null,
             Button = check.SuggestedBrokerAction is { } action ? _shell.RowButton(VerbOf(action), () => _security.FixAsync(check)) : null
         };
 

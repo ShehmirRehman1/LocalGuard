@@ -34,11 +34,11 @@ public static class ScanCheckCatalog
     /// <summary>What no scan covers. Shown in every report, so that silence is never read as safety.</summary>
     public static IReadOnlyList<string> NeverChecked { get; } =
     [
-        "Files are not searched for malware. That is the job of your antivirus, whose state LocalGuard checks.",
-        "Saved passwords, cookies and browsing history are not read. Browser extensions are listed with what they may do, but their code is not examined.",
-        "Apps that run without being installed, for example from a USB stick or a downloads folder, are not listed.",
-        "Other accounts on this PC are not checked, only the signed-in one and settings that apply to everyone.",
-        "Other devices in your network are only listed, and only in a network you marked as yours. Whether they are safe is not checked.",
+        "Files are not searched for malware. Your antivirus does that.",
+        "Saved passwords, cookies and history are not read. The code of browser extensions is not examined.",
+        "Apps that run without being installed are not listed.",
+        "Other accounts on this PC are not checked.",
+        "Other devices in your network are listed, but not checked.",
         "Open network ports are listed for TCP only, not for UDP.",
         "Vulnerabilities nobody has published yet cannot be found."
     ];

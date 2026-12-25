@@ -95,7 +95,7 @@ public static partial class ProtectionCatalog
         {
             Id = "cloud-protection", Title = "Defender cloud check",
             ValueName = "MAPSReporting", OnValue = 2, OnFrom = 1, MaxValue = 2, IsOnWhenNotSet = false,
-            OnText = "Microsoft Defender checks unknown files with Microsoft, which catches new malware sooner.",
+            OnText = "Unknown files are checked with Microsoft.",
             OffText = "Microsoft Defender does not check unknown files with Microsoft, so brand-new malware is found later.",
             WhatChanges = "Microsoft Defender sends details about suspicious files to Microsoft for a quick check.",
             MayBreak = "Nothing stops working. Microsoft receives information about suspicious files."

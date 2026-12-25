@@ -16,12 +16,18 @@ Calm, dark and in one column. A person sees what is wrong, why, and one button t
 - **One main button per page.** It is white. Red is only for deleting. `Page` refuses a second main button.
 - **"Show More" only when the window is full.** `Page.Fit` shortens a list only when the page is higher than the window, only as far as needed, never the last list, because it pushes nothing away, and never a list with switches or choices, because a person would not know that they exist. There are no fixed limits in the pages.
 - **What unfolds gives something new.** A fact that the row or its heading says is not repeated inside, and a row with nothing more to say does not unfold. `SayItOnceTests` opens every row of five test PCs to check it.
-- **What to do comes first,** the steps and the button. Facts follow. Only what deletes stands last.
+- **What to do comes first.** Facts follow. Only what deletes stands last.
+- **Buttons stand at the right edge of their row,** open or not, and do not move when it is opened. Nobody has to look for them inside.
+- **What was opened comes into sight** by itself, and its row stays in sight too.
 - **How bad something is can be seen.** `LevelMeter` draws one to four bars with one word beside them. No row says "bad" about something bad.
 - **At most one page below the menu.** A button never only leads to another page: what solves a problem is right below the problem.
 - **Each thing has one home.** Choices about updates are in Settings, what happened is in Activity. Another page may show the same thing, but not a second list of it.
-- **One row, one job.** It unfolds (arrow down), opens a page (arrow right), turns something (switch), offers a choice (arrows up and down) or does something once (button). Never two of these: `Group` refuses a switch that also opens something, and the button of a row that unfolds is inside.
-- **Nothing stands beside the arrow of a row that unfolds.** A fact goes in a small line below the name. Before a list that opens as a page, a short fact stands on the right.
+- **One row, one job.** It unfolds (arrow before the name), opens a page (arrow at the end), turns something (switch) or offers a choice. `Group` refuses a switch that also opens something.
+- **The arrow of what unfolds stands before the name,** and all names of a list start on one line. A fact goes in a small line below the name. Before a list that opens as a page, a short fact stands on the right.
+- **The form follows what it is.** `Group` decides: facts side by side with their small name above, lists of facts and names in two columns, news as short points in two columns, steps as text, ways out of the app as small buttons in one line.
+- **A few answers stand side by side,** and the one that counts is lit. Only long lists of answers need a menu.
+- **What is fine is only named.** Sentences are for what needs a look.
+- **Exact, not vague.** "Waits until Dec 26", never "waits some days". A sentence has at most 80 letters.
 - **A switch says in one small line what it does.** What may stop working is in the question before the change.
 - **Lists by what people know:** updates and apps by source, what starts with Windows by maker, drivers by use. A picture stands for a topic, so two topics do not share one.
 - **Names stand one below the other**, never in a sentence with commas. This is also true for questions (`QuestionList`).
@@ -61,6 +67,7 @@ Styles are in `Themes/Pages.axaml`, the pictures in `Themes/PageIcons.axaml` (na
 - `ContrastTests`: text is readable on every surface it stands on.
 - `DocumentsTests`: the colours in this table are the real ones.
 - `PageModelTests` and `PageViewTests`: the rules of a page, every picture, names for screen readers, keyboard, long names, scrolling and Back.
+- `OpenedRowTests`: the forms of what unfolds, and short sentences.
 - `NeedlessTextTests`: a sentence that is always the same needs a written reason.
 - `AppGuideTests`: every button in the reports' guide is really there, and every button of the app is in the guide.
 - `NothingHiddenTests`: every scan value is on a page, and every admin action can be started.

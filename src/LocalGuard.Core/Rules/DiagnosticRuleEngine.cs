@@ -485,7 +485,7 @@ public static class DiagnosticRuleEngine
                 Category = "Diagnostics",
                 Severity = FindingSeverity.Medium,
                 Title = Words.Count(diagnostics.CommandShadows.Count, "command exists twice", "commands exist twice"),
-                PlainSummary = "The same command is in more than one folder. Windows runs the first one it finds, so an update of another copy has no effect.",
+                PlainSummary = "The same command is in more than one folder. Windows runs only the first one.",
                 TechnicalDetails = string.Join(Environment.NewLine,
                     diagnostics.CommandShadows.Select(s => $"{s.Command}: winner={s.WinningPath} | shadowed={string.Join(", ", s.ShadowedPaths)}")),
                 Recommendation = "Remove the copy you do not use.",

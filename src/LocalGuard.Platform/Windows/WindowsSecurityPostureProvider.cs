@@ -162,7 +162,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
     {
         if (puaProtection is 0 or 2)
         {
-            var unwanted = puaProtection == 0 ? "Microsoft Defender does not block unwanted apps, such as those that show ads." : "Microsoft Defender only writes down unwanted apps and does not block them.";
+            var unwanted = puaProtection == 0 ? "Unwanted apps, such as those that show ads, are not blocked." : "Unwanted apps are written down, but not blocked.";
             return new SecurityCheckResult
             {
                 Id = "defender.pua",
@@ -440,7 +440,7 @@ public sealed class WindowsSecurityPostureProvider(ILocalGuardLogger? logger = n
                         Id = "tpm",
                         Title = "Security chip (TPM)",
                         Status = HealthStatus.Unknown,
-                        PlainSummary = "This PC has a security chip. Windows shows whether it is switched on only to an administrator.",
+                        PlainSummary = "It is there. Only an administrator can see whether it is on.",
                         TechnicalDetails = "Win32_Tpm access denied in standard-user context; TPM WMI service key present."
                     };
                 }

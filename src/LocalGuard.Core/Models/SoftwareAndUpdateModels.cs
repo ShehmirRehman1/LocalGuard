@@ -227,15 +227,6 @@ public sealed class SkippedVersionRecord
     public DateTimeOffset SkippedUtc { get; set; } = DateTimeOffset.UtcNow;
 }
 
-public sealed class PinnedPackageRecord
-{
-    public string Source { get; set; } = string.Empty;
-    public string PackageId { get; set; } = string.Empty;
-    public string PinnedVersion { get; set; } = string.Empty;
-    public DateTimeOffset PinnedUtc { get; set; } = DateTimeOffset.UtcNow;
-    public string Reason { get; set; } = "Pinned by user";
-}
-
 public sealed class MaintenancePlan
 {
     public UpdateChoices Choices { get; set; } = new();
@@ -253,6 +244,9 @@ public sealed class MaintenancePlanItem
     public PendingUpdateItem Update { get; set; } = new();
     public PlanItemDisposition Disposition { get; set; } = PlanItemDisposition.WillUpdate;
     public string Reason { get; set; } = string.Empty;
+
+    /// <summary>When a brand-new version has waited long enough. Null when it does not wait.</summary>
+    public DateTimeOffset? ReadyUtc { get; set; }
 }
 
 public sealed class BatchExecutionReport

@@ -90,10 +90,10 @@ public sealed partial class NetworkPages : IPageSource
         var problems = groups.Sum(g => g.Count);
         groups.Add(new Group("Protection",
         [
-            Protection("attackers", TabNames.KnownAttackers, "Networks that belong to criminals can no longer reach this PC, and no program here talks to them.", PageIcon.Block, AreAttackersBlocked, TurnAttackersAsync),
+            Protection("attackers", TabNames.KnownAttackers, "Known criminal networks cannot reach this PC, and no program here reaches them.", PageIcon.Block, AreAttackersBlocked, TurnAttackersAsync),
             .. Now.Guard.BadNetworks is { } blocked ? [new Row("list", "Blocked networks") { Icon = PageIcon.List, Value = blocked.Count.ToString("N0", CultureInfo.CurrentCulture), Tone = blocked.IsOld(DateTimeOffset.UtcNow) ? Tone.Wait : Tone.Quiet, Path = AttackerList }] : Array.Empty<Row>(),
             Protection("public", TabNames.PublicLock, "In a café, a hotel or an airport, no other device can reach this PC.", PageIcon.Permission, IsPublicLocked, TurnPublicLockAsync),
-            Protection("lookups", TabNames.WebsiteLookups, "Quad9 finds websites and refuses the harmful ones. It then sees which ones you open.", PageIcon.Web, Now.Lookups?.IsSafe, TurnLookupsAsync, Now.Lookups is { IsSafe: true, CanUndo: false })
+            Protection("lookups", TabNames.WebsiteLookups, "Quad9 refuses harmful websites. It then sees which ones you open.", PageIcon.Web, Now.Lookups?.IsSafe, TurnLookupsAsync, Now.Lookups is { IsSafe: true, CanUndo: false })
         ]));
         if (Now.Current is { } here)
         {
@@ -158,7 +158,7 @@ public sealed partial class NetworkPages : IPageSource
             ]));
         }
 
-        groups.Add(WhatItDoes("Some parts of the internet belong to criminals. Windows lets nothing from there in, and lets no program here talk to them. It works while LocalGuard is closed."));
+        groups.Add(WhatItDoes("Windows blocks known criminal networks, also while LocalGuard is closed."));
         return new Page
         {
             Kind = PageKind.One, Groups = groups, Icon = AreAttackersBlocked == true ? PageIcon.Protected : PageIcon.Block,
@@ -195,9 +195,9 @@ public sealed partial class NetworkPages : IPageSource
         List<Group> groups = [];
         if (IsPublicLocked is { } isLocked) groups.AddSwitch(isLocked, TurnPublicLockAsync);
         if (Now.Current is { IsPublic: { } isPublic } here) groups.Add(new Group(string.Empty, [PageParts.Fact(here.NetworkName.Length > 0 ? here.NetworkName : "This network", isPublic ? "Public" : "Private")]));
-        groups.Add(WhatItDoes("In a café, a hotel or an airport, no other device can reach this PC. Websites and apps work as before."));
+        groups.Add(WhatItDoes("In cafés, hotels and airports, no other device can reach this PC."));
         groups.Add(MayStop(Now.Current is { IsPublic: true, IsOwn: true }
-            ? "Windows treats your own network as public too. There, sharing files and playing with others in the house stops, until you set it to private in Windows."
+            ? "Windows treats your home network as public. Sharing files there stops until you set it to private."
             : "Sharing files and playing with others in the same public network."));
         return new Page
         {
@@ -247,7 +247,7 @@ public sealed partial class NetworkPages : IPageSource
         var isSafe = lookups is { IsSafe: true };
         if (!isSafe)
         {
-            groups.Add(WhatItDoes("Quad9, a foundation in Switzerland, finds websites for this PC and refuses the ones that are known to be harmful. Nobody nearby can read along where Windows can encrypt it."));
+            groups.Add(WhatItDoes("Quad9, a Swiss foundation, finds websites for this PC and refuses harmful ones."));
             groups.Add(new Group("What you give up", [new TextRow("sees", "Quad9 then sees which websites you open. Until now, your router or internet provider does."), _shell.Web("more", "About Quad9", SafeLookups.HomePage)]));
             groups.Add(MayStop("Names that only a company network knows, and some sign-in pages of hotels."));
         }

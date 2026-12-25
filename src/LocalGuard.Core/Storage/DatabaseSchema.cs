@@ -98,6 +98,7 @@ public static class DatabaseSchema
         CREATE INDEX idx_driver_backups_ts
             ON driver_backups (created_utc DESC);
 
+        -- No longer used. It goes with the next change that needs a new Version, because that starts the file again and loses the saved scans.
         CREATE TABLE pinned_packages (
             source TEXT NOT NULL COLLATE NOCASE,
             package_id TEXT NOT NULL COLLATE NOCASE,

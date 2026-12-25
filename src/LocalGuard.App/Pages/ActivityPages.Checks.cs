@@ -121,7 +121,7 @@ public sealed partial class ActivityPages
         }
 
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [new TextRow("none", Coverage.Checks.Count > 0 ? "None." : "Not looked yet.")]));
-        if (_activity.Scan?.Updates.OnlineChecksPerformed == true) groups.Add(new Group("Not listed", [new TextRow("others", "Servers that Windows Update, WinGet, npm and others contacted themselves.")]));
+        if (_activity.Scan?.Updates.OnlineChecksPerformed == true) groups.Add(new Group("Not listed", [new TextRow("others", "Servers that Windows Update, WinGet or npm contacted themselves.")]));
         return new Page { Kind = PageKind.One, Icon = PageIcon.Web, Title = ButtonNames.ContactedServers, Groups = groups };
     }
 

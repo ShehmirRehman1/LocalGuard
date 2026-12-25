@@ -47,23 +47,22 @@ public sealed class SaferUpdatesTests : IDisposable
     }
 
     [Fact]
-    public void WaitingUpdate_SaysWhenItWasReleasedAndWhenItIsReady()
+    public void WaitingUpdate_SaysOnceUntilWhen()
     {
         var item = Update("alpha");
         item.ReleasedUtc = Now.AddDays(-1);
-        var reason = Decide(item, new UpdateHoldRules(3, Now: Now)).Reason;
-        Assert.Contains("Mar 9", reason, StringComparison.Ordinal);
-        Assert.Contains("Mar 12", reason, StringComparison.Ordinal);
+        var plan = Decide(item, new UpdateHoldRules(3, Now: Now));
+        Assert.Equal("Waits until Mar 12, 3 days after its release.", plan.Reason);
+        Assert.Equal(Now.AddDays(2), plan.ReadyUtc);
+        Assert.Null(Decide(item, new UpdateHoldRules(0, Now: Now)).ReadyUtc);
     }
 
     [Fact]
     public void ReleaseDay_IsThePublishersDay_InEveryTimeZone()
     {
-        var item = Update("alpha");
         foreach (var hour in new[] { 0, 23 }) // one of these falls on another local day in any time zone but UTC
         {
-            item.ReleasedUtc = new DateTimeOffset(2026, 3, 9, hour, 0, 0, TimeSpan.Zero);
-            Assert.Contains("Released Mar 9.", Decide(item, new UpdateHoldRules(3, Now: Now)).Reason, StringComparison.Ordinal);
+            Assert.Equal("Mar 9, 2026", LocalGuard.App.Converters.Details.ReleaseDay(new DateTimeOffset(2026, 3, 9, hour, 0, 0, TimeSpan.Zero)));
         }
     }
 
@@ -73,7 +72,7 @@ public sealed class SaferUpdatesTests : IDisposable
         var rules = new UpdateHoldRules(3, [Tracked("alpha", Now.AddDays(-1))], Now);
         var plan = Decide(Update("alpha"), rules);
         Assert.Equal(PlanItemDisposition.WaitingForAge, plan.Disposition);
-        Assert.Contains("no release date", plan.Reason, StringComparison.Ordinal);
+        Assert.Contains("after LocalGuard first saw it", plan.Reason, StringComparison.Ordinal);
 
         var later = new UpdateHoldRules(3, [Tracked("alpha", Now.AddDays(-4))], Now);
         Assert.Equal(PlanItemDisposition.WillUpdate, Decide(Update("alpha"), later).Disposition);

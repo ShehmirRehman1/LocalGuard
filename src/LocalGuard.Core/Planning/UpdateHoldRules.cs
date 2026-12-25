@@ -34,13 +34,13 @@ public sealed record UpdateHoldRules(
         if (item.CurrentVersion.Trim().Equals("Unknown", StringComparison.OrdinalIgnoreCase))
         {
             return (PlanItemDisposition.UnknownVersion,
-                "The installed version cannot be read, so LocalGuard cannot tell whether this update is needed. You can still install it yourself.");
+                "The installed version cannot be read. You can still install the update.");
         }
 
         if (item.NeedsFreshInstall)
         {
             return (PlanItemDisposition.NeedsFreshInstall,
-                $"Version {item.AvailableVersion} needs a new installation. Uninstall the app, then install it again. Look first whether it keeps files you need.");
+                $"Version {item.AvailableVersion} needs a new installation. Uninstall the app, then install it again.");
         }
 
         var tracked = FindTracked(item);
@@ -55,27 +55,26 @@ public sealed record UpdateHoldRules(
                 $"It failed {tracked.Failures} times. Last result: {tracked.LastError}");
         }
 
-        if (GetWaitReason(item, tracked, holes) is { } waiting) return (PlanItemDisposition.WaitingForAge, waiting);
+        if (GetWaitReason(item, holes) is { } waiting) return (PlanItemDisposition.WaitingForAge, waiting);
 
         return item.Source.Equals(DriverSource, StringComparison.OrdinalIgnoreCase)
             ? (PlanItemDisposition.OptionalDriver, "Optional. A working driver rarely needs a new one.")
             : null;
     }
 
-    private string? GetWaitReason(PendingUpdateItem item, TrackedUpdateRecord? tracked, IReadOnlyCollection<VulnerabilityAdvisoryMatch> holes)
+    /// <summary>The day a new version has waited long enough, or null when nobody knows since when it exists.</summary>
+    public DateTimeOffset? ReadyOn(PendingUpdateItem item)
     {
-        if (WaitDays <= 0 || ClosesHoles(item, holes)) return null;
+        ArgumentNullException.ThrowIfNull(item);
+        return (ReleasedOn(item) ?? FindTracked(item)?.FirstSeenUtc)?.AddDays(WaitDays);
+    }
 
-        var now = Now ?? DateTimeOffset.UtcNow;
-        var released = item.ReleasedUtc <= now.AddDays(1) ? item.ReleasedUtc : null;
-        if ((released ?? tracked?.FirstSeenUtc) is not { } start) return null;
+    private DateTimeOffset? ReleasedOn(PendingUpdateItem item) => item.ReleasedUtc <= (Now ?? DateTimeOffset.UtcNow).AddDays(1) ? item.ReleasedUtc : null;
 
-        var ready = start.AddDays(WaitDays);
-        if (ready <= now) return null;
-        var origin = released is null
-            ? $"First seen {Day(start.ToLocalTime())}; its source gives no release date."
-            : $"Released {Day(start.ToUniversalTime())}."; // many sources give only a day, which a time zone shift would change
-        return $"{origin} LocalGuard waits {Words.Count(WaitDays, "day")} in case a new version turns out broken or tampered with. Ready on {Day(ready.ToLocalTime())}.";
+    private string? GetWaitReason(PendingUpdateItem item, IReadOnlyCollection<VulnerabilityAdvisoryMatch> holes)
+    {
+        if (WaitDays <= 0 || ClosesHoles(item, holes) || ReadyOn(item) is not { } ready || ready <= (Now ?? DateTimeOffset.UtcNow)) return null;
+        return $"Waits until {Day(ready.ToLocalTime())}, {Words.Count(WaitDays, "day")} after {(ReleasedOn(item) is null ? "LocalGuard first saw it" : "its release")}.";
     }
 
     internal static bool IsBrowser(string packageId) => Browsers.Contains(packageId.Trim());

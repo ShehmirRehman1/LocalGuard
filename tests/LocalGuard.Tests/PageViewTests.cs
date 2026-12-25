@@ -69,18 +69,56 @@ public sealed class PageViewTests
     {
         s.Open("home");
         var parts = s.Seen<Button>().Where(b => b.Classes.Contains("lg-pill") || b.Classes.Contains("lg-row-button")).SelectMany(b => b.GetVisualDescendants().OfType<ContentPresenter>()).ToList();
-        Assert.Equal(2, parts.Count);
+        Assert.Equal(3, parts.Count);
         Assert.All(parts, p => Assert.Null(p.Background));
     });
 
     [Fact]
-    public Task AButtonOfARowThatUnfolds_IsInside_AndRunsOnlyItself() => Shown(s =>
+    public Task AButtonOfARowThatUnfolds_StaysAtItsEdge_AndRunsOnlyItself() => Shown(s =>
     {
         s.Open("home");
-        Assert.DoesNotContain(s.Seen<Button>(), b => b.Content as string == "Turn On");
+        s.SettleWhile(Edge);
+        var before = Edge();
         s.Click(s.Named<Button>("Windows Firewall is off"));
+        Assert.Equal(before, Edge());
         s.Click(s.Seen<Button>().Single(b => b.Content as string == "Turn On"));
         Assert.Equal(("home", "firewall"), (s.Pages.Path, s.Source.Did));
+
+        double Edge() => s.TopLeft(s.Seen<Button>().Single(b => b.Content as string == "Turn On")).X;
+    });
+
+    /// <summary>Signs and highlights reach a little over the edge of the text. The arrows were cut off there.</summary>
+    [Theory]
+    [InlineData("hub")]
+    [InlineData("home")]
+    public Task NothingOfARow_IsCutOff(string path) => Shown(s =>
+    {
+        s.Open(path);
+        s.Click(s.Seen<Button>().First(b => b.Classes.Contains("lg-hit") && (b.DataContext as Row)?.OpensHere == true));
+        foreach (var part in s.Seen<Control>().Where(c => c.GetType().Name == "LucideIcon" || c.Classes.Contains("lg-hit")).ToList())
+        {
+            foreach (var edge in part.GetVisualAncestors().OfType<Control>().TakeWhile(c => c is not ScrollViewer).Where(c => c.ClipToBounds))
+            {
+                var left = part.TranslatePoint(default, edge)!.Value.X;
+                Assert.True(left >= -0.5 && left + part.Bounds.Width <= edge.Bounds.Width + 0.5, $"{part.GetType().Name} at {left:0} to {left + part.Bounds.Width:0} is cut off by {edge.GetType().Name}, {edge.Bounds.Width:0} wide");
+            }
+        }
+    });
+
+    /// <summary>Nobody should have to scroll to see what a click gave. The row itself stays in sight too.</summary>
+    [Fact]
+    public Task WhatWasOpenedFurtherDown_ComesIntoSight() => Shown(s =>
+    {
+        s.Window.Height = 420;
+        s.Open("hub");
+        var last = s.Seen<Button>().Last(b => b.Classes.Contains("lg-hit") && (b.DataContext as Row)?.OpensHere == true);
+        last.BringIntoView();
+        s.Settle();
+        var row = (Row)last.DataContext!;
+        s.Click(last);
+        var inside = s.Seen<ContentControl>().Single(c => c.Classes.Contains("lg-inside") && c.DataContext == row);
+        Assert.InRange(s.TopLeft(last).Y, 0, 200);
+        Assert.True(s.TopLeft(inside).Y < 300);
     });
 
     [Fact]

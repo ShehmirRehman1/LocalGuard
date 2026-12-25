@@ -22,7 +22,7 @@ public partial class Row(string id, string title) : ObservableObject
 {
     /// <summary>What a click on the row unfolded below it, or null.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOpen), nameof(InsideTitle), nameof(HasInsideTitle), nameof(InsideButtons), nameof(FirstButtons), nameof(LastButtons), nameof(HasFirstButtons), nameof(HasLastButtons), nameof(InsideGroups), nameof(InsideLead), nameof(HasInsideLead))]
+    [NotifyPropertyChangedFor(nameof(IsOpen), nameof(InsideTitle), nameof(HasInsideTitle), nameof(InsideButtons), nameof(EdgeButtons), nameof(HasEdgeButtons), nameof(LastButtons), nameof(HasLastButtons), nameof(InsideGroups), nameof(InsideLead), nameof(HasInsideLead))]
     private Page? _inside;
 
     public string Id { get; } = id;
@@ -73,8 +73,14 @@ public partial class Row(string id, string title) : ObservableObject
     /// <summary>Its place on the page, so that it is open again when the page is described again.</summary>
     internal string Key { get; set; } = string.Empty;
 
+    /// <summary>The list it stands in.</summary>
+    internal Group? In { get; set; }
+
     /// <summary>The heading above it, which its inside does not have to say again.</summary>
-    internal string Under { get; set; } = string.Empty;
+    private string Under => In?.Heading ?? string.Empty;
+
+    /// <summary>The arrow of what unfolds stands before its picture. Every row of the list keeps that place free, so that names stay on one line.</summary>
+    public bool HasFoldColumn => In?.HasFolds == true;
 
     /// <summary>Asked only for rows that are drawn, because the answer describes a page.</summary>
     internal Func<string, Opening>? Asks { get; set; }
@@ -88,11 +94,23 @@ public partial class Row(string id, string title) : ObservableObject
     /// <summary>Those of the thing, and the one of the row, which has no room beside the arrow.</summary>
     public IReadOnlyList<PageButton> InsideButtons { get; private set; } = [];
 
-    /// <summary>What helps stands above the facts. What deletes stands below them, so that nobody clicks it first.</summary>
-    public IEnumerable<PageButton> FirstButtons => InsideButtons.Where(b => !b.IsDanger);
+    /// <summary>What deletes stands below the facts, so that nobody clicks it first.</summary>
     public IEnumerable<PageButton> LastButtons => InsideButtons.Where(b => b.IsDanger);
-    public bool HasFirstButtons => FirstButtons.Any();
     public bool HasLastButtons => LastButtons.Any();
+
+    /// <summary>What solves a problem, known before the row is unfolded.</summary>
+    internal IReadOnlyList<PageButton> Offers { get; set; } = [];
+
+    /// <summary>At the right edge of the row, where every button of a list stands. Those of what is unfolded are there too.</summary>
+    public IEnumerable<EdgeButton> EdgeButtons => IsBusy ? [] : AtTheEdge();
+    public bool HasEdgeButtons => EdgeButtons.Any();
+
+    private IEnumerable<EdgeButton> AtTheEdge()
+    {
+        foreach (var button in (IsOpen ? InsideButtons : Offers).Where(b => !b.IsDanger && b.Text != Button?.Text).OrderByDescending(b => b.IsSecond)) yield return new EdgeButton(button.Text, button.Command, $"{button.Text}, {Title}");
+        if (Button is { } own) yield return new EdgeButton(own.Text, own.Command, SpokenButton); // stays in its place when the row is opened
+    }
+
     public IReadOnlyList<Group> InsideGroups { get; private set; } = [];
 
     /// <summary>What the thing says first, unless the row says it already.</summary>
@@ -101,9 +119,8 @@ public partial class Row(string id, string title) : ObservableObject
 
     // A row does one thing: it unfolds, it opens a page, it turns something or it has a button
     public bool ShowsArrow => Opens is Opening.APage && !HasButton;
-    public bool ShowsFold => OpensHere && !IsBusy;
     public bool ShowsOutside => Outside is not null && !HasButton;
-    public bool HasButton => Button is not null && !IsBusy && !OpensHere;
+    public bool HasButton => Button is not null && !IsBusy;
 
     /// <summary>What unfolds says its fact in a small line below the name.</summary>
     public bool HasValueBelow => HasValue && OpensHere;
@@ -113,12 +130,14 @@ public partial class Row(string id, string title) : ObservableObject
 
     partial void OnInsideChanged(Page? value)
     {
-        InsideButtons = value is null ? [] : Button is { } own && value.Buttons.All(b => b.Text != own.Text) ? [own.ForAPage(), .. value.Buttons] : value.Buttons;
+        InsideButtons = value?.Buttons ?? [];
         InsideGroups = value is null ? [] : [.. value.Groups.Select(g => g.Without(r => (r.IsOnlyAFact && IsSaid(r.Value)) || (r is TextRow && IsSaid(r.Title)))).OfType<Group>()];
     }
 
     /// <summary>A name and a value, with nothing to click.</summary>
-    private bool IsOnlyAFact => GetType() == typeof(Row) && HasValue && Path is null && Outside is null && Button is null && Switch is null;
+    internal bool IsOnlyAFact => GetType() == typeof(Row) && HasValue && Path is null && Outside is null && Button is null && Switch is null;
+
+    internal bool IsOnlyAName => GetType() == typeof(Row) && !HasValue && !HasPicture && !IsBusy && Path is null && Outside is null && Button is null && Switch is null;
 
     /// <summary>Whether the row or its heading has these words already, also as one part of "1.0 → 2.0".</summary>
     private bool IsSaid(string text) => text.TrimEnd('.') is { Length: > 0 } words && new[] { Title, Note, Value, Under }.Concat(Value.Split(" → ")).Concat(Value.Split(", ")).Select(t => t.TrimEnd('.')).Contains(words, StringComparer.OrdinalIgnoreCase);
@@ -135,17 +154,22 @@ public partial class Row(string id, string title) : ObservableObject
     public virtual bool LooksLike(Row other) =>
         GetType() == other.GetType() && (Id, Title, Icon, Value, Note, Tone, Level, IsBig, Path, Busy) == (other.Id, other.Title, other.Icon, other.Value, other.Note, other.Tone, other.Level, other.IsBig, other.Path, other.Busy) &&
         (Inside is null ? other.Inside is null : other.Inside is not null && Inside.LooksLike(other.Inside)) &&
-        ReferenceEquals(Picture, other.Picture) && (Button?.Text, Button?.IsReady) == (other.Button?.Text, other.Button?.IsReady) && Switch?.Is == other.Switch?.Is && Outside is null == other.Outside is null;
+        ReferenceEquals(Picture, other.Picture) && (Button?.Text, Button?.IsReady) == (other.Button?.Text, other.Button?.IsReady) && Offers.Select(b => (b.Text, b.IsReady)).SequenceEqual(other.Offers.Select(b => (b.Text, b.IsReady))) && Switch?.Is == other.Switch?.Is && Outside is null == other.Outside is null;
 }
 
 /// <summary>A sentence that may need more than one line, such as a step.</summary>
 /// <param name="number">The place of the step, or null.</param>
 public sealed class TextRow(string id, string text, int? number = null) : Row(id, text)
 {
+    /// <summary>Between points that belong together.</summary>
+    public bool IsHeading { get; init; }
     public string Number { get; } = number?.ToString() ?? string.Empty;
     public bool HasNumber => Number.Length > 0;
     internal override double Height => Math.Max(PageSizes.Row, PageSizes.TextEdges + (Math.Ceiling(Title.Length / (double)PageSizes.LettersInALine) * PageSizes.TextLine));
 }
+
+/// <param name="Spoken">For screen readers, because "Update" alone does not say what.</param>
+public sealed record EdgeButton(string Text, IAsyncRelayCommand Command, string Spoken);
 
 /// <summary>The button at the end of a row.</summary>
 public sealed class RowButton(string text, Func<Task> run)
@@ -155,8 +179,6 @@ public sealed class RowButton(string text, Func<Task> run)
 
     /// <summary>False while something else runs.</summary>
     public bool IsReady { get; init; } = true;
-
-    internal PageButton ForAPage() => new(Text, run) { IsReady = IsReady };
 }
 
 /// <summary>The switch at the end of a row, for what LocalGuard first asks about or what may fail. When it did not happen, it springs back.</summary>
@@ -224,6 +246,9 @@ public sealed partial class ChoiceRow : Row
     }
 
     public IReadOnlyList<string> Options { get; }
+
+    /// <summary>A few short answers stand side by side. Only more of them need a menu.</summary>
+    public bool IsShort => Options.Count <= 4 && Options.Sum(o => o.Length) <= 44;
 
     public override bool LooksLike(Row other) => base.LooksLike(other) && Chosen == ((ChoiceRow)other).Chosen && Options.SequenceEqual(((ChoiceRow)other).Options, StringComparer.Ordinal);
 

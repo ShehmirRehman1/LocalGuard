@@ -294,7 +294,7 @@ public static class HoleMatcher
             FixedInVersion = fixedIn,
             Summary = $"This version has {count}.{attackers}",
             Remediation = fixedIn is null
-                ? "Update to the newest version. No single fixed version has been published for all of these."
+                ? "Update to the newest version. Not every fix is published yet."
                 : $"Update to version {fixedIn} or newer."
         };
     }

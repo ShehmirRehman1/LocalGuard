@@ -11,7 +11,7 @@ public static partial class ProtectionCatalog
             ValueName = "EnableNetworkProtection", OnValue = 1, MaxValue = 2, IsOnWhenNotSet = false,
             OnText = "Microsoft Defender blocks known dangerous addresses in every app.",
             OffText = "Only your browser warns about dangerous websites. Other apps can still connect to them.",
-            WhatChanges = "Microsoft Defender blocks connections to known scam and malware addresses in every app, not only the browser.",
+            WhatChanges = "Every app is kept off known scam and malware addresses.",
             MayBreak = "A wrongly listed website may be blocked. Defender shows a message when that happens."
         },
         new()
@@ -21,7 +21,7 @@ public static partial class ProtectionCatalog
             OnValue = 1, OnFrom = 6, MaxValue = 6, IsOnWhenNotSet = false,
             OnText = "Programs and scripts cannot be started straight from an email.",
             OffText = "Programs and scripts can be started straight from an email.",
-            WhatChanges = "Microsoft Defender stops programs and scripts that are opened in a mail app or web mail.",
+            WhatChanges = "Programs and scripts no longer start from an email.",
             MayBreak = "Programs that somebody mails you must be saved first."
         },
         new()
@@ -31,7 +31,7 @@ public static partial class ProtectionCatalog
             OnValue = 1, OnFrom = 6, MaxValue = 6, IsOnWhenNotSet = false,
             OnText = "A script file cannot start a program that it downloaded.",
             OffText = "A script file can download a program and start it.",
-            WhatChanges = "Microsoft Defender stops .js and .vbs files from starting programs they downloaded.",
+            WhatChanges = ".js and .vbs files cannot start what they downloaded.",
             MayBreak = "Some old installers and company scripts."
         },
         new()
@@ -40,8 +40,8 @@ public static partial class ProtectionCatalog
             ValueName = "EnableControlledFolderAccess", OnValue = 1, MaxValue = 4, IsOnWhenNotSet = false,
             OnText = "Unknown programs cannot change files in Documents, Pictures and similar folders.",
             OffText = "Any program you run can change or lock your documents and pictures.",
-            WhatChanges = "Only trusted programs may change files in Documents, Pictures, Videos, Music and Desktop.",
-            MayBreak = "Games and lesser-known apps may fail to save until you allow them in Windows Security → Ransomware protection."
+            WhatChanges = "Only trusted programs may change your personal folders.",
+            MayBreak = "Games and lesser-known apps may fail to save until you allow them in Windows."
         },
         new()
         {
@@ -50,7 +50,7 @@ public static partial class ProtectionCatalog
             OnValue = 1, OnFrom = 6, MaxValue = 6, IsOnWhenNotSet = false,
             OnText = "Programs that look like ransomware are blocked until they are known to be good.",
             OffText = "Unknown programs are not checked extra for signs of ransomware.",
-            WhatChanges = "Microsoft Defender checks unknown programs more strictly for ransomware. It needs the Defender cloud check.",
+            WhatChanges = "Unknown programs are checked for ransomware. Needs the cloud check.",
             MayBreak = "Rare and home-made programs may be blocked."
         },
         new()
@@ -60,7 +60,7 @@ public static partial class ProtectionCatalog
             OnValue = 2, OnFrom = 2, MaxValue = 6, IsOnWhenNotSet = false,
             OnText = "Microsoft Defender blocks unknown files when they only look dangerous.",
             OffText = "Microsoft Defender lets unknown files run until it is sure that they are dangerous.",
-            WhatChanges = "Microsoft Defender blocks suspicious unknown files sooner. It needs the Defender cloud check.",
+            WhatChanges = "Suspicious unknown files are blocked sooner. Needs the cloud check.",
             MayBreak = "Rare and home-made programs may be blocked. You can allow them in Windows Security."
         },
         new()
@@ -70,7 +70,7 @@ public static partial class ProtectionCatalog
             OnValue = 1, OnFrom = 6, MaxValue = 6, IsOnWhenNotSet = false,
             OnText = "A document cannot start other programs.",
             OffText = "A document with a macro can start any other program. Many attacks begin that way.",
-            WhatChanges = "Microsoft Defender stops Word, Excel, PowerPoint, OneNote and Access from starting other programs.",
+            WhatChanges = "Word, Excel and other Office apps cannot start programs.",
             MayBreak = "Some company macros and Office add-ins."
         },
         new()
@@ -80,7 +80,7 @@ public static partial class ProtectionCatalog
             OnValue = 0, MaxValue = 1, IsOnWhenNotSet = false,
             OnText = "Double-clicking a .js or .vbs file no longer runs it.",
             OffText = "Double-clicking a .js or .vbs file from an email runs it straight away.",
-            WhatChanges = "Script files such as .js and .vbs no longer run when opened. Websites are not affected.",
+            WhatChanges = ".js and .vbs files no longer run when opened.",
             MayBreak = "Old installers, printer tools and company sign-in scripts that use such files."
         },
         new()
@@ -90,7 +90,7 @@ public static partial class ProtectionCatalog
             OnValue = 1, OnFrom = 6, MaxValue = 6, IsOnWhenNotSet = false,
             OnText = "Scripts that hide what they do are blocked.",
             OffText = "Scripts that hide what they do can run.",
-            WhatChanges = "Microsoft Defender blocks scripts that look disguised.",
+            WhatChanges = "Scripts that look disguised are blocked.",
             MayBreak = "Some developer tools and packed scripts."
         },
         new()
@@ -100,7 +100,7 @@ public static partial class ProtectionCatalog
             OnValue = 1, OnFrom = 6, MaxValue = 6, IsOnWhenNotSet = false,
             OnText = "Programs cannot put drivers with known vulnerabilities on this PC.",
             OffText = "A program can put a driver with known vulnerabilities on this PC to take it over.",
-            WhatChanges = "Microsoft Defender stops programs from saving drivers that attackers misuse.",
+            WhatChanges = "Programs cannot save drivers that attackers misuse.",
             MayBreak = "Some old fan, light and overclocking tools."
         },
         new()
@@ -110,7 +110,7 @@ public static partial class ProtectionCatalog
             OnValue = 255, MaxValue = 255, IsOnWhenNotSet = false,
             OnText = "Nothing opens by itself when you plug in a drive.",
             OffText = "Windows may offer to open things when you plug in a drive.",
-            WhatChanges = "Nothing opens or asks when you plug in a USB stick, phone or disc.",
+            WhatChanges = "Nothing opens or asks when you plug in a drive or phone.",
             MayBreak = "You open drives yourself in File Explorer."
         },
         new()
@@ -120,7 +120,7 @@ public static partial class ProtectionCatalog
             OnValue = 1, OnFrom = 6, MaxValue = 6, IsOnWhenNotSet = false,
             OnText = "Unsigned and unknown programs do not start from USB sticks.",
             OffText = "Any program can start from a USB stick.",
-            WhatChanges = "Microsoft Defender blocks unsigned or unknown programs on USB sticks and memory cards.",
+            WhatChanges = "Unknown programs on USB sticks and memory cards are blocked.",
             MayBreak = "Small portable tools on a USB stick."
         },
         new()
@@ -130,7 +130,7 @@ public static partial class ProtectionCatalog
             OnValue = 1, OnFrom = 6, MaxValue = 6, IsOnWhenNotSet = false,
             OnText = "Programs cannot read sign-in secrets from the memory of Windows.",
             OffText = "A program with administrator rights can read sign-in secrets from the memory of Windows.",
-            WhatChanges = "Microsoft Defender stops programs from reading the memory that holds sign-in secrets.",
+            WhatChanges = "Programs cannot read sign-in secrets from memory.",
             MayBreak = "Usually nothing. Some programs try it without need and work anyway."
         },
         new()
@@ -150,8 +150,8 @@ public static partial class ProtectionCatalog
             OnValue = 0, MaxValue = 1, IsOnWhenNotSet = false,
             OnText = "Windows does not ask the whole network when it cannot find a name.",
             OffText = "When Windows cannot find a name it asks every device nearby, and a fake answer can collect your password.",
-            WhatChanges = "Windows stops asking every device on the network for unknown names (LLMNR). Takes effect after a restart.",
-            MayBreak = "On some small networks you must type the address of another PC instead of its name."
+            WhatChanges = "Windows stops asking nearby devices for unknown names. Needs a restart.",
+            MayBreak = "In some small networks, other PCs are found only by their address."
         },
         new()
         {
@@ -170,7 +170,7 @@ public static partial class ProtectionCatalog
             OnValue = 2, MaxValue = 2, IsOnWhenNotSet = false,
             OnText = "Other computers cannot reach the printing service of this PC.",
             OffText = "Other computers can reach the printing service as soon as you share a printer or open its queue. That service had many vulnerabilities.",
-            WhatChanges = "The printing service answers only this PC. Takes effect after a restart.",
+            WhatChanges = "The printing service answers only this PC. Needs a restart.",
             MayBreak = "Other computers can no longer print through a printer shared by this PC. Your own printing is not affected."
         },
         new()
@@ -180,7 +180,7 @@ public static partial class ProtectionCatalog
             OnValue = 0, MaxValue = 1, IsOnWhenNotSet = false,
             OnText = "Nobody can be invited to control this PC through Remote Assistance.",
             OffText = "Remote Assistance invitations are allowed. Scammers ask people to send one.",
-            WhatChanges = "Remote Assistance invitations stop working. Quick Assist and other help apps are not affected.",
+            WhatChanges = "Remote Assistance invitations stop. Quick Assist still works.",
             MayBreak = "Family or support staff cannot help through Remote Assistance."
         }
     ];
