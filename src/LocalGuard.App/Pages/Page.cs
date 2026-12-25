@@ -50,13 +50,20 @@ public sealed class PageButton(string text, Func<Task> run, ButtonRole role = Bu
     public ButtonRole Role { get; } = role;
     public bool IsSecond => Role == ButtonRole.Second;
     public bool IsDanger => Role == ButtonRole.Danger;
-    public IAsyncRelayCommand Command { get; } = new AsyncRelayCommand(run);
+    public IAsyncRelayCommand Command => field ??= new AsyncRelayCommand(run, () => IsReady);
+
+    /// <summary>False while something else runs. The button stays where it is, so that nothing jumps.</summary>
+    public bool IsReady { get; init; } = true;
+
+    public PageButton Waiting() => new(Text, run, Role) { IsReady = false };
 }
 
 /// <param name="Points">0 to 100, or null before the first scan.</param>
-public sealed record Score(int? Points, Tone Tone)
+/// <param name="IsProgress">While a scan runs, the ring shows how far it is.</param>
+public sealed record Score(int? Points, Tone Tone, bool IsProgress = false)
 {
-    public string Text => Points?.ToString() ?? "–";
+    public string Text => Points is not { } points ? "–" : IsProgress ? $"{points}%" : $"{points}";
+    public string Spoken => IsProgress ? $"{Points}% done" : $"{Text} of 100 points";
     public double Angle => (Points ?? 0) * 3.6;
 }
 
@@ -112,12 +119,12 @@ public sealed class Page
         : Opening.Nothing;
     public bool IsHome => Kind == PageKind.Home;
     /// <summary>Home with its list beside the score.</summary>
-    public bool IsSplit => IsHome && !IsCalm;
+    public bool IsSplit => IsHome && (!IsCalm || Score is { IsProgress: true });
     public bool HasLead => Lead.Length > 0;
     public bool HasButtons => Buttons.Count > 0;
 
     /// <summary>Home without problems.</summary>
-    public bool IsCalm => IsHome && Groups.All(g => g.Sign is Tone.Quiet or Tone.Good);
+    public bool IsCalm => IsHome && Score is not { IsProgress: true } && Groups.All(g => g.Sign is Tone.Quiet or Tone.Good);
 
     /// <summary>How high the page is drawn. Home counts only its list, because the score stands beside it.</summary>
     internal double Height => HeaderHeight + Groups.Sum(g => g.Height) + PageSizes.PageEnd;

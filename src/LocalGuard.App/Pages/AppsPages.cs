@@ -102,7 +102,7 @@ public sealed partial class AppsPages : IPageSource
         return new Page
         {
             Kind = PageKind.Hub, Title = _apps.Scan is null ? "Not looked yet" : Words.Count(apps, "app"), Search = _apps.Scan is null ? null : _search, Groups = groups,
-            Lead = _shell.Lead(_apps.Scan is null ? string.Empty : WhyUnknown("SoftwareInventory.Applications") is { } why ? $"The list may not be complete. {why}" : string.Empty),
+            Lead = _apps.Scan is null ? string.Empty : WhyUnknown("SoftwareInventory.Applications") is { } why ? $"The list may not be complete. {why}" : string.Empty,
             Buttons = _apps.Scan is null ? _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Scan)) : _shell.Buttons()
         };
     }
@@ -142,7 +142,7 @@ public sealed partial class AppsPages : IPageSource
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [new TextRow("none", _search.IsEmpty ? "No app was found." : "No app has this name.")]));
         return new Page
         {
-            Kind = PageKind.Hub, Title = TabNames.AllApps, Lead = _shell.Lead(string.Empty), Search = _search, Groups = groups,
+            Kind = PageKind.Hub, Title = TabNames.AllApps, Lead = string.Empty, Search = _search, Groups = groups,
             Buttons = isChoosing
                 ? _shell.Buttons(new PageButton("Cancel", () => Choose(false), ButtonRole.Second), _chosen.Count > 0 ? new PageButton($"{ButtonNames.UninstallTicked} ({_chosen.Count})", UninstallChosenAsync, ButtonRole.Danger) : null)
                 : _shell.Buttons(_apps.Apps.Count > 0 ? new PageButton(ButtonNames.Select, () => Choose(true), ButtonRole.Second) : null)

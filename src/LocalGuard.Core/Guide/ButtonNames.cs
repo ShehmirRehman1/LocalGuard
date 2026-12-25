@@ -45,11 +45,8 @@ public static class ButtonNames
     public const string EnableAuditRules = "Only write down what would be blocked";
     public const string TurnOn = "Turn On";
     public const string TurnOff = "Turn Off";
-    public const string Undo = "Undo";
 
     // Network
-    public const string BlockAttackers = "Block Them";
-    public const string StopBlocking = "Stop Blocking";
     public const string CutOff = "Cut Off";
     public const string GiveBack = "Give Back";
     public const string FindNames = "Find Names";

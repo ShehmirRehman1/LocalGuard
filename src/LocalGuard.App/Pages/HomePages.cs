@@ -31,7 +31,8 @@ public sealed record HomeActions
 
 /// <summary>What is running right now.</summary>
 /// <param name="CanStop">Some work, such as an installer that Windows runs, cannot be stopped halfway.</param>
-public sealed record RunningWork(string Text, bool CanStop);
+/// <param name="Progress">Only of a scan, which knows all of its steps.</param>
+public sealed record RunningWork(string Text, bool CanStop, ScanProgress? Progress = null);
 
 /// <summary>Home, with a page for each problem. The problems are those of the reports, so both always give the same advice.</summary>
 public sealed class HomePages(HomeActions actions) : IPageSource
@@ -99,6 +100,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
 
     private Page Home()
     {
+        if (_work?.Progress is { } progress) return Scanning(progress);
         List<Group> groups = [.. ProblemGroups(Problems)];
         groups.AddGroup("Not known yet", NotKnown.Select(RowOf));
         if (LocalGuardRows() is { Count: > 0 } own) groups.Add(new Group("LocalGuard", own));
@@ -110,21 +112,27 @@ public sealed class HomePages(HomeActions actions) : IPageSource
             Kind = PageKind.Home, Title = title, Lead = lead, Groups = groups,
             Score = new Score(_scan is null ? null : DeviceReportBuilder.ComputeHealthScore(_scan), ToneOfAll()),
             Buttons = HomeButtons(),
-            Hint = _work is null && _scan is not null && Problems.Count > 0 ? new Row("more", MoreAbout) { Path = More } : null
+            Hint = _scan is not null && Problems.Count > 0 ? new Row("more", MoreAbout) { Path = More } : null
         };
     }
 
+    /// <summary>What is being looked at right now, so that the result is no surprise.</summary>
+    private Page Scanning(ScanProgress progress) => new()
+    {
+        Kind = PageKind.Home, Title = "Scanning", Groups = PageParts.GroupsOf(progress), Score = new Score(progress.Percent, Tone.Quiet, IsProgress: true),
+        Buttons = _work is { CanStop: true } ? [new PageButton(PageParts.StopText, actions.Stop, ButtonRole.Second)] : []
+    };
+
     private IReadOnlyList<PageButton> HomeButtons()
     {
-        if (_work is { } work) return work.CanStop ? [new PageButton("Stop", actions.Stop, ButtonRole.Second)] : [];
+        var isFree = _work is null;
         var together = _scan is { } scan ? Problems.Where(p => ProblemFixer.CanFix(p, scan)).ToList() : [];
-        return together.Count < 2 ? [new PageButton(ButtonNames.ScanPc, actions.Scan)]
-            : [new PageButton(ButtonNames.FixAll, () => actions.FixAll(together)), new PageButton(ButtonNames.ScanPc, actions.Scan, ButtonRole.Second)];
+        return together.Count < 2 ? [new PageButton(ButtonNames.ScanPc, actions.Scan) { IsReady = isFree }]
+            : [new PageButton(ButtonNames.FixAll, () => actions.FixAll(together)) { IsReady = isFree }, new PageButton(ButtonNames.ScanPc, actions.Scan, ButtonRole.Second) { IsReady = isFree }];
     }
 
     private (string Title, string Lead) Headline()
     {
-        if (_work is { } work) return ("Working", work.Text);
         if (_scan is not { } scan) return ("Not checked yet", "A scan only looks. It changes nothing.");
         if (Problems.Count > 0) return (Problems.Count == 1 ? "1 problem" : $"{Problems.Count} problems", CheckedText);
         return (NotKnown.Count == 0 && scan.Coverage.IsComplete ? "All good" : "No problems found", CheckedText);

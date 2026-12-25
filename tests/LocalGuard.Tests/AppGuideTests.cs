@@ -35,7 +35,7 @@ public sealed partial class AppGuideTests
     {
         var all = pages.ToList();
         var rows = all.SelectMany(p => p.Groups).SelectMany(g => g.Visible).ToList();
-        return ([.. all.SelectMany(p => p.Buttons).Select(b => b.Text), .. rows.Select(r => r.Button?.Text).OfType<string>()], [.. rows.Select(r => r.Title), .. rows.OfType<InputRow>().Select(r => r.Use.Text)]);
+        return ([.. all.SelectMany(p => p.Buttons).Select(b => b.Text), .. rows.Select(r => r.Button?.Text).OfType<string>(), .. rows.Select(r => r.Switch).OfType<RowSwitch>().Select(s => s.IsOn ? ButtonNames.TurnOff : ButtonNames.TurnOn)], [.. rows.Select(r => r.Title), .. rows.OfType<InputRow>().Select(r => r.Use.Text)]);
     }
 
     public static TheoryData<string> GuideIds() => [.. AppGuide.Entries.Select(e => e.Id)];
@@ -76,7 +76,7 @@ public sealed partial class AppGuideTests
     }
 
     /// <summary>"Open Apps" only goes there. "Start" is the button beside the name of a tool, and the guide has that name.</summary>
-    private static bool IsLink(string screen, string button) => (button.StartsWith("Open ", StringComparison.Ordinal) && IsScreenOrTab(button["Open ".Length..])) || (screen == ScreenNames.ThisPc && button == ButtonNames.StartTool);
+    private static bool IsLink(string screen, string button) => (button.StartsWith("Open ", StringComparison.Ordinal) && IsScreenOrTab(button["Open ".Length..])) || (screen is ScreenNames.ThisPc or ScreenNames.Security && button == ButtonNames.StartTool);
 
     /// <summary>A button can have a count or a size after its name, such as "Clean 8.6 GB".</summary>
     private static bool Says(string button, string name) => button == name || (button.StartsWith(name + " ", StringComparison.Ordinal) && (button[name.Length + 1] == '(' || char.IsDigit(button[name.Length + 1])));

@@ -89,14 +89,30 @@ public sealed partial class MainViewModel
         }
     }
 
-    private bool CanStop => _activeScanCts is not null || Updates.IsRunning || Apps.IsWaitingForUninstaller || AppLists.IsInstalling;
+    /// <summary>What the side menu says while something runs. It is there on every page.</summary>
+    public string RunningText => Work?.Text ?? string.Empty;
+    public int Percent => _progress?.Percent ?? 0;
+    public bool KnowsPercent => _progress is not null;
 
-    private RunningWork? Work => IsScanning ? new RunningWork(_minutesSoFar == 0 ? ActiveOperationText : $"{ActiveOperationText} {Words.Count(_minutesSoFar, "minute")} so far.", CanStop) : null;
+    [RelayCommand]
+    private void Stop() => CancelCurrentOperation();
+
+    /// <summary>Home shows a scan step by step, Updates shows the updates that are being installed.</summary>
+    [RelayCommand]
+    private void OpenRunning() => Navigate(Updates.IsRunning ? UpdatesPages.Root : HomePages.Root);
+
+    public bool CanStop => _activeScanCts is not null || Updates.IsRunning || Apps.IsWaitingForUninstaller || AppLists.IsInstalling;
+
+    private RunningWork? Work => IsScanning ? new RunningWork(_minutesSoFar == 0 ? ActiveOperationText : $"{ActiveOperationText} {Words.Count(_minutesSoFar, "minute")} so far.", CanStop, _progress) : null;
 
     private void ShowWork()
     {
         Home.ShowWork(Work);
         Pages.Refresh();
+        OnPropertyChanged(nameof(RunningText));
+        OnPropertyChanged(nameof(CanStop));
+        OnPropertyChanged(nameof(Percent));
+        OnPropertyChanged(nameof(KnowsPercent));
     }
 
     private Shell CreateShell() => new()

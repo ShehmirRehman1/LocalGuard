@@ -30,7 +30,7 @@ public sealed partial class NetworkPages
         return new Page
         {
             Kind = PageKind.One, Icon = PageIcon.Network, Title = wifi.NetworkName.Length > 0 ? wifi.NetworkName : TabNames.ThisWifi, Groups = groups,
-            Lead = _shell.Lead(wifi.Lock is null ? "Windows shows its lock only while location access is on." : wifi.Lock == WifiLock.None ? "People nearby can see which websites you use." : string.Empty),
+            Lead = wifi.Lock is null ? "Windows shows its lock only while location access is on." : wifi.Lock == WifiLock.None ? "People nearby can see which websites you use." : string.Empty,
             Buttons = _shell.Buttons(
                 wifi.Lock is null ? new PageButton(ButtonNames.OpenInWindows, () => _shell.OpenWindows(WindowsPages.Location)) : null,
                 isChanged ? new PageButton(ButtonNames.ThisIsFine, () => _network.Accept(null, NetworkNews.Wifi), ButtonRole.Second) : null)
@@ -40,7 +40,7 @@ public sealed partial class NetworkPages
     /// <summary>In a café or at work, asking around in the network is not for LocalGuard to decide.</summary>
     private Page OnlyInYourOwn(PageIcon icon, string title, string what) => new()
     {
-        Kind = PageKind.One, Icon = icon, Title = title, Lead = _shell.Lead(Now.Current is null ? "Not connected." : string.Empty),
+        Kind = PageKind.One, Icon = icon, Title = title, Lead = Now.Current is null ? "Not connected." : string.Empty,
         Groups = Now.Current is null ? [] : [Now.Current.NetworkKey is null ? new Group(string.Empty, [new TextRow("vpn", "This connection has no router that could be asked, as with a VPN.")]) : new Group(string.Empty, [OwnSwitch(), new TextRow("why", what)])]
     };
 
@@ -48,7 +48,7 @@ public sealed partial class NetworkPages
     {
         if (!WasScanned) return Unknown(PageIcon.Router, TabNames.YourRouter);
         if (Now.Current is not { IsOwn: true } here) return OnlyInYourOwn(PageIcon.Router, TabNames.YourRouter, "LocalGuard then asks the router what is open to the internet. Leave it off in networks of others.");
-        if (Now.Router is not { } router) return new Page { Kind = PageKind.One, Icon = PageIcon.Router, Title = TabNames.YourRouter, Lead = _shell.Lead("It did not answer, so nobody knows what is open."), Groups = [new Group(string.Empty, [PageParts.Fact("Address", here.RouterAddress), OwnSwitch()])] };
+        if (Now.Router is not { } router) return new Page { Kind = PageKind.One, Icon = PageIcon.Router, Title = TabNames.YourRouter, Lead = "It did not answer, so nobody knows what is open.", Groups = [new Group(string.Empty, [PageParts.Fact("Address", here.RouterAddress), OwnSwitch()])] };
 
         List<Group> groups = [];
         groups.AddGroup("Attackers look for these", router.Doors.Where(d => d.IsRisky).Select(DoorRow), Tone.Bad);
@@ -59,7 +59,7 @@ public sealed partial class NetworkPages
             PageParts.Fact("Made by", router.Maker.Length > 0 ? router.Maker : NotKnown), PageParts.Fact("Model", router.Model.Length > 0 ? router.Model : NotKnown), PageParts.Fact("Address", here.RouterAddress),
             PageParts.Fact("Programs can open more", router.OpensDoorsByItself ? "Yes" : "No"), OwnSwitch()
         ]));
-        return new Page { Kind = PageKind.One, Icon = PageIcon.Router, Title = router.DeviceName.Length > 0 ? router.DeviceName : TabNames.YourRouter, Groups = groups, Lead = _shell.Lead(string.Empty) };
+        return new Page { Kind = PageKind.One, Icon = PageIcon.Router, Title = router.DeviceName.Length > 0 ? router.DeviceName : TabNames.YourRouter, Groups = groups, Lead = string.Empty };
 
         Row DoorRow(RouterDoor door, int index) => new($"{index}", door.DoorName.Length > 0 ? door.DoorName : WayOf(door.Port)) { Value = $"{door.Protocol} port {door.Port}, to {TargetOf(door)}{(door.TargetPort is > 0 and var inside && inside != door.Port ? $" port {inside}" : string.Empty)}", Tone = door.IsRisky ? Tone.Bad : Tone.Quiet };
         string TargetOf(RouterDoor door) => Now.Devices.Find(d => d.IpAddress == door.TargetAddress) is { } device ? device.IsThisPc ? "this PC" : NameOf(device) : door.TargetAddress;
@@ -77,7 +77,7 @@ public sealed partial class NetworkPages
         groups.AddGroup("New", all.Where(d => d.Item.IsNew).Select(d => DeviceRow(d, isNew: true)), Tone.Wait);
         groups.AddGroup("Known", all.Where(d => !d.Item.IsNew).Select(d => DeviceRow(d, isNew: false)));
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_network.Scan, "Network.Devices", "No other device answered.")]));
-        return new Page { Kind = PageKind.Hub, Title = all.Count > 0 ? Words.Count(all.Count, "device") : TabNames.Devices, Lead = _shell.Lead(all.Count > 0 ? "Devices that sleep are missing." : string.Empty), Groups = groups };
+        return new Page { Kind = PageKind.Hub, Title = all.Count > 0 ? Words.Count(all.Count, "device") : TabNames.Devices, Lead = all.Count > 0 ? "Devices that sleep are missing." : string.Empty, Groups = groups };
     }
 
     private Row DeviceRow((string Key, NetworkDevice Item) device, bool isNew)
@@ -111,7 +111,7 @@ public sealed partial class NetworkPages
         return new Page
         {
             Kind = PageKind.One, Icon = device.IsRouter ? PageIcon.Router : device.IsThisPc ? PageIcon.Computer : PageIcon.Devices, Title = NameOf(device), Groups = groups,
-            Lead = _shell.Lead(device.HidesItsMaker && device.IsNew ? "Phones hide who made them, also your own." : string.Empty),
+            Lead = device.HidesItsMaker && device.IsNew ? "Phones hide who made them, also your own." : string.Empty,
             Buttons = _shell.Buttons(device.IsNew ? new PageButton(ButtonNames.IKnowIt, () => Known(device)) : null)
         };
     }

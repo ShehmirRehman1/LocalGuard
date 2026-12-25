@@ -24,9 +24,9 @@ public sealed class NothingHiddenTests
     /// <summary>Values a person sees as a finding on the Home page, in the words of the rule that reads them.</summary>
     private static readonly HashSet<string> ShownAsFinding = new(StringComparer.Ordinal)
     {
-        "OsInfo.LeftoverFileOperations", "HardwareInfo.UnexpectedShutdowns30d", "DiskHealthInfo.FreeSpacePercent", "DiskHealthInfo.IsNearlyFull", "SecurityPosture.CustomHostsEntriesCount",
-        "DiagnosticsReport.RunningLockProcesses", "RunningLockProcess.ProcessName", "RunningLockProcess.ProcessId", "RunningLockProcess.ExecutablePath", "RunningLockProcess.ImpactNote",
-        "DiagnosticsReport.BrokenEnvVars", "BrokenEnvVar.Name", "BrokenEnvVar.RedactedValue", "BrokenEnvVar.Reason"
+        "HardwareInfo.UnexpectedShutdowns30d", "DiskHealthInfo.FreeSpacePercent", "DiskHealthInfo.IsNearlyFull", "SecurityPosture.CustomHostsEntriesCount",
+        "RunningLockProcess.ProcessId", "RunningLockProcess.ExecutablePath", "RunningLockProcess.ImpactNote",
+        "BrokenEnvVar.RedactedValue"
     };
 
     private static readonly Dictionary<string, string> HiddenValues = new(StringComparer.Ordinal)
@@ -42,7 +42,6 @@ public sealed class NothingHiddenTests
         ["InstalledApplication.CanonicalId"] = "Internal name used to find duplicates.",
         ["InstalledApplication.WindowsEntries"] = "Only used to list an app once instead of twice.",
         ["MakerUpdate.Sha256"] = "LocalGuard compares it. The question before the download says so in words.",
-        ["CacheFootprintItem.Exists"] = "Folders that do not exist are not listed.",
     };
 
     private static readonly Dictionary<string, string> UnusedMembers = new(StringComparer.Ordinal)

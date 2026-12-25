@@ -25,9 +25,9 @@
     <!-- The score of Home with its state and its buttons -->
     <DataTemplate x:Key="ScoreBlock" DataType="p:Page">
       <StackPanel VerticalAlignment="Center">
-        <Panel Width="264" Height="264" Margin="0,0,0,40" HorizontalAlignment="Center" AutomationProperties.Name="{Binding Score.Text, StringFormat='{}{0} of 100 points'}">
+        <Panel Width="264" Height="264" Margin="0,0,0,40" HorizontalAlignment="Center" AutomationProperties.Name="{Binding Score.Spoken}">
           <Ellipse Stroke="{DynamicResource LgSeparator}" StrokeThickness="15" />
-          <Arc StartAngle="-90" SweepAngle="{Binding Score.Angle}" StrokeThickness="15" StrokeLineCap="Round" Classes="lg-ring" Classes.bad="{Binding Score.Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Bad}}" Classes.wait="{Binding Score.Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Wait}}" Classes.good="{Binding Score.Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Good}}" />
+          <Arc StartAngle="-90" SweepAngle="{Binding Score.Angle}" StrokeThickness="15" StrokeLineCap="Round" Classes="lg-ring" Classes.progress="{Binding Score.IsProgress}" Classes.bad="{Binding Score.Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Bad}}" Classes.wait="{Binding Score.Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Wait}}" Classes.good="{Binding Score.Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Good}}" />
           <TextBlock Classes="lg-type-score" Text="{Binding Score.Text}" />
         </Panel>
         <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center"><TextBlock Classes="lg-type-state" Text="{Binding Title}" /></Viewbox>
@@ -45,7 +45,7 @@
       <StackPanel>
         <TextBlock Classes="lg-type-answer strong" Text="{Binding InsideTitle}" IsVisible="{Binding HasInsideTitle}" />
         <TextBlock Classes="lg-type-answer" Text="{Binding Inside.Lead}" IsVisible="{Binding Inside.HasLead, FallbackValue=False}" />
-        <ItemsControl ItemsSource="{Binding Inside.Groups}">
+        <ItemsControl ItemsSource="{Binding InsideGroups}">
           <ItemsControl.ItemTemplate>
             <DataTemplate DataType="p:Group">
               <StackPanel Margin="0,14,0,0">
@@ -171,6 +171,7 @@
           </Grid>
           <Button Grid.Column="1" Classes="lg-row-button" VerticalAlignment="Center" Margin="5,0,14,0" IsVisible="{Binding HasButton}"
                   Content="{Binding Button.Text}" Command="{Binding Button.Command}" AutomationProperties.Name="{Binding SpokenButton}" />
+          <ToggleButton Grid.Column="1" Classes="lg-row-switch" VerticalAlignment="Center" Margin="5,0,14,0" IsVisible="{Binding HasSwitch}" IsChecked="{Binding Switch.IsOn, FallbackValue=False}" AutomationProperties.Name="{Binding Title}" />
           <LucideIcon Grid.Column="2" Kind="ChevronDown" Classes="lg-fold" Classes.open="{Binding IsOpen}" Size="20" Foreground="{DynamicResource LgTextFaint}" Margin="0,0,9,0" VerticalAlignment="Center" IsHitTestVisible="False" IsVisible="{Binding ShowsFoldBesideButton}" />
           <Border Grid.ColumnSpan="3" Classes="lg-line" Classes.icon="{Binding HasPicture}" />
         </Grid>

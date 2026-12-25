@@ -23,7 +23,7 @@ public sealed partial class AppsPages
         return new Page
         {
             Kind = PageKind.Hub, Title = TabNames.DeveloperTools, Groups = groups,
-            Lead = _shell.Lead(_apps.Scan is null ? string.Empty : here.Count == 0 ? "No package manager is here." : $"{Words.Count(here.Count, "package manager")} on this PC.")
+            Lead = _apps.Scan is null ? string.Empty : here.Count == 0 ? "No package manager is here." : $"{Words.Count(here.Count, "package manager")} on this PC."
         };
     }
 
@@ -46,7 +46,7 @@ public sealed partial class AppsPages
         return new Page
         {
             Kind = PageKind.One, Icon = PageIcon.Terminal, Title = manager.Name, Groups = groups,
-            Lead = _shell.Lead(manager.IsHere ? $"{manager.Abilities}." : "Not on this PC."), Buttons = _shell.Buttons()
+            Lead = manager.IsHere ? $"{manager.Abilities}." : "Not on this PC.", Buttons = _shell.Buttons()
         };
     }
 
@@ -71,7 +71,7 @@ public sealed partial class AppsPages
         return new Page
         {
             Kind = PageKind.Hub, Title = TabNames.AiTools, Groups = groups,
-            Lead = _shell.Lead(WhyUnknown("SoftwareInventory.AiWorkspace") is { } why ? $"This could not be fully checked. {why}" : groups.Count == 0 ? "No AI tool for developers is on this PC." : string.Empty)
+            Lead = WhyUnknown("SoftwareInventory.AiWorkspace") is { } why ? $"This could not be fully checked. {why}" : groups.Count == 0 ? "No AI tool for developers is on this PC." : string.Empty
         };
     }
 
@@ -88,7 +88,7 @@ public sealed partial class AppsPages
         ];
         groups.AddGroup("More", server.FilePath.Length > 0 ? [new Row("file", "Its settings file") { Outside = ShowFile(server.FilePath) }] : []);
         groups.AddTechnical(_shell, server.Command.Length > 0 ? [new TextRow("command", $"Starts with {server.Command}")] : []);
-        return new Page { Kind = PageKind.One, Icon = PageIcon.Assistant, Title = server.Name, Lead = _shell.Lead(string.Empty), Buttons = _shell.Buttons(), Groups = groups };
+        return new Page { Kind = PageKind.One, Icon = PageIcon.Assistant, Title = server.Name, Lead = string.Empty, Buttons = _shell.Buttons(), Groups = groups };
     }
 
     private Task SwitchAsync(McpServerInfo server, bool on) => on == server.IsEnabled ? Task.CompletedTask : _apps.SwitchServerAsync(server);

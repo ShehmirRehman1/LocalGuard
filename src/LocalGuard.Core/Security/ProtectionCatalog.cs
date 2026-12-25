@@ -34,6 +34,9 @@ public sealed record ProtectionSetting
 
     /// <summary>True for an optional protection Windows leaves off; false for a safe default that something switched off.</summary>
     public bool IsExtra { get; init; }
+
+    /// <summary>What an extra protection is about, such as "USB sticks".</summary>
+    public string Topic { get; init; } = string.Empty;
     public HealthStatus StatusWhenOff { get; init; } = HealthStatus.AttentionRequired;
     public required string OnText { get; init; }
     public required string OffText { get; init; }

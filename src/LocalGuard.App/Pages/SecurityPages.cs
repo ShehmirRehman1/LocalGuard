@@ -94,7 +94,7 @@ public sealed partial class SecurityPages : IPageSource
 
     private Page Hub()
     {
-        if (_security.Scan is not { } scan) return new Page { Kind = PageKind.Hub, Title = ScreenNames.Security, Lead = _shell.Lead("Not looked yet."), Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Scan)) };
+        if (_security.Scan is not { } scan) return new Page { Kind = PageKind.Hub, Title = ScreenNames.Security, Lead = "Not looked yet.", Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Scan)) };
 
         List<Group> groups = [.. _problems(ScreenNames.Security)];
         var problems = groups.Sum(g => g.Count);
@@ -115,7 +115,7 @@ public sealed partial class SecurityPages : IPageSource
         return new Page
         {
             Kind = PageKind.Hub, Title = ScreenNames.Security, Groups = groups,
-            Lead = _shell.Lead(problems > 0 ? $"{Words.Count(problems, "thing")} to look at." : unknown > 0 || scan.Coverage.Checks.Count == 0 ? "Not everything could be checked." : string.Empty),
+            Lead = problems > 0 ? $"{Words.Count(problems, "thing")} to look at." : unknown > 0 || scan.Coverage.Checks.Count == 0 ? "Not everything could be checked." : string.Empty,
             Buttons = _shell.Buttons(unknown > 0 ? new PageButton(ButtonNames.ProbeFirmware, _security.CheckAsAdministratorAsync, ButtonRole.Second) : null)
         };
     }
@@ -145,7 +145,7 @@ public sealed partial class SecurityPages : IPageSource
         {
             Kind = PageKind.One, Icon = main?.Status == HealthStatus.Healthy ? PageIcon.Protected : PageIcon.Shield, Groups = groups,
             Title = main?.Status switch { HealthStatus.Healthy => "An antivirus is on", HealthStatus.Critical => "No antivirus is on", HealthStatus.AttentionRequired => "The antivirus needs you", _ => TabNames.Antivirus },
-            Lead = _shell.Lead(main?.PlainSummary ?? "Not looked yet."),
+            Lead = main?.PlainSummary ?? "Not looked yet.",
             Buttons = _shell.Buttons(new PageButton(ButtonNames.MalwareScan, _security.ScanForMalwareAsync))
         };
     }
@@ -161,7 +161,7 @@ public sealed partial class SecurityPages : IPageSource
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [new TextRow("none", "Not looked yet.")]));
         return new Page
         {
-            Kind = PageKind.Hub, Title = TabNames.WindowsProtection, Groups = groups, Lead = _shell.Lead($"{checks.Count(c => c.Status == HealthStatus.Healthy)} of {checks.Count} settings are safe."),
+            Kind = PageKind.Hub, Title = TabNames.WindowsProtection, Groups = groups, Lead = $"{checks.Count(c => c.Status == HealthStatus.Healthy)} of {checks.Count} settings are safe.",
             Buttons = _shell.Buttons(isUnknown ? new PageButton(ButtonNames.ProbeFirmware, _security.CheckAsAdministratorAsync, ButtonRole.Second) : null)
         };
     }
@@ -169,21 +169,28 @@ public sealed partial class SecurityPages : IPageSource
     private Row CheckRow(SecurityCheckResult check) => new(check.Id, check.Title)
     {
         Value = check.Status switch { HealthStatus.Healthy => "Safe", HealthStatus.Unknown => NotKnown, HealthStatus.Critical => "Not safe", _ => "Could be safer" }, Tone = PageParts.ToneOf(check.Status), Path = Check + check.Id,
-        Button = check.SuggestedBrokerAction is { } action ? _shell.RowButton(VerbOf(action), () => _security.FixAsync(check)) : null
+        Switch = SwitchOf(check), Button = check.SuggestedBrokerAction is { } action && !IsOnOrOff(action) ? _shell.RowButton(VerbOf(action), () => _security.FixAsync(check)) : null
     };
 
     private static string VerbOf(BrokerActionId action) => action switch
     {
-        BrokerActionId.DisableSmbV1 => ButtonNames.TurnOff,
         BrokerActionId.DefenderUpdateSignatures => ButtonNames.UpdateDefender,
         BrokerActionId.DefenderQuickScan => ButtonNames.MalwareScan,
         _ => ButtonNames.TurnOn
     };
 
+    private static bool IsOnOrOff(BrokerActionId action) => action is not (BrokerActionId.DefenderUpdateSignatures or BrokerActionId.DefenderQuickScan);
+
+    /// <summary>Null for what LocalGuard cannot turn, such as a protection that somebody else turned on. The old file sharing is the only part that is safe when it is off.</summary>
+    private RowSwitch? SwitchOf(SecurityCheckResult check) =>
+        check.SuggestedBrokerAction is { } action ? IsOnOrOff(action) ? new RowSwitch(action == BrokerActionId.DisableSmbV1, () => _security.FixAsync(check)) : null
+        : check.Status == HealthStatus.Healthy && _security.CanUndo(check.ProtectionId) ? new RowSwitch(true, () => _security.UndoAsync(check.ProtectionId!)) : null;
+
     private Page CheckPage(string id)
     {
         if (Now.Checks.Find(c => c.Id == id) is not { } check) return PageParts.Gone("It is no longer there");
         List<Group> groups = [];
+        if (SwitchOf(check) is { } turn) groups.Add(new Group(string.Empty, [new Row("on", PageParts.TurnedOn) { Switch = turn }]));
         var help = check.SuggestedBrokerAction is null && check.Status is HealthStatus.Critical or HealthStatus.AttentionRequired ? TodoList.HelpFor(check) : null;
         if (help is not null) groups.Add(new Group("What to do", help.Steps.Select((step, i) => new TextRow($"{i}", step, help.Steps.Count > 1 ? i + 1 : null))));
         else if (check.SuggestedBrokerAction is null && check.RecommendedActionText is { Length: > 0 } advice) groups.Add(new Group("What to do", [new TextRow("do", advice)]));
@@ -194,11 +201,10 @@ public sealed partial class SecurityPages : IPageSource
         return new Page
         {
             Kind = PageKind.One, Icon = check.Status switch { HealthStatus.Healthy => PageIcon.Protected, HealthStatus.Critical => PageIcon.Danger, HealthStatus.AttentionRequired => PageIcon.Warning, _ => PageIcon.Look },
-            Title = check.Title, Lead = _shell.Lead(check.PlainSummary), Groups = groups,
+            Title = check.Title, Lead = check.PlainSummary, Groups = groups,
             Buttons = _shell.Buttons(
-                check.SuggestedBrokerAction is { } action ? new PageButton(VerbOf(action), () => _security.FixAsync(check)) : help is not null ? new PageButton(ButtonNames.OpenInWindows, () => _shell.OpenWindows(help.Page))
-                : isUnknown ? new PageButton(ButtonNames.ProbeFirmware, _security.CheckAsAdministratorAsync) : null,
-                check.Status == HealthStatus.Healthy && _security.CanUndo(check.ProtectionId) ? new PageButton(ButtonNames.Undo, () => _security.UndoAsync(check.ProtectionId!), ButtonRole.Second) : null)
+                check.SuggestedBrokerAction is { } action ? IsOnOrOff(action) ? null : new PageButton(VerbOf(action), () => _security.FixAsync(check)) : help is not null ? new PageButton(ButtonNames.OpenInWindows, () => _shell.OpenWindows(help.Page))
+                : isUnknown ? new PageButton(ButtonNames.ProbeFirmware, _security.CheckAsAdministratorAsync) : null)
         };
     }
 
@@ -210,21 +216,24 @@ public sealed partial class SecurityPages : IPageSource
     private Page ExtraProtection()
     {
         List<Group> groups = [];
-        groups.AddGroup("Off", Extras().Where(e => e.State.IsOn == false).Select(e => ExtraRow(e.State, e.Setting)));
-        groups.AddGroup("On", Extras().Where(e => e.State.IsOn == true).Select(e => ExtraRow(e.State, e.Setting)), Tone.Good);
-        groups.AddGroup("Not known", Extras().Where(e => e.State.IsOn is null).Select(e => ExtraRow(e.State, e.Setting)));
-        groups.Add(new Group("Not sure?", [new Row("audit", ButtonNames.EnableAuditRules) { Button = _shell.RowButton(ButtonNames.TurnOn, _security.OnlyWriteDownAsync) }]));
-        groups.Add(Now.AsrRules.Count > 0
-            ? new Group("Attack rules of Defender", AttackRules.Select(r => new Row(r.Key, r.Item.RuleName) { Value = ModeOf(r.Item), Path = Rule + r.Key }))
-            : new Group("Attack rules of Defender", [PageParts.Empty(_security.Scan, "SecurityPosture.AsrRules", "None is set.")]));
-        return new Page { Kind = PageKind.Hub, Title = TabNames.ExtraProtection, Lead = _shell.Lead($"{Extras().Count(e => e.State.IsOn == true)} of {Extras().Count()} are on."), Groups = groups, Buttons = _shell.Buttons() };
+        foreach (var topic in Extras().GroupBy(e => e.Setting.Topic, StringComparer.Ordinal)) groups.AddGroup(topic.Key, topic.Select(e => ExtraRow(e.State, e.Setting)));
+        List<Row> rules = [.. AttackRules.Select(r => new Row(r.Key, r.Item.RuleName) { Value = ModeOf(r.Item), Path = Rule + r.Key })];
+        if (rules.Count == 0) rules.Add(PageParts.Empty(_security.Scan, "SecurityPosture.AsrRules", "None is set."));
+        rules.Add(new Row("audit", ButtonNames.EnableAuditRules) { Button = _shell.RowButton(ButtonNames.StartTool, _security.OnlyWriteDownAsync) });
+        groups.Add(new Group("Attack rules of Defender", rules));
+        return new Page { Kind = PageKind.Hub, Title = TabNames.ExtraProtection, Lead = $"{Extras().Count(e => e.State.IsOn == true)} of {Extras().Count()} are on.", Groups = groups, Buttons = _shell.Buttons() };
     }
 
     private Row ExtraRow(ExtraProtection state, ProtectionSetting setting) => new(state.Id, setting.Title)
     {
-        Path = Extra + state.Id,
-        Button = state.IsOn == false ? _shell.RowButton(ButtonNames.TurnOn, () => _security.TurnOnAsync(state.Id, state.CurrentValue)) : state.IsOn == true && _security.CanUndo(state.Id) ? _shell.RowButton(ButtonNames.Undo, () => _security.UndoAsync(state.Id)) : null
+        Path = Extra + state.Id, Switch = ExtraSwitch(state),
+        Value = state.IsOn switch { null => NotKnown, true when ExtraSwitch(state) is null => "On", _ => string.Empty }, Tone = state.IsOn == true ? Tone.Good : Tone.Quiet
     };
+
+    /// <summary>Null when it is not known, or when it was not LocalGuard that turned it on and the old value is not known.</summary>
+    private RowSwitch? ExtraSwitch(ExtraProtection state) =>
+        state.IsOn == false ? new RowSwitch(false, () => _security.TurnOnAsync(state.Id, state.CurrentValue))
+        : state.IsOn == true && _security.CanUndo(state.Id) ? new RowSwitch(true, () => _security.UndoAsync(state.Id)) : null;
 
     private Page ExtraPage(string id)
     {
@@ -233,9 +242,12 @@ public sealed partial class SecurityPages : IPageSource
         return new Page
         {
             Kind = PageKind.One, Icon = state.IsOn == true ? PageIcon.Protected : PageIcon.Shield, Title = setting.Title,
-            Lead = _shell.Lead(state.IsOn is null ? "Microsoft Defender did not answer, so this could not be checked." : string.Empty),
-            Groups = [new Group(string.Empty, [PageParts.Fact("Now", state.IsOn switch { true => "On", false => "Off", null => NotKnown }, state.IsOn == true ? Tone.Good : Tone.Quiet)]), new Group("What it does", [new TextRow("does", setting.WhatChanges)]), new Group("What may stop working", [new TextRow("may", setting.MayBreak)])],
-            Buttons = _shell.Buttons(state.IsOn == false ? new PageButton(ButtonNames.TurnOn, () => _security.TurnOnAsync(id, state.CurrentValue)) : null, state.IsOn == true && _security.CanUndo(id) ? new PageButton(ButtonNames.Undo, () => _security.UndoAsync(id), ButtonRole.Second) : null)
+            Lead = state.IsOn is null ? "Microsoft Defender did not answer, so this could not be checked." : string.Empty,
+            Groups =
+            [
+                new Group(string.Empty, [ExtraSwitch(state) is { } turn ? new Row("on", PageParts.TurnedOn) { Switch = turn } : PageParts.Fact(PageParts.TurnedOn, state.IsOn is null ? NotKnown : "Yes, not by LocalGuard", state.IsOn is null ? Tone.Quiet : Tone.Good)]),
+                new Group("What it does", [new TextRow("does", setting.WhatChanges)]), new Group("What may stop working", [new TextRow("may", setting.MayBreak)])
+            ]
         };
     }
 

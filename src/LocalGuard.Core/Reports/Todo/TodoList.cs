@@ -177,9 +177,9 @@ public static partial class TodoList
     {
         if (place?.AppScreen is not { } screen) return [];
         List<string> steps = [.. ClicksTo(screen, place.Tab)];
-        if (row is not null && place.Entry is { IsBehindTheRow: false } beside) return [.. steps, $"Click {beside.Button} beside {row}."];
+        if (row is not null && place.Entry is { IsBehindTheRow: false } beside) return [.. steps, beside.IsSwitch ? $"{(beside.Button == ButtonNames.TurnOn ? "Turn on" : "Turn off")} the switch beside {row}." : $"Click {beside.Button} beside {row}."];
         if (row is not null) steps.Add($"Open {row}.");
-        if (place.Entry is { } entry) steps.Add($"Click {entry.Button}.");
+        if (place.Entry is { } entry) steps.Add(entry.IsSwitch ? $"{(entry.Button == ButtonNames.TurnOn ? "Turn on" : "Turn off")} the switch." : $"Click {entry.Button}.");
         return steps;
     }
 

@@ -1,3 +1,4 @@
+using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Guide;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
@@ -78,17 +79,32 @@ public sealed partial class MainViewModel
         Interlocked.Exchange(ref _busyGate, 0);
         _activeOpStartedUtc = null;
         ActiveOperationText = string.Empty;
+        _progress = null;
         IsScanning = false;
     }
 
     /// <summary>After a change, the scan looks for the same things as the one on the screen. Without the internet, every update that is still waiting would vanish from the list.</summary>
     internal static bool LooksOnlineAgain(bool always, DeviceScanSnapshot? shown) => always || shown?.Updates.OnlineChecksPerformed == true;
 
+    private ScanProgress? _progress;
+    private ScanProgress? _nextProgress;
+
+    /// <summary>Checks end on many threads at once. The window only draws the newest state.</summary>
+    internal void ShowProgress(ScanProgress progress)
+    {
+        if (Interlocked.Exchange(ref _nextProgress, progress) is not null) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            var newest = Interlocked.Exchange(ref _nextProgress, null);
+            if (!IsScanning || newest is null) return;
+            _progress = newest;
+            ShowWork();
+        });
+    }
+
     private async Task RunScanCoreAsync(bool includeOnline, CancellationToken cancellationToken = default)
     {
-        ActiveOperationText = includeOnline
-            ? "Looking at this PC and online…"
-            : "Looking at this PC…";
+        ActiveOperationText = "Scanning…";
 
         try
         {
@@ -96,9 +112,10 @@ public sealed partial class MainViewModel
             var (snapshot, diff) = await _orchestrator.RunScanAsync(
                 includeOnline,
                 Math.Clamp(Settings.RetentionCount, 5, 200),
-                msg => Dispatcher.UIThread.Post(() => ActiveOperationText = msg),
+                ShowProgress,
                 cancellationToken);
 
+            _progress = null;
             ApplySnapshot(snapshot, diff);
             var (text, severity) = Summarize(snapshot);
             NotifyToast(text, severity);

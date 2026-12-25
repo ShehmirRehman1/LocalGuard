@@ -287,6 +287,45 @@ public sealed class WholeWindowTests
 #endif
 
     [Fact]
+    public Task ASwitch_SpringsBack_WhenThePersonSaysNo() => Opened((window, env, settle) =>
+    {
+        env.Main.Ask = _ => Task.FromResult(false);
+        env.Main.ApplySnapshot(SecurityPagesTests.Scan(), null);
+        env.Main.Pages.Open("security/extra");
+        settle();
+        var row = env.Main.Pages.Current!.Groups.SelectMany(g => g.Visible).First(r => r.Switch is { IsOn: false });
+        var drawn = window.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(t => t.IsEffectivelyVisible && t.DataContext == row);
+        Assert.InRange(drawn.Bounds.Width, 50, 54);
+        drawn.IsChecked = true;
+        settle();
+        Assert.Equal((false, false), (row.Switch!.IsOn, drawn.IsChecked));
+    });
+
+    [Fact]
+    public Task ARunningScan_IsSeenStepByStepOnHome_AndInTheMenuOnEveryPage() => Opened((window, env, settle) =>
+    {
+        env.Main.ApplySnapshot(TodoListTests.Many(), null);
+        Assert.True(env.Main.TryAcquireBusy());
+        env.Main.ActiveOperationText = "Scanning…";
+        var ledger = new LocalGuard.Core.Coverage.ScanLedger(LocalGuard.Core.Coverage.CheckPlatforms.Windows);
+        string[] sources = ["WinGet", "Chocolatey", "npm"];
+        foreach (var source in sources) ledger.Expect(LocalGuard.Core.Coverage.ScanCheckCatalog.Outdated(source, source));
+        var steps = ledger.Progress().Steps;
+        env.Main.ShowProgress(new([.. steps.Select((s, i) => s with { IsDone = i < steps.Count / 2 || s.Title.EndsWith("npm", StringComparison.Ordinal), IsRunning = i == steps.Count / 2 || s.Title.EndsWith("WinGet", StringComparison.Ordinal), Outcome = LocalGuard.Core.Coverage.CheckOutcome.Ok, Found = 2 })]));
+        settle();
+        Picture(window, "scan-home");
+        Assert.InRange(env.Main.Percent, 45, 60);
+
+        env.Main.Pages.OpenRoot("storage");
+        settle();
+        Picture(window, "scan-storage");
+        Assert.Contains(Seen<TextBlock>(window), t => t.Text == $"{env.Main.Percent}%");
+        env.Main.ReleaseBusy();
+        settle();
+        Assert.DoesNotContain(Seen<TextBlock>(window), t => t.Text == "Scanning…");
+    });
+
+    [Fact]
     public Task TheScore_StaysInTheMiddle_WhenARowUnfolds() => Opened((window, env, settle) =>
     {
         (window.Width, window.Height) = (1720, 900);

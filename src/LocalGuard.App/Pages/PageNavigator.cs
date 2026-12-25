@@ -21,6 +21,11 @@ public interface IPageSource
     /// <param name="updates">The waiting updates that solve it.</param>
     Page? About(string problem, IReadOnlyList<PendingUpdateItem> updates) => null;
 
+    /// <summary>A person opened this page, or unfolded it. Building a page never asks the internet, because a page is also built to draw its row.</summary>
+    void Opened(string path)
+    {
+    }
+
     /// <summary>What the last scan found here and what has a page of its own, for the search.</summary>
     IEnumerable<Thing> Things => [];
 }
@@ -82,6 +87,12 @@ public sealed partial class PageNavigator : ObservableObject
         Remember();
         _stops.Add(new Stop(path, NameOf(path, page)));
         Show(page, _stops[^1]);
+        TellOpened(path);
+    }
+
+    private void TellOpened(string path)
+    {
+        foreach (var source in _sources) source.Opened(path);
     }
 
     [RelayCommand(CanExecute = nameof(CanGoBack))]
@@ -104,6 +115,7 @@ public sealed partial class PageNavigator : ObservableObject
         else if (row.Key.Length > 0 && Build(path) is { Opening: Opening.Here } inside)
         {
             _stops[^1].Unfolded.Add(row.Key);
+            TellOpened(path);
             Prepare(inside, row.Key, _stops[^1]);
             row.Inside = inside;
         }

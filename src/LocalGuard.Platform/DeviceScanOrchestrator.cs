@@ -63,16 +63,17 @@ public sealed class DeviceScanOrchestrator
     public async Task<(DeviceScanSnapshot Snapshot, SnapshotDiff? Diff)> RunScanAsync(
         bool includeOnlineChecks = false,
         int maxSnapshotsRetained = 30,
-        Action<string>? onProgress = null,
+        Action<ScanProgress>? onProgress = null,
         CancellationToken cancellationToken = default)
     {
-        var ledger = new ScanLedger(ScanLedger.CurrentPlatform);
+        ScanLedger? ledger = null;
+        ledger = new ScanLedger(ScanLedger.CurrentPlatform) { Moved = onProgress is null ? null : () => onProgress(ledger!.Progress()) };
         var snapshot = new DeviceScanSnapshot { TimestampUtc = DateTimeOffset.UtcNow, IsElevated = IsCurrentProcessElevated() };
         using var run = RunContext.Begin(snapshot.Id, _logger, ledger, cancellationToken);
         _logger.Log(new LogEvent(LogLevel.Info, "scan.start", "Scanner", $"LocalGuard {AppVersionInfo.CurrentVersion} starts a scan {(includeOnlineChecks ? "with" : "without")} internet checks. {ledger.ToCoverage().Checks.Count} checks are planned, plus one for each package manager."));
         try
         {
-            return await RunAsync(snapshot, ledger, includeOnlineChecks, maxSnapshotsRetained, onProgress, cancellationToken).ConfigureAwait(false);
+            return await RunAsync(snapshot, ledger, includeOnlineChecks, maxSnapshotsRetained, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -87,12 +88,9 @@ public sealed class DeviceScanOrchestrator
         ScanLedger ledger,
         bool includeOnlineChecks,
         int maxSnapshotsRetained,
-        Action<string>? onProgress,
         CancellationToken cancellationToken)
     {
         var sw = Stopwatch.StartNew();
-        onProgress?.Invoke("Looking at apps, security and storage…");
-
         var history = _db.GetRecentSnapshots(Math.Max(2, maxSnapshotsRetained));
         var previous = history.FirstOrDefault();
 
@@ -113,7 +111,6 @@ public sealed class DeviceScanOrchestrator
         var recovery = await recTask.ConfigureAwait(false);
         var network = await netTask.ConfigureAwait(false);
 
-        onProgress?.Invoke("Looking for apps that are here twice…");
         Checks.Run("software.duplicates", check =>
         {
             SameApp.Connect(software.Applications);
@@ -121,9 +118,6 @@ public sealed class DeviceScanOrchestrator
             check.Found(software.Overlaps.Count);
         });
 
-        onProgress?.Invoke(includeOnlineChecks
-            ? "Asking for updates…"
-            : "Putting the result together…");
         var updatesTask = _updates.CheckUpdatesAsync(includeOnlineChecks, diagnostics.RunningLockProcesses, cancellationToken);
         var uncoveredTask = includeOnlineChecks ? _updates.FindUncoveredAsync(software.Applications, cancellationToken) : Task.FromResult(new List<UncoveredApp>());
         await Task.WhenAll(updatesTask, uncoveredTask).ConfigureAwait(false);
@@ -136,7 +130,6 @@ public sealed class DeviceScanOrchestrator
 
         if (includeOnlineChecks)
         {
-            onProgress?.Invoke("Checking for newly found security holes…");
             await _advisories.RefreshHoleFeedIfStaleAsync(cancellationToken).ConfigureAwait(false);
         }
 

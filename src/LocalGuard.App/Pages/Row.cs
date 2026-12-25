@@ -22,7 +22,7 @@ public partial class Row(string id, string title) : ObservableObject
 {
     /// <summary>What a click on the row unfolded below it, or null.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOpen), nameof(InsideTitle), nameof(HasInsideTitle), nameof(InsideButtons), nameof(HasInsideButtons))]
+    [NotifyPropertyChangedFor(nameof(IsOpen), nameof(InsideTitle), nameof(HasInsideTitle), nameof(InsideButtons), nameof(HasInsideButtons), nameof(InsideGroups))]
     private Page? _inside;
 
     public string Id { get; } = id;
@@ -48,6 +48,10 @@ public partial class Row(string id, string title) : ObservableObject
     public Action? Outside { get; init; }
 
     public RowButton? Button { get; init; }
+
+    /// <summary>For what is on or off. Takes the place of <see cref="Button"/>.</summary>
+    public RowSwitch? Switch { get; init; }
+    public bool HasSwitch => Switch is not null && !IsBusy;
 
     /// <summary>What is being done with it right now, or empty.</summary>
     public string Busy { get; init; } = string.Empty;
@@ -78,14 +82,21 @@ public partial class Row(string id, string title) : ObservableObject
     public IReadOnlyList<PageButton> InsideButtons { get; private set; } = [];
     public bool HasInsideButtons => InsideButtons.Count > 0;
 
+    /// <summary>Without the switch that the row has already.</summary>
+    public IReadOnlyList<Group> InsideGroups { get; private set; } = [];
+
     // Beside a button the arrow would be one sign too many
-    public bool ShowsArrow => Opens is Opening.APage && !HasButton;
-    public bool ShowsFold => OpensHere && !HasButton;
-    public bool ShowsFoldBesideButton => OpensHere && HasButton;
-    public bool ShowsOutside => Outside is not null && !HasButton;
+    public bool ShowsArrow => Opens is Opening.APage && !HasButton && !HasSwitch;
+    public bool ShowsFold => OpensHere && !HasButton && !HasSwitch;
+    public bool ShowsFoldBesideButton => OpensHere && (HasButton || HasSwitch);
+    public bool ShowsOutside => Outside is not null && !HasButton && !HasSwitch;
     public bool HasButton => Button is not null && !IsBusy;
 
-    partial void OnInsideChanged(Page? value) => InsideButtons = value is null ? [] : [.. value.Buttons.Where(b => b.Text != Button?.Text)];
+    partial void OnInsideChanged(Page? value)
+    {
+        InsideButtons = value is null ? [] : [.. value.Buttons.Where(b => b.Text != Button?.Text)];
+        InsideGroups = value is null ? [] : [.. value.Groups.Where(g => Switch is null || !g.IsSwitch)];
+    }
 
     /// <summary>For screen readers, which read a row as one thing.</summary>
     public string Spoken => string.Join(", ", new[] { Title, Note, IsBusy ? Busy : Value }.Where(t => t.Length > 0));
@@ -99,7 +110,7 @@ public partial class Row(string id, string title) : ObservableObject
     public virtual bool LooksLike(Row other) =>
         GetType() == other.GetType() && (Id, Title, Icon, Value, Note, Tone, IsBig, Path, Busy) == (other.Id, other.Title, other.Icon, other.Value, other.Note, other.Tone, other.IsBig, other.Path, other.Busy) &&
         (Inside is null ? other.Inside is null : other.Inside is not null && Inside.LooksLike(other.Inside)) &&
-        ReferenceEquals(Picture, other.Picture) && Button?.Text == other.Button?.Text && Outside is null == other.Outside is null;
+        ReferenceEquals(Picture, other.Picture) && (Button?.Text, Button?.IsReady) == (other.Button?.Text, other.Button?.IsReady) && Switch?.Is == other.Switch?.Is && Outside is null == other.Outside is null;
 }
 
 /// <summary>A sentence that may need more than one line, such as a step.</summary>
@@ -115,7 +126,40 @@ public sealed class TextRow(string id, string text, int? number = null) : Row(id
 public sealed class RowButton(string text, Func<Task> run)
 {
     public string Text { get; } = text;
-    public IAsyncRelayCommand Command { get; } = new AsyncRelayCommand(run);
+    public IAsyncRelayCommand Command => field ??= new AsyncRelayCommand(run, () => IsReady);
+
+    /// <summary>False while something else runs.</summary>
+    public bool IsReady { get; init; } = true;
+}
+
+/// <summary>The switch at the end of a row, for what LocalGuard first asks about or what may fail. When it did not happen, it springs back.</summary>
+public sealed partial class RowSwitch : ObservableObject
+{
+    private readonly AsyncRelayCommand _turn;
+    [ObservableProperty] private bool _isOn;
+
+    /// <param name="turn">Turns it the other way.</param>
+    public RowSwitch(bool isOn, Func<Task> turn)
+    {
+        Is = _isOn = isOn;
+        _turn = new AsyncRelayCommand(async () =>
+        {
+            await Task.Yield(); // the switch on the screen has to finish its own change before it can spring back
+            try { await turn(); }
+            finally { IsOn = Is; }
+        });
+    }
+
+    /// <summary>What is true on the PC, whatever the switch shows while it is being turned.</summary>
+    public bool Is { get; }
+
+    /// <summary>The work of the last turn.</summary>
+    internal Task Turning => _turn.ExecutionTask ?? Task.CompletedTask;
+
+    partial void OnIsOnChanged(bool value)
+    {
+        if (value != Is && !_turn.IsRunning) _turn.Execute(null);
+    }
 }
 
 /// <summary>A row that turns something on or off at once.</summary>

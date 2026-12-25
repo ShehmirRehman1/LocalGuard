@@ -335,14 +335,35 @@
       </FocusAdornerTemplate>
     </Setter>
   </Style>
-  <Style Selector="ToggleButton.lg-switch-row /template/ Ellipse#Knob">
+  <Style Selector="ToggleButton.lg-switch-row /template/ Ellipse#Knob, ToggleButton.lg-row-switch /template/ Ellipse#Knob">
     <Setter Property="RenderTransform" Value="translateX(0px)" />
   </Style>
-  <Style Selector="ToggleButton.lg-switch-row:checked /template/ Ellipse#Knob">
+  <Style Selector="ToggleButton.lg-switch-row:checked /template/ Ellipse#Knob, ToggleButton.lg-row-switch:checked /template/ Ellipse#Knob">
     <Setter Property="RenderTransform" Value="translateX(20px)" />
   </Style>
-  <Style Selector="ToggleButton.lg-switch-row:checked /template/ Border#Track">
+  <Style Selector="ToggleButton.lg-switch-row:checked /template/ Border#Track, ToggleButton.lg-row-switch:checked /template/ Border#Track">
     <Setter Property="Background" Value="{DynamicResource LgSuccess}" />
+  </Style>
+  <Style Selector="ToggleButton.lg-row-switch">
+    <Setter Property="Theme" Value="{StaticResource LgBareToggle}" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel Background="Transparent">
+            <Border x:Name="Track" Width="52" Height="32" CornerRadius="16" Background="{DynamicResource LgFillHover}" VerticalAlignment="Center">
+              <Ellipse x:Name="Knob" Width="28" Height="28" Margin="2" HorizontalAlignment="Left" Fill="White">
+                <Ellipse.Transitions><Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="CubicEaseOut" /></Transitions></Ellipse.Transitions>
+              </Ellipse>
+              <Border.Transitions><Transitions><BrushTransition Property="Background" Duration="0:0:0.2" /></Transitions></Border.Transitions>
+            </Border>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border BorderBrush="{DynamicResource LgFocus}" BorderThickness="2" CornerRadius="18" Margin="-3" />
+      </FocusAdornerTemplate>
+    </Setter>
   </Style>
   <Style Selector="ToggleButton.lg-tick-row">
     <Setter Property="Theme" Value="{StaticResource LgBareToggle}" />
@@ -544,12 +565,45 @@
   <Style Selector="Arc.lg-ring.wait">
     <Setter Property="Stroke" Value="{DynamicResource LgWarning}" />
   </Style>
+  <Style Selector="Arc.lg-ring.progress">
+    <Setter Property="Stroke" Value="{DynamicResource LgTextPrimary}" />
+  </Style>
   <Style Selector="Arc.lg-ring.bad">
     <Setter Property="Stroke" Value="{DynamicResource LgDanger}" />
   </Style>
   <Style Selector="Arc.lg-ring">
     <Setter Property="Transitions">
       <Transitions><DoubleTransition Property="SweepAngle" Duration="0:0:0.8" Easing="CubicEaseOut" /></Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Border.lg-running">
+    <Setter Property="Background" Value="{DynamicResource LgFill}" />
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="Padding" Value="14" />
+    <Setter Property="Margin" Value="0,0,0,14" />
+  </Style>
+  <Style Selector="Button.lg-bare">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter x:Name="PART_ContentPresenter" Background="Transparent" Content="{TemplateBinding Content}" HorizontalContentAlignment="Stretch" />
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ProgressBar.lg-running">
+    <Setter Property="Height" Value="4" />
+    <Setter Property="MinHeight" Value="4" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{DynamicResource LgFillHover}" CornerRadius="2" ClipToBounds="True">
+          <Border x:Name="PART_Indicator" Background="{DynamicResource LgTextPrimary}" CornerRadius="2" HorizontalAlignment="Left" />
+        </Border>
+      </ControlTemplate>
     </Setter>
   </Style>
   <Style Selector="Arc.lg-spinner">

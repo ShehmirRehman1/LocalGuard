@@ -81,7 +81,7 @@ public sealed partial class PcPages : IPageSource
 
     private Page Hub()
     {
-        if (_pc.Scan is not { } scan) return new Page { Kind = PageKind.Hub, Title = ScreenNames.ThisPc, Lead = _shell.Lead("Not looked yet."), Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Scan)), Groups = [new Group(string.Empty, [ListsRow()])] };
+        if (_pc.Scan is not { } scan) return new Page { Kind = PageKind.Hub, Title = ScreenNames.ThisPc, Lead = "Not looked yet.", Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Scan)), Groups = [new Group(string.Empty, [ListsRow()])] };
 
         List<Group> groups = [.. _problems(ScreenNames.ThisPc)];
         List<Row> health =
@@ -103,7 +103,7 @@ public sealed partial class PcPages : IPageSource
         ]));
 
         var uptime = scan.OsInfo.Uptime is { } on ? $", on for {(on.TotalDays >= 2 ? $"{(int)on.TotalDays} days" : Words.Count(Math.Max(1, (int)on.TotalHours), "hour"))}" : string.Empty;
-        return new Page { Kind = PageKind.Hub, Title = ScreenNames.ThisPc, Lead = _shell.Lead($"{scan.OsInfo.Edition}{uptime}."), Buttons = _shell.Buttons(), Groups = groups };
+        return new Page { Kind = PageKind.Hub, Title = ScreenNames.ThisPc, Lead = $"{scan.OsInfo.Edition}{uptime}.", Buttons = _shell.Buttons(), Groups = groups };
     }
 
     private Row ListsRow() => new("lists", TabNames.SetupLists) { Icon = PageIcon.List, Value = _lists.Lists.Count > 0 ? $"Saved {PageParts.Ago(_lists.Lists[0].CreatedUtc).ToLowerInvariant()}" : "No list yet", Path = "pc/lists" };
@@ -132,7 +132,7 @@ public sealed partial class PcPages : IPageSource
         return new Page
         {
             Kind = PageKind.Hub, Title = TabNames.Drives, Groups = groups,
-            Lead = _shell.Lead(Hardware.PrivilegedProbeTimestampUtc is { } read ? $"Fully read {PageParts.Ago(read).ToLowerInvariant()}." : string.Empty),
+            Lead = Hardware.PrivilegedProbeTimestampUtc is { } read ? $"Fully read {PageParts.Ago(read).ToLowerInvariant()}." : string.Empty,
             Buttons = _shell.Buttons(new PageButton(ButtonNames.ProbeFirmware, _pc.CheckAsAdministratorAsync, ButtonRole.Second))
         };
     }
@@ -156,7 +156,7 @@ public sealed partial class PcPages : IPageSource
         return new Page
         {
             Kind = PageKind.One, Icon = PageIcon.Drive, Title = drive.Name, Groups = groups,
-            Lead = _shell.Lead(drive.HasDriveWarning ? "The drive itself reports a problem. Save your files elsewhere soon." : drive.Status == HealthStatus.Unknown ? "Windows does not say how healthy it is." : $"Windows says: {drive.HealthStatusText}."),
+            Lead = drive.HasDriveWarning ? "The drive itself reports a problem. Save your files elsewhere soon." : drive.Status == HealthStatus.Unknown ? "Windows does not say how healthy it is." : $"Windows says: {drive.HealthStatusText}.",
             Buttons = _shell.Buttons(wasRead ? null : new PageButton(ButtonNames.ProbeFirmware, _pc.CheckAsAdministratorAsync, ButtonRole.Second))
         };
     }

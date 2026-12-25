@@ -72,8 +72,11 @@ public sealed class OneThingAtATimeTests : IDisposable
     public async Task ReleaseNotesThatFail_DoNotWaitForEver()
     {
         var update = new PendingUpdateItem { Name = "Acme", Id = "acme", Source = "WinGet", CurrentVersion = "1", AvailableVersion = "2" };
-        _stage.Updates.ReadWhatsNew = (_, _) => throw new InvalidOperationException("synthetic");
+        var answer = new TaskCompletionSource<LocalGuard.Platform.Universal.WhatsNew>();
+        _stage.Updates.ReadWhatsNew = (_, _) => answer.Task;
+        _stage.Updates.AskWhatIsNew(update);
         Assert.Null(_stage.Updates.NewsAbout(update));
+        answer.SetException(new InvalidOperationException("synthetic"));
         await Task.Yield();
         Assert.Contains("synthetic", _stage.Updates.NewsAbout(update)!.Problem, StringComparison.Ordinal);
     }

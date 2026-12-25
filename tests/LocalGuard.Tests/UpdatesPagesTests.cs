@@ -192,28 +192,37 @@ public sealed class UpdatesPagesTests : IDisposable
     }
 
     [Fact]
-    public async Task TheMakersNotes_AreReadWhenTheirPageOpens()
+    public async Task TheMakersNotes_AreOnlyAskedFor_WhenSomebodyOpensTheUpdate()
     {
         _stage.Show(Busy(_stage.Db));
-        _stage.At($"updates/new/{Quiet}");
-        await Task.Yield();
+        var asked = 0;
+        var read = _stage.Updates.ReadWhatsNew;
+        _stage.Updates.ReadWhatsNew = (update, ct) => { asked++; return read(update, ct); };
+        _stage.At($"updates/app/{Quiet}"); // a page is also built to draw its row
+        Assert.Equal(0, asked);
 
-        Assert.Equal(["Faster.", "Nicer."], _stage.At($"updates/new/{Quiet}").Groups[0].Visible.Select(r => r.Title));
-        _stage.At("updates/new/WinGet:calm");
-        var failed = _stage.At("updates/new/WinGet:calm");
-        Assert.Equal(("WinGet did not answer.", ButtonNames.TryAgain), (failed.Lead, failed.Buttons[0].Text));
+        _stage.UpdatesPages.Opened($"updates/app/{Quiet}");
+        await Task.Yield();
+        Assert.Equal(["Faster.", "Nicer.", ButtonNames.OpenMakersPage], NewsOf(Quiet).Select(r => r.Title));
+
+        _stage.UpdatesPages.Opened("updates/app/WinGet:calm");
+        await Task.Yield();
+        Assert.Equal(("WinGet did not answer.", ButtonNames.TryAgain), (NewsOf("WinGet:calm")[0].Title, NewsOf("WinGet:calm")[0].Button?.Text));
+        Assert.Equal(2, asked);
+
+        List<Row> NewsOf(string key) => [.. _stage.At($"updates/app/{key}").Groups.Single(g => g.Heading == ButtonNames.ShowWhatsNew).Visible];
     }
 
     [Fact]
-    public void WhileSomethingRuns_ThereIsOnlyStop()
+    public void WhileSomethingRuns_NoButtonWorks_AndNoPageJumps()
     {
         _stage.Show(Busy(_stage.Db));
+        var before = _stage.At("updates");
         _stage.Work = new RunningWork("Updating 2 of 7, Quiet…", CanStop: true);
 
         var hub = _stage.At("updates");
-        Assert.Equal(("Updating 2 of 7, Quiet…", "Stop"), (hub.Lead, Assert.Single(hub.Buttons).Text));
-        Assert.Null(((Row)hub.Groups[1].Visible.First()).Button);
-        Assert.DoesNotContain(new[] { "updates/windows", $"updates/app/{Quiet}" }.SelectMany(p => _stage.At(p).Buttons), b => b.Text != "Stop");
+        Assert.Equal((before.Title, before.Lead, before.Buttons.Count), (hub.Title, hub.Lead, hub.Buttons.Count));
+        Assert.DoesNotContain(new[] { "updates", "updates/windows", $"updates/app/{Quiet}" }.SelectMany(p => _stage.At(p).Buttons), b => b.Command.CanExecute(null));
     }
 
     [Fact]

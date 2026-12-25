@@ -55,14 +55,14 @@ public sealed record Question
 
     private static Question For(ProtectionSetting setting, bool isUndo) => new()
     {
-        Title = isUndo ? "Put it back as it was?" : "Turn on this protection?",
+        Title = isUndo ? "Turn off this protection?" : "Turn on this protection?",
         Target = setting.Title,
         WhatChanges = isUndo ? $"This setting goes back to what it was before LocalGuard changed it. {setting.OffText}" : $"{setting.WhatChanges}\nWhat may stop working: {setting.MayBreak}",
         Stays = "All other settings, your files and your apps.",
         Permission = "Windows asks once. Takes some seconds.",
         WindowsAsks = AdminPrompt.ForHelper(),
-        Undo = isUndo ? "Turn it on again at any time." : "Click Undo on the page of this setting.",
-        Verb = isUndo ? ButtonNames.Undo : ButtonNames.TurnOn
+        Undo = isUndo ? "Turn it on again at any time." : "Turn it off again with the same switch.",
+        Verb = isUndo ? ButtonNames.TurnOff : ButtonNames.TurnOn
     };
 
     private static string TitleOf(BrokerActionId action, GuideEntry? guide) => action switch

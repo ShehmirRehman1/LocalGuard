@@ -99,7 +99,7 @@ public sealed partial class PcPages
         return new Page
         {
             Kind = PageKind.Hub, Title = all.Count > 0 ? Words.Count(all.Count, "driver") : TabNames.Drivers, Search = all.Count > 0 ? _driverSearch : null, Groups = groups,
-            Lead = _shell.Lead(string.Empty), Buttons = _shell.Buttons(new PageButton(ButtonNames.BackupDrivers, _pc.SaveDriversAsync))
+            Lead = string.Empty, Buttons = _shell.Buttons(new PageButton(ButtonNames.BackupDrivers, _pc.SaveDriversAsync))
         };
     }
 

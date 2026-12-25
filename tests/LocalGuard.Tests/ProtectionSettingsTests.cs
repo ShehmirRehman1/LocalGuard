@@ -215,7 +215,7 @@ public sealed class ProtectionSettingsTests : IDisposable
     {
         var spec = Question.For(BrokerActionId.ProtectionTurnOn, "folder-protection", "x");
         Assert.Contains(Setting("folder-protection").MayBreak, spec.WhatChanges, StringComparison.Ordinal);
-        Assert.Contains("Undo", spec.Undo, StringComparison.Ordinal);
+        Assert.Contains("the same switch", spec.Undo, StringComparison.Ordinal);
         Assert.Equal(Setting("folder-protection").Title, spec.Target);
     }
 

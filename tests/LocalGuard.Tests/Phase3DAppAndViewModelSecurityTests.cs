@@ -82,14 +82,14 @@ public sealed class Phase3DAppAndViewModelSecurityTests
 
     /// <summary>During a wait of many minutes, the line at the top must say what LocalGuard waits for.</summary>
     [Fact]
-    public void WhileSomethingRuns_TheTopLineIsNeverEmpty_AndShowsWhatAPageSays()
+    public void WhileSomethingRuns_TheSideMenuSaysWhat()
     {
         using var env = new AppTestEnv();
 
         Assert.True(env.Main.TryAcquireBusy());
         Assert.Equal("Working…", env.Main.ActiveOperationText);
         env.Main.ActiveOperationText = "The uninstaller of Acme Paint is open.";
-        Assert.Equal("The uninstaller of Acme Paint is open.", env.Main.Pages.Current!.Lead);
+        Assert.Equal("The uninstaller of Acme Paint is open.", env.Main.RunningText);
 
         env.Main.ReleaseBusy();
         Assert.Empty(env.Main.ActiveOperationText);

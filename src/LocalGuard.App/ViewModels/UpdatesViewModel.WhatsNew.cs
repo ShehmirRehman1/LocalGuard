@@ -12,20 +12,23 @@ public sealed partial class UpdatesViewModel
 
     internal Func<PendingUpdateItem, CancellationToken, Task<WhatsNew>> ReadWhatsNew { get; set; } = WhatsNewReader.ReadAsync;
 
-    /// <summary>Null while the answer is on its way. The first call asks.</summary>
-    public WhatsNew? NewsAbout(PendingUpdateItem update)
+    /// <summary>Null while the answer is on its way, or when nobody asked.</summary>
+    public WhatsNew? NewsAbout(PendingUpdateItem update) => _news.TryGetValue(NewsKey(update), out var known) && !ReferenceEquals(known, StillAsking) ? known : null;
+
+    /// <summary>Asks once for each new version.</summary>
+    public void AskWhatIsNew(PendingUpdateItem update)
     {
-        var key = $"{KeyOf(update)}@{update.AvailableVersion}";
-        if (_news.TryGetValue(key, out var known)) return ReferenceEquals(known, StillAsking) ? null : known;
-        _news[key] = StillAsking;
-        _ = AskAsync(key, update);
-        return null;
+        var key = NewsKey(update);
+        if (_news.TryAdd(key, StillAsking)) _ = AskAsync(key, update);
     }
 
-    /// <summary>After a failure, so that the next look asks again.</summary>
+    private static string NewsKey(PendingUpdateItem update) => $"{KeyOf(update)}@{update.AvailableVersion}";
+
+    /// <summary>After a failure.</summary>
     public void AskAgain(PendingUpdateItem update)
     {
-        _news.Remove($"{KeyOf(update)}@{update.AvailableVersion}");
+        _news.Remove(NewsKey(update));
+        AskWhatIsNew(update);
         Tell();
     }
 

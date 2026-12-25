@@ -22,7 +22,7 @@ public sealed partial class AppsPages
         return new Page
         {
             Kind = PageKind.Hub, Title = TabNames.Duplicates, Groups = groups,
-            Lead = _shell.Lead(groups.Count > 0 ? string.Empty : WhyUnknown("SoftwareInventory.Overlaps") is { } why ? $"This could not be fully checked. {why}" : "No app is installed more than once.")
+            Lead = groups.Count > 0 ? string.Empty : WhyUnknown("SoftwareInventory.Overlaps") is { } why ? $"This could not be fully checked. {why}" : "No app is installed more than once."
         };
     }
 
@@ -42,7 +42,7 @@ public sealed partial class AppsPages
         });
         List<Group> groups = [new Group("Copies", rows)];
         groups.AddGroup("Why", new[] { overlap.Explanation, overlap.Recommendation }.Where(t => t.Length > 0).Distinct(StringComparer.Ordinal).Select((t, i) => new TextRow($"{i}", t)));
-        return new Page { Kind = PageKind.One, Picture = _pictures.For(overlap.DisplayName, null), Title = overlap.DisplayName, Lead = _shell.Lead(string.Empty), Buttons = _shell.Buttons(), Groups = groups };
+        return new Page { Kind = PageKind.One, Picture = _pictures.For(overlap.DisplayName, null), Title = overlap.DisplayName, Lead = string.Empty, Buttons = _shell.Buttons(), Groups = groups };
     }
 
     private Page LeftoversPage()
@@ -60,7 +60,7 @@ public sealed partial class AppsPages
         {
             Kind = PageKind.One, Icon = PageIcon.Leftovers, Groups = groups,
             Title = left.Found.Count > 0 ? $"{Words.Count(left.Found.Count, "thing")} left behind" : left.SetAside.Count > 0 ? $"{Words.Count(left.SetAside.Count, "leftover")} moved aside" : "Nothing left behind",
-            Lead = _shell.Lead(left.Found.Count > 0 ? "Nothing is deleted yet." : string.Empty),
+            Lead = left.Found.Count > 0 ? "Nothing is deleted yet." : string.Empty,
             Buttons = _shell.Buttons(left.ChosenCount > 0 ? new PageButton($"{ButtonNames.MoveTickedAside} ({left.ChosenCount})", left.MoveAsideAsync) : null)
         };
     }
@@ -74,7 +74,7 @@ public sealed partial class AppsPages
         if (size.Length > 0) facts.Add(PageParts.Fact("Size", size));
         return new Page
         {
-            Kind = PageKind.One, Picture = _pictures.For(info.AppName, null), Title = info.AppName, Lead = _shell.Lead(LeftoversViewModel.Describe(info.Kind)),
+            Kind = PageKind.One, Picture = _pictures.For(info.AppName, null), Title = info.AppName, Lead = LeftoversViewModel.Describe(info.Kind),
             Buttons = _shell.Buttons(new PageButton(ButtonNames.PutBack, () => _apps.Leftovers.PutBackAsync(item), ButtonRole.Second), new PageButton(ButtonNames.DeleteForGood, () => _apps.Leftovers.DeleteForGoodAsync(item), ButtonRole.Danger)),
             Groups = [new Group(string.Empty, facts), new Group("Where it was", [new TextRow("path", LeftoversViewModel.Name(info.Kind, item.Shown))])]
         };

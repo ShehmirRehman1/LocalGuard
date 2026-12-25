@@ -42,8 +42,8 @@ public sealed partial class SecurityPages
         {
             Kind = PageKind.Hub, Groups = groups, Buttons = _shell.Buttons(),
             Title = holes.Count > 0 ? $"{Words.Count(holes.Count, "app")} with known holes" : coverage is not null && IsReliable(coverage) ? "No known hole" : "Not checked yet",
-            Lead = _shell.Lead(attacked > 0 ? "Attackers already use some of them." : holes.Count > 0 ? string.Empty
-                : coverage is null ? "The list of known holes is not on this PC yet." : coverage.IsOutdated(DateTimeOffset.UtcNow) ? "The list is over a week old, so newer holes are missing." : $"In the {Words.Count(coverage.AppsChecked, "app")} that could be checked.")
+            Lead = attacked > 0 ? "Attackers already use some of them." : holes.Count > 0 ? string.Empty
+                : coverage is null ? "The list of known holes is not on this PC yet." : coverage.IsOutdated(DateTimeOffset.UtcNow) ? "The list is over a week old, so newer holes are missing." : $"In the {Words.Count(coverage.AppsChecked, "app")} that could be checked."
         };
     }
 
@@ -72,7 +72,7 @@ public sealed partial class SecurityPages
         groups.AddHoles(_shell, hole);
         if (hole.AttackChanceText.Length > 0) groups.Add(new Group("Attacks", [new TextRow("chance", $"{hole.AttackChanceText}.")]) { Sign = hole.ExploitedCveIds.Count > 0 ? Tone.Bad : Tone.Quiet });
         groups.AddTechnical(_shell, new[] { ("Record", hole.AdvisoryId), ("Known from", hole.Source), ("Package", hole.PackageId ?? string.Empty) }.Where(f => f.Item2.Length > 0).Select(f => PageParts.Fact(f.Item1, f.Item2)));
-        return new Page { Kind = PageKind.One, Picture = _pictures.For(hole.ProductName, hole.PackageId ?? hole.ProductName), Icon = PageIcon.Danger, Title = hole.ProductName, Lead = _shell.Lead(hole.Summary), Groups = groups, Buttons = _shell.Buttons(canUpdate ? new PageButton(ButtonNames.Update, () => _update([update!])) : null) };
+        return new Page { Kind = PageKind.One, Picture = _pictures.For(hole.ProductName, hole.PackageId ?? hole.ProductName), Icon = PageIcon.Danger, Title = hole.ProductName, Lead = hole.Summary, Groups = groups, Buttons = _shell.Buttons(canUpdate ? new PageButton(ButtonNames.Update, () => _update([update!])) : null) };
     }
 
     private Page Unchecked()
@@ -81,7 +81,7 @@ public sealed partial class SecurityPages
         List<Group> groups = [];
         groups.AddGroup("Not in the list", coverage.AppsWithoutData.Order(StringComparer.CurrentCultureIgnoreCase).Select((a, i) => new Row($"{i}", AppNames.Shown(a)) { Picture = _pictures.For(a, a), Path = AppsPages.PathOf(a, _security.Scan?.SoftwareInventory) }), detail: $"{coverage.AppsWithoutData.Count}");
         groups.AddGroup("Their version could not be read", coverage.AppsWithUnreadableVersion.Order(StringComparer.CurrentCultureIgnoreCase).Select((a, i) => new Row($"{i}", AppNames.Shown(a)) { Picture = _pictures.For(a, a), Path = AppsPages.PathOf(a, _security.Scan?.SoftwareInventory) }));
-        return new Page { Kind = PageKind.Hub, Title = "Could not be checked", Groups = groups };
+        return new Page { Kind = PageKind.One, Icon = PageIcon.Look, Title = "Could not be checked", Groups = groups };
     }
 
     private Page ClosedHoles()

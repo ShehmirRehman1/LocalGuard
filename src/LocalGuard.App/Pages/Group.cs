@@ -61,6 +61,9 @@ public sealed partial class Group : ObservableObject
     public string Footer { get; init; } = string.Empty;
     public bool HasFooter => Footer.Length > 0;
 
+    /// <summary>Only says whether the thing of its page is on.</summary>
+    internal bool IsSwitch => _rows.Count > 0 && _rows.All(r => r.Switch is not null) && Heading.Length == 0;
+
     /// <summary>How many rows are drawn. The page decides that by the room it has, see <see cref="Page.Fit"/>.</summary>
     internal int Shown { get; private set; }
 

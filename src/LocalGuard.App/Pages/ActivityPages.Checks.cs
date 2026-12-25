@@ -25,7 +25,7 @@ public sealed partial class ActivityPages
         return new Page
         {
             Kind = PageKind.Hub, Title = open.Count == 0 ? $"All {Coverage.Expected} checks are done" : $"{Coverage.Answered} of {Coverage.Expected} checks done",
-            Lead = _shell.Lead(open.Count == 0 ? string.Empty : waiting == 0 ? $"{Words.Count(open.Count, "check")} could not be fully done." : waiting == 1 ? "One needs your permission." : $"{waiting} need your permission."),
+            Lead = open.Count == 0 ? string.Empty : waiting == 0 ? $"{Words.Count(open.Count, "check")} could not be fully done." : waiting == 1 ? "One needs your permission." : $"{waiting} need your permission.",
             Buttons = _shell.Buttons(waiting > 0 ? new PageButton(ButtonNames.ProbeFirmware, _checkAsAdministrator) : null), Search = _checkSearch, Groups = _checkSearch.IsEmpty ? CheckGroups(open) : FoundChecks()
         };
     }
@@ -68,7 +68,7 @@ public sealed partial class ActivityPages
         if (checks.Count == 0) return PageParts.Gone("Nothing here");
         return new Page
         {
-            Kind = PageKind.Hub, Title = area,
+            Kind = PageKind.One, Icon = PageIcon.Checks, Title = area,
             Groups = [new Group(string.Empty, checks.OrderBy(c => c.Outcome == CheckOutcome.Problem ? 0 : 1).ThenBy(c => c.Title, StringComparer.OrdinalIgnoreCase).Select(CheckRow))]
         };
     }
@@ -80,7 +80,7 @@ public sealed partial class ActivityPages
         // Many of them have the same reason, such as a package manager that is not installed
         return new Page
         {
-            Kind = PageKind.Hub, Title = "Left out",
+            Kind = PageKind.One, Icon = PageIcon.List, Title = "Left out",
             Groups = [.. left.GroupBy(c => c.Reason, StringComparer.Ordinal).OrderByDescending(g => g.Count()).Select(g => new Group(string.Empty, [new TextRow("why", g.Key.Length > 0 ? g.Key : "No reason was given."), .. g.Select(CheckRow)]))]
         };
     }
@@ -95,14 +95,16 @@ public sealed partial class ActivityPages
         if (check.Limit.Length > 0) groups.Add(new Group("What it does not see", [new TextRow("limit", check.Limit)]));
 
         List<Row> facts = [PageParts.Fact("Belongs to", check.Area)];
-        if (check.Items is { } items) facts.Add(PageParts.Fact("Things read", $"{items}"));
+        var read = _activity.Scan is { } scan ? ReadThings.Of(check, scan) : [];
+        if (check.Items is { } items && read.Count == 0) facts.Add(PageParts.Fact("Things read", $"{items}"));
         if (check.Problems > 0) facts.Add(PageParts.Fact("Problems", $"{check.Problems}", Tone.Wait));
         if (check.IsAnswered || check.IsGap) facts.Add(PageParts.Fact("Took", Details.Took(check.DurationMs)));
         groups.Add(new Group(string.Empty, facts));
+        groups.AddGroup("What was read", read.Select(PageParts.RowOf), detail: $"{read.Count}");
         groups.AddTechnical(_shell, check.Errors.Select((e, i) => new TextRow($"{i}", e)));
         return new Page
         {
-            Kind = PageKind.One, Icon = check.Outcome == CheckOutcome.Problem || check.IsGap ? PageIcon.Warning : IsLeftOut(check) ? PageIcon.List : PageIcon.Checks, Title = check.Title, Lead = _shell.Lead($"{CoverageText.Label(check.Outcome)}."), Groups = groups,
+            Kind = PageKind.One, Icon = check.Outcome == CheckOutcome.Problem || check.IsGap ? PageIcon.Warning : IsLeftOut(check) ? PageIcon.List : PageIcon.Checks, Title = check.Title, Lead = $"{CoverageText.Label(check.Outcome)}.", Groups = groups,
             Buttons = _shell.Buttons(ScanCheckCatalog.WaitsForPermission(check) ? new PageButton(ButtonNames.ProbeFirmware, _checkAsAdministrator) : null)
         };
     }
@@ -117,7 +119,7 @@ public sealed partial class ActivityPages
 
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [new TextRow("none", Coverage.Checks.Count > 0 ? "None." : "Not looked yet.")]));
         if (_activity.Scan?.Updates.OnlineChecksPerformed == true) groups.Add(new Group("Not listed", [new TextRow("others", "Servers that Windows Update, WinGet, npm and others contacted themselves.")]));
-        return new Page { Kind = PageKind.Hub, Title = ButtonNames.ContactedServers, Groups = groups };
+        return new Page { Kind = PageKind.One, Icon = PageIcon.Web, Title = ButtonNames.ContactedServers, Groups = groups };
     }
 
     private static Page NeverPage() => new()

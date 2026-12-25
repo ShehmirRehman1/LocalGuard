@@ -54,14 +54,14 @@ public sealed partial class SecurityPages
         List<Row> technical = [new TextRow("command", app.Command)];
         if (app.ResolvedTargetPath is { Length: > 0 } file && !app.Command.Contains(file, StringComparison.OrdinalIgnoreCase)) technical.Add(new TextRow("file", $"Starts {file}"));
         groups.AddTechnical(_shell, technical);
-        return new Page { Kind = PageKind.One, Picture = _pictures.For(app.Name, app.Name), Icon = PageIcon.Startup, Title = app.Name, Lead = _shell.Lead(string.Empty), Groups = groups, Buttons = _shell.Buttons(OpenWindows(WindowsPages.StartupApps)) };
+        return new Page { Kind = PageKind.One, Picture = _pictures.For(app.Name, app.Name), Icon = PageIcon.Startup, Title = app.Name, Lead = string.Empty, Groups = groups, Buttons = _shell.Buttons(OpenWindows(WindowsPages.StartupApps)) };
     }
 
     private Page ServicePage(ServiceSecurityEntry service)
     {
         List<Group> groups = [new Group(string.Empty, [PageParts.Fact("Made by", service.Publisher is { Length: > 0 } maker ? maker : NotKnown), PageParts.Fact("Signature", Signed(service.IsAuthenticodeSigned), SignedTone(service.IsAuthenticodeSigned)), PageParts.Fact("Starts", service.StartType == "Auto" ? "With Windows" : service.StartType), FolderOf(service.ImagePath)]), ToSwitchOff($"Find {service.DisplayName}, open it and set the startup type to Disabled.")];
         groups.AddTechnical(_shell, [new TextRow("name", $"Name of the service: {service.ServiceName}"), new TextRow("file", service.ImagePath)]);
-        return new Page { Kind = PageKind.One, Picture = _pictures.For(service.DisplayName, service.ServiceName), Icon = PageIcon.Startup, Title = service.DisplayName, Lead = _shell.Lead(string.Empty), Groups = groups, Buttons = _shell.Buttons(OpenWindows(WindowsPages.Services)) };
+        return new Page { Kind = PageKind.One, Picture = _pictures.For(service.DisplayName, service.ServiceName), Icon = PageIcon.Startup, Title = service.DisplayName, Lead = string.Empty, Groups = groups, Buttons = _shell.Buttons(OpenWindows(WindowsPages.Services)) };
     }
 
     private static Group ToSwitchOff(string how) => new("To switch it off", [new TextRow("off", how)]);
@@ -83,7 +83,7 @@ public sealed partial class SecurityPages
             ToSwitchOff($"Find {task.TaskName}{(task.Path.Trim('\\').Split('\\') is { Length: > 1 } folders ? $" in the folder {string.Join(" → ", folders[..^1])}" : string.Empty)}, right-click it and choose Disable.")
         ];
         groups.AddTechnical(_shell, [new TextRow("action", task.Action)]);
-        return new Page { Kind = PageKind.One, Picture = _pictures.For(task.TaskName, task.TaskName), Icon = PageIcon.Time, Title = task.TaskName, Lead = _shell.Lead(string.Empty), Groups = groups, Buttons = _shell.Buttons(OpenWindows(WindowsPages.TaskScheduler)) };
+        return new Page { Kind = PageKind.One, Picture = _pictures.For(task.TaskName, task.TaskName), Icon = PageIcon.Time, Title = task.TaskName, Lead = string.Empty, Groups = groups, Buttons = _shell.Buttons(OpenWindows(WindowsPages.TaskScheduler)) };
     }
 
     // ---- browser add-ons and driver files

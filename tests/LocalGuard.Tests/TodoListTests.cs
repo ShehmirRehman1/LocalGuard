@@ -142,7 +142,7 @@ public sealed partial class TodoListTests
         var items = TodoList.Build(scan, null).Items;
 
         Assert.Equal(["Turn on Windows Firewall", "Let Windows ask before big changes"], items.Select(i => i.Title));
-        Assert.Equal(["Open Security.", "Choose Windows protection.", "Click Turn On beside Windows Firewall."], items[0].Steps);
+        Assert.Equal(["Open Security.", "Choose Windows protection.", "Turn on the switch beside Windows Firewall."], items[0].Steps);
         Assert.Null(items[1].Place);
         Assert.True(items[1].Steps.Count >= 3);
     }

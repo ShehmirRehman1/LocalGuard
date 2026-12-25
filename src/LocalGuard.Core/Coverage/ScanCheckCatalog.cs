@@ -14,13 +14,13 @@ public static class ScanCheckCatalog
     public const string UpdatePrefix = "updates.manager.";
 
     private const string Pc = "This PC";
-    private const string Hardware = "Hardware";
+    private const string Hardware = "Drives and parts";
     private const string SecurityArea = "Security";
     private const string NetworkArea = "Network";
-    private const string Software = "Software";
+    private const string Software = "Apps";
     private const string Updates = "Updates";
-    private const string Environment = "Cleanup and environment";
-    private const string Recovery = "Recovery";
+    private const string Environment = "Storage";
+    private const string Recovery = "Restore points";
 
     /// <summary>True for an open check that an administrator check would answer.</summary>
     public static bool WaitsForPermission(CheckRecord check)

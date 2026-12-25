@@ -25,6 +25,9 @@ public sealed record GuideEntry(string Id, string Screen, string? Tab, string Bu
     /// <summary>The row has to be opened first. Other buttons are right beside it.</summary>
     public bool IsBehindTheRow { get; init; }
 
+    /// <summary>A switch and not a button. <see cref="Button"/> then says which way.</summary>
+    public bool IsSwitch => Button is ButtonNames.TurnOn or ButtonNames.TurnOff;
+
     /// <summary>What the administrator helper does for this button.</summary>
     public IReadOnlyList<BrokerActionId> Actions { get; init; } = [];
 

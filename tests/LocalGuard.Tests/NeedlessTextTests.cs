@@ -34,8 +34,6 @@ public sealed partial class NeedlessTextTests
         "No package manager is here.",
         "Not on this PC.",
         "Not looked yet.",
-        "Its maker describes this version on a web page.",
-        "Its maker wrote nothing about this version.",
         "The list is over a week old, so newer holes are missing.",
         "The list of known holes is not on this PC yet.",
         "Not checked yet.",

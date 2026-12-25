@@ -25,6 +25,7 @@ public sealed partial class UpdatesPages
         ];
         if (update.HasNewerByFreshInstall) groups.Insert(1, new Group("Good to know", [new TextRow("newer", $"Version {update.FreshInstallVersion} exists too, but it cannot replace the installed one. To get it, uninstall the app first, then install it again.")]));
         if (hole is not null) groups.AddHoles(_shell, hole);
+        groups.AddGroup(ButtonNames.ShowWhatsNew, NewsOf(update));
         groups.AddGroup("More", LinksOf(update));
 
         var isBusy = _updates.Doing.TryGetValue(key, out var doing);
@@ -52,7 +53,6 @@ public sealed partial class UpdatesPages
 
     private IEnumerable<Row> LinksOf(PendingUpdateItem update)
     {
-        if (WhatsNewReader.CanRead(update.Source)) yield return new Row("news", ButtonNames.ShowWhatsNew) { Path = News + UpdatesViewModel.KeyOf(update) };
         if (update.PageUrl is { Length: > 0 } url) yield return _shell.Web("web", ButtonNames.WebPage, url);
         if (update.InstallFolder is { Length: > 0 } folder) yield return _shell.Folder("folder", ButtonNames.OpenInstallFolder, folder);
         yield return PageParts.Fact("Name at its source", update.Id);
@@ -82,26 +82,21 @@ public sealed partial class UpdatesPages
         });
     }
 
-    private Page NewsPage(string key)
+    /// <summary>Only an update that somebody opened is asked about.</summary>
+    public void Opened(string path)
     {
-        if (_updates.Find(key)?.Update is not { } update) return PageParts.Gone("Nothing waits any more");
+        if (path.StartsWith(One, StringComparison.Ordinal) && _updates.Find(path[One.Length..])?.Update is { } update && WhatsNewReader.CanRead(update.Source)) _updates.AskWhatIsNew(update);
+    }
+
+    private IEnumerable<Row> NewsOf(PendingUpdateItem update)
+    {
+        if (!WhatsNewReader.CanRead(update.Source)) yield break;
         var news = _updates.NewsAbout(update);
-        List<Group> groups = [];
-        if (news?.Text is { } text) groups.Add(new Group("From its maker", text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select((line, i) => new TextRow($"{i}", line.TrimStart('-', '*', '•', ' ')))));
-        if (news?.Page is { } page) groups.Add(new Group(string.Empty, [_shell.Web("page", ButtonNames.OpenMakersPage, page)]));
-        return new Page
-        {
-            Kind = PageKind.Hub, Title = $"New in {update.Name} {update.AvailableVersion}", Groups = groups,
-            Lead = news switch
-            {
-                null => "Asking for the notes…",
-                { Problem: { } problem } => problem,
-                { Text: null, Page: null } => "Its maker wrote nothing about this version.",
-                { Text: null } => "Its maker describes this version on a web page.",
-                _ => string.Empty
-            },
-            Buttons = news?.Problem is null ? [] : [new PageButton(ButtonNames.TryAgain, () => _updates.AskAgain(update), ButtonRole.Second)]
-        };
+        if (news is null) yield return new Row("asking", "From its maker") { Busy = "Asking" };
+        foreach (var (line, i) in (news?.Text ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select((line, i) => (line, i))) yield return new TextRow($"{i}", line);
+        if (news?.Problem is { } problem) yield return new Row("problem", problem) { Button = _shell.RowButton(ButtonNames.TryAgain, () => { _updates.AskAgain(update); return Task.CompletedTask; }) };
+        else if (news is { Text: null, Page: null }) yield return new TextRow("nothing", "Its maker wrote nothing about this version.");
+        if (news?.Page is { } page) yield return _shell.Web("page", ButtonNames.OpenMakersPage, page);
     }
 
     private Page ResultPage(BatchExecutionItem result)

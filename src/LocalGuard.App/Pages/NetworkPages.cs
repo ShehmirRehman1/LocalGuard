@@ -76,15 +76,15 @@ public sealed partial class NetworkPages : IPageSource
 
     private Page Hub()
     {
-        if (!WasScanned) return new Page { Kind = PageKind.Hub, Title = ScreenNames.Network, Lead = _shell.Lead(NotLooked), Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Scan)) };
+        if (!WasScanned) return new Page { Kind = PageKind.Hub, Title = ScreenNames.Network, Lead = NotLooked, Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Scan)) };
 
         List<Group> groups = [.. _problems(ScreenNames.Network)];
         var problems = groups.Sum(g => g.Count);
         groups.Add(new Group("Protection",
         [
-            Protection("attackers", TabNames.KnownAttackers, PageIcon.Block, AreAttackersBlocked, ButtonNames.BlockAttackers, _network.BlockAttackersAsync),
-            Protection("public", TabNames.PublicLock, PageIcon.Permission, IsPublicLocked, ButtonNames.TurnOn, () => _network.LockPublicAsync(true)),
-            Protection("lookups", TabNames.WebsiteLookups, PageIcon.Web, Now.Lookups?.IsSafe, ButtonNames.TurnOn, () => _network.UseSafeLookupsAsync(true))
+            Protection("attackers", TabNames.KnownAttackers, PageIcon.Block, AreAttackersBlocked, TurnAttackersAsync),
+            Protection("public", TabNames.PublicLock, PageIcon.Permission, IsPublicLocked, TurnPublicLockAsync),
+            Protection("lookups", TabNames.WebsiteLookups, PageIcon.Web, Now.Lookups?.IsSafe, TurnLookupsAsync, Now.Lookups is { IsSafe: true, CanUndo: false })
         ]));
         if (Now.Current is { } here)
         {
@@ -105,16 +105,21 @@ public sealed partial class NetworkPages : IPageSource
             new Row("programs", TabNames.NetworkAccess) { Icon = PageIcon.Time, Value = Counted("SecurityPosture.NetworkListeners", waiting, Listeners.Exists(l => l.IsExposedExternally) ? "Only Windows" : "None"), Path = "network/programs" },
             new Row("saved", TabNames.SavedWifis) { Icon = PageIcon.List, Value = Counted("Network.SavedWifis", Now.SavedWifis.Count, "None"), Path = "network/saved" }
         ]));
-        return new Page { Kind = PageKind.Hub, Title = ScreenNames.Network, Groups = groups, Lead = _shell.Lead(problems > 0 ? $"{Words.Count(problems, "thing")} to look at." : Now.Current is null ? "Not connected." : string.Empty), Buttons = _shell.Buttons() };
+        return new Page { Kind = PageKind.Hub, Title = ScreenNames.Network, Groups = groups, Lead = problems > 0 ? $"{Words.Count(problems, "thing")} to look at." : Now.Current is null ? "Not connected." : string.Empty, Buttons = _shell.Buttons() };
     }
 
     private bool? AreAttackersBlocked => IsUnknown("Network.Guard") ? null : Now.Guard.BadNetworks is not null;
     private bool? IsPublicLocked => IsUnknown("Network.Guard") ? null : Now.Guard.IsPublicLocked;
 
-    private Row Protection(string id, string title, PageIcon icon, bool? isOn, string verb, Func<Task> turnOn) => new(id, title)
+    private Task TurnAttackersAsync() => AreAttackersBlocked == true ? _network.StopBlockingAsync() : _network.BlockAttackersAsync();
+    private Task TurnPublicLockAsync() => _network.LockPublicAsync(IsPublicLocked != true);
+    private Task TurnLookupsAsync() => _network.UseSafeLookupsAsync(Now.Lookups is not { IsSafe: true });
+
+    /// <param name="isFixed">On, but LocalGuard does not know what was there before.</param>
+    private static Row Protection(string id, string title, PageIcon icon, bool? isOn, Func<Task> turn, bool isFixed = false) => new(id, title)
     {
-        Icon = icon, Path = $"network/{id}", Value = isOn switch { true => "On", false => string.Empty, null => NotKnown }, Tone = isOn == true ? Tone.Good : Tone.Quiet,
-        Button = isOn == false ? _shell.RowButton(verb, turnOn) : null
+        Icon = icon, Path = $"network/{id}", Tone = isOn == true ? Tone.Good : Tone.Quiet, Value = isOn is null ? NotKnown : isFixed ? "On" : string.Empty,
+        Switch = isOn is { } now && !isFixed ? new RowSwitch(now, turn) : null
     };
 
     private SwitchRow OwnSwitch() => new("own", SettingNames.OwnNetwork, Now.Current is { IsOwn: true }, isOn => _ = _network.SetOwnAsync(isOn));
@@ -132,6 +137,7 @@ public sealed partial class NetworkPages : IPageSource
         if (!WasScanned) return Unknown(PageIcon.Block, TabNames.KnownAttackers);
         List<Group> groups = [];
         var state = Now.Guard.BadNetworks;
+        if (AreAttackersBlocked is { } isBlocked) groups.AddSwitch(isBlocked, TurnAttackersAsync);
         if (state is not null)
         {
             groups.Add(new Group(string.Empty,
@@ -147,8 +153,8 @@ public sealed partial class NetworkPages : IPageSource
         {
             Kind = PageKind.One, Groups = groups, Icon = AreAttackersBlocked == true ? PageIcon.Protected : PageIcon.Block,
             Title = AreAttackersBlocked switch { true => "Known attackers are blocked", false => "Known attackers are not blocked", null => TabNames.KnownAttackers },
-            Lead = _shell.Lead(AreAttackersBlocked is null ? "Windows did not show its firewall." : string.Empty),
-            Buttons = _shell.Buttons(state is null ? new PageButton(ButtonNames.BlockAttackers, _network.BlockAttackersAsync) : new PageButton(ButtonNames.UpdateDefender, _network.BlockAttackersAsync), state is null ? null : new PageButton(ButtonNames.StopBlocking, _network.StopBlockingAsync, ButtonRole.Second))
+            Lead = AreAttackersBlocked is null ? "Windows did not show its firewall." : string.Empty,
+            Buttons = _shell.Buttons(state is null ? null : new PageButton(ButtonNames.UpdateDefender, _network.BlockAttackersAsync))
         };
     }
 
@@ -156,6 +162,7 @@ public sealed partial class NetworkPages : IPageSource
     {
         if (!WasScanned) return Unknown(PageIcon.Permission, TabNames.PublicLock);
         List<Group> groups = [];
+        if (IsPublicLocked is { } isLocked) groups.AddSwitch(isLocked, TurnPublicLockAsync);
         if (Now.Current is { IsPublic: { } isPublic } here) groups.Add(new Group(string.Empty, [PageParts.Fact(here.NetworkName.Length > 0 ? here.NetworkName : "This network", isPublic ? "Public" : "Private")]));
         groups.Add(WhatItDoes("In a café, a hotel or an airport, no other device can reach this PC. Websites and apps work as before."));
         groups.Add(MayStop(Now.Current is { IsPublic: true, IsOwn: true }
@@ -165,9 +172,8 @@ public sealed partial class NetworkPages : IPageSource
         {
             Kind = PageKind.One, Groups = groups, Icon = IsPublicLocked == true ? PageIcon.Protected : PageIcon.Permission,
             Title = IsPublicLocked switch { true => "Locked in public networks", false => "Not locked in public networks", null => TabNames.PublicLock },
-            Lead = _shell.Lead(IsPublicLocked is null ? "Windows did not show its firewall." : string.Empty),
+            Lead = IsPublicLocked is null ? "Windows did not show its firewall." : string.Empty,
             Buttons = _shell.Buttons(
-                IsPublicLocked switch { false => new PageButton(ButtonNames.TurnOn, () => _network.LockPublicAsync(true)), true => new PageButton(ButtonNames.TurnOff, () => _network.LockPublicAsync(false), ButtonRole.Second), null => null },
                 Now.Current is { IsPublic: true, IsOwn: true } ? new PageButton(ButtonNames.OpenInWindows, () => _shell.OpenWindows(WindowsPages.Network), ButtonRole.Second) : null)
         };
     }
@@ -177,6 +183,7 @@ public sealed partial class NetworkPages : IPageSource
         if (!WasScanned) return Unknown(PageIcon.Web, TabNames.WebsiteLookups);
         List<Group> groups = [];
         var lookups = Now.Lookups;
+        if (lookups is { IsSafe: false } or { CanUndo: true }) groups.AddSwitch(lookups.IsSafe, TurnLookupsAsync);
         groups.AddGroup("Who finds websites for this PC", lookups?.Servers.Select((s, i) => new Row($"{i}", s.Owner.Length > 0 ? s.Owner : s.ServerAddress) { Value = s.IsEncrypted switch { true => "Encrypted", false => "Not encrypted", null => string.Empty }, Tone = s.IsEncrypted == true ? Tone.Good : Tone.Quiet }) ?? [], lookups is { HasChanged: true } ? Tone.Wait : Tone.Quiet, detail: lookups is { HasChanged: true } ? "New" : string.Empty);
         if (Now.Proxy is { } proxy)
         {
@@ -199,10 +206,8 @@ public sealed partial class NetworkPages : IPageSource
         return new Page
         {
             Kind = PageKind.One, Icon = isSafe ? PageIcon.Protected : PageIcon.Web, Groups = groups, Title = isSafe ? "Harmful websites are refused" : lookups is null ? TabNames.WebsiteLookups : "Safer website lookups are off",
-            Lead = _shell.Lead(lookups is null ? "This PC is in no network, or Windows did not answer." : string.Empty),
+            Lead = lookups is null ? "This PC is in no network, or Windows did not answer." : string.Empty,
             Buttons = _shell.Buttons(
-                !isSafe && lookups is not null ? new PageButton(ButtonNames.TurnOn, () => _network.UseSafeLookupsAsync(true)) : null,
-                lookups is { CanUndo: true } ? new PageButton(ButtonNames.Undo, () => _network.UseSafeLookupsAsync(false), ButtonRole.Second) : null,
                 isNew ? new PageButton(ButtonNames.ThisIsFine, () => _network.Accept(null, NetworkNews.Lookups, NetworkNews.Proxy), ButtonRole.Second) : null,
                 Now.Proxy is { IsOn: true } ? new PageButton(ButtonNames.OpenInWindows, () => _shell.OpenWindows(WindowsPages.Proxy), ButtonRole.Second) : null)
         };

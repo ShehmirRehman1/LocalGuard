@@ -1,5 +1,6 @@
 using LocalGuard.Core.Guide;
 using LocalGuard.App.ViewModels;
+using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Reports;
 
@@ -24,21 +25,52 @@ internal static class PageParts
         if (all.Count > 0) groups.Add(new Group(heading, all) { Sign = sign, Footer = footer, Detail = detail });
     }
 
-    /// <summary>While something runs, its Stop button takes the place of all others.</summary>
-    public static IReadOnlyList<PageButton> Buttons(this Shell shell, params PageButton?[] buttons) => shell.Work() switch
-    {
-        null => [.. buttons.OfType<PageButton>()],
-        { CanStop: true } => [new PageButton(StopText, shell.Stop, ButtonRole.Second)],
-        _ => []
-    };
+    /// <summary>While something runs, they wait. What runs and how to stop it is in the side menu, for every page.</summary>
+    public static IReadOnlyList<PageButton> Buttons(this Shell shell, params PageButton?[] buttons) => [.. buttons.OfType<PageButton>().Select(b => shell.Work() is null ? b : b.Waiting())];
 
     public const string StopText = "Stop";
 
-    /// <summary>What is running goes before what the page would say.</summary>
-    public static string Lead(this Shell shell, string text) => shell.Work()?.Text ?? text;
+    /// <summary>A row button that waits while something runs.</summary>
+    public static RowButton RowButton(this Shell shell, string text, Func<Task> run) => new(text, run) { IsReady = shell.Work() is null };
 
-    /// <summary>A row button that is gone while something runs.</summary>
-    public static RowButton? RowButton(this Shell shell, string text, Func<Task> run) => shell.Work() is null ? new RowButton(text, run) : null;
+    /// <summary>The parts of the PC that a scan looks at, and the sources it asks for updates.</summary>
+    public static IReadOnlyList<Group> GroupsOf(ScanProgress progress)
+    {
+        List<Group> groups = [new Group(string.Empty, progress.Steps.GroupBy(s => s.Area, StringComparer.Ordinal).Select(AreaRow))];
+        groups.AddGroup("Asked for updates", progress.Sources.Select(SourceRow));
+        return groups;
+    }
+
+    private static Row AreaRow(IGrouping<string, ScanStep> area)
+    {
+        var (done, all) = (area.Count(s => s.IsDone), area.Count());
+        var isRunning = done < all && (done > 0 || area.Any(s => s.IsRunning));
+        return new Row(area.Key, area.Key) { Icon = PictureOf(area.Key), Busy = isRunning ? $"{done} of {all}" : string.Empty, Value = done == all ? Words.Count(all, "check") : string.Empty, Tone = done == all ? Tone.Good : Tone.Quiet };
+    }
+
+    private static PageIcon PictureOf(string area) => area switch
+    {
+        "Drives and parts" => PageIcon.Chip,
+        ScreenNames.Security => PageIcon.Shield,
+        ScreenNames.Network => PageIcon.Network,
+        ScreenNames.Apps => PageIcon.Apps,
+        ScreenNames.Updates => PageIcon.Update,
+        ScreenNames.Storage => PageIcon.Drive,
+        "Restore points" => PageIcon.Restore,
+        _ => PageIcon.Computer
+    };
+
+    private static Row SourceRow(ScanStep source) => new(source.Id, source.Title[(source.Title.IndexOf(" from ", StringComparison.Ordinal) + " from ".Length)..])
+    {
+        Busy = source.IsDone ? string.Empty : "Asking",
+        Value = !source.IsDone ? string.Empty : source.Outcome is CheckOutcome.CouldNotCheck or CheckOutcome.NotRun ? "No answer" : source.Found is > 0 and var n ? Words.Count(n, "update") : "Up to date",
+        Tone = !source.IsDone ? Tone.Quiet : source.Outcome is CheckOutcome.CouldNotCheck or CheckOutcome.NotRun ? Tone.Wait : Tone.Good
+    };
+
+    /// <summary>On the page of something that is on or off.</summary>
+    public static void AddSwitch(this List<Group> groups, bool isOn, Func<Task> turn) => groups.Add(new Group(string.Empty, [new Row("on", TurnedOn) { Switch = new RowSwitch(isOn, turn) }]));
+
+    public const string TurnedOn = "Turned on";
 
     public static Row Fact(string title, string value, Tone tone = Tone.Quiet) => new(title, title) { Value = value, Tone = tone };
 
@@ -63,9 +95,9 @@ internal static class PageParts
         : id.StartsWith("GHSA-", StringComparison.OrdinalIgnoreCase) ? $"https://github.com/advisories/{Uri.EscapeDataString(id)}" : null;
 
     /// <summary>Some lists of a page, to show them where the problem is.</summary>
-    public static Page Only(this Page page, params string[] headings) => new() { Kind = PageKind.One, Title = page.Title, Buttons = page.Buttons, Groups = [.. page.Groups.Where(g => headings.Contains(g.Heading, StringComparer.Ordinal))] };
+    public static Page Only(this Page page, params string[] headings) => new() { Kind = PageKind.One, Title = page.Title, Buttons = page.Buttons, Groups = [.. page.Groups.Where(g => !g.IsSwitch && headings.Contains(g.Heading, StringComparer.Ordinal))] };
 
-    public static Page WithoutButtons(this Page page) => new() { Kind = page.Kind, Title = page.Title, Groups = page.Groups };
+    public static Page WithoutButtons(this Page page) => new() { Kind = page.Kind, Title = page.Title, Groups = [.. page.Groups.Where(g => !g.IsSwitch)] };
 
     /// <summary>The things of a problem that no part of the app has rows for.</summary>
     public static Row RowOf(TodoThing thing, int index) => thing.Detail.Length > 40 ? new TextRow($"{index}", $"{thing.Name}: {thing.Detail}") : new Row($"{index}", thing.Name) { Value = thing.Detail };

@@ -170,10 +170,28 @@ public sealed class HomePagesTests
     [Theory]
     [InlineData(true, 1)]
     [InlineData(false, 0)] // no button that does nothing
-    public void WhileSomethingRuns_StopIsThereOnlyIfItWorks(bool canStop, int buttons)
+    public void AScan_ShowsEveryStep_AndStopOnlyIfItWorks(bool canStop, int buttons)
     {
-        _home.ShowWork(new RunningWork("Checking drives", canStop));
-        Assert.Equal((buttons, "Checking drives"), (Home.Buttons.Count, Home.Lead));
+        _home.ShowWork(new RunningWork("Scanning…", canStop, new ScanProgress(
+        [
+            new ScanStep("a", "A", "Security", false, true, CheckOutcome.Ok, null), new ScanStep("b", "B", "Security", true, false, CheckOutcome.NotRun, null),
+            new ScanStep("c", "C", "Network", false, true, CheckOutcome.Ok, null), new ScanStep("d", "D", "Storage", false, false, CheckOutcome.NotRun, null),
+            new ScanStep("updates.manager.a", "Updates from WinGet", "Updates", false, true, CheckOutcome.Ok, 3), new ScanStep("updates.manager.b", "Updates from npm", "Updates", true, false, CheckOutcome.NotRun, null),
+            new ScanStep("updates.manager.c", "Updates from pip", "Updates", false, true, CheckOutcome.CouldNotCheck, null), new ScanStep("updates.manager.d", "Updates from Scoop", "Updates", false, true, CheckOutcome.NotApplicable, null)
+        ])));
+        Assert.Equal((buttons, "62%", true), (Home.Buttons.Count, Home.Score!.Text, Home.Buttons.All(b => b.IsReady)));
+        Assert.Equal([("Security", "1 of 2", ""), ("Network", "", "1 check"), ("Storage", "", ""), ("Updates", "3 of 4", "")], Home.Groups[0].Visible.Select(r => (r.Title, r.Busy, r.Value)));
+        Assert.Equal([("WinGet", "", "3 updates"), ("npm", "Asking", ""), ("pip", "", "No answer")], Home.Groups[1].Visible.Select(r => (r.Title, r.Busy, r.Value)));
+    }
+
+    [Fact]
+    public void WhileSomethingElseRuns_HomeStaysAsItIs_AndItsButtonsWait()
+    {
+        _home.Show(Troubled(), null);
+        var before = Home;
+        _home.ShowWork(new RunningWork("Updating Acme…", true));
+        Assert.Equal((before.Title, before.Lead, before.Groups.Count), (Home.Title, Home.Lead, Home.Groups.Count));
+        Assert.All(Home.Buttons, b => Assert.False(b.Command.CanExecute(null)));
     }
 
     [Fact]

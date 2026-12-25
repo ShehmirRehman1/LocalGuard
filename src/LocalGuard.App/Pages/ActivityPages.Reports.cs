@@ -27,7 +27,7 @@ public sealed partial class ActivityPages
         var folder = new Group(string.Empty, [new Row("folder", ButtonNames.SavedReports) { Icon = PageIcon.Folder, Outside = _reports.OpenFolder }]);
         if (!_reports.CanSave)
         {
-            return new Page { Kind = PageKind.One, Icon = PageIcon.Assistant, Title = "No report yet", Lead = _shell.Lead(string.Empty), Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Scan)), Groups = [folder] };
+            return new Page { Kind = PageKind.One, Icon = PageIcon.Assistant, Title = "No report yet", Lead = string.Empty, Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Scan)), Groups = [folder] };
         }
 
         return new Page

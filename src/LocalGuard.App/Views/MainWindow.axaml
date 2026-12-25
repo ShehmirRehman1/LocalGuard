@@ -48,9 +48,23 @@
           <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
             <ItemsControl ItemsSource="{Binding MenuTop}" ItemTemplate="{StaticResource MenuEntry}" />
           </ScrollViewer>
-          <Panel Grid.Row="3">
+          <StackPanel Grid.Row="3">
+            <!-- What runs right now, the same on every page -->
+            <Border Classes="lg-running" IsVisible="{Binding IsScanning}">
+              <StackPanel Spacing="10">
+                <Button Classes="lg-bare" Command="{Binding OpenRunningCommand}" AutomationProperties.Name="{Binding RunningText}">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock Classes="lg-type-small" Text="{Binding RunningText}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <Arc Grid.Column="1" Classes="lg-spinner" IsVisible="{Binding !KnowsPercent}" />
+                    <TextBlock Grid.Column="1" Classes="lg-type-small" Text="{Binding Percent, StringFormat='{}{0}%'}" IsVisible="{Binding KnowsPercent}" VerticalAlignment="Center" />
+                  </Grid>
+                </Button>
+                <ProgressBar Classes="lg-running" Value="{Binding Percent}" IsVisible="{Binding KnowsPercent}" AutomationProperties.Name="Progress" />
+                <Button Classes="lg-row-button" HorizontalAlignment="Left" Content="{x:Static p:PageParts.StopText}" Command="{Binding StopCommand}" IsVisible="{Binding CanStop}" />
+              </StackPanel>
+            </Border>
             <ItemsControl ItemsSource="{Binding MenuBottom}" ItemTemplate="{StaticResource MenuEntry}" />
-          </Panel>
+          </StackPanel>
         </Grid>
       </Border>
 

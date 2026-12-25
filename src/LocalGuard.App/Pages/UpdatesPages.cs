@@ -11,7 +11,6 @@ public sealed partial class UpdatesPages : IPageSource
 {
     public const string Root = "updates";
     private const string One = "updates/app/";
-    private const string News = "updates/new/";
     private const string Result = "updates/result/";
     private const string Crash = "updates/crash/";
     private const string Back = "updates/back/";
@@ -52,7 +51,6 @@ public sealed partial class UpdatesPages : IPageSource
             "updates/rules" => RulesPage(),
             "updates/history" => HistoryPage(),
             _ when path.StartsWith(One, StringComparison.Ordinal) => AppPage(path[One.Length..]),
-            _ when path.StartsWith(News, StringComparison.Ordinal) => NewsPage(path[News.Length..]),
             _ when path.StartsWith(Result, StringComparison.Ordinal) => Results.PageOf(path[Result.Length..], ResultPage),
             _ when path.StartsWith(Crash, StringComparison.Ordinal) => Crashing.PageOf(path[Crash.Length..], CrashPage),
             _ when path.StartsWith(Back, StringComparison.Ordinal) => BackPage(path[Back.Length..]),
@@ -87,6 +85,7 @@ public sealed partial class UpdatesPages : IPageSource
 
     private Page Hub()
     {
+        if (_shell.Work()?.Progress is { } progress) return new Page { Kind = PageKind.Hub, Title = "Looking for updates", Groups = PageParts.GroupsOf(progress) };
         var ready = _updates.Ready();
         var urgent = ready.Where(IsUrgent).ToList();
         List<Group> groups = [];
@@ -107,7 +106,7 @@ public sealed partial class UpdatesPages : IPageSource
 
         return new Page
         {
-            Kind = PageKind.Hub, Title = Title(ready.Count), Lead = _shell.Lead(Lead(ready)), Groups = groups,
+            Kind = PageKind.Hub, Title = Title(ready.Count), Lead = Lead(ready), Groups = groups,
             Buttons = !_updates.HasLookedOnline ? _shell.Buttons(new PageButton(ButtonNames.LookForUpdates, _shell.LookOnline))
                 : _shell.Buttons(new PageButton(ButtonNames.LookAgain, _shell.LookOnline, ButtonRole.Second), ready.Count > 0 ? new PageButton(ButtonNames.UpdateAll, _updates.UpdateAllAsync) : null)
         };
@@ -185,7 +184,7 @@ public sealed partial class UpdatesPages : IPageSource
         return new Page
         {
             Kind = PageKind.Hub, Title = group.Name, Groups = groups,
-            Lead = _shell.Lead(ready.Count > 0 ? Words.Count(ready.Count, "update") : NothingFor(group)),
+            Lead = ready.Count > 0 ? Words.Count(ready.Count, "update") : NothingFor(group),
             Buttons = isChoosing
                 ? _shell.Buttons(new PageButton("Cancel", () => Choose(null), ButtonRole.Second), _chosen.Count > 0 ? new PageButton($"{ButtonNames.UpdateSelected} ({_chosen.Count})", UpdateChosenAsync) : null)
                 : _shell.Buttons(choosable.Count > 1 ? new PageButton(ButtonNames.Select, () => Choose(group.Key), ButtonRole.Second) : null,

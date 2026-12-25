@@ -120,8 +120,9 @@ public sealed class SecurityPagesTests : IDisposable
         _stage.Show(Scan());
         var page = _stage.At("security/windows");
 
-        await page.Row("Windows Firewall")!.Button!.Command.ExecuteAsync(null);
-        Assert.Equal("Turn Off", page.Row("Old file sharing (SMBv1)")!.Button!.Text);
+        Assert.False(page.Row("Windows Firewall")!.Switch!.IsOn);
+        await page.Row("Windows Firewall")!.Turn();
+        Assert.True(page.Row("Old file sharing (SMBv1)")!.Switch!.IsOn); // safe is off
         await _stage.At("security/check/tpm").Buttons.Single().Command.ExecuteAsync(null);
 
         Assert.Equal([(BrokerActionId.EnableFirewallAllProfiles, null, null), (BrokerActionId.CollectPrivilegedHardwareProbe, null, null)], _stage.Changes);
@@ -132,17 +133,31 @@ public sealed class SecurityPagesTests : IDisposable
     {
         _stage.Show(Scan());
         var row = _stage.At("security/extra").Row(ProtectionCatalog.Find("autoplay")!.Title)!;
-        Assert.Equal(ButtonNames.TurnOn, row.Button!.Text);
-        await row.Button.Command.ExecuteAsync(null);
+        await row.Turn();
+        Assert.False(row.Switch!.IsOn); // it only stays on when the next scan says so
 
         var after = Scan();
         after.SecurityPosture.ExtraProtections[0] = new ExtraProtection { Id = "autoplay", IsOn = true, CurrentValue = 255 };
         _stage.Show(after);
-        await _stage.At("security/extra/autoplay").Buttons.Single(b => b.Text == ButtonNames.Undo).Command.ExecuteAsync(null);
+        await _stage.At("security/extra/autoplay").Row(PageParts.TurnedOn)!.Turn();
 
         Assert.Equal([(BrokerActionId.ProtectionTurnOn, "autoplay", null), (BrokerActionId.ProtectionUndo, "autoplay", "145")], _stage.Changes);
         Assert.Null(_stage.Db.GetProtectionUndo("autoplay"));
     }
+
+    [Fact]
+    public void WhatIsOnByItself_HasNoSwitch_BecauseTheOldValueIsNotKnown()
+    {
+        var scan = Scan();
+        scan.SecurityPosture.ExtraProtections = [new ExtraProtection { Id = "autoplay", IsOn = true, CurrentValue = 255 }, new ExtraProtection { Id = "network-protection" }];
+        _stage.Show(scan);
+        var page = _stage.At("security/extra");
+        Assert.Equal((null, "On"), (page.Row(ProtectionCatalog.Find("autoplay")!.Title)!.Switch, page.Row(ProtectionCatalog.Find("autoplay")!.Title)!.Value));
+        Assert.Equal((null, "Unknown"), (page.Row(ProtectionCatalog.Find("network-protection")!.Title)!.Switch, page.Row(ProtectionCatalog.Find("network-protection")!.Title)!.Value));
+    }
+
+    [Fact]
+    public void EveryExtraProtection_HasATopic() => Assert.All(ProtectionCatalog.All, s => Assert.Equal(s.IsExtra, s.Topic.Length > 0));
 
     [Fact]
     public async Task AChangeThatDidNotHappen_LeavesNothingToUndo_AndAFailedUndoCanBeTriedAgain()
@@ -161,13 +176,13 @@ public sealed class SecurityPagesTests : IDisposable
     public async Task ANormalSetting_CanBeUndoneOnItsOwnPage()
     {
         _stage.Show(Scan());
-        await _stage.At("security/check/protection.plain-passwords").Buttons.Single().Command.ExecuteAsync(null);
+        await _stage.At("security/check/protection.plain-passwords").Row(PageParts.TurnedOn)!.Turn();
         var fixedNow = Scan();
         var check = fixedNow.SecurityPosture.Checks.Single(c => c.ProtectionId is not null);
         (check.Status, check.SuggestedBrokerAction, check.CurrentValue) = (HealthStatus.Healthy, null, 0);
         _stage.Show(fixedNow);
 
-        await _stage.At("security/check/protection.plain-passwords").Buttons.Single(b => b.Text == ButtonNames.Undo).Command.ExecuteAsync(null);
+        await _stage.At("security/check/protection.plain-passwords").Row(PageParts.TurnedOn)!.Turn();
         Assert.Equal((BrokerActionId.ProtectionUndo, "plain-passwords", "1"), _stage.Changes[^1]);
     }
 

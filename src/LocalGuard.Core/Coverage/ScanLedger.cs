@@ -15,6 +15,8 @@ public sealed class ScanLedger
 
     private readonly Lock _lock = new();
     private readonly Dictionary<string, (ScanCheck Check, CheckRecord Record)> _entries = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _started = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _finished = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Host, string Purpose), NetworkContact> _contacts = [];
 
     public ScanLedger(CheckPlatforms platform)
@@ -24,6 +26,20 @@ public sealed class ScanLedger
 
     public static CheckPlatforms CurrentPlatform =>
         OperatingSystem.IsWindows() ? CheckPlatforms.Windows : OperatingSystem.IsMacOS() ? CheckPlatforms.MacOS : CheckPlatforms.Linux;
+
+    /// <summary>Told whenever a check starts or ends, on the thread of that check.</summary>
+    public Action? Moved { get; init; }
+
+    public ScanProgress Progress()
+    {
+        lock (_lock) return new ScanProgress([.. _entries.Values.Select(e => new ScanStep(e.Record.Id, e.Record.Title, e.Record.Area, _started.Contains(e.Record.Id) && !_finished.Contains(e.Record.Id), _finished.Contains(e.Record.Id), e.Record.Outcome, e.Record.Items))]);
+    }
+
+    internal void Start(string id)
+    {
+        lock (_lock) _started.Add(id);
+        Moved?.Invoke();
+    }
 
     /// <summary>Adds a check that depends on this PC, for example one per package manager.</summary>
     public void Expect(ScanCheck check)
@@ -50,7 +66,10 @@ public sealed class ScanLedger
 
             scope.Complete(entry.Record, entry.Check.IsJudged);
             entry.Record.DurationMs = durationMs;
+            _finished.Add(scope.Id);
         }
+
+        Moved?.Invoke();
     }
 
     public void NoteContact(string host, string purpose, bool failed)
@@ -164,6 +183,7 @@ public static class Checks
         ArgumentNullException.ThrowIfNull(body);
         var scope = new CheckScope(id);
         var clock = Stopwatch.StartNew();
+        RunContext.Current?.Ledger?.Start(id);
         using (RunContext.Enter(scope))
         {
             try

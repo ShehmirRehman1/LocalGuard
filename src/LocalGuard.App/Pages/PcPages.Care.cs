@@ -22,7 +22,7 @@ public sealed partial class PcPages
         return new Page
         {
             Kind = PageKind.One, Icon = PageIcon.Repair, Title = TabNames.WindowsFiles,
-            Lead = _shell.Lead(last is null ? "Not checked yet." : last.Summary.Length > 0 ? $"{PageParts.Ago(last.When)}: {last.Summary}" : $"Last checked {PageParts.Ago(last.When).ToLowerInvariant()}."),
+            Lead = last is null ? "Not checked yet." : last.Summary.Length > 0 ? $"{PageParts.Ago(last.When)}: {last.Summary}" : $"Last checked {PageParts.Ago(last.When).ToLowerInvariant()}.",
             Buttons = _shell.Buttons(),
             Groups =
             [
@@ -48,7 +48,7 @@ public sealed partial class PcPages
             if (run.Output.Length > 0) groups.Add(new Group("What Windows said", [new TextRow("output", run.Output)]));
         }
 
-        return new Page { Kind = PageKind.One, Icon = PageIcon.Repair, Title = tool.Name, Lead = _shell.Lead($"Takes {tool.Takes.ToLowerInvariant()}."), Groups = groups, Buttons = _shell.Buttons(new PageButton(ButtonNames.StartTool, () => _pc.RunToolAsync(tool.Action, tool.Name))) };
+        return new Page { Kind = PageKind.One, Icon = PageIcon.Repair, Title = tool.Name, Lead = $"Takes {tool.Takes.ToLowerInvariant()}.", Groups = groups, Buttons = _shell.Buttons(new PageButton(ButtonNames.StartTool, () => _pc.RunToolAsync(tool.Action, tool.Name))) };
     }
 
     // ---- PATH
@@ -71,7 +71,7 @@ public sealed partial class PcPages
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_pc.Scan, "Diagnostics.DuplicatePathEntries", "No doubled or missing folder.")]));
         return new Page
         {
-            Kind = PageKind.Hub, Title = TabNames.PathFolders, Lead = _shell.Lead("The folders in which Windows looks for commands."), Groups = groups,
+            Kind = PageKind.Hub, Title = TabNames.PathFolders, Lead = "The folders in which Windows looks for commands.", Groups = groups,
             Buttons = _shell.Buttons(_path.HasCopy ? new PageButton(ButtonNames.RestorePath, _path.PutBackAsync, ButtonRole.Second) : null, _path.CanClean ? new PageButton(ButtonNames.CleanPath, _path.CleanAsync) : null)
         };
     }
@@ -97,7 +97,7 @@ public sealed partial class PcPages
         if (points.Count > 0) groups.Add(new Group(string.Empty, [new Row("back", ButtonNames.GoBackToRestorePoint) { Outside = () => _shell.OpenWindows(WindowsPages.SystemRestore) }]));
         return new Page
         {
-            Kind = PageKind.One, Icon = PageIcon.Restore, Groups = groups, Lead = _shell.Lead(string.Empty),
+            Kind = PageKind.One, Icon = PageIcon.Restore, Groups = groups, Lead = string.Empty,
             Title = points is [{ CreationTimeUtc: { } newest }, ..] ? $"Restore point: {PageParts.Ago(newest)}" : TabNames.RestorePoints,
             Buttons = _shell.Buttons(new PageButton(ButtonNames.CreateRestorePoint, _pc.MakeRestorePointAsync))
         };
@@ -112,7 +112,7 @@ public sealed partial class PcPages
         groups.Add(new Group("From another PC", [new Row("open", "List from a file") { Icon = PageIcon.Folder, Button = _shell.RowButton(ButtonNames.OpenFile, _lists.OpenFileAsync) }]));
         return new Page
         {
-            Kind = PageKind.One, Icon = PageIcon.List, Title = TabNames.SetupLists, Groups = groups, Lead = _shell.Lead("For setting up a new PC."),
+            Kind = PageKind.One, Icon = PageIcon.List, Title = TabNames.SetupLists, Groups = groups, Lead = "For setting up a new PC.",
             Buttons = _pc.Scan is null ? [] : _shell.Buttons(new PageButton(ButtonNames.SaveListOfThisPc, _lists.Save), new PageButton(ButtonNames.SaveToFile, _lists.SaveAsFileAsync, ButtonRole.Second))
         };
     }
@@ -138,7 +138,7 @@ public sealed partial class PcPages
         groups.Add(new Group(string.Empty, [PageParts.Fact("The same on both", Words.Count(report.MatchingCount, "app")), PageParts.Fact("Saved", Converters.Details.When(list.CreatedUtc)), PageParts.Fact("Made on", Known(list.Platform))]));
         return new Page
         {
-            Kind = PageKind.Hub, Groups = groups, Title = missing.Count == 0 ? "Nothing is missing here" : $"{Words.Count(missing.Count, "app")} missing here", Lead = _shell.Lead(list.Name),
+            Kind = PageKind.Hub, Groups = groups, Title = missing.Count == 0 ? "Nothing is missing here" : $"{Words.Count(missing.Count, "app")} missing here", Lead = list.Name,
             Buttons = _shell.Buttons(delete, canInstall.Count > 0 ? new PageButton(ButtonNames.InstallAllOfList, () => _lists.InstallAsync(canInstall)) : null)
         };
     }

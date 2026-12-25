@@ -23,5 +23,13 @@ internal static class PageCrawler
 
     public static Row? Row(this Page page, string title) => page.Groups.SelectMany(g => g.Visible).FirstOrDefault(r => r.Title == title);
 
+    /// <summary>Turns the switch of a row, as a click does, and waits for the work behind it.</summary>
+    public static Task Turn(this Row row)
+    {
+        var turn = row.Switch ?? throw new InvalidOperationException($"{row.Title} has no switch.");
+        turn.IsOn = !turn.IsOn;
+        return turn.Turning;
+    }
+
     public static PageButton? Button(this Page page, string text) => page.Buttons.FirstOrDefault(b => b.Text == text);
 }

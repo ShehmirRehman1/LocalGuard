@@ -121,16 +121,13 @@ public sealed class NetworkPagesTests : IDisposable
     public async Task Each_protection_is_one_click_and_shows_when_it_is_on()
     {
         _stage.Show(Scan());
-        await Click("network", TabNames.KnownAttackers);
-        await Click("network", TabNames.PublicLock);
-        await Click("network", TabNames.WebsiteLookups);
+        foreach (var name in new[] { TabNames.KnownAttackers, TabNames.PublicLock, TabNames.WebsiteLookups }) await _stage.At("network").Row(name)!.Turn();
         Assert.Equal([$"{BrokerActionId.BlockBadNetworks}", $"{BrokerActionId.LockPublicNetworks}", $"{BrokerActionId.SafeLookupsOn}"], _stage.Did);
 
         _stage.Show(Protected());
         foreach (var name in new[] { TabNames.KnownAttackers, TabNames.PublicLock, TabNames.WebsiteLookups }) Assert.Equal(Tone.Good, _stage.At("network").Row(name)!.Tone);
-        Assert.NotNull(_stage.At("network/attackers").Button(ButtonNames.StopBlocking));
-        Assert.NotNull(_stage.At("network/public").Button(ButtonNames.TurnOff));
-        Assert.NotNull(_stage.At("network/lookups").Button(ButtonNames.Undo));
+        foreach (var path in new[] { "network/attackers", "network/public", "network/lookups" }) await _stage.At(path).Row(PageParts.TurnedOn)!.Turn();
+        Assert.Equal([$"{BrokerActionId.UnblockBadNetworks}", $"{BrokerActionId.UnlockPublicNetworks}", $"{BrokerActionId.SafeLookupsOff}"], _stage.Did[3..]);
     }
 
     [Fact]

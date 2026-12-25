@@ -59,7 +59,7 @@ public sealed class StoragePages : IPageSource
 
     private Page Hub()
     {
-        if (_storage.Scan is not { } scan) return new Page { Kind = PageKind.Hub, Title = "Not looked yet", Lead = _shell.Lead(string.Empty), Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Scan)) };
+        if (_storage.Scan is not { } scan) return new Page { Kind = PageKind.Hub, Title = "Not looked yet", Lead = string.Empty, Buttons = _shell.Buttons(new PageButton(ButtonNames.ScanPc, _shell.Scan)) };
 
         var cleanable = _storage.Cleanable.ToList();
         var canGo = cleanable.Sum(p => p.SizeMb ?? 0);
@@ -100,7 +100,7 @@ public sealed class StoragePages : IPageSource
         {
             Kind = PageKind.Hub, Groups = groups,
             Title = volumes.Count > 0 ? $"{SizeText.OfMb(volumes[0].FreeSpaceGb * MbPerGb)} free" : ScreenNames.Storage,
-            Lead = _shell.Lead(volumes.Count > 0 ? $"Of {SizeText.OfMb(volumes[0].TotalSizeGb * MbPerGb)} on drive {LetterOf(volumes[0])}." : string.Empty),
+            Lead = volumes.Count > 0 ? $"Of {SizeText.OfMb(volumes[0].TotalSizeGb * MbPerGb)} on drive {LetterOf(volumes[0])}." : string.Empty,
             Buttons = _shell.Buttons(CleanButton())
         };
     }
@@ -197,7 +197,7 @@ public sealed class StoragePages : IPageSource
         {
             Kind = PageKind.One, Icon = PageIcon.Trash,
             Title = contents is null ? TabNames.RecycleBin : isFull ? $"{SizeText.OfMb(contents.SizeMb)} in the Recycle Bin" : "The Recycle Bin is empty",
-            Lead = _shell.Lead(contents is null ? _storage.Scan is null ? "Not looked yet." : "Windows did not say what is in it." : string.Empty),
+            Lead = contents is null ? _storage.Scan is null ? "Not looked yet." : "Windows did not say what is in it." : string.Empty,
             Buttons = _shell.Buttons(isFull ? new PageButton(ButtonNames.EmptyRecycleBin, _storage.EmptyRecycleBinAsync, ButtonRole.Danger) : null, new PageButton(ButtonNames.LookInside, _storage.OpenRecycleBin, ButtonRole.Second)),
             Groups = isFull ? [new Group(string.Empty, [PageParts.Fact("Inside", contents!.CountText)])] : []
         };
@@ -218,7 +218,7 @@ public sealed class StoragePages : IPageSource
         ? PageParts.Gone("The previous Windows is gone")
         : new Page
         {
-            Kind = PageKind.One, Icon = PageIcon.Windows, Title = "Previous Windows", Lead = _shell.Lead($"Kept since the big update of {PageParts.Ago(old)}. Often 10 to 30 GB."),
+            Kind = PageKind.One, Icon = PageIcon.Windows, Title = "Previous Windows", Lead = $"Kept since the big update of {PageParts.Ago(old)}. Often 10 to 30 GB.",
             Buttons = _shell.Buttons(new PageButton(ButtonNames.RemoveOldWindows, _storage.DeletePreviousWindowsAsync, ButtonRole.Danger)),
             Groups = [new Group(string.Empty, [new TextRow("a", "After this you cannot go back to it."), new TextRow("b", "Files that were not carried over are deleted too.")])]
         };

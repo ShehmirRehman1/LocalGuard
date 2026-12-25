@@ -40,7 +40,7 @@ public sealed partial class UpdatesPages
         return new Page
         {
             Kind = PageKind.Hub, Title = NeedsYouCount == 0 ? "Nothing needs you" : $"{Words.Count(NeedsYouCount, "update needs you", "updates need you")}",
-            Lead = _shell.Lead(string.Empty), Groups = groups, Buttons = _shell.Work() is null ? [] : _shell.Buttons()
+            Lead = string.Empty, Groups = groups, Buttons = []
         };
     }
 
@@ -91,8 +91,8 @@ public sealed partial class UpdatesPages
         {
             Kind = PageKind.One, Icon = PageIcon.Time, Groups = groups,
             Title = !_schedule.IsKnown ? "Unknown" : _schedule.SavedUpdate is not null ? "LocalGuard updates by itself" : _schedule.SavedScan is not null ? "LocalGuard scans by itself" : "Nothing runs by itself",
-            Lead = _shell.Lead(!_schedule.IsKnown ? "Windows did not say what is planned."
-                : string.Join(" ", new[] { _schedule.SavedScan, _schedule.SavedUpdate }.OfType<PlannedRun>().Select(r => $"{r.Describe()}."))),
+            Lead = !_schedule.IsKnown ? "Windows did not say what is planned."
+                : string.Join(" ", new[] { _schedule.SavedScan, _schedule.SavedUpdate }.OfType<PlannedRun>().Select(r => $"{r.Describe()}.")),
             Buttons = _shell.Buttons(_schedule.HasChanges ? new PageButton(ButtonNames.SavePlan, _schedule.SaveAsync) : null)
         };
     }
@@ -139,7 +139,7 @@ public sealed partial class UpdatesPages
         List<Group> groups = [];
         groups.AddGroup("On this PC", here.Select(SwitchOf));
         groups.AddGroup(here.Count > 0 ? "Not found here" : string.Empty, _sources.Except(here).Select(SwitchOf));
-        return new Page { Kind = PageKind.Hub, Title = TabNames.UpdateSources, Groups = groups };
+        return new Page { Kind = PageKind.One, Icon = PageIcon.Archive, Title = TabNames.UpdateSources, Groups = groups };
 
         SwitchRow SwitchOf(UpdateSource source) => new(source.Id, source.Name, !leftOut.Contains(source.Id, StringComparer.OrdinalIgnoreCase), on => _updates.UseSource(source.Id, on));
     }

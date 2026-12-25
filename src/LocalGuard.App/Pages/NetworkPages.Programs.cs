@@ -23,7 +23,7 @@ public sealed partial class NetworkPages
         groups.AddGroup("On the internet", online.Where(p => p.Talks.Any(t => !t.IsLocal)).Select(OnlineRow));
         groups.AddGroup("Only in your network", online.Where(p => p.Talks.All(t => t.IsLocal)).Select(OnlineRow));
         if (_network.Traffic is { Count: 0 }) groups.Add(new Group(string.Empty, [new TextRow("none", "No program has a connection now.")]));
-        return new Page { Kind = PageKind.Hub, Title = _network.Traffic is { Count: > 0 } ? $"{Words.Count(online.Count, "program")} online now" : TabNames.OnlineNow, Lead = _shell.Lead(_network.Traffic is null ? "Looking…" : "Calls, games and some websites can be missing."), Groups = groups };
+        return new Page { Kind = PageKind.Hub, Title = _network.Traffic is { Count: > 0 } ? $"{Words.Count(online.Count, "program")} online now" : TabNames.OnlineNow, Lead = _network.Traffic is null ? "Looking…" : "Calls, games and some websites can be missing.", Groups = groups };
     }
 
     private Row OnlineRow(ProgramTraffic program)
@@ -50,7 +50,7 @@ public sealed partial class NetworkPages
         return new Page
         {
             Kind = PageKind.One, Picture = _pictures.For(name, name), Icon = PageIcon.Live, Title = name, Groups = groups,
-            Lead = _shell.Lead(cutOff is { IsGone: false } ? "Cut off from the network." : program is null or { Talks.Count: 0 } ? "Not connected." : string.Empty),
+            Lead = cutOff is { IsGone: false } ? "Cut off from the network." : program is null or { Talks.Count: 0 } ? "Not connected." : string.Empty,
             Buttons = _shell.Buttons(
                 cutOff is not null ? new PageButton(ButtonNames.GiveBack, () => _network.GiveBackAsync(cutOff)) : whyNot is null && program is not null ? new PageButton(ButtonNames.CutOff, () => _network.CutOffAsync(program), ButtonRole.Danger) : null,
                 hasNew ? new PageButton(ButtonNames.FindNames, () => _network.FindNamesAsync(id), ButtonRole.Second) : null)
@@ -81,7 +81,7 @@ public sealed partial class NetworkPages
         return new Page
         {
             Kind = PageKind.Hub, Title = all.Count > 0 ? Words.Count(all.Count, "firewall permission") : TabNames.OpenDoors, Groups = groups,
-            Lead = _shell.Lead(all.Count == 0 ? string.Empty : IsPublicLocked == true ? "They are locked in public networks." : PublicLead(all.Count, all.Count(d => d.Item.IsOpenInPublic))),
+            Lead = all.Count == 0 ? string.Empty : IsPublicLocked == true ? "They are locked in public networks." : PublicLead(all.Count, all.Count(d => d.Item.IsOpenInPublic)),
             Buttons = _shell.Buttons(gone.Count > 0 ? new PageButton(ButtonNames.CloseOldDoors, _network.CloseOldDoorsAsync) : null)
         };
     }
@@ -110,7 +110,7 @@ public sealed partial class NetworkPages
         groups.AddTechnical(_shell, door.RuleIds.Select((id, i) => new TextRow($"{i}", $"Rule {id}")).Prepend(new TextRow("file", door.Program.Length > 0 ? door.Program : "Any program")));
         return new Page
         {
-            Kind = PageKind.One, Picture = _pictures.For(door.Name, door.Name), Icon = PageIcon.Door, Title = door.Name, Groups = groups, Lead = _shell.Lead(door.IsGone ? "This program is gone, but the firewall still allows it." : string.Empty),
+            Kind = PageKind.One, Picture = _pictures.For(door.Name, door.Name), Icon = PageIcon.Door, Title = door.Name, Groups = groups, Lead = door.IsGone ? "This program is gone, but the firewall still allows it." : string.Empty,
             Buttons = _shell.Buttons(new PageButton(ButtonNames.CloseDoor, () => _network.CloseAsync(door)), door is { IsNew: true, IsGone: false } ? new PageButton(ButtonNames.IKnowIt, () => Known(door), ButtonRole.Second) : null)
         };
     }
@@ -126,7 +126,7 @@ public sealed partial class NetworkPages
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_network.Scan, "Network.SavedWifis", "This PC remembers none.")]));
         return new Page
         {
-            Kind = PageKind.Hub, Title = Now.SavedWifis.Count > 0 ? Words.Count(Now.SavedWifis.Count, "saved Wi-Fi") : TabNames.SavedWifis, Groups = groups, Lead = _shell.Lead(string.Empty),
+            Kind = PageKind.Hub, Title = Now.SavedWifis.Count > 0 ? Words.Count(Now.SavedWifis.Count, "saved Wi-Fi") : TabNames.SavedWifis, Groups = groups, Lead = string.Empty,
             Buttons = _shell.Buttons(open.Count > 0 ? new PageButton(ButtonNames.ForgetOpenWifis, () => _network.ForgetWifisAsync(open)) : null)
         };
     }
