@@ -10,6 +10,8 @@ namespace LocalGuard.App.ViewModels;
 /// <summary>The online check that is started by the timer or the tray menu, when the window may be hidden.</summary>
 public sealed partial class MainViewModel
 {
+    private const string LogPath = "activity/log";
+
     private readonly AttackAlertSender _attackAlerts;
     private DeviceScanSnapshot? _lastScan;
 
@@ -28,7 +30,7 @@ public sealed partial class MainViewModel
     public void ReportFailedAction(Exception problem)
     {
         ArgumentNullException.ThrowIfNull(problem);
-        NotifyToast($"This did not work: {problem.Message} {AppGuide.PlaceOf(ScreenNames.Activity, TabNames.Log)} has the details.", ToastSeverity.Error);
+        NotifyToast($"This did not work: {problem.Message} {AppGuide.PlaceOf(ScreenNames.Activity, TabNames.Log)} has the details.", ToastSeverity.Error, LogPath);
     }
 
     // Written before the check, so one that fails is tried again after the interval and not every few minutes

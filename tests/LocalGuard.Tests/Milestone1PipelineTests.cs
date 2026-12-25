@@ -4,7 +4,6 @@ using System.Text.Json;
 using LocalGuard.Broker;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Advisories;
-using LocalGuard.Core.Licensing;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
@@ -17,15 +16,6 @@ namespace LocalGuard.Tests;
 
 public sealed class Milestone1PipelineTests
 {
-    [Fact]
-    public void OfflineLicenseService_UnlocksAllConsumerSafetyFeaturesOnPersonalTier()
-    {
-        foreach (ProductFeature feature in Enum.GetValues<ProductFeature>())
-        {
-            Assert.True(OfflineLicenseService.HasFeature(LicenseTier.Personal, feature));
-        }
-    }
-
     [Fact]
     public void BrokerBatchValidation_AcceptsValidBatchAndRejectsAnyInvalidStepFailClosed()
     {

@@ -14,6 +14,7 @@ public sealed partial class PcPages : IPageSource
     private const string Crash = "pc/crash/";
     private const string Tool = "pc/tool/";
     private const string Driver = "pc/driver/";
+    private const string DriverKind = "pc/drivers/";
     private const string Command = "pc/command/";
     private const string Copy = "pc/copy/";
     private const string Graphics = "pc/graphics/";
@@ -54,6 +55,7 @@ public sealed partial class PcPages : IPageSource
         _ when After(path, Drive) is { } n => PhysicalDrives().Keyed(d => d.Name).PageOf(n, DrivePage),
         _ when After(path, Crash) is { } n => AllCrashes.PageOf(n, CrashPage),
         _ when After(path, Tool) is { } name => ToolPage(name),
+        _ when After(path, DriverKind) is { } kind => DriversOfKind(kind),
         _ when After(path, Driver) is { } n => AllDrivers.PageOf(n, DriverPage),
         _ when After(path, Command) is { } n => Diagnostics.CommandShadows.Keyed(c => c.Command).PageOf(n, CommandPage),
         _ when After(path, Copy) is { } id => CopyPage(id),

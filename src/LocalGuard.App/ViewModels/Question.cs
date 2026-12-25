@@ -1,9 +1,14 @@
 using LocalGuard.Core.Guide;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Reports;
 using LocalGuard.Core.Security;
 using LocalGuard.Platform;
 
 namespace LocalGuard.App.ViewModels;
+
+/// <summary>Things a question is about, each on its own line.</summary>
+/// <param name="Heading">Empty when the title of the question says it.</param>
+public sealed record QuestionList(string Heading, IReadOnlyList<TodoThing> Things);
 
 /// <summary>What a person reads before a change: what happens, what stays, what Windows will ask, and the way back.</summary>
 public sealed record Question
@@ -13,6 +18,7 @@ public sealed record Question
     /// <summary>What it is about, such as the name of an app. Empty when the title says it.</summary>
     public string Target { get; init; } = string.Empty;
     public required string WhatChanges { get; init; }
+    public IReadOnlyList<QuestionList> Lists { get; init; } = [];
     public required string Stays { get; init; }
 
     /// <summary>Whether Windows asks for permission, and how long it takes.</summary>

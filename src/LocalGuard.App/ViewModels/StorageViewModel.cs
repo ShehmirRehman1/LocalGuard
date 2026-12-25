@@ -2,6 +2,7 @@ using LocalGuard.App.Pages;
 using LocalGuard.Core.Guide;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Reports;
 using LocalGuard.Core.Storage;
 using LocalGuard.Platform;
 using LocalGuard.Platform.Universal;
@@ -73,7 +74,7 @@ public sealed class StorageViewModel(SafeCacheCleaner cleaner, LocalGuardDb db, 
         var size = ChosenMb > Nothing ? SizeText.OfMb(ChosenMb) : string.Empty;
         var isYes = await shell.Confirm(new Question
         {
-            Title = size.Length > 0 ? $"Clean {size}?" : "Clean now?", Target = string.Join(", ", places.Select(p => p.Category).Concat(windows.Select(w => w.Name))),
+            Title = size.Length > 0 ? $"Clean {size}?" : "Clean now?", Lists = [new QuestionList(string.Empty, [.. places.Select(p => new TodoThing(p.Category, string.Empty)), .. windows.Select(w => new TodoThing(w.Name, string.Empty))])],
             WhatChanges = "Deletes these temporary files. An app that is open keeps its own.",
             Stays = "Apps, documents, sign-ins, saved passwords and browsing history.",
             Permission = windows.Count > 0 ? "Windows asks for permission once. Takes 2 to 6 minutes." : "No permission needed. Takes less than a minute.",

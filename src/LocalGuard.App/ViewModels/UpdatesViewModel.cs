@@ -166,7 +166,7 @@ public sealed partial class UpdatesViewModel : IDisposable
             LastSummary = BuildBatchSummary(report, unconfirmed);
             if (report.SucceededCount > 0) LastSummary += await CleanUpAsync();
             await _shell.Rescan();
-            _shell.Notify(LastSummary, SeverityOf(report, unconfirmed));
+            _shell.NotifyAbout(LastSummary, SeverityOf(report, unconfirmed), Pages.UpdatesPages.Root);
         }
         catch (OperationCanceledException)
         {

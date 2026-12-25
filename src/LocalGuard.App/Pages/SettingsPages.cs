@@ -1,9 +1,10 @@
+using LocalGuard.App.Converters;
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Guide;
-using LocalGuard.Core.Licensing;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Planning;
 using LocalGuard.Core.Updates;
+using LocalGuard.Platform;
 
 namespace LocalGuard.App.Pages;
 
@@ -11,6 +12,7 @@ namespace LocalGuard.App.Pages;
 public sealed class SettingsPages : IPageSource
 {
     public const string Root = "settings";
+    private const string DataPath = "settings/data";
 
     private static readonly (UpdateScope Scope, string Text)[] Scopes = [(UpdateScope.Everything, "All updates"), (UpdateScope.SecurityOnly, "Only security")];
 
@@ -33,7 +35,8 @@ public sealed class SettingsPages : IPageSource
     {
         Root => Hub(),
         "settings/about" => About(),
-        "settings/license" => License(),
+        DataPath => Data(),
+        _ when path.StartsWith(DataPath + "/", StringComparison.Ordinal) => DataPart(path[(DataPath.Length + 1)..]),
         _ => _updates.Build(path)
     };
 
@@ -70,7 +73,8 @@ public sealed class SettingsPages : IPageSource
                     new SwitchRow("name", SettingNames.Anonymize, _settings.HidesPersonalDetails, on => _settings.HidesPersonalDetails = on),
                     new SwitchRow("technical", SettingNames.ExpandDetails, _settings.ShowsTechnicalDetails, on => _settings.ShowsTechnicalDetails = on),
                     Choice("keep", SettingNames.ScansKept, SettingsViewModel.ScansToKeep, _settings.RetentionCount, n => $"{n}", n => _settings.RetentionCount = n),
-                    new Row("about", TabNames.AboutLocalGuard) { Value = _own.Newer is { } newer ? $"{newer.LatestVersion} is ready" : AppVersionInfo.CurrentVersion, Tone = _own.Newer is null ? Tone.Quiet : Tone.Wait, Path = "settings/about" }
+                    new Row("about", TabNames.AboutLocalGuard) { Value = _own.Newer is { } newer ? $"{newer.LatestVersion} is ready" : AppVersionInfo.CurrentVersion, Tone = _own.Newer is null ? Tone.Quiet : Tone.Wait, Path = "settings/about" },
+                    new Row("data", TabNames.MyData) { Path = DataPath }
                 ])
             ]
         };
@@ -83,9 +87,7 @@ public sealed class SettingsPages : IPageSource
         groups.Add(new Group(string.Empty,
         [
             new SwitchRow("own", SettingNames.CheckOwnUpdates, _settings.CheckAppUpdatesOnOnlineScan, on => _settings.CheckAppUpdatesOnOnlineScan = on),
-            _shell.Web("versions", ButtonNames.WhatIsNewInLocalGuard, AppUpdateService.ReleasesPageUrl),
-            new Row("license", TabNames.License) { Value = NameOf(_settings.License), Path = "settings/license" },
-            _shell.Folder("data", ButtonNames.MyData, _settings.DataFolder)
+            _shell.Web("versions", ButtonNames.WhatIsNewInLocalGuard, AppUpdateService.ReleasesPageUrl)
         ]));
 
         var isBusy = _own.IsChecking || _own.IsInstalling;
@@ -96,32 +98,51 @@ public sealed class SettingsPages : IPageSource
         };
     }
 
-    private static string NameOf(LicenseEntitlement license) => license is { IsValid: true, Tier: not LicenseTier.Personal } ? $"{license.Tier}" : "Personal";
+    // ---- my data
 
-    private Page License()
+    /// <summary>What the folders and files are called there, what that means, and the page that shows what is in it.</summary>
+    private static readonly Dictionary<string, (string Name, PageIcon Icon)> KnownData = new(StringComparer.OrdinalIgnoreCase)
     {
-        var license = _settings.License;
-        if (license is { IsValid: true, Tier: not LicenseTier.Personal })
-        {
-            return new Page
-            {
-                Kind = PageKind.One, Icon = PageIcon.Key, Title = "Your license is active", Buttons = [new PageButton(ButtonNames.RemoveLicense, _settings.RemoveLicense, ButtonRole.Second)],
-                Groups =
-                [
-                    new Group(string.Empty,
-                    [
-                        PageParts.Fact("Kind", $"{license.Tier}"), PageParts.Fact("For", license.HolderName), PageParts.Fact("Until", license.ExpiresUtc is { } end ? Converters.Details.Day(end) : "No end"), PageParts.Fact("Number", license.LicenseId ?? "None")
-                    ])
-                ]
-            };
-        }
+        ["localguard.db"] = ("Scans, history and settings", PageIcon.Data),
+        ["reports"] = ("Reports", PageIcon.Text),
+        ["logs"] = ("Log", PageIcon.List),
+        ["advisories"] = ("List of known holes", PageIcon.Danger),
+        ["Removed"] = ("Leftovers that were moved aside", PageIcon.Leftovers),
+        ["Updates"] = ("Downloaded versions of LocalGuard", PageIcon.Update),
+        ["ipc"] = ("Messages to the helper that has permission", PageIcon.Permission),
+        ["tmp"] = ("Files in use for a moment", PageIcon.Time)
+    };
 
-        var problem = _settings.LicenseProblem.Length > 0 ? _settings.LicenseProblem : license.IsValid ? string.Empty : license.StatusMessage;
+    public void Opened(string path)
+    {
+        if (path == DataPath) _settings.ReadKept();
+    }
+
+    private Page Data()
+    {
+        var kept = _settings.Kept ?? [];
+        List<Group> groups = [];
+        groups.AddGroup(string.Empty, kept.Where(k => k.Files.Count > 0).OrderByDescending(k => k.Bytes).Select(k =>
+        {
+            var (name, icon) = KnownData.GetValueOrDefault(k.Name, (k.Name, PageIcon.Folder));
+            return new Row(k.Name, name) { Icon = icon, Value = SizeText.Of(k.Bytes), Path = $"{DataPath}/{k.Name}" };
+        }));
+        groups.Add(new Group(string.Empty, [_shell.Folder("folder", ButtonNames.OpenInstallFolder, _settings.DataFolder)]));
+        return new Page { Kind = PageKind.One, Icon = PageIcon.Data, Title = TabNames.MyData, Lead = _settings.Kept is null ? string.Empty : $"{SizeText.Of(kept.Sum(k => k.Bytes))} on this PC.", Groups = groups };
+    }
+
+    private Page DataPart(string name)
+    {
+        if (_settings.Kept?.FirstOrDefault(k => k.Name == name) is not { Files.Count: > 0 } kept) return PageParts.Gone("It is no longer there");
         return new Page
         {
-            Kind = PageKind.One, Icon = PageIcon.Key, Title = "Enter your license key", Lead = problem,
-            Buttons = license.LicenseId is null ? [] : [new PageButton(ButtonNames.RemoveLicense, _settings.RemoveLicense, ButtonRole.Second)],
-            Groups = [new Group(string.Empty, [new InputRow("key", "License key", _settings.LicenseKey, text => _settings.LicenseKey = text, new RowButton(ButtonNames.ActivateLicense, () => { _settings.ActivateLicense(); return Task.CompletedTask; }))]) { Footer = "LocalGuard works the same without one." }]
+            Kind = PageKind.One, Icon = PageIcon.Folder, Title = KnownData.TryGetValue(name, out var known) ? known.Name : name,
+            Groups = [new Group(string.Empty, kept.Files.Select((f, i) => new Row($"{i}", f.Name) { Value = $"{Details.When(f.WrittenUtc)}  {SizeText.Of(f.Bytes)}", Outside = name == "reports" ? () => Open(f.Path) : null }))]
         };
+    }
+
+    private void Open(string file)
+    {
+        if (!ShellLauncher.OpenLocalPath(file, _settings.DataFolder, mustBeDirectory: false, out var error)) _shell.Notify(error ?? "It could not be opened.", ToastSeverity.Warning);
     }
 }

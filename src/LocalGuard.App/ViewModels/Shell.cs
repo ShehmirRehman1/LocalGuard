@@ -20,6 +20,9 @@ public sealed record Shell
     /// <summary>A message in the corner of the window.</summary>
     public Action<string, ToastSeverity> Notify { get; init; } = (_, _) => { };
 
+    /// <summary>A message about a page, by its path. A click on it opens the page.</summary>
+    public Action<string, ToastSeverity, string> NotifyAbout { get; init; } = (_, _, _) => { };
+
     /// <summary>What the Scan button does.</summary>
     public Func<Task> Scan { get; init; } = () => Task.CompletedTask;
 

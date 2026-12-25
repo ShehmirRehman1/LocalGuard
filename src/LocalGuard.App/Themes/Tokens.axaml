@@ -14,7 +14,6 @@
   <Color x:Key="LgColorCard">#19191C</Color>
   <Color x:Key="LgColorElevated">#222226</Color>
   <Color x:Key="LgColorHover">#35353A</Color>
-  <Color x:Key="LgColorInput">#161618</Color>
   <Color x:Key="LgColorPopup">#232327</Color>
   <Color x:Key="LgColorBackdrop">#B8000000</Color>
   <Color x:Key="LgColorBorderSubtle">#2C2C30</Color>
@@ -40,7 +39,6 @@
   <SolidColorBrush x:Key="LgBgCard" Color="{StaticResource LgColorCard}" />
   <SolidColorBrush x:Key="LgBgElevated" Color="{StaticResource LgColorElevated}" />
   <SolidColorBrush x:Key="LgBgHover" Color="{StaticResource LgColorHover}" />
-  <SolidColorBrush x:Key="LgBgInput" Color="{StaticResource LgColorInput}" />
   <SolidColorBrush x:Key="LgBgBackdrop" Color="{StaticResource LgColorBackdrop}" />
 
   <!-- Canonical Text Brushes -->

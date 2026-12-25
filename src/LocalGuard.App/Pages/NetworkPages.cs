@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
 using LocalGuard.App.Converters;
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Guide;
@@ -16,6 +18,7 @@ public sealed partial class NetworkPages : IPageSource
 
     /// <summary>While this page or a page below it is open, the connections are looked at again and again.</summary>
     public const string Live = "network/live";
+    private const string AttackerList = "network/attackers/list";
     private const string OneProgram = Live + "/";
     private const string Door = "network/door/";
     private const string Device = "network/device/";
@@ -26,12 +29,14 @@ public sealed partial class NetworkPages : IPageSource
     private readonly NetworkViewModel _network;
     private readonly AppPictures _pictures;
     private readonly Shell _shell;
+    private readonly SearchField _attackerSearch;
     private readonly Func<string, IReadOnlyList<Group>> _problems;
 
     /// <param name="problems">The open problems of a part of the app, as on Home.</param>
     public NetworkPages(NetworkViewModel network, AppPictures pictures, Shell shell, Func<string, IReadOnlyList<Group>> problems)
     {
         (_network, _pictures, _shell, _problems) = (network, pictures, shell, problems);
+        _attackerSearch = new SearchField("Look up an address", () => Changed?.Invoke(this, EventArgs.Empty));
         network.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -50,6 +55,7 @@ public sealed partial class NetworkPages : IPageSource
     {
         Root => Hub(),
         "network/attackers" => Attackers(),
+        AttackerList => AllAttackers(),
         "network/public" => PublicLock(),
         "network/lookups" => Lookups(),
         "network/wifi" => ThisWifi(),
@@ -143,12 +149,13 @@ public sealed partial class NetworkPages : IPageSource
             groups.Add(new Group(string.Empty,
             [
                 PageParts.Fact("Blocked networks", state.Count.ToString("N0", CultureInfo.CurrentCulture)),
-                PageParts.Fact("List from", Details.Day(new DateTimeOffset(state.ListDate.ToDateTime(TimeOnly.MinValue))), state.IsOld(DateTimeOffset.UtcNow) ? Tone.Wait : Tone.Quiet)
+                PageParts.Fact("List from", Details.Day(new DateTimeOffset(state.ListDate.ToDateTime(TimeOnly.MinValue))), state.IsOld(DateTimeOffset.UtcNow) ? Tone.Wait : Tone.Quiet),
+                PageParts.Fact("Made by", "Spamhaus"),
+                new Row("list", "The whole list") { Path = AttackerList }
             ]));
         }
 
         groups.Add(WhatItDoes("Some parts of the internet belong to criminals. Windows lets nothing from there in, and lets no program here talk to them. It works while LocalGuard is closed."));
-        groups.Add(new Group("Who makes the list", [_shell.Web("maker", "Spamhaus", BadNetworkList.HomePage)]));
         return new Page
         {
             Kind = PageKind.One, Groups = groups, Icon = AreAttackersBlocked == true ? PageIcon.Protected : PageIcon.Block,
@@ -157,6 +164,26 @@ public sealed partial class NetworkPages : IPageSource
             Buttons = _shell.Buttons(state is null ? null : new PageButton(ButtonNames.UpdateDefender, _network.BlockAttackersAsync))
         };
     }
+
+    public void Opened(string path)
+    {
+        if (path == AttackerList) _network.ReadBlocked();
+    }
+
+    /// <summary>The networks as the firewall has them. An address can be looked up, because that is what a person has.</summary>
+    private Page AllAttackers()
+    {
+        var all = _network.Blocked;
+        var found = (all ?? []).Where(n => IPAddress.TryParse(_attackerSearch.Text?.Trim(), out var address) ? n.Contains(address) : _attackerSearch.Finds(n.ToString())).ToList();
+        return new Page
+        {
+            Kind = PageKind.Hub, Title = all is null ? TabNames.KnownAttackers : Words.Count(all.Count, "blocked network"), Lead = all is null ? "Reading…" : string.Empty, Search = _attackerSearch,
+            Groups = all is null ? [] : [new Group(string.Empty, found.Count == 0 ? [new TextRow("none", _attackerSearch.IsEmpty ? "The firewall has none." : "Not on the list.")] : found.Select((n, i) => new Row($"{i}", n.ToString()) { Value = SizeOf(n) }))]
+        };
+    }
+
+    /// <summary>Only for the old kind of address. The new kind has more than anybody can read.</summary>
+    private static string SizeOf(IPNetwork network) => network.BaseAddress.AddressFamily == AddressFamily.InterNetwork ? Words.Count(1 << Math.Min(30, 32 - network.PrefixLength), "address", "addresses") : string.Empty;
 
     private Page PublicLock()
     {

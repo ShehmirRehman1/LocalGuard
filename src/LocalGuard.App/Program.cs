@@ -193,7 +193,7 @@ internal static class Program
             var finalSnapshot = res.PostScanSnapshot ?? res.PreScanSnapshot;
             if (notify && !cts.IsCancellationRequested)
             {
-                var (shouldNotify, title, body) = LocalNotificationService.BuildNotificationSummary(finalSnapshot);
+                var (shouldNotify, title, body) = LocalNotificationService.BuildNotificationSummary(finalSnapshot, UpdatePlanner.ForThisPc(finalSnapshot, db));
                 if (shouldNotify)
                 {
                     var notifier = new LocalNotificationService(logger);
@@ -286,7 +286,7 @@ internal static class Program
 
             if (notifyOnIssues)
             {
-                var (shouldNotify, title, body) = LocalNotificationService.BuildNotificationSummary(snapshot);
+                var (shouldNotify, title, body) = LocalNotificationService.BuildNotificationSummary(snapshot, UpdatePlanner.ForThisPc(snapshot, db));
                 if (shouldNotify)
                 {
                     var notifier = new LocalNotificationService(logger);

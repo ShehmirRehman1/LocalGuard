@@ -88,7 +88,7 @@ public sealed class FixAllTests : IDisposable
         await Open(agrees: true)!.Command.ExecuteAsync(null);
 
         Assert.Null(_env.Db.GetProtectionUndo("plain-passwords"));
-        Assert.Contains(said, s => s.Contains("did not work", StringComparison.Ordinal));
+        Assert.Contains(said, s => s.Contains("1 other problem not fixed", StringComparison.Ordinal));
     }
 
     [Fact]

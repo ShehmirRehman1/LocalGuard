@@ -172,7 +172,7 @@ public sealed class AppsPagesTests : IDisposable
 
         Assert.True(button.IsDanger);
         await button.Command.ExecuteAsync(null);
-        Assert.Contains("Papyrus", _stage.Asked!.WhatChanges, StringComparison.Ordinal);
+        Assert.Contains(_stage.Asked!.Lists.SelectMany(l => l.Things), t => t.Name.Contains("Papyrus", StringComparison.Ordinal));
         Assert.NotNull(_stage.At("apps/all").Button(ButtonNames.Select));
     }
 

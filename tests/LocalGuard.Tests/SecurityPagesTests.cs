@@ -242,6 +242,28 @@ public sealed class SecurityPagesTests : IDisposable
     }
 
     [Fact]
+    public void WhatStarts_IsOneLineForEachMaker()
+    {
+        var scan = Scan();
+        scan.SecurityPosture.StartupEntries =
+        [
+            new StartupEntry { Name = "PaperAutoLaunch_0123456789ABCDEF0123456789ABCDEF", Command = "a.exe", Location = "Current user", Publisher = "Paper Inc.", IsAuthenticodeSigned = true },
+            new StartupEntry { Name = "Single", Command = "b.exe", Location = "Current user", Publisher = "Alone Ltd.", IsAuthenticodeSigned = true }, new StartupEntry { Name = "Nameless", Command = "c.exe", Location = "Current user" }
+        ];
+        scan.SecurityPosture.ThirdPartyServices = [new ServiceSecurityEntry { ServiceName = "paper", DisplayName = "Paper Updater (paper)", Publisher = "PAPER INC", IsAuthenticodeSigned = true }];
+        scan.SecurityPosture.ScheduledTasks = [];
+        _stage.Show(scan);
+        var page = _stage.At("security/start");
+
+        Assert.Equal(["Paper", "Single"], page.Groups[0].Visible.Select(r => r.Title)); // one program needs no line above it
+        Assert.Equal("2", page.Row("Paper")!.Value);
+        Assert.Equal("Nameless", Assert.Single(page.Groups.Single(g => g.Heading == "Maker unknown").Visible).Title);
+        var maker = _stage.Open("security/start", "Paper");
+        Assert.Equal(Opening.Here, maker.Opening);
+        Assert.Equal(["Apps: Paper Auto Launch", "Services: Paper Updater"], maker.Groups.Select(g => $"{g.Heading}: {string.Join(", ", g.Visible.Select(r => r.Title))}"));
+    }
+
+    [Fact]
     public void Search_LooksThroughAppsServicesAndTasks()
     {
         _stage.Show(Scan());

@@ -22,8 +22,6 @@ public sealed class SettingsPagesTests : IDisposable
         List<Page> pages = [.. PageCrawler.Crawl(stage.SettingsPages, "settings").Values];
         stage.OwnVersion = "9.0.0";
         await stage.OwnUpdate.CheckAsync();
-        stage.Settings.LicenseKey = stage.LicenseKey();
-        stage.Settings.ActivateLicense();
         pages.AddRange(PageCrawler.Crawl(stage.SettingsPages, "settings").Values);
         return pages;
     }).GetAwaiter().GetResult();
@@ -91,31 +89,26 @@ public sealed class SettingsPagesTests : IDisposable
     }
 
     [Fact]
-    public async Task ALicenseKey_IsCheckedHere_AndCanBeRemoved()
+    public async Task MyData_ShowsEverythingThatIsKept()
     {
-        var input = Assert.IsType<InputRow>(_stage.At("settings/license").Row("License key"));
-        input.Text = "wrong";
-        await input.Use.Command.ExecuteAsync(null);
-        Assert.Contains("not a key of LocalGuard", _stage.At("settings/license").Lead, StringComparison.Ordinal);
+        await File.WriteAllTextAsync(Path.Combine(Directory.CreateDirectory(Path.Combine(_stage.Dir, "reports")).FullName, "report.html"), new string('x', 2048), TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(_stage.Dir, "something.new"), "x", TestContext.Current.CancellationToken);
+        _stage.SettingsPages.Opened("settings/data");
+        var page = _stage.At("settings/data");
 
-        input.Text = _stage.LicenseKey();
-        await input.Use.Command.ExecuteAsync(null);
-        var page = _stage.At("settings/license");
-        Assert.Equal(("Your license is active", "Example Person"), (page.Title, page.Row("For")!.Value));
-        Assert.Equal("Pro", _stage.At("settings/about").Row(TabNames.License)!.Value);
-        Assert.Empty(_stage.Settings.LicenseKey);
-
-        await page.Button(ButtonNames.RemoveLicense)!.Command.ExecuteAsync(null);
-        Assert.Equal("Enter your license key", _stage.At("settings/license").Title);
-        Assert.Equal("Removed the license key", ActionNames.Of(_stage.Db.GetRecentAuditEvents(1)[0].Action));
+        Assert.Equal(PageKind.One, page.Kind);
+        Assert.NotNull(page.Row("Scans, history and settings"));
+        Assert.Equal("2 KB", page.Row("Reports")!.Value);
+        Assert.NotNull(page.Row("something.new")); // nothing is left out because LocalGuard does not know it
+        Assert.Equal(["report.html"], _stage.Open("settings/data", "Reports").Groups[0].Visible.Select(r => r.Title));
+        Assert.Contains("on this PC", page.Lead, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void TypingAKey_IsNotDisturbed_WhenThePageIsDescribedAgain()
+    public void WhatCanBeChosen_IsNeverHiddenBehindShowMore()
     {
-        var page = _stage.At("settings/license");
-        Assert.IsType<InputRow>(page.Row("License key")).Text = "LG1.half";
-        Assert.True(_stage.At("settings/license").LooksLike(page));
-        Assert.Equal("LG1.half", _stage.Settings.LicenseKey);
+        var page = _stage.At("settings");
+        page.Fit(300);
+        Assert.DoesNotContain(page.Groups, g => g.HasMore);
     }
 }

@@ -190,24 +190,24 @@ public sealed class Milestone4LongevityRollbackAndNotificationsTests
             MachineName = "TEST-PC",
             OverallStatus = HealthStatus.Healthy
         };
-        var (shouldNotifyHealthy, _, _) = LocalNotificationService.BuildNotificationSummary(healthy);
+        var (shouldNotifyHealthy, _, _) = LocalNotificationService.BuildNotificationSummary(healthy, null);
         Assert.False(shouldNotifyHealthy);
 
         var critical = new DeviceScanSnapshot
         {
             MachineName = "TEST-PC",
             OverallStatus = HealthStatus.Critical,
-            Findings = [new DiagnosticFinding { Severity = FindingSeverity.Critical, Title = "SMBv1 Enabled" }],
+            Findings = [new DiagnosticFinding { RuleId = "hardware.disk.critical.example", Severity = FindingSeverity.Critical, Title = "Drive is failing" }],
             Updates = new UpdateSummary
             {
                 PendingUpdates = [new PendingUpdateItem { Name = "Git", Id = "Git.Git", CurrentVersion = "2.48", AvailableVersion = "2.49", Source = "WinGet" }]
             }
         };
 
-        var (shouldNotifyCrit, title, body) = LocalNotificationService.BuildNotificationSummary(critical);
+        var (shouldNotifyCrit, title, body) = LocalNotificationService.BuildNotificationSummary(critical, null);
         Assert.True(shouldNotifyCrit);
         Assert.Equal("LocalGuard found something urgent", title);
-        Assert.Equal("1 urgent. 1 update is waiting. Open LocalGuard for details.", body);
+        Assert.Equal("2 problems. 1 update is waiting. Open LocalGuard for details.", body);
     }
 
     [Fact]

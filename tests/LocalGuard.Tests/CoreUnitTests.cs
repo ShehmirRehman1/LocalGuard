@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using LocalGuard.Core.Advisories;
 using LocalGuard.Core.Identity;
-using LocalGuard.Core.Licensing;
 using LocalGuard.Core.Lifecycle;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Planning;
@@ -157,54 +156,4 @@ public sealed class CoreUnitTests
         Assert.Contains(trends.Indicators, i => i.Metric == "Battery wear" && i.Direction == "Worse");
     }
 
-    [Fact]
-    public void OfflineLicenseService_VerifiesEcdsaSignatureAndRejectsTampering()
-    {
-        var dbPath = Path.Combine(Path.GetTempPath(), $"lg-lic-{Guid.NewGuid():N}.db");
-        try
-        {
-            using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-            var pubKey = ecdsa.ExportSubjectPublicKeyInfo();
-
-            var db = new LocalGuardDb(dbPath);
-            var svc = new OfflineLicenseService(db, pubKey);
-
-            Assert.Equal(LicenseTier.Personal, svc.GetCurrentEntitlement().Tier);
-            Assert.True(svc.HasFeature(ProductFeature.MultiDeviceManifestExport));
-
-            var token = OfflineLicenseService.SignPayload(new LicensePayload
-            {
-                LicenseId = "LIC-2026-001",
-                HolderName = "Jane Doe",
-                Tier = LicenseTier.Pro,
-                IssuedUtc = DateTimeOffset.UtcNow.AddDays(-1),
-                ExpiresUtc = DateTimeOffset.UtcNow.AddYears(1)
-            }, ecdsa);
-
-            var activated = svc.ActivateKey(token);
-            Assert.True(activated.IsValid);
-            Assert.Equal(LicenseTier.Pro, activated.Tier);
-            Assert.True(svc.HasFeature(ProductFeature.MultiDeviceManifestExport));
-
-            var tamperedResult = svc.ValidateKey(token[..^4] + "AAAA");
-            Assert.False(tamperedResult.IsValid);
-            Assert.Equal(LicenseTier.Personal, tamperedResult.Tier);
-
-            var expiredToken = OfflineLicenseService.SignPayload(new LicensePayload
-            {
-                LicenseId = "LIC-2025-OLD",
-                HolderName = "Jane Doe",
-                Tier = LicenseTier.Pro,
-                IssuedUtc = DateTimeOffset.UtcNow.AddYears(-2),
-                ExpiresUtc = DateTimeOffset.UtcNow.AddDays(-1)
-            }, ecdsa);
-            var expiredResult = svc.ValidateKey(expiredToken);
-            Assert.False(expiredResult.IsValid);
-            Assert.Equal(LicenseTier.Personal, expiredResult.Tier);
-        }
-        finally
-        {
-            try { if (File.Exists(dbPath)) File.Delete(dbPath); } catch { }
-        }
-    }
 }

@@ -116,7 +116,4 @@ public static class ButtonNames
     // Settings
     public const string CheckForUpdates = "Check for Updates";
     public const string WhatIsNewInLocalGuard = "Versions of LocalGuard";
-    public const string MyData = "My data";
-    public const string ActivateLicense = "Activate";
-    public const string RemoveLicense = "Remove Key";
 }

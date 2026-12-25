@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:LocalGuard.App.ViewModels"
+             xmlns:todo="using:LocalGuard.Core.Reports"
              x:Class="LocalGuard.App.Views.QuestionSheet"
              x:DataType="vm:Question"
              IsVisible="False">
@@ -14,6 +15,28 @@
           <StackPanel>
             <TextBlock Classes="lg-type-small" Text="{Binding Target}" MaxLines="2" TextTrimming="CharacterEllipsis" Margin="0,0,0,10" IsVisible="{Binding Target, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <TextBlock Classes="lg-type-answer" Text="{Binding WhatChanges}" />
+            <ItemsControl ItemsSource="{Binding Lists}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="vm:QuestionList">
+                  <Border Classes="lg-inner" Margin="0,14,0,0">
+                    <StackPanel Spacing="10">
+                      <TextBlock Classes="lg-type-legend" Text="{Binding Heading}" IsVisible="{Binding Heading, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      <ItemsControl ItemsSource="{Binding Things}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate DataType="todo:TodoThing">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
+                              <TextBlock Classes="lg-type-answer small" Text="{Binding Name}" />
+                              <TextBlock Grid.Column="1" Classes="lg-type-value" Text="{Binding Detail}" MaxWidth="260" TextWrapping="Wrap" />
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
             <Border Classes="lg-inner" Margin="0,24,0,0">
               <Grid ColumnDefinitions="Auto,*" ColumnSpacing="20" RowDefinitions="Auto,Auto,Auto" RowSpacing="14">
                 <TextBlock Classes="lg-type-legend top" Text="Stays" />

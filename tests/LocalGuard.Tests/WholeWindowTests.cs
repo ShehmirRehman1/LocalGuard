@@ -199,7 +199,7 @@ public sealed class WholeWindowTests
     [InlineData("activity/log")]
     [InlineData("settings")]
     [InlineData("settings/about")]
-    [InlineData("settings/license")]
+    [InlineData("settings/data")]
     public Task ActivityAndSettings_AreDrawn(string path) => Opened((window, env, settle) =>
     {
         ActivityPagesTests.Fill(env);

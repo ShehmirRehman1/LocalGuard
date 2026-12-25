@@ -444,7 +444,8 @@ public sealed class HoleFeedTests : IDisposable
         db.SetSetting("a", "b");
 
         Assert.Equal("b", db.GetSetting("a"));
-        Assert.Contains("older layout", db.LastRecoveryWarning, StringComparison.Ordinal);
+        Assert.Null(db.LastRecoveryWarning); // nothing broke, so nobody is alarmed. Activity has the record
+        Assert.Contains(db.GetRecentAuditEvents(5), a => a.Details.Contains("older layout", StringComparison.Ordinal));
         Assert.Empty(Directory.GetFiles(_dir, "*.bak"));
     }
 }

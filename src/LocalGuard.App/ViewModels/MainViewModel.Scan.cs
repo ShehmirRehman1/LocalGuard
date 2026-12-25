@@ -117,9 +117,9 @@ public sealed partial class MainViewModel
 
             _progress = null;
             ApplySnapshot(snapshot, diff);
-            var (text, severity) = Summarize(snapshot);
-            NotifyToast(text, severity);
-            if (_logger.LostLines > 0) NotifyToast($"The log is not complete. {_logger.LastProblem}", ToastSeverity.Warning);
+            var (text, severity) = Summarize(snapshot, Home.Problems.Count);
+            NotifyToast(text, severity, HomePages.Root);
+            if (_logger.LostLines > 0) NotifyToast($"The log is not complete. {_logger.LastProblem}", ToastSeverity.Warning, LogPath);
         }
         catch (OperationCanceledException)
         {
@@ -129,17 +129,18 @@ public sealed partial class MainViewModel
         catch (Exception ex)
         {
             _logger.Error("Scan", "Device scan failed", ex);
-            NotifyToast($"The scan did not work: {ex.Message}", ToastSeverity.Error);
+            NotifyToast($"The scan did not work: {ex.Message}", ToastSeverity.Error, LogPath);
         }
     }
 
     /// <summary>One sentence about the scan. It never says that all is well while checks are open.</summary>
-    internal static (string Text, ToastSeverity Severity) Summarize(DeviceScanSnapshot scan)
+    /// <param name="problems">How many Home lists, so both always say the same number.</param>
+    internal static (string Text, ToastSeverity Severity) Summarize(DeviceScanSnapshot scan, int problems)
     {
         var closed = scan.SecurityPosture.ClosedHoles.Where(h => h.ClosedUtc == scan.TimestampUtc && h.Outcome != HoleOutcome.ListCorrected).ToList();
-        var good = closed.Count == 0 ? string.Empty : $" {Words.Count(closed.Sum(h => h.CveIds.Count), "known hole is", "known holes are")} closed now: {string.Join(", ", closed.Select(h => h.ProductName))}.";
-        return scan.Findings.Count > 0
-            ? ($"{Words.Count(scan.Findings.Count, "thing needs", "things need")} a look.{good}", scan.OverallStatus == HealthStatus.Critical ? ToastSeverity.Error : ToastSeverity.Warning)
+        var good = closed.Count == 0 ? string.Empty : $" {Words.Count(closed.Sum(h => h.CveIds.Count), "known hole is", "known holes are")} closed now.";
+        return problems > 0
+            ? ($"{Words.Count(problems, "problem")}.{good}", scan.OverallStatus == HealthStatus.Critical ? ToastSeverity.Error : ToastSeverity.Warning)
             : scan.Coverage.IsComplete
                 ? ($"No problem found.{good}", ToastSeverity.Success)
                 : ($"No problem found in what could be checked. {scan.Coverage.Headline}{good}", ToastSeverity.Info);

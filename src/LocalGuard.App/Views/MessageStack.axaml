@@ -9,9 +9,10 @@
     <ItemsControl.ItemTemplate>
       <DataTemplate x:DataType="vm:ToastNotification">
         <Button Classes="lg-message" HorizontalAlignment="Center" Click="OnClick" AutomationProperties.Name="{Binding Message}" AutomationProperties.LiveSetting="Polite">
-          <Grid ColumnDefinitions="Auto,*">
+          <Grid ColumnDefinitions="Auto,*,Auto">
             <Image Width="26" Height="26" Margin="0,0,14,0" VerticalAlignment="Center" IsVisible="{Binding HasSign}" Source="{Binding Sign, Converter={x:Static conv:PictureConverter.Instance}}" />
             <TextBlock Grid.Column="1" Classes="lg-type-row" Text="{Binding Message}" TextWrapping="Wrap" MaxWidth="600" />
+            <LucideIcon Grid.Column="2" Kind="ChevronRight" Size="20" Foreground="{DynamicResource LgTextFaint}" Margin="18,0,-6,0" VerticalAlignment="Center" IsVisible="{Binding LeadsSomewhere}" />
           </Grid>
         </Button>
       </DataTemplate>

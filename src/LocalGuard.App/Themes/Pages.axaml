@@ -645,21 +645,8 @@
     <Setter Property="BorderThickness" Value="0" />
   </Style>
 
-  <Style Selector="TextBox.lg-row-input">
-    <Setter Property="Background" Value="{DynamicResource LgBgInput}" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="12" />
-    <Setter Property="MinHeight" Value="48" />
-    <Setter Property="Padding" Value="14,0" />
-    <Setter Property="FontSize" Value="{StaticResource LgTypeText}" />
-  </Style>
-  <Style Selector="TextBox.lg-row-input /template/ Border#PART_ContentPresenterBorder, TextBox.lg-row-input:pointerover /template/ Border#PART_ContentPresenterBorder">
-    <Setter Property="Background" Value="{DynamicResource LgBgInput}" />
-    <Setter Property="BorderThickness" Value="0" />
-  </Style>
-
   <!-- Where typing goes -->
-  <Style Selector="TextBox.lg-page-search:focus /template/ Border#PART_ContentPresenterBorder, TextBox.lg-row-input:focus /template/ Border#PART_ContentPresenterBorder">
+  <Style Selector="TextBox.lg-page-search:focus /template/ Border#PART_ContentPresenterBorder">
     <Setter Property="BorderBrush" Value="{DynamicResource LgFocus}" />
     <Setter Property="BorderThickness" Value="2" />
   </Style>

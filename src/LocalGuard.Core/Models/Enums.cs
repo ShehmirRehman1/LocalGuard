@@ -122,22 +122,6 @@ public enum PipelineStageStatus
     Cancelled = 6
 }
 
-public enum LicenseTier
-{
-    Personal = 0,
-    Pro = 1,
-    Team = 2
-}
-
-public enum ProductFeature
-{
-    CoreDiagnostics,
-    HtmlJsonReports,
-    ScheduledAutomation,
-    ComplianceExports,
-    MultiDeviceManifestExport
-}
-
 public enum PlanItemDisposition
 {
     WillUpdate = 0,

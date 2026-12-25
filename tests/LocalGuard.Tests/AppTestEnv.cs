@@ -7,7 +7,6 @@ using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Advisories;
 using LocalGuard.Core.Advisories.Feed;
-using LocalGuard.Core.Licensing;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
@@ -62,7 +61,6 @@ internal sealed class AppTestEnv : IDisposable
         Main = new MainViewModel(
             orchestrator,
             Db,
-            new OfflineLicenseService(Db),
             advisories,
             new SafeCacheCleaner(Db, () => [], NullLocalGuardLogger.Instance),
             new PathRepairService(Db, new FakeUserPath(), NullLocalGuardLogger.Instance),

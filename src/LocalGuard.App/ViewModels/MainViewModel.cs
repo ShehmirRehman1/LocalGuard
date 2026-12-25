@@ -12,7 +12,6 @@ using LocalGuard.Core.Concurrency;
 using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Diff;
 using LocalGuard.Core.Guide;
-using LocalGuard.Core.Licensing;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Planning;
@@ -81,7 +80,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public MainViewModel(
         DeviceScanOrchestrator orchestrator,
         LocalGuardDb db,
-        OfflineLicenseService licenseService,
         LocalAdvisoryService advisories,
         SafeCacheCleaner cacheCleaner,
         PathRepairService pathRepair,
@@ -141,7 +139,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Security = new SecurityViewModel(advisories, _db, _shell, ExecuteBrokerInternalAsync);
         Network = new NetworkViewModel(_db, _shell, networkTools ?? new NetworkTools(), ShowSettled);
         AppLists = new AppListsViewModel(_db, new SetupInstaller(_broker.ExecuteBatchAsync, (file, arguments, time, ct) => ProcessRunner.RunAsync(file, arguments, time, ct), ProcessRunner.PickUpNewPathFolders), _shell);
-        Settings = new SettingsViewModel(_db, licenseService, _shell, () => Updates.RebuildPlan());
+        Settings = new SettingsViewModel(_db, () => Updates.RebuildPlan());
         OwnUpdate = new OwnUpdateViewModel(_db, _appUpdateService, _shell, Settings.DataFolder) { IsWorking = () => Volatile.Read(ref _busyGate) != 0 };
         OwnUpdate.Changed += (_, _) => Home.OwnUpdate = OwnUpdate.Newer?.StatusMessage ?? string.Empty;
         Activity = new ActivityViewModel(_db);
@@ -218,9 +216,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    public void NotifyToast(string message, ToastSeverity severity)
+    /// <param name="path">The page it is about, which a click opens.</param>
+    public void NotifyToast(string message, ToastSeverity severity, string? path = null)
     {
-        if (!string.IsNullOrWhiteSpace(message)) ShowToast?.Invoke(new ToastNotification(message, severity));
+        if (!string.IsNullOrWhiteSpace(message)) ShowToast?.Invoke(new ToastNotification(message, severity, path));
     }
 
     private void DismissStorageWarning() => Home.StorageWarning = string.Empty;

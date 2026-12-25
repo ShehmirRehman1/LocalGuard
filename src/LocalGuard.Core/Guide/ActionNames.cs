@@ -44,8 +44,6 @@ public static class ActionNames
         ["CheckForAppUpdates"] = "Looked for a newer LocalGuard",
         ["LaunchVerifiedInstaller"] = "Started the update of LocalGuard",
         ["OwnUpdateFinished"] = "Updated LocalGuard",
-        ["ActivateLicenseOffline"] = "Checked a license key",
-        ["RemoveLicense"] = "Removed the license key",
 
         // By the administrator helper
         [nameof(BrokerActionId.DefenderUpdateSignatures)] = "Updated the virus list",

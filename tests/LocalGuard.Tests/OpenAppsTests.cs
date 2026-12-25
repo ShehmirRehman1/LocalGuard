@@ -121,13 +121,13 @@ public sealed class OpenAppsTests : IDisposable
         Assert.Equal(expected, MainViewModel.LooksOnlineAgain(always, wasOnline is { } online ? new DeviceScanSnapshot { Updates = { OnlineChecksPerformed = online } } : null));
 
     [Fact]
-    public async Task TheSummary_NamesChosenAppsThatStayedOld_ApartFromThoseNobodyChose()
+    public async Task TheSummary_CountsChosenAppsThatStayedOld_ApartFromThoseNobodyChose()
     {
         var plan = Plan("notes", "player");
         plan.Items.Add(new MaintenancePlanItem { Order = 9, Update = new PendingUpdateItem { Name = "later" }, Disposition = PlanItemDisposition.ExcludedByUser });
         var report = await Service(new FakeOpenApps(_events) { Open = { ["notes"] = false } }).ExecutePlanAsync(plan, safeguards: new UpdateSafeguards(CloseOpenApps: true), ct: TestContext.Current.CancellationToken);
 
-        Assert.EndsWith(": 1 updated, 1 not updated (notes), 1 left for later.", UpdatesViewModel.BuildBatchSummary(report, 0), StringComparison.Ordinal);
+        Assert.EndsWith(": 1 updated, 1 not updated, 1 left for later.", UpdatesViewModel.BuildBatchSummary(report, 0), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -302,7 +302,7 @@ public sealed class OpenAppsTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false, "They stay open")]
+    [InlineData(false, "Open apps stay open")]
     [InlineData(true, "Nothing is closed by force")]
     public async Task ThePersonIsToldWhichAppsAreOpen_BeforeAgreeing(bool close, string expected)
     {
@@ -316,7 +316,7 @@ public sealed class OpenAppsTests : IDisposable
 
         await page.UpdateAllAsync();
 
-        Assert.Contains("Open right now: notes.", asked!.WhatChanges, StringComparison.Ordinal);
+        Assert.Equal("notes", Assert.Single(asked!.Lists.Single(l => l.Heading == "Open right now").Things).Name);
         Assert.Contains(expected, asked.WhatChanges, StringComparison.Ordinal);
         Assert.Empty(_events);
         Assert.Equal(close, _db.GetCloseOpenAppsForUpdates());

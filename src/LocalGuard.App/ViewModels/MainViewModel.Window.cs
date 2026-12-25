@@ -122,6 +122,7 @@ public sealed partial class MainViewModel
         End = ReleaseBusy,
         Say = text => ActiveOperationText = text,
         Notify = (text, severity) => NotifyToast(text, severity),
+        NotifyAbout = (text, severity, path) => NotifyToast(text, severity, path),
         Scan = RunQuickLocalScanAsync,
         Rescan = RefreshScanAsync,
         LookOnline = RunOnlineUpdateScanAsync,

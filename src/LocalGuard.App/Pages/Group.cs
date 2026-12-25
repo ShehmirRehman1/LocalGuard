@@ -9,7 +9,6 @@ internal static class PageSizes
     public const double Row = 68;
     public const double BigRow = 78;
     public const double Bar = 98;
-    public const double Input = 76;
     public const double Heading = 60;
     public const double AroundRows = 10;
     public const double MoreButton = 63;
@@ -70,8 +69,8 @@ public sealed partial class Group : ObservableObject
     /// <summary>How many rows a person asked for with "Show more". 0 when nobody asked.</summary>
     internal int Asked { get; private set; }
 
-    // One hidden row is no reason for a click
-    internal bool CanBeShorter => Asked == 0 && _rows.Count > Least + 1;
+    /// <summary>One hidden row is no reason for a click. What can be chosen is never hidden, as a person would not know that it exists.</summary>
+    internal bool CanBeShorter => Asked == 0 && _rows.Count > Least + 1 && !_rows.Any(r => r is SwitchRow or ChoiceRow);
     public bool HasMore => Shown < _rows.Count;
     public string MoreText => $"Show {Math.Min(_rows.Count - Shown, AtOnce)} More";
     public IEnumerable<Row> Visible => _rows.Take(Shown);

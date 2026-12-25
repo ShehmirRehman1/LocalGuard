@@ -220,15 +220,3 @@ public sealed class BarRow(string id, IReadOnlyList<BarPart> parts) : Row(id, st
     public IReadOnlyList<BarPart> Parts { get; } = parts;
     internal override double Height => PageSizes.Bar;
 }
-
-/// <summary>A row to type into, with the button that uses what was typed.</summary>
-public sealed partial class InputRow(string id, string title, string text, Action<string> change, RowButton button) : Row(id, title)
-{
-    [ObservableProperty] private string _text = text;
-
-    /// <summary>What was typed is not compared, so a page that is described again does not disturb the typing.</summary>
-    public RowButton Use { get; } = button;
-    internal override double Height => PageSizes.Input;
-
-    partial void OnTextChanged(string value) => change(value ?? string.Empty);
-}

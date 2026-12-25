@@ -18,8 +18,7 @@ public sealed partial class NeedlessTextTests
         ["Reports contain your name and this PC's name."] = "Warns before something private is passed on. Only shown when they are not hidden.",
         ["Check Online sends package names to osv.dev."] = "Says what leaves the PC, before the click.",
         ["Calls, games and some websites can be missing."] = "Nobody shall think that the list is complete.",
-        ["Devices that sleep are missing."] = "Nobody shall think that the list is complete.",
-        ["LocalGuard works the same without one."] = "Nobody shall think that they have to buy a key."
+        ["Devices that sleep are missing."] = "Nobody shall think that the list is complete."
     };
 
     // These say how something is right now

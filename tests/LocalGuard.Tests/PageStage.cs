@@ -1,8 +1,8 @@
+using System.Net;
 using LocalGuard.App.Pages;
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Advisories;
-using LocalGuard.Core.Licensing;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
@@ -80,20 +80,18 @@ internal sealed class PageStage : IDisposable
     public OwnUpdateViewModel OwnUpdate { get; }
     public SettingsPages SettingsPages { get; }
     public string? Copied { get; private set; }
-    public byte[] LicensePublicKey { get; }
-    private readonly System.Security.Cryptography.ECDsa _licenseKey = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
     private readonly OwnReleases _releases;
     private readonly AppUpdateService _ownUpdates;
 
     public PageStage(Func<LocalGuardDb, string, UninstallService>? uninstaller = null, params IPackageManagerAdapter[] managers)
     {
-        Db = new LocalGuardDb(Path.Combine(Dir, "t.db"));
+        Db = new LocalGuardDb(Path.Combine(Dir, "localguard.db"));
         Db.SetUpdateWaitDays(0);
         Shell = new Shell
         {
             Confirm = spec => { Asked = spec; return Task.FromResult(Agrees); }, LookOnline = () => Do("online"), Scan = () => Do("scan"), TryBegin = () => !_isBusy && (_isBusy = true), End = () => _isBusy = false,
             Rescan = () => { Assert.True(_isBusy, "This scan runs without the lock, so something else can start next to it."); return Do("scan again"); }, Stop = () => Did.Add("stop"), Work = () => Work, ShowsTechnicalDetails = () => ShowsTechnicalDetails, OpenPage = path => Did.Add(path), OpenWindows = page => Did.Add($"windows {page.Address}"),
-            Notify = (text, _) => Did.Add(text), RunAsAdmin = (action, _, _) => { Did.Add($"{action}"); return Task.FromResult(new BrokerResult { Succeeded = true }); },
+            Notify = (text, _) => Did.Add(text), NotifyAbout = (text, _, _) => Did.Add(text), RunAsAdmin = (action, _, _) => { Did.Add($"{action}"); return Task.FromResult(new BrokerResult { Succeeded = true }); },
             RunManyAsAdmin = batch => { Batches.Add(batch); return Task.FromResult(new BrokerBatchResult { Succeeded = true, CompletedCount = batch.Steps.Count }); },
             OpenFile = _ => Task.FromResult(FileToOpen), SaveFile = (choice, content) => { Saved = content; return Task.FromResult<string?>($"{choice.Name}.{choice.Extension}"); }
         };
@@ -119,6 +117,7 @@ internal sealed class PageStage : IDisposable
         SecurityPages = new SecurityPages(Security, pictures, Shell, _ => Trouble, updates => { Did.Add($"update {string.Join(",", updates.Select(u => u.Id))}"); return Task.CompletedTask; });
         Network = new NetworkViewModel(Db, Shell, new NetworkTools
         {
+            ReadBlocked = () => [IPNetwork.Parse("192.0.2.0/24"), IPNetwork.Parse("198.51.100.0/24")],
             ReadTraffic = () => { Looks++; return NetworkPagesTests.Traffic(); }, ForgetWifi = name => { if (WhyNotForgotten is null) Forgotten.Add(name); return WhyNotForgotten; },
             FindNames = (addresses, _) => { AskedNames.AddRange(addresses); return Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>(StringComparer.Ordinal) { ["203.0.113.5"] = "chat.example.com" }); }
         }, scan => ShownAgain = scan);
@@ -126,8 +125,7 @@ internal sealed class PageStage : IDisposable
         Logger = new RotatingFileLogger(Path.Combine(Dir, "logs"));
         Activity = new ActivityViewModel(Db);
         Log = new LogViewModel(Logger);
-        LicensePublicKey = _licenseKey.ExportSubjectPublicKeyInfo();
-        Settings = new SettingsViewModel(Db, new OfflineLicenseService(Db, LicensePublicKey), Shell, () => Did.Add("plan"));
+        Settings = new SettingsViewModel(Db, () => Did.Add("plan"));
         Reports = new ReportsViewModel(Db, Logger, Shell, () => Settings.HidesPersonalDetails, text => { Copied = text; return Task.FromResult(true); }) { OpenPath = (path, _, _) => Did.Add($"open {Path.GetFileName(path)}") };
         ActivityPages = new ActivityPages(Activity, Reports, Log, Shell, () => Do("administrator"), () => Activity.Scan is { } scan ? [.. Core.Reports.TodoList.Build(scan, null).Items] : [], new UpdateHistoryPages(Updates, pictures, Shell));
         _releases = new OwnReleases(() => OwnVersion);
@@ -138,9 +136,6 @@ internal sealed class PageStage : IDisposable
 
     /// <summary>The newest version on the pretended page of LocalGuard.</summary>
     public string OwnVersion { get; set; } = "0.7.0";
-
-    public string LicenseKey(DateTimeOffset? end = null) =>
-        OfflineLicenseService.SignPayload(new LicensePayload { LicenseId = "L-1", HolderName = "Example Person", Tier = LicenseTier.Pro, ExpiresUtc = end }, _licenseKey);
 
     private Task Do(string what)
     {
@@ -174,7 +169,6 @@ internal sealed class PageStage : IDisposable
         Network.Dispose();
         _ownUpdates.Dispose();
         _releases.Dispose();
-        _licenseKey.Dispose();
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         Directory.Delete(Dir, recursive: true);
     }

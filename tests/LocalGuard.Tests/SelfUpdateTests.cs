@@ -5,7 +5,6 @@ using Avalonia.Controls;
 using LocalGuard.App.ViewModels;
 using LocalGuard.App.Views;
 using LocalGuard.Core.Advisories;
-using LocalGuard.Core.Licensing;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Storage;
 using LocalGuard.Core.Updates;

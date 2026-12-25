@@ -1,6 +1,7 @@
 using LocalGuard.Core.Guide;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Reports;
 using LocalGuard.Platform;
 
 namespace LocalGuard.App.ViewModels;
@@ -15,12 +16,13 @@ public sealed partial class UpdatesViewModel
         var one = updates.Count == 1 ? updates[0] : null;
         var admins = updates.Count(u => u.SuggestedBrokerAction.HasValue);
         var drivers = updates.Count(u => u.SuggestedBrokerAction == BrokerActionId.WindowsDriverInstall);
+        var open = await DescribeOpenAppsAsync(updates);
         return new Question
         {
             Title = one is null ? $"Update {updates.Count} apps?" : drivers == 1 ? $"Install {one.Name}?" : $"Update {one.Name}?",
-            Target = one is null ? string.Join(", ", updates.Take(6).Select(u => u.Name)) + (updates.Count > 6 ? $" and {updates.Count - 6} more" : string.Empty)
-                : drivers == 1 ? "Driver from Windows Update" : $"{one.CurrentVersion} → {one.AvailableVersion}",
-                WhatChanges = $"{(one is null ? "They get their new versions" : "It gets its new version")}, and LocalGuard checks that it arrived.{(RestorePointFirst && admins > 0 ? " A restore point is made first." : string.Empty)}{await DescribeOpenAppsAsync(updates)}{DescribeDriverChange(drivers)}{DescribeStartCheck()}",
+            Target = one is null ? string.Empty : drivers == 1 ? "Driver from Windows Update" : $"{one.CurrentVersion} → {one.AvailableVersion}",
+            Lists = [.. one is null ? [new QuestionList(string.Empty, [.. updates.Select(u => new TodoThing(u.Name, u.AvailableVersion))])] : Array.Empty<QuestionList>(), .. open.Lists],
+            WhatChanges = $"{(one is null ? "They get their new versions" : "It gets its new version")}, and LocalGuard checks that it arrived.{(RestorePointFirst && admins > 0 ? " A restore point is made first." : string.Empty)}{open.Text}{DescribeDriverChange(drivers)}{DescribeStartCheck()}",
             Stays = "Your files and settings stay as they are.",
             Permission = DescribeAdminNeed(admins, updates.Count),
             WindowsAsks = admins > 0 ? AdminPrompt.ForHelper() : null,
@@ -65,23 +67,22 @@ public sealed partial class UpdatesViewModel
     internal static ToastSeverity SeverityOf(BatchExecutionReport report, int unconfirmed) =>
         report.FailedCount > 0 || report.AlsoDone.Exists(s => !s.Succeeded) || report.SkippedCount > 0 || report.CancelledCount > 0 || unconfirmed > 0 || report.SafetyWarnings.Count > 0 || report.Items.Exists(i => i.NeedsRestart || i.NeedsReopen) ? ToastSeverity.Warning : ToastSeverity.Success;
 
+    /// <summary>Only counts. The list of the last updates below it has the names.</summary>
     internal static string BuildBatchSummary(BatchExecutionReport report, int unconfirmed)
     {
         var parts = new List<string>();
         if (report.Items.Count > 0) parts.Add($"{report.SucceededCount} updated");
         if (report.AlsoDone.Count(s => s.Succeeded) is > 0 and var changed) parts.Add($"{Words.Count(changed, "other problem")} fixed");
-        if (report.AlsoDone.Where(s => !s.Succeeded).Select(s => ActionNames.Of(s.Action.ToString())).ToList() is { Count: > 0 } notDone) parts.Add($"did not work: {string.Join(", ", notDone)}");
+        if (report.AlsoDone.Count(s => !s.Succeeded) is > 0 and var notDone) parts.Add($"{Words.Count(notDone, "other problem")} not fixed");
         if (unconfirmed > 0) parts.Add($"{unconfirmed} not confirmed");
-        var reopen = report.Items.Where(i => i.NeedsReopen).Select(i => i.Name).ToList();
-        if (reopen.Count > 0) parts.Add($"{reopen.Count} to close and open again ({string.Join(", ", reopen)})");
-        var restart = report.Items.Where(i => i.NeedsRestart).Select(i => i.Name).ToList();
-        if (restart.Count > 0) parts.Add($"{restart.Count} to finish by restarting the PC ({string.Join(", ", restart)})");
-        var wentBack = report.Items.Where(i => i.WentBack).Select(i => i.Name).ToList();
-        if (wentBack.Count > 0) parts.Add($"{wentBack.Count} did not start and got the old version back ({string.Join(", ", wentBack)})");
-        if (report.FailedCount > wentBack.Count) parts.Add($"{report.FailedCount - wentBack.Count} failed");
+        if (report.Items.Count(i => i.NeedsReopen) is > 0 and var reopen) parts.Add($"{reopen} to close and open again");
+        if (report.Items.Count(i => i.NeedsRestart) is > 0 and var restart) parts.Add($"{restart} to finish by restarting the PC");
+        var wentBack = report.Items.Count(i => i.WentBack);
+        if (wentBack > 0) parts.Add($"{wentBack} did not start and got the old version back");
+        if (report.FailedCount > wentBack) parts.Add($"{report.FailedCount - wentBack} failed");
         if (report.CancelledCount > 0) parts.Add($"{report.CancelledCount} canceled");
         if (report.DeferredCount > 0) parts.Add($"{report.DeferredCount} paused");
-        if (report.SkippedCount > 0) parts.Add($"{report.SkippedCount} not updated ({string.Join(", ", report.Items.Where(i => i.Outcome == "Skipped").Select(i => i.Name))})");
+        if (report.SkippedCount > 0) parts.Add($"{report.SkippedCount} not updated");
         if (report.LeftForLaterCount > 0) parts.Add($"{report.LeftForLaterCount} left for later");
         var summary = $"{Converters.Details.When(report.CompletedUtc)}: {string.Join(", ", parts)}.";
         return report.SafetyWarnings.Count > 0 ? $"{summary} {string.Join(" ", report.SafetyWarnings)}" : summary;

@@ -92,6 +92,19 @@ public sealed class NetworkCoreTests
     }
 
     [Fact]
+    public void The_blocked_networks_are_read_from_the_rules_as_people_write_them()
+    {
+        var rules = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [GuardRules.BadNetworksName("In", 1)] = "v2.33|Action=Block|Active=TRUE|Dir=In|RA4=192.0.2.0/255.255.255.0|RA4=198.51.100.0/24|RA6=2001:db8::/32|Name=x|",
+            [GuardRules.BadNetworksName("Out", 1)] = "v2.33|Action=Block|Active=TRUE|Dir=Out|RA4=192.0.2.0/255.255.255.0|Name=x|",
+            [GuardRules.BadNetworksName("In", 2)] = "v2.33|Action=Block|Active=TRUE|Dir=In|RA4=203.0.113.7|Name=x|",
+            ["{somebody-else}"] = "v2.33|Action=Block|Active=TRUE|Dir=In|RA4=10.0.0.0/8|Name=y|"
+        };
+        Assert.Equal(["192.0.2.0/24", "198.51.100.0/24", "2001:db8::/32", "203.0.113.7/32"], GuardRules.ReadBlockedNetworks(rules).Select(n => n.ToString()));
+    }
+
+    [Fact]
     public void The_note_on_the_rules_tells_how_many_networks_are_blocked_and_from_when_the_list_is()
     {
         var list = BadNetworkList.Read(ListOf(Many()), ListOf(Six), Now, out _)!;

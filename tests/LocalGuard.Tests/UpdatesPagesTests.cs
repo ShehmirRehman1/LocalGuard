@@ -109,7 +109,8 @@ public sealed class UpdatesPagesTests : IDisposable
         await _stage.At("updates").Button(ButtonNames.UpdateAll)!.Command.ExecuteAsync(null);
 
         Assert.Equal("Update 7 apps?", _stage.Asked!.Title);
-        Assert.DoesNotContain("Pinned", _stage.Asked.Target, StringComparison.Ordinal);
+        Assert.DoesNotContain(_stage.Asked.Lists[0].Things, t => t.Name.Contains("Pinned", StringComparison.Ordinal));
+        Assert.Equal(7, _stage.Asked.Lists[0].Things.Count);
         Assert.False(_stage.Updates.IsRunning);
     }
 
@@ -123,7 +124,8 @@ public sealed class UpdatesPagesTests : IDisposable
         foreach (var name in new[] { "Quiet", "Calm" }) ((TickRow)_stage.At("updates/winget").Row(name)!).IsTicked = true;
         await _stage.At("updates/winget").Buttons.Single(b => b.Text == "Update Selected (2)").Command.ExecuteAsync(null);
 
-        Assert.Equal(("Update 2 apps?", "Calm, Quiet"), (_stage.Asked!.Title, _stage.Asked.Target));
+        Assert.Equal("Update 2 apps?", _stage.Asked!.Title);
+        Assert.Equal(["Calm", "Quiet"], _stage.Asked.Lists.Single().Things.Select(t => t.Name));
         Assert.DoesNotContain(_stage.At("updates/winget").Groups[0].Visible, r => r is TickRow);
     }
 

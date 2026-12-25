@@ -83,10 +83,10 @@ public sealed class UpdateOutcomeTests : IDisposable
     }
 
     [Fact]
-    public void TheSummaryNamesWhatNeedsARestart()
+    public void TheSummaryCountsWhatNeedsARestart()
     {
         var report = new BatchExecutionReport { SucceededCount = 1, Items = [new BatchExecutionItem { Name = "Notes", Outcome = "Succeeded", NeedsRestart = true }] };
-        Assert.Contains("1 to finish by restarting the PC (Notes)", UpdatesViewModel.BuildBatchSummary(report, 0), StringComparison.Ordinal);
+        Assert.Contains("1 to finish by restarting the PC", UpdatesViewModel.BuildBatchSummary(report, 0), StringComparison.Ordinal);
     }
 
     private static BrokerBatchResult Done(BrokerBatchRequest request) => new()

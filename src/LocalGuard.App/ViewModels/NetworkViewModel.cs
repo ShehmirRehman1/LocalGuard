@@ -1,11 +1,14 @@
+using System.Net;
 using LocalGuard.App.Pages;
 using LocalGuard.Core.Guide;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Reports;
 using LocalGuard.Core.Network;
 using LocalGuard.Core.Rules;
 using LocalGuard.Core.Storage;
 using LocalGuard.Platform;
+using LocalGuard.Platform.Windows;
 using LocalGuard.Platform.Windows.Network;
 
 namespace LocalGuard.App.ViewModels;
@@ -15,6 +18,9 @@ public sealed record NetworkTools
 {
     public Func<IReadOnlyList<ProgramTraffic>> ReadTraffic { get; init; } = ConnectionReader.Read;
     public Func<IEnumerable<string>, CancellationToken, Task<IReadOnlyDictionary<string, string>>> FindNames { get; init; } = ConnectionReader.FindNamesAsync;
+
+    /// <summary>The networks of known attackers, as the firewall of Windows has them.</summary>
+    public Func<IReadOnlyList<IPNetwork>> ReadBlocked { get; init; } = () => OperatingSystem.IsWindows() ? GuardRules.ReadBlockedNetworks(new NetworkSettingsReader(new WindowsRegistryReader(NullLocalGuardLogger.Instance)).ReadFirewallRules()) : [];
 
     /// <summary>Says why when a Wi-Fi was not forgotten.</summary>
     public Func<string, string?> ForgetWifi { get; init; } = name =>
@@ -109,6 +115,32 @@ public sealed class NetworkViewModel(LocalGuardDb db, Shell shell, NetworkTools 
         Tell();
     }
 
+    /// <summary>Null until somebody opens the list.</summary>
+    public IReadOnlyList<IPNetwork>? Blocked { get; private set; }
+
+    /// <summary>The work of <see cref="ReadBlocked"/>.</summary>
+    internal Task ReadingBlocked { get; private set; } = Task.CompletedTask;
+
+    public void ReadBlocked()
+    {
+        if (ReadingBlocked.IsCompleted) ReadingBlocked = ReadBlockedAsync();
+    }
+
+    private async Task ReadBlockedAsync()
+    {
+        try
+        {
+            Blocked = await Task.Run(tools.ReadBlocked);
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            // Quiet: the message says it, and the page stays without a list
+            shell.Notify($"The list could not be read: {ex.Message}", ToastSeverity.Warning);
+        }
+
+        Tell();
+    }
+
     public async Task FindNamesAsync(string id)
     {
         var addresses = FindProgram(id)?.Talks.Select(t => t.Address).Where(a => !_names.ContainsKey(a)).ToList() ?? [];
@@ -162,7 +194,7 @@ public sealed class NetworkViewModel(LocalGuardDb db, Shell shell, NetworkTools 
         var isHere = wifis.Any(w => w.NetworkName == Now.Wifi?.NetworkName);
         if (!await shell.Confirm(new Question
             {
-                Title = wifis.Count == 1 ? "Forget this Wi-Fi?" : $"Forget {Words.Count(wifis.Count, "Wi-Fi")}?", Target = string.Join(", ", wifis.Select(w => w.NetworkName)),
+                Title = wifis.Count == 1 ? "Forget this Wi-Fi?" : $"Forget {Words.Count(wifis.Count, "Wi-Fi")}?", Lists = [new QuestionList(string.Empty, [.. wifis.Select(w => new TodoThing(w.NetworkName, string.Empty))])],
                 WhatChanges = $"Windows no longer joins {(wifis.Count == 1 ? "it" : "them")} by itself.{(isHere ? " You are using it now, so this PC goes offline." : string.Empty)}", Stays = "All other saved Wi-Fis.",
                 Permission = "No permission needed. Takes a second.", Undo = AppGuide.Entries.Single(e => e.Id == "ForgetWifi").Undo!, Verb = ButtonNames.ForgetWifi
             })) return;

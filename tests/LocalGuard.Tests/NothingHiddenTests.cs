@@ -46,8 +46,6 @@ public sealed class NothingHiddenTests
 
     private static readonly Dictionary<string, string> UnusedMembers = new(StringComparer.Ordinal)
     {
-        ["OfflineLicenseService.HasFeature"] = "Paid features are not switched on yet.",
-        ["OfflineLicenseService.SignPayload"] = "Makes licence keys. Only the seller and the tests need it.",
         ["ActionNames.IsKnown"] = "Lets the tests find an action without plain words.",
         ["ScanCheckCatalog.get_All"] = "Lets the tests compare the whole catalog with the scan."
     };

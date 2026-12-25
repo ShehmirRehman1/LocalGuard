@@ -118,13 +118,6 @@
       </Grid>
     </DataTemplate>
 
-    <DataTemplate DataType="p:InputRow">
-      <Grid Margin="14,14" ColumnDefinitions="*,Auto" ColumnSpacing="14">
-        <TextBox Classes="lg-row-input" Text="{Binding Text}" PlaceholderText="{Binding Title}" AutomationProperties.Name="{Binding Title}" />
-        <Button Grid.Column="1" Classes="lg-row-button" VerticalAlignment="Center" Content="{Binding Use.Text}" Command="{Binding Use.Command}" AutomationProperties.Name="{Binding Use.Text}" />
-      </Grid>
-    </DataTemplate>
-
     <DataTemplate DataType="p:BarRow">
       <StackPanel Margin="14,20" Spacing="18">
         <views:ShareBar Height="18" Parts="{Binding Parts}" AutomationProperties.Name="{Binding Title}" />

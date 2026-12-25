@@ -15,8 +15,11 @@ public enum ToastSeverity
     Error
 }
 
-public sealed record ToastNotification(string Message, ToastSeverity Severity)
+/// <param name="Path">The page it is about. A click on the message opens it.</param>
+public sealed record ToastNotification(string Message, ToastSeverity Severity, string? Path = null)
 {
+    public bool LeadsSomewhere => Path is not null;
+
     public Tone Sign => Severity switch
     {
         ToastSeverity.Success => Tone.Good,

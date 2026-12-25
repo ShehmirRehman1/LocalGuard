@@ -72,8 +72,8 @@ public static partial class AppGuide
             new(TabNames.EveryUpdate, "each", "What happens before and after each update."),
             new(TabNames.UpdateSources, "sources", "Which package managers updates may come from."),
             new(TabNames.Rules, "rules", "Apps that skip a version, stay at one or never update."),
-            new(TabNames.AboutLocalGuard, "about", "Its version, its own updates and where it keeps its data."),
-            new(TabNames.License, "license", "The license key.")
+            new(TabNames.AboutLocalGuard, "about", "Its version and its own updates."),
+            new(TabNames.MyData, "data", "Everything that LocalGuard keeps on this PC, with sizes and its folder.")
         ])
     ];
 

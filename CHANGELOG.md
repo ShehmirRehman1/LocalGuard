@@ -6,6 +6,31 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- **Fewer screens:** a click unfolds a thing where it is. Only a list opens as a page of its own, at most one below the menu.
+- **A problem is solved where it is shown:** what it is about and the button that solves it are right below it, instead of behind a button to another page.
+- **Updates by where they come from:** one list for each source this PC has, such as WinGet, npm or Windows. What LocalGuard cannot do alone is on the first page. Held back updates are one line for each reason.
+- **Each thing has one home:** choices about updates are only in *Settings*, updated apps and the way back only in *Activity*.
+- **On or off is a switch** everywhere. It springs back when the change did not happen.
+- **A scan shows its steps** and what each one found.
+- **What was checked can be read:** each check lists the things it looked at.
+- **All apps** are grouped by where they came from.
+- **What starts with Windows** is one line for each maker. Names lose their codes, such as "Google Chrome Auto Launch" instead of a name with 32 letters and digits.
+- **Drivers** are grouped by what they are for.
+- **Questions list names one below the other**, no longer in one sentence with commas.
+- **Messages lead somewhere:** a click opens the page they are about. The message after a scan and the Windows notification count the same problems as Home.
+- "Show More" appears only when the window is full, and never hides something that can be chosen.
+
+### Added
+- **My data:** *Settings > My data* shows everything LocalGuard keeps on this PC, with sizes.
+- **The list of known attackers** can be read in the app, and tells whether an address is on it.
+
+### Removed
+- **License key:** the app never needed one.
+
+### Fixed
+- A new version of LocalGuard with another database layout no longer says that scans were lost. *Activity* has the record.
+
 ## [1.0.0] — 2026-12-24
 
 ### Added

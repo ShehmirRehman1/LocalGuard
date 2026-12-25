@@ -1,7 +1,6 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Styling;
-using LocalGuard.Core.Licensing;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Planning;
 using LocalGuard.Core.Storage;
@@ -15,15 +14,12 @@ public sealed class SettingsViewModel
     public const int MostScans = 200;
 
     private readonly LocalGuardDb _db;
-    private readonly OfflineLicenseService _licenses;
-    private readonly Shell _shell;
     private readonly Action _planChanged;
 
     /// <param name="planChanged">A choice decides which updates are installed.</param>
-    public SettingsViewModel(LocalGuardDb db, OfflineLicenseService licenses, Shell shell, Action planChanged)
+    public SettingsViewModel(LocalGuardDb db, Action planChanged)
     {
-        (_db, _licenses, _shell, _planChanged) = (db, licenses, shell, planChanged);
-        License = licenses.GetCurrentEntitlement();
+        (_db, _planChanged) = (db, planChanged);
         if (Application.Current is { } app) app.RequestedThemeVariant = ThemeVariant.Dark;
     }
 
@@ -69,35 +65,13 @@ public sealed class SettingsViewModel
     }
 
     public string DataFolder => _db.Folder;
-    public LicenseEntitlement License { get; private set; }
 
-    /// <summary>What is typed right now.</summary>
-    public string LicenseKey { get; set; } = string.Empty;
+    /// <summary>What LocalGuard keeps on this PC. Null until somebody opens the page.</summary>
+    public IReadOnlyList<KeptData>? Kept { get; private set; }
 
-    /// <summary>Why the last key was not accepted, or empty.</summary>
-    public string LicenseProblem { get; private set; } = string.Empty;
-
-    public void ActivateLicense()
+    public void ReadKept()
     {
-        var result = _licenses.ActivateKey(LicenseKey ?? string.Empty);
-        LicenseProblem = result.IsValid ? string.Empty : result.StatusMessage;
-        License = _licenses.GetCurrentEntitlement();
-        if (result.IsValid) LicenseKey = string.Empty;
-        Remember("ActivateLicenseOffline", result.IsValid ? "Succeeded" : "Rejected", result.StatusMessage);
-    }
-
-    public void RemoveLicense()
-    {
-        _licenses.ClearLicense();
-        License = _licenses.GetCurrentEntitlement();
-        LicenseProblem = string.Empty;
-        Remember("RemoveLicense", "Succeeded", License.StatusMessage);
-    }
-
-    private void Remember(string action, string result, string details)
-    {
-        _db.AppendAudit(new AuditRecord { Source = "Licensing", Action = action, Target = "LocalGuard", Reason = "Chosen in the settings", Result = result, Details = details });
-        _shell.HistoryChanged();
+        Kept = KeptData.Read(_db.Folder);
         Tell();
     }
 

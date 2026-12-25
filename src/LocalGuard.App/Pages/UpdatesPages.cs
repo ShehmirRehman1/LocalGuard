@@ -80,6 +80,7 @@ public sealed partial class UpdatesPages : IPageSource
         var ready = _updates.Ready();
         var urgent = ready.Where(IsUrgent).ToList();
         List<Group> groups = [];
+        if (WithoutAnswer.Count > 1) groups.AddGroup("No answer", WithoutAnswer.Select(s => new Row($"none:{s}", s)));
         groups.AddGroup("Last updates", Results.Select(ResultRow), footer: _updates.LastSummary);
         groups.AddGroup("Crash since their update", Crashing.Select(c => new Row($"crash {c.Key}", c.Item.Name) { Picture = _pictures.For(c.Item.Name, null), Value = $"{Words.Count(c.Item.Crashes, "crash", "crashes")}", Path = Crash + c.Key }), Tone.Bad);
         groups.AddGroup("Fix now", urgent.Select(RowOf), Tone.Bad);
@@ -112,7 +113,7 @@ public sealed partial class UpdatesPages : IPageSource
         List<string> parts = [];
         if (ready.Count(i => _updates.HoleOf(i.Update) is not null) is > 0 and var holes) parts.Add(holes == 1 ? "1 closes a security hole." : $"{holes} close security holes.");
         if (_updates.Plan.Items.Count - ready.Count is > 0 and var held) parts.Add($"{held} more {(held == 1 ? "is" : "are")} held back.");
-        if (WithoutAnswer.Count > 0) parts.Add($"No answer from {string.Join(", ", WithoutAnswer)}.");
+        if (WithoutAnswer.Count > 0) parts.Add($"No answer from {(WithoutAnswer.Count == 1 ? WithoutAnswer[0] : Words.Count(WithoutAnswer.Count, "source"))}.");
         return string.Join(" ", parts);
     }
 

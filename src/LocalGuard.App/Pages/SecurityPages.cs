@@ -17,6 +17,7 @@ public sealed partial class SecurityPages : IPageSource
     private const string Hole = "security/hole/";
     private const string Closed = "security/closed/";
     private const string StartApp = "security/start/app/";
+    private const string StartMaker = "security/start/by/";
     private const string Service = "security/start/service/";
     private const string PlannedTask = "security/start/task/";
     private const string AddOn = "security/addon/";
@@ -74,6 +75,7 @@ public sealed partial class SecurityPages : IPageSource
         _ when After(path, Rule) is { } n => AttackRules.PageOf(n, RulePage),
         _ when After(path, Hole) is { } n => OpenHoles.PageOf(n, HolePage),
         _ when After(path, Closed) is { } n => GoneHoles.PageOf(n, ClosedPage),
+        _ when After(path, StartMaker) is { } maker => StartMakerPage(maker),
         _ when After(path, StartApp) is { } n => StartApps.PageOf(n, StartAppPage),
         _ when After(path, Service) is { } n => Services.PageOf(n, ServicePage),
         _ when After(path, PlannedTask) is { } n => Tasks.PageOf(n, TaskPage),

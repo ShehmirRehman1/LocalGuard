@@ -6,11 +6,14 @@ using LocalGuard.App.ViewModels;
 
 namespace LocalGuard.App.Views;
 
-/// <summary>Short messages at the bottom of the window. They go away by themselves or with a click.</summary>
+/// <summary>Short messages at the bottom of the window. They go away by themselves or with a click, which also opens the page they are about.</summary>
 public sealed partial class MessageStack : UserControl
 {
     private const int Most = 2;
     private readonly ObservableCollection<ToastNotification> _messages = [];
+
+    /// <summary>Opens the page that a message is about.</summary>
+    public Action<string>? OpenPage { get; set; }
 
     public MessageStack()
     {
@@ -32,7 +35,9 @@ public sealed partial class MessageStack : UserControl
 
     private void OnClick(object? sender, RoutedEventArgs e)
     {
-        if (sender is Button { DataContext: ToastNotification message }) Remove(message);
+        if (sender is not Button { DataContext: ToastNotification message }) return;
+        Remove(message);
+        if (message.Path is { } path) OpenPage?.Invoke(path);
     }
 
     // By reference, so the timer of an older message with the same words does not end a newer one

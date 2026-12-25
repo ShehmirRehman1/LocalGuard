@@ -80,7 +80,7 @@ public static class TabNames
     public const string UpdateSources = "Package managers";
     public const string Rules = "Apps with a rule";
     public const string AboutLocalGuard = "About LocalGuard";
-    public const string License = "License";
+    public const string MyData = "My data";
 }
 
 /// <summary>Switches and lists that have their name beside them.</summary>

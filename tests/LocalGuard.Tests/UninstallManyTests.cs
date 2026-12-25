@@ -76,9 +76,7 @@ public sealed class UninstallManyTests : IDisposable
         var question = Assert.Single(_asked);
         Assert.Equal("Uninstall 3 apps?", question.Title);
         Assert.True(question.IsDestructive);
-        Assert.Contains("Paint", question.WhatChanges, StringComparison.Ordinal);
-        Assert.Contains("Radio (shows its own window)", question.WhatChanges, StringComparison.Ordinal);
-        Assert.DoesNotContain("Notes (", question.WhatChanges, StringComparison.Ordinal);
+        Assert.Equal(["Notes: ", "Paint: ", "Radio: Shows its own window"], question.Lists.Single().Things.Select(t => $"{t.Name}: {t.Detail}").Order(StringComparer.Ordinal));
         // The one with a window comes first, so nobody has to wait for it
         Assert.Equal(["remove.exe", "unins000.exe /SILENT /SUPPRESSMSGBOXES /NORESTART", "unins000.exe /SILENT /SUPPRESSMSGBOXES /NORESTART"], _windows.Started);
         Assert.Equal(ToastSeverity.Success, _said[^1].Severity);
@@ -159,7 +157,7 @@ public sealed class UninstallManyTests : IDisposable
         _windows.Add("Odd", "cmd.exe /c del everything", null);
         await UninstallAsync(Install("Paint"), new InstalledApplication { Name = "Odd", PackageId = "Odd", Version = "1.0", Source = "WindowsRegistry" });
 
-        Assert.Contains("Not possible here: Odd", Assert.Single(_asked).WhatChanges, StringComparison.Ordinal);
+        Assert.Equal("Odd", Assert.Single(Assert.Single(_asked).Lists.Single(l => l.Heading == "Not possible here").Things).Name);
         Assert.Single(_windows.Started);
     }
 

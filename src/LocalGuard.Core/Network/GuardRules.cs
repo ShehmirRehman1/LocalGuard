@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Net;
+using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -49,6 +51,30 @@ public static partial class GuardRules
         }
 
         return new BadNetworksState(note.Count, note.Day);
+    }
+
+    /// <summary>Every network that the rules of LocalGuard block, in the order of the list.</summary>
+    /// <param name="rules">All firewall rules of Windows by name.</param>
+    public static IReadOnlyList<IPNetwork> ReadBlockedNetworks(IReadOnlyDictionary<string, string> rules)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        List<IPNetwork> networks = [];
+        for (var part = 1; rules.TryGetValue(BadNetworksName(Inwards, part), out var rule); part++)
+        {
+            networks.AddRange(rule.Split('|').Where(f => f.StartsWith("RA4=", StringComparison.Ordinal) || f.StartsWith("RA6=", StringComparison.Ordinal)).Select(f => NetworkOf(f[4..])).OfType<IPNetwork>());
+        }
+
+        return networks;
+    }
+
+    /// <summary>Windows writes "192.0.2.0/255.255.255.0", "192.0.2.0/24" or only an address.</summary>
+    private static IPNetwork? NetworkOf(string text)
+    {
+        if (IPNetwork.TryParse(text, out var network)) return network;
+        var parts = text.Split('/');
+        if (!IPAddress.TryParse(parts[0], out var address)) return null;
+        if (parts.Length == 1) return new IPNetwork(address, address.GetAddressBytes().Length * 8);
+        return IPAddress.TryParse(parts[1], out var mask) && IPNetwork.TryParse($"{address}/{mask.GetAddressBytes().Sum(b => BitOperations.PopCount(b))}", out network) ? network : null;
     }
 
     /// <summary>When the list was downloaded. The list itself can be some days older. Null while the list is not in use as a whole.</summary>

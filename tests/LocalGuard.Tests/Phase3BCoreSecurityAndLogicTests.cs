@@ -6,7 +6,6 @@ using System.Text.Json;
 using LocalGuard.Core.Advisories;
 using LocalGuard.Core.Diff;
 using LocalGuard.Core.Identity;
-using LocalGuard.Core.Licensing;
 using LocalGuard.Core.Lifecycle;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Manifests;
@@ -161,35 +160,6 @@ public sealed class Phase3BCoreSecurityAndLogicTests : IDisposable
         Assert.NotNull(CliCommandParser.Parse(["--only", "-v"]).ParseError);
         Assert.NotNull(CliCommandParser.Parse(["--unknown-flag"]).ParseError);
         Assert.NotNull(CliCommandParser.Parse(["stray"]).ParseError);
-    }
-
-    [Fact]
-    public void OfflineLicenseService_RejectsEmptyKeyAndDefaultsHolderName()
-    {
-        var dbPath = Path.Combine(_tempDir, "lic.db");
-        var db = new LocalGuardDb(dbPath);
-        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var pubSpki = ecdsa.ExportSubjectPublicKeyInfo();
-        var svc = new OfflineLicenseService(db, pubSpki);
-
-        Assert.False(svc.ValidateKey(null).IsValid);
-        Assert.False(svc.ValidateKey("   ").IsValid);
-        Assert.False(svc.ValidateKey("LG1.abc").IsValid);
-
-        var payload = JsonSerializer.SerializeToUtf8Bytes(new
-        {
-            licenseId = "LIC-001",
-            holderName = "",
-            tier = LicenseTier.Pro,
-            issuedUtc = DateTimeOffset.UtcNow
-        });
-        var sig = ecdsa.SignData(payload, HashAlgorithmName.SHA256);
-        var key = $"LG1.{Base64Url(payload)}.{Base64Url(sig)}";
-
-        var result = svc.ValidateKey(key);
-        Assert.True(result.IsValid);
-        Assert.Equal(LicenseTier.Pro, result.Tier);
-        Assert.Equal("Pro", result.HolderName);
     }
 
     [Fact]

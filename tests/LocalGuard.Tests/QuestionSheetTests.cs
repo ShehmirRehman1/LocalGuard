@@ -4,6 +4,7 @@ using Avalonia.Input;
 using LocalGuard.App.ViewModels;
 using LocalGuard.App.Views;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Reports;
 using Xunit;
 
 namespace LocalGuard.Tests;
@@ -32,6 +33,16 @@ public sealed class QuestionSheetTests
             Assert.All(new[] { question.Title, question.WhatChanges, question.Stays, question.Undo, question.Permission }, t => Assert.Contains(t, texts));
             Assert.Equal(["Cancel", question.Verb], WholeWindowTests.Seen<Button>(window).Where(b => b.IsEffectivelyEnabled).Select(b => b.Content));
         }
+    });
+
+    [Fact]
+    public Task WhatAQuestionIsAbout_IsAListWithOneLineForEachThing() => WholeWindowTests.Opened((window, env, settle) =>
+    {
+        _ = env.Main.Ask!(Harmless with { Lists = [new QuestionList("Open right now", [new TodoThing("Notes", "1.0 → 1.1"), new TodoThing("Player", string.Empty)])] });
+        settle();
+        WholeWindowTests.Picture(window, "q-list");
+        var texts = WholeWindowTests.Seen<TextBlock>(window).Select(t => t.Text).ToList();
+        Assert.All(new[] { "Open right now", "Notes", "1.0 → 1.1", "Player" }, t => Assert.Contains(t, texts));
     });
 
     [Fact]

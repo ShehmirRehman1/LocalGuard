@@ -20,6 +20,8 @@ public sealed partial class LocalGuardDb
     private volatile bool _initialized;
 
     public string DbPath { get; }
+
+    /// <summary>Why saved scans are gone although nobody wanted that. A new version of LocalGuard with another layout is not a reason to alarm anybody.</summary>
     public string? LastRecoveryWarning { get; private set; }
 
     public LocalGuardDb(string? dbPath = null)
@@ -51,27 +53,25 @@ public sealed partial class LocalGuardDb
     {
         if (_initialized) return;
 
-        string? recoveryWarning = null;
+        string? startedAgain = null;
         lock (_initLock)
         {
             if (_initialized) return;
 
             try
             {
-                if (!InitializeCore()) recoveryWarning = Recreate("The local database had an older layout, so it was deleted and a new one was started.");
+                if (!InitializeCore()) startedAgain = Recreate("The local database had an older layout, so it was deleted and a new one was started.");
             }
             catch (Exception ex) when (IsCorruptDatabaseException(ex))
             {
                 // Quiet: the warning goes to the log as soon as the new database is ready
-                recoveryWarning = Recreate("The local database was damaged, so it was deleted and a new one was started.");
+                LastRecoveryWarning = startedAgain = Recreate("The local database was damaged, so it was deleted and a new one was started.");
             }
-
-            LastRecoveryWarning = recoveryWarning;
 
             _initialized = true;
         }
 
-        if (!string.IsNullOrWhiteSpace(recoveryWarning))
+        if (!string.IsNullOrWhiteSpace(startedAgain))
         {
             AppendAudit(new AuditRecord
             {
@@ -81,7 +81,7 @@ public sealed partial class LocalGuardDb
                 Reason = "The saved history could not be used",
                 Result = "Recovered",
                 VerificationStatus = "Verified",
-                Details = recoveryWarning
+                Details = startedAgain
             });
         }
     }
@@ -333,17 +333,6 @@ public sealed partial class LocalGuardDb
         cmd.Parameters.AddWithValue("$key", key);
         cmd.Parameters.AddWithValue("$value", value);
         cmd.Parameters.AddWithValue("$ts", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
-        cmd.ExecuteNonQuery();
-    }
-
-    public void DeleteSetting(string key)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(key);
-        Initialize();
-        using var conn = OpenConnection();
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = "DELETE FROM app_settings WHERE key = $key;";
-        cmd.Parameters.AddWithValue("$key", key);
         cmd.ExecuteNonQuery();
     }
 

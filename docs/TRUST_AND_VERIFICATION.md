@@ -1,6 +1,6 @@
 # Trust, Verification & Audit Gates
 
-For a desktop utility that inspects your PC and requests administrator permission for repairs or updates, **trust must be verifiable — not assumed**. This document explains every static analyzer, banned-API rule, automated test gate, supply-chain check, outbound network domain, optional license verifier, and honest limitation in LocalGuard.
+For a desktop utility that inspects your PC and requests administrator permission for repairs or updates, **trust must be verifiable — not assumed**. This document explains every static analyzer, banned-API rule, automated test gate, supply-chain check, outbound network domain, and honest limitation in LocalGuard.
 
 ---
 
@@ -122,7 +122,7 @@ For notifications LocalGuard registers its name with Windows for this account on
 Which apps are in the list is decided by files in `data/advisories`: `products.json` is written by hand, `products-found.json` is made by `LocalGuard.FeedBuilder find-apps` from WinGet's public index and read by a person before it is committed, and `products-rejected.json` names wrong connections with the reason. The daily job never adds apps by itself.
 
 In addition:
-- **Safer website lookups:** after *Turn On* under *Network > Website lookups*, Windows asks Quad9 (`9.9.9.9`, `149.112.112.112`, `2620:fe::fe`, `2620:fe::9`, encrypted through `dns.quad9.net`) for the address of every website. Quad9 then sees these names. LocalGuard itself asks once for `quad9.net` as a test. Off by default. *Undo* puts back the servers from before.
+- **Safer website lookups:** after the switch *Safe website lookups* on the Network page is turned on, Windows asks Quad9 (`9.9.9.9`, `149.112.112.112`, `2620:fe::fe`, `2620:fe::9`, encrypted through `dns.quad9.net`) for the address of every website. Quad9 then sees these names. LocalGuard itself asks once for `quad9.net` as a test. Off by default. The same switch puts back the servers from before.
 - **Your own network:** only after *This is my network* is switched on, a scan asks the router and the devices in it (UPnP, and one empty message to each address nearby). These requests go through `RecordedHttp.CreateHomeClient`, which refuses every address outside of private networks. *Find Names* asks the lookup server of the PC for the names of the shown addresses.
 - **Local Package Managers / OS Updates:** Running *Check for Updates* or *Update Selected* invokes locally installed tools (`winget`, `choco`, `npm`, `pip`, Windows Update, etc.), which contact their own official repositories.
 - **Release dates:** `ReleaseDateLookup.cs` asks when a version came out, through `PackageRegistryHttpClient.cs` and the hosts above, and runs `winget show` for WinGet packages. It runs only during an online check, and not at all when waiting is set to 0 days.
@@ -144,17 +144,7 @@ All inventory snapshots, audit trails, SQLite history, and exported reports rema
 
 ---
 
-## 6. About `OfflineLicenseService` (Offline-Only Optional Tier Check)
-
-Reviewers inspecting [`src/LocalGuard.Core/Licensing/OfflineLicenseService.cs`](../src/LocalGuard.Core/Licensing/OfflineLicenseService.cs) will see a `LicenseTier` enum (`Personal`, `Pro`, `Team`) and an embedded Base64 key (`DefaultPublicKeySpkiBase64`). Here is exactly what it is:
-
-- **Free & Unrestricted by Default:** The `Personal` edition is active out of the box with **zero** feature locks, **zero** accounts, and **zero** sign-in prompts under the **GPL-3.0** license.
-- **100% Offline Public-Key Verification:** It checks optional `LG1.<payload>.<signature>` keys locally using an **ECDSA P-256 public verification key only** (no private signing key ships with the client).
-- **Zero Phone-Home:** It makes **zero** network calls and performs no license server activation or heartbeat.
-
----
-
-## 7. Honest Current Limitations
+## 6. Honest Current Limitations
 
 Transparency includes stating what is **not** yet complete:
 

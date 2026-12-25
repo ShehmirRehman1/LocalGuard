@@ -202,7 +202,7 @@ pwsh -NoProfile -File scripts/build-release.ps1 `
 
 | Project | Role |
 | :--- | :--- |
-| `src/LocalGuard.Core` | Domain models, deterministic rule engine, cross-manager identity resolver, secret redactor, SQLite store, snapshot diffing, offline ECDSA licensing, HTML/JSON/AI Brief exporters |
+| `src/LocalGuard.Core` | Domain models, deterministic rule engine, cross-manager identity resolver, secret redactor, SQLite store, snapshot diffing, HTML/JSON/AI Brief exporters |
 | `src/LocalGuard.Platform` | OS discovery & update providers (Windows; macOS and Linux are experimental), universal dev ecosystem adapters, and authenticated Broker client |
 | `src/LocalGuard.Broker` | On-demand least-privilege elevated helper enforcing strict allowlists & input validation |
 | `src/LocalGuard.App` | Native cross-platform Avalonia UI desktop app (always dark, built on Semi + Ursa + Lucide, MVVM, compiled bindings) |

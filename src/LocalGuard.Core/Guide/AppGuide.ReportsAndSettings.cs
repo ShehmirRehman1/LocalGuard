@@ -38,9 +38,6 @@ public static partial class AppGuide
         new("CheckForLocalGuard", ScreenNames.Settings, TabNames.AboutLocalGuard, ButtonNames.CheckForUpdates, "Asks GitHub whether a newer LocalGuard exists."),
         new("UpdateLocalGuard", ScreenNames.Settings, TabNames.AboutLocalGuard, ButtonNames.UpdateNow, "Appears when a newer LocalGuard exists. Downloads it, checks it, installs it and opens it again.", GuideEffect.Changes, GuideAdmin.Yes, "Older versions stay available on the GitHub page of LocalGuard."),
         new("CheckOwnUpdates", ScreenNames.Settings, TabNames.AboutLocalGuard, SettingNames.CheckOwnUpdates, "Online scans also ask GitHub for a newer LocalGuard.", GuideEffect.Changes, Undo: TurnItBack),
-        new("VersionsOfLocalGuard", ScreenNames.Settings, TabNames.AboutLocalGuard, ButtonNames.WhatIsNewInLocalGuard, "Opens the page about all versions in the browser."),
-        new("MyData", ScreenNames.Settings, TabNames.AboutLocalGuard, ButtonNames.MyData, "Opens the folder where LocalGuard keeps its data."),
-        new("ActivateLicense", ScreenNames.Settings, TabNames.License, ButtonNames.ActivateLicense, "Checks a license key on this PC, without internet.", GuideEffect.Changes, Undo: "Remove Key, at the same place."),
-        new("RemoveLicense", ScreenNames.Settings, TabNames.License, ButtonNames.RemoveLicense, "Removes the license key from this PC.", GuideEffect.Changes, Undo: "Type the key again.")
+        new("VersionsOfLocalGuard", ScreenNames.Settings, TabNames.AboutLocalGuard, ButtonNames.WhatIsNewInLocalGuard, "Opens the page about all versions in the browser.")
     ];
 }

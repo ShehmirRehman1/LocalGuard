@@ -6,7 +6,6 @@ using Avalonia.Threading;
 using LocalGuard.App.ViewModels;
 using LocalGuard.App.Views;
 using LocalGuard.Core.Advisories;
-using LocalGuard.Core.Licensing;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Storage;
 using LocalGuard.Core.Updates;
@@ -42,7 +41,6 @@ public partial class App : Application
             db.Initialize();
             return db;
         });
-        collection.AddSingleton<OfflineLicenseService>();
         collection.AddSingleton(sp =>
             new AppUpdateService(sp.GetRequiredService<ILocalGuardLogger>()));
         collection.AddSingleton(sp =>

@@ -29,7 +29,7 @@ public sealed class NotificationTests
     [Fact]
     public void WithoutAnOnlineCheck_UpdatesAreUnknown_NotZero()
     {
-        var (_, _, body) = LocalNotificationService.BuildNotificationSummary(Scan(online: false));
+        var (_, _, body) = LocalNotificationService.BuildNotificationSummary(Scan(online: false), null);
         Assert.Contains("Updates were not looked up", body, StringComparison.Ordinal);
         Assert.DoesNotContain("0", body, StringComparison.Ordinal);
     }
@@ -37,16 +37,25 @@ public sealed class NotificationTests
     [Fact]
     public void TheWordsAreForPeople()
     {
-        var (_, title, body) = LocalNotificationService.BuildNotificationSummary(Scan(online: true));
+        var (_, title, body) = LocalNotificationService.BuildNotificationSummary(Scan(online: true), null);
         Assert.Equal("LocalGuard found something to look at", title);
-        Assert.Equal("2 things to look at. No updates are waiting. Open LocalGuard for details.", body);
+        Assert.Equal("2 problems. No updates are waiting. Open LocalGuard for details.", body);
+    }
+
+    [Fact]
+    public void TheNumberIsTheOneOnHome()
+    {
+        var scan = HomePagesTests.Troubled();
+        var home = HomePagesTests.Make([]);
+        home.Show(scan, null);
+        Assert.StartsWith($"{home.Problems.Count} problems.", LocalNotificationService.BuildNotificationSummary(scan, null).Body, StringComparison.Ordinal);
     }
 
     private static DeviceScanSnapshot Scan(bool online) => new()
     {
         MachineName = "TEST-PC",
         OverallStatus = HealthStatus.AttentionRequired,
-        Findings = [new DiagnosticFinding { Severity = FindingSeverity.High }, new DiagnosticFinding { Severity = FindingSeverity.Medium }],
+        Findings = [new DiagnosticFinding { RuleId = "example.first", Title = "First", Severity = FindingSeverity.Medium }, new DiagnosticFinding { RuleId = "example.second", Title = "Second", Severity = FindingSeverity.Medium }],
         Updates = new UpdateSummary { OnlineChecksPerformed = online }
     };
 

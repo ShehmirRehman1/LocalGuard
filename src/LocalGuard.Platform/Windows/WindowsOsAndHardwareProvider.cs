@@ -710,7 +710,7 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
         try
         {
             using var searcher = new ManagementObjectSearcher(
-                "SELECT DeviceName, DriverProviderName, DriverVersion, DriverDate, IsSigned FROM Win32_PnPSignedDriver");
+                "SELECT DeviceName, DriverProviderName, DriverVersion, DriverDate, IsSigned, DeviceClass FROM Win32_PnPSignedDriver");
             using var results = searcher.Get();
             var list = new List<DriverInfo>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -735,6 +735,7 @@ public sealed class WindowsOsAndHardwareProvider(ILocalGuardLogger? logger = nul
                         Provider = provider,
                         Version = version,
                         DriverDate = dateText,
+                        DeviceClass = obj["DeviceClass"]?.ToString(),
                         IsSigned = isSigned,
                         AgeYears = ageYears
                     });

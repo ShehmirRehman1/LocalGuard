@@ -4,6 +4,7 @@ using LocalGuard.Core.Guide;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Manifests;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Reports;
 using LocalGuard.Core.Storage;
 using LocalGuard.Platform;
 using LocalGuard.Platform.Universal;
@@ -139,7 +140,8 @@ public sealed class AppListsViewModel(LocalGuardDb db, SetupInstaller installer,
         var asAdministrator = apps.Count(SetupInstaller.NeedsAdministrator);
         return new Question
         {
-            Title = apps.Count == 1 ? $"Install {apps[0].Name}?" : $"Install {apps.Count} apps?", Target = string.Join(", ", apps.Select(a => a.Id)), WhatChanges = "Installs the newest version of each. Only go on if you know these names. You accept the terms of their makers.", Stays = "Apps you already have, your files and your settings.",
+            Title = apps.Count == 1 ? $"Install {apps[0].Name}?" : $"Install {apps.Count} apps?", Lists = [new QuestionList(string.Empty, [.. apps.Select(a => new TodoThing(a.Id, SourceNames.Title(a.Source)))])],
+            WhatChanges = "Installs the newest version of each. Only go on if you know these names. You accept the terms of their makers.", Stays = "Apps you already have, your files and your settings.",
             Permission = asAdministrator == 0 ? "No permission needed." : $"Windows asks for permission once, for {asAdministrator} of them.",
             WindowsAsks = asAdministrator == 0 ? null : AdminPrompt.ForHelper(), Undo = $"Each app can be uninstalled under {ScreenNames.Apps}.", Verb = ButtonNames.InstallOne
         };

@@ -14,7 +14,13 @@ Calm, dark and in one column. A person sees what is wrong, why, and one button t
 - **Each kind of text has its own size.** Title 34, heading 22, row 18: a person sees the order without reading. More air between groups (28) than inside them.
 - **Two edges.** Titles and boxes start on one line, and switches, buttons, arrows and values end on one line.
 - **One main button per page.** It is white. Red is only for deleting. `Page` refuses a second main button.
-- **"Show More" only when the window is full.** `Page.Fit` shortens a list only when the page is higher than the window, only as far as needed, and never the last list, because it pushes nothing away. There are no fixed limits in the pages.
+- **"Show More" only when the window is full.** `Page.Fit` shortens a list only when the page is higher than the window, only as far as needed, never the last list, because it pushes nothing away, and never a list with switches or choices, because a person would not know that they exist. There are no fixed limits in the pages.
+- **At most one page below the menu.** A button never only leads to another page: what solves a problem is right below the problem.
+- **Each thing has one home.** Choices about updates are in Settings, what happened is in Activity. Another page may show the same thing, but not a second list of it.
+- **On or off is a switch.** A button does something once.
+- **Lists by what people know:** updates and apps by source, what starts with Windows by maker, drivers by use. A picture stands for a topic, so two topics do not share one.
+- **Names stand one below the other**, never in a sentence with commas. This is also true for questions (`QuestionList`).
+- **A message leads to its page.** What it counts is counted as on that page.
 - **Few words.** The name of a thing on the left, one short fact on the right. A small line below the name says what a thing is, where the name does not. Each fact once per page. The reason and the steps are on the page behind the row.
 - **Only facts below a title or a box.** A sentence that is the same on every PC helps nobody. It stays only when it warns before a loss.
 - **Honest.** "All good" and 100 points only when every check gave an answer. Unknown is said as unknown.

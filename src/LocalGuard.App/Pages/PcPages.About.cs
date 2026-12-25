@@ -1,6 +1,7 @@
 using LocalGuard.App.Converters;
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Guide;
+using LocalGuard.Core.Identity;
 using LocalGuard.Core.Models;
 
 namespace LocalGuard.App.Pages;
@@ -90,10 +91,19 @@ public sealed partial class PcPages
             groups.AddGroup("Saved copies", _pc.DriverCopies.Select(c => new Row(c.Id, PageParts.Ago(c.CreatedUtc)) { Icon = PageIcon.Archive, Value = c.DriverCount is { } count ? Words.Count(count, "driver") : "Not counted", Path = Copy + c.Id }));
             groups.AddGroup("Not signed", found.Where(d => d.Item.IsSigned == false).Select(DriverRow), Tone.Wait);
             groups.AddGroup("Older than 3 years, not from Microsoft", found.Where(d => d.Item is { IsAgingThirdPartyDriver: true, IsSigned: not false }).Select(DriverRow));
-            found.RemoveAll(d => d.Item.IsAgingThirdPartyDriver || d.Item.IsSigned == false);
+            found.RemoveAll(d => IsOdd(d.Item));
         }
 
-        groups.AddGroup(!_driverSearch.IsEmpty ? "Found" : groups.Exists(g => g.Heading != "Saved copies") ? "All others" : "All", found.Select(DriverRow), detail: $"{found.Count}");
+        if (_driverSearch.IsEmpty)
+        {
+            var kinds = found.GroupBy(d => DriverKinds.Of(d.Item.DeviceClass), StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal).ToList();
+            groups.AddGroup(groups.Exists(g => g.Heading != "Saved copies") ? "All others" : kinds.Count > 1 ? "By kind" : "All", kinds.Count == 1 ? found.Select(DriverRow) : kinds.Select(g => new Row(g.Key, g.Key) { Value = $"{g.Count()}", Path = DriverKind + g.Key }));
+        }
+        else
+        {
+            groups.AddGroup("Found", found.Select(DriverRow), detail: $"{found.Count}");
+        }
+
         if (all.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_pc.Scan, "HardwareInfo.Drivers", "Windows lists no driver.")]));
         else if (groups.Count == 0) groups.Add(new Group(string.Empty, [new TextRow("nothing", "No driver has this name.")]));
         return new Page
@@ -101,6 +111,15 @@ public sealed partial class PcPages
             Kind = PageKind.Hub, Title = all.Count > 0 ? Words.Count(all.Count, "driver") : TabNames.Drivers, Search = all.Count > 0 ? _driverSearch : null, Groups = groups,
             Lead = string.Empty, Buttons = _shell.Buttons(new PageButton(ButtonNames.BackupDrivers, _pc.SaveDriversAsync))
         };
+    }
+
+    /// <summary>Has its own place above the kinds.</summary>
+    private static bool IsOdd(DriverInfo driver) => driver.IsAgingThirdPartyDriver || driver.IsSigned == false;
+
+    private Page DriversOfKind(string kind)
+    {
+        var found = AllDrivers.Where(d => !IsOdd(d.Item) && DriverKinds.Of(d.Item.DeviceClass) == kind).ToList();
+        return found.Count == 0 ? PageParts.Gone("It is no longer there") : new Page { Kind = PageKind.One, Icon = PageIcon.Chip, Title = kind, Groups = [new Group(string.Empty, found.Select(DriverRow))] };
     }
 
     private static Row DriverRow((string Key, DriverInfo Item) driver) => new(driver.Key, driver.Item.DeviceName) { Value = driver.Item.Version, Path = Driver + driver.Key };

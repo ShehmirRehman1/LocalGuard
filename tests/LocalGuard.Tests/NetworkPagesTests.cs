@@ -131,6 +131,23 @@ public sealed class NetworkPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task The_list_of_attackers_can_be_read_and_asked_about_an_address()
+    {
+        Assert.Null(_stage.At("network/attackers").Row("The whole list")); // nothing is blocked, so there is no list here
+        _stage.Show(Protected());
+        var path = _stage.At("network/attackers").Row("The whole list")!.Path!;
+        _stage.NetworkPages.Opened(path);
+        await _stage.Network.ReadingBlocked;
+
+        var page = _stage.At(path);
+        Assert.Equal(("192.0.2.0/24", "256 addresses"), (page.Groups[0].Visible.First().Title, ((Row)page.Groups[0].Visible.First()).Value));
+        page.Search!.Text = "198.51.100.77"; // somebody has an address and wants to know
+        Assert.Equal(["198.51.100.0/24"], _stage.At(path).Groups[0].Visible.Select(r => r.Title));
+        page.Search.Text = "203.0.113.9";
+        Assert.Equal("Not on the list.", _stage.At(path).Groups[0].Visible.Single().Title);
+    }
+
+    [Fact]
     public async Task The_router_and_the_devices_are_only_shown_in_the_persons_own_network()
     {
         var scan = Scan();

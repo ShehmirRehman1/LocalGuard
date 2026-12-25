@@ -83,6 +83,9 @@ public sealed class DriverInfo
     public string Provider { get; set; } = string.Empty;
     public string Version { get; set; } = string.Empty;
     public string DriverDate { get; set; } = string.Empty;
+
+    /// <summary>The class that Windows gives the device, such as "DISPLAY".</summary>
+    public string? DeviceClass { get; set; }
     public bool? IsSigned { get; set; }
     public double? AgeYears { get; set; }
     public bool IsAgingThirdPartyDriver => AgeYears is >= 3.0 && !Provider.Contains("Microsoft", StringComparison.OrdinalIgnoreCase);

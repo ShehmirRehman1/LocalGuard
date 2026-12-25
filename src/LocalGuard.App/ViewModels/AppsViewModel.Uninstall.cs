@@ -4,6 +4,7 @@ using LocalGuard.App.Pages;
 using LocalGuard.Core.Abstractions;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Reports;
 using LocalGuard.Core.Uninstall;
 using LocalGuard.Platform;
 using LocalGuard.Platform.Adapters;
@@ -107,7 +108,7 @@ public sealed partial class AppsViewModel
 
         if (plan.Steps.Count == 0)
         {
-            _shell.Notify($"LocalGuard cannot uninstall this: {string.Join(", ", plan.NotPossible)}. Use Windows Settings → Installed apps.", ToastSeverity.Warning);
+            _shell.Notify($"LocalGuard cannot uninstall {(plan.NotPossible.Count == 1 ? plan.NotPossible[0] : $"these {plan.NotPossible.Count} apps")}. Use Windows Settings → Installed apps.", ToastSeverity.Warning);
             return;
         }
 
@@ -235,13 +236,16 @@ public sealed partial class AppsViewModel
 
     private static Question ManySpec(UninstallPlan plan)
     {
-        var names = plan.Steps.Select(s => s.ShowsWindow ? $"• {s.Name} (shows its own window)" : $"• {s.Name}");
-        var notPossible = plan.NotPossible.Count == 0 ? string.Empty : $"\nNot possible here: {string.Join(", ", plan.NotPossible)}.";
         return new Question
         {
             Title = plan.Steps.Count == 1 ? $"Uninstall {plan.Steps[0].Name}?" : $"Uninstall {plan.Steps.Count} apps?",
             Target = "One after the other, with their own uninstallers",
-            WhatChanges = $"{string.Join('\n', names)}\nThe others run without questions and use the standard answers of their makers. That can delete the settings of an app. To answer yourself, uninstall that app alone.{notPossible}",
+            WhatChanges = "Uninstallers without a window of their own use the standard answers of their makers. That can delete the settings of an app. To answer yourself, uninstall that app alone.",
+            Lists =
+            [
+                new QuestionList(string.Empty, [.. plan.Steps.Select(s => new TodoThing(s.Name, s.ShowsWindow ? "Shows its own window" : string.Empty))]),
+                .. plan.NotPossible.Count > 0 ? [new QuestionList("Not possible here", [.. plan.NotPossible.Select(name => new TodoThing(name, string.Empty))])] : Array.Empty<QuestionList>()
+            ],
             Stays = "All other apps. An app that is open is asked to close. If it stays open, it is not uninstalled.",
             Permission = "Windows may ask for permission for each app.",
             WindowsAsks = "Windows names the maker each time, if the maker signed the uninstaller. If you choose No, only that app stays.",

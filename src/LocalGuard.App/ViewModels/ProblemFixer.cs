@@ -39,15 +39,20 @@ public sealed class ProblemFixer(UpdatesViewModel updates, SecurityViewModel sec
 
     private async Task<Question> AskAsync(IReadOnlyList<TodoItem> problems, List<Step> steps, List<PendingUpdateItem> waiting)
     {
-        var mayBreak = steps.Where(s => s.Setting is not null).Select(s => $"{s.Setting!.Title}: {s.Setting.MayBreak}").ToList();
+        var mayBreak = steps.Where(s => s.Setting is not null).Select(s => new TodoThing($"{s.Setting!.Title}: {s.Setting.MayBreak}", string.Empty)).ToList();
         var hasDoors = steps.Exists(s => s.Order.Action == BrokerActionId.TurnOffFirewallRule);
         var isAdmin = steps.Count > 0 || waiting.Exists(u => u.SuggestedBrokerAction.HasValue);
+        (string Text, IReadOnlyList<QuestionList> Lists) open = waiting.Count > 0 ? await updates.DescribeOpenAppsAsync(waiting) : (string.Empty, []);
         return new Question
         {
             Title = $"Fix {problems.Count} problems?",
-            WhatChanges = string.Join('\n', problems.Select(p => $"• {p.Title}"))
-                + (mayBreak.Count > 0 ? $"\nWhat may stop working:\n{string.Join('\n', mayBreak)}" : string.Empty)
-                + (waiting.Count > 0 ? await updates.DescribeOpenAppsAsync(waiting) : string.Empty),
+            WhatChanges = $"LocalGuard solves them one after the other.{open.Text}",
+            Lists =
+            [
+                new QuestionList(string.Empty, [.. problems.Select(p => new TodoThing(p.Title, string.Empty))]),
+                .. mayBreak.Count > 0 ? [new QuestionList("What may stop working", mayBreak)] : Array.Empty<QuestionList>(),
+                .. open.Lists
+            ],
             Stays = "Your files, sign-ins and saved passwords.",
             Permission = isAdmin ? "Windows asks for permission once." : "No permission needed.",
             WindowsAsks = isAdmin ? AdminPrompt.ForHelper() : null,

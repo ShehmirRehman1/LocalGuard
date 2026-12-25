@@ -3,6 +3,8 @@ using System.Security;
 using System.Text;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Reports;
+using LocalGuard.Core.Planning;
 using LocalGuard.Core.Security;
 using Microsoft.Win32;
 
@@ -18,26 +20,20 @@ public sealed class LocalNotificationService(ILocalGuardLogger? logger = null, F
 {
     private readonly ILocalGuardLogger _logger = logger ?? NullLocalGuardLogger.Instance;
 
-    public static (bool ShouldNotify, string Title, string Body) BuildNotificationSummary(DeviceScanSnapshot snapshot)
+    /// <param name="plan">What LocalGuard would do with each update. Home uses it too, so both count the same problems.</param>
+    public static (bool ShouldNotify, string Title, string Body) BuildNotificationSummary(DeviceScanSnapshot snapshot, MaintenancePlan? plan)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
-
-        var criticalCount = snapshot.Findings.Count(f => f.Severity == FindingSeverity.Critical);
-        var highOrMedCount = snapshot.Findings.Count(f => f.Severity is FindingSeverity.High or FindingSeverity.Medium);
+        var problems = TodoList.Build(snapshot, plan).Items.Where(i => i.Urgency != TodoUrgency.NotChecked).ToList();
         var pendingUpdates = snapshot.Updates.PendingUpdates.Count;
+        if (problems.Count == 0 && pendingUpdates == 0) return (false, "LocalGuard found nothing to do", "No problems and no waiting updates.");
 
-        var shouldNotify = snapshot.OverallStatus is HealthStatus.Critical or HealthStatus.AttentionRequired ||
-                           pendingUpdates > 0;
-
-        if (!shouldNotify) return (false, "LocalGuard found nothing to do", "No problems and no waiting updates.");
-
-        var title = criticalCount > 0 ? "LocalGuard found something urgent"
+        var title = problems.Exists(p => p.Urgency == TodoUrgency.FixNow) ? "LocalGuard found something urgent"
             : pendingUpdates > 0 ? $"{Count(pendingUpdates, "update is", "updates are")} ready"
             : "LocalGuard found something to look at";
 
         List<string> found = [];
-        if (criticalCount > 0) found.Add($"{criticalCount} urgent.");
-        if (highOrMedCount > 0) found.Add($"{Count(highOrMedCount, "thing", "things")} to look at.");
+        if (problems.Count > 0) found.Add($"{Count(problems.Count, "problem", "problems")}.");
         found.Add(pendingUpdates > 0 ? $"{Count(pendingUpdates, "update is", "updates are")} waiting."
             : !snapshot.Updates.OnlineChecksPerformed ? "Updates were not looked up this time."
             : snapshot.Updates.FailedChecks.Count > 0 ? "Some sources gave no answer about updates."

@@ -49,6 +49,7 @@ public partial class MainWindow : UrsaWindow
         {
             _currentVm = vm;
             vm.Ask = ShowQuestionAsync;
+            Messages.OpenPage = path => vm.Navigate(path, null);
             vm.ShowToast = message => Dispatcher.UIThread.Post(() => Messages.Show(message));
             vm.Files = new FilePicker(this, text => vm.NotifyToast(text, ToastSeverity.Error));
             vm.PropertyChanged += OnViewModelPropertyChanged;
