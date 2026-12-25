@@ -1,3 +1,4 @@
+using Avalonia.Media;
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Guide;
@@ -23,6 +24,9 @@ public sealed record HomeActions
     public required Func<Task> UpdateLocalGuard { get; init; }
     public required Action ForgetWarning { get; init; }
     public required Func<bool> ShowsTechnicalDetails { get; init; }
+
+    /// <summary>The picture of an app by its name.</summary>
+    public Func<string, IImage?> PictureOf { get; init; } = _ => null;
 }
 
 /// <summary>What is running right now.</summary>
@@ -90,21 +94,13 @@ public sealed class HomePages(HomeActions actions) : IPageSource
 
     public static string PathOf(TodoItem item) => Problem + item.Id;
 
-    public static PageIcon IconOf(TodoItem item) => item.Icon switch
-    {
-        TodoIcon.Shield when item.Urgency == TodoUrgency.FixNow => PageIcon.Danger,
-        TodoIcon.Update => PageIcon.Update,
-        TodoIcon.Shield => PageIcon.Shield,
-        TodoIcon.Remove => PageIcon.Trash,
-        TodoIcon.Drive => PageIcon.Drive,
-        TodoIcon.Restart => PageIcon.Restart,
-        TodoIcon.Look => PageIcon.Look,
-        _ => PageIcon.List
-    };
+    /// <summary>The same topic has the same picture everywhere, however urgent it is.</summary>
+    public static PageIcon IconOf(TodoIcon topic) => Enum.Parse<PageIcon>(topic.ToString());
 
     private Page Home()
     {
         List<Group> groups = [.. ProblemGroups(Problems)];
+        groups.AddGroup("Not known yet", NotKnown.Select(RowOf));
         if (LocalGuardRows() is { Count: > 0 } own) groups.Add(new Group("LocalGuard", own));
         if (Problems.Count == 0 && _scan is { } scan) groups.Add(new Group(string.Empty, FactsOf(scan)));
 
@@ -114,7 +110,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
             Kind = PageKind.Home, Title = title, Lead = lead, Groups = groups,
             Score = new Score(_scan is null ? null : DeviceReportBuilder.ComputeHealthScore(_scan), ToneOfAll()),
             Buttons = HomeButtons(),
-            Hint = _work is null && _scan is not null && Problems.Count > 0 ? new Row("more", MoreText()) { Path = More } : null
+            Hint = _work is null && _scan is not null && Problems.Count > 0 ? new Row("more", MoreAbout) { Path = More } : null
         };
     }
 
@@ -140,12 +136,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
         : Problems.Count > 0 ? Tone.Wait
         : Tone.Good;
 
-    private string MoreText() => NotKnown.Count switch
-    {
-        0 => "More about this PC",
-        1 => "1 thing is not known yet",
-        var n => $"{n} things are not known yet"
-    };
+    private const string MoreAbout = "More about this PC";
 
     private List<Group> ProblemGroups(IReadOnlyList<TodoItem> problems)
     {
@@ -158,9 +149,11 @@ public sealed class HomePages(HomeActions actions) : IPageSource
     // Only what is urgent has its button right here. One more button on every row would hide which one matters
     private Row RowOf(TodoItem item) => new(item.Id, item.Title)
     {
-        Icon = IconOf(item), Path = PathOf(item), IsBig = item.Urgency == TodoUrgency.FixNow,
+        Icon = IconOf(item.Icon), Picture = PictureOf(item), Note = item.Version, Path = PathOf(item), IsBig = item.Urgency == TodoUrgency.FixNow,
         Button = item.Urgency == TodoUrgency.FixNow && FixFor(item) is { } fix ? new RowButton(fix.Verb, fix.Run) : null
     };
+
+    private IImage? PictureOf(TodoItem item) => item.AppName is { } app ? actions.PictureOf(app) : null;
 
     private List<Row> LocalGuardRows()
     {
@@ -173,14 +166,13 @@ public sealed class HomePages(HomeActions actions) : IPageSource
     private IEnumerable<Row> FactsOf(DeviceScanSnapshot scan)
     {
         yield return new Row("checks", ButtonNames.SeeEveryCheck) { Value = $"{scan.Coverage.Answered} of {scan.Coverage.Expected} done", Path = ActivityPages.ChecksPath };
-        yield return new Row("more", MoreText()) { Path = More };
+        yield return new Row("more", MoreAbout) { Path = More };
     }
 
     private Page MorePage()
     {
         List<Group> groups = [];
-        if (NotKnown.Count > 0) groups.Add(new Group("Not known yet", NotKnown.Select(RowOf)));
-        if (_todo.SmallHints.Count > 0) groups.Add(new Group("Small hints", Hints.Select(h => new Row(h.Key, h.Item.Title) { Path = Hint + h.Key })));
+        groups.AddGroup("Small hints", Hints.Select(h => new Row(h.Key, h.Item.Title) { Icon = IconOf(TodoList.IconFor(h.Item)), Path = Hint + h.Key }));
         if (_scan?.TrendReport is { } trends)
         {
             groups.Add(trends.Indicators.Count == 0
@@ -194,7 +186,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
             groups.Add(new Group(string.Empty, [new Row("checks", ButtonNames.SeeEveryCheck) { Icon = PageIcon.Checks, Value = $"{scan.Coverage.Answered} of {scan.Coverage.Expected} done", Path = ActivityPages.ChecksPath }]));
         }
 
-        return new Page { Kind = PageKind.Hub, Title = "More about this PC", Groups = groups };
+        return new Page { Kind = PageKind.Hub, Title = MoreAbout, Groups = groups };
     }
 
     private static IEnumerable<Row> StateOf(DeviceScanSnapshot scan)
@@ -220,12 +212,10 @@ public sealed class HomePages(HomeActions actions) : IPageSource
     {
         if (_todo.Items.FirstOrDefault(i => i.Id == id) is not { } item) return Solved();
         var fix = FixFor(item);
-        List<Group> groups = [];
-        if (id == "coverage.gaps") groups.Add(new Group("Not known yet", _scan!.Coverage.Gaps.Select(g => new TextRow(g.Id, $"{g.Title}: {g.Reason}"))));
-        var place = item.InWindows is null ? ElsewherePath(item.Place) : null;
-        var steps = item.InWindows?.Steps ?? (place is null ? item.Steps : TodoList.StepsAtThePlace(item));
-        if (fix is null && steps.Count > 0) groups.Add(new Group("What to do", steps.Select((step, i) => new TextRow($"{i}", step, steps.Count > 1 ? i + 1 : null))));
-        if (fix is null && item.Note.Length > 0) groups.Add(new Group("Good to know", [new TextRow("note", item.Note)]));
+        var (groups, buttons) = ThingsOf(id, item.Things, item.Updates);
+        var place = item.InWindows is null && buttons.Count == 0 && groups.Count == 0 ? ElsewherePath(item.Place) : null;
+        if (fix is null && buttons.Count == 0) groups.AddGroup("What to do", StepsOf(item, groups.Count > 0 || place is not null));
+        if (fix is null && item.Note.Length > 0) groups.Add(new Group("Good to know", [new TextRow("note", WithoutTheWay(item.Note, item.Place))]));
         if (actions.ShowsTechnicalDetails() && _scan?.Findings.Find(f => f.RuleId == id) is { } finding)
         {
             groups.AddGroup("Technical details", [PageParts.HowBad(finding.Severity), PageParts.Fact("Kind", finding.Category), .. finding.TechnicalDetails.Length > 0 ? [new TextRow("details", finding.TechnicalDetails)] : Array.Empty<Row>()]);
@@ -233,14 +223,41 @@ public sealed class HomePages(HomeActions actions) : IPageSource
 
         return new Page
         {
-            Kind = PageKind.One, Icon = IconOf(item), Title = item.Title, Lead = id == "coverage.gaps" ? item.Reason + "." : item.WhyInShort ?? item.Why, Groups = groups,
+            Kind = PageKind.One, Icon = IconOf(item.Icon), Picture = PictureOf(item), Title = item.Title, Lead = item.Why, Groups = groups,
             Buttons = _work is not null ? []
                 : fix is not null ? [new PageButton(fix.Verb, fix.Run)]
+                : buttons.Count > 0 ? buttons
                 : item.InWindows is { } help ? [new PageButton(ButtonNames.OpenInWindows, () => actions.OpenWindows(help.Page))]
-                : place is not null ? [new PageButton(item.Place!.Tab == TabNames.NeedYou ? "Open List" : $"Open {item.Place.Tab ?? item.Place.Screen}", () => Opened?.Invoke(place))]
+                : place is not null ? [new PageButton($"Open {item.Place!.Tab ?? item.Place.Screen}", () => Opened?.Invoke(place))]
                 : []
         };
     }
+
+    /// <summary>The things themselves with their buttons, as their part of the app shows them. Nobody has to go there for them.</summary>
+    private (List<Group> Groups, IReadOnlyList<PageButton> Buttons) ThingsOf(string id, IReadOnlyList<TodoThing> things, IReadOnlyList<PendingUpdateItem> updates)
+    {
+        if (About(id, updates) is { } there) return ([.. there.Groups], there.Buttons);
+        List<Group> groups = [];
+        groups.AddGroup(string.Empty, things.Select(PageParts.RowOf));
+        return (groups, []);
+    }
+
+    /// <summary>The reports need the way to the place. Here everything is already below the problem.</summary>
+    private static string WithoutTheWay(string text, GuidePlace? place)
+    {
+        var way = place is null ? null : new[] { $"Open {place.Text}. ", $"Open {place.Text} and " }.FirstOrDefault(w => text.StartsWith(w, StringComparison.Ordinal));
+        return way is null ? text : char.ToUpperInvariant(text[way.Length]) + text[(way.Length + 1)..];
+    }
+
+    /// <param name="isAtThePlace">What the steps lead to is already here, or one button away.</param>
+    private static IEnumerable<Row> StepsOf(TodoItem item, bool isAtThePlace)
+    {
+        var steps = item.InWindows?.Steps ?? (isAtThePlace ? TodoList.StepsAtThePlace(item) : item.Steps);
+        return steps.Select((step, i) => new TextRow($"{i}", step, steps.Count > 1 ? i + 1 : null));
+    }
+
+    /// <summary>What another part of the app shows about a problem, or null.</summary>
+    public Func<string, IReadOnlyList<PendingUpdateItem>, Page?> About { get; set; } = (_, _) => null;
 
     /// <summary>A button on a page leads to another part of the app.</summary>
     public Action<string>? Opened { get; set; }
@@ -250,13 +267,9 @@ public sealed class HomePages(HomeActions actions) : IPageSource
     private Page HintPage(string key)
     {
         if (Hints.FirstOrDefault(h => h.Key == key).Item is not { } hint) return Solved();
-        var place = ElsewherePath(FindingPlaces.For(hint, _scan!.SecurityPosture));
-        return new Page
-        {
-            Kind = PageKind.One, Icon = PageIcon.Look, Title = hint.Title, Lead = hint.PlainSummary,
-            Groups = hint.Recommendation.Length == 0 ? [] : [new Group("What to do", [new TextRow("do", hint.Recommendation)])],
-            Buttons = place is null ? [] : [new PageButton("Show Me", () => Opened?.Invoke(place))]
-        };
+        var (groups, buttons) = ThingsOf(hint.RuleId, TodoThings.Of(hint, _scan!), []);
+        if (buttons.Count == 0 && hint.Recommendation.Length > 0) groups.Add(new Group("What to do", [new TextRow("do", WithoutTheWay(hint.Recommendation, FindingPlaces.For(hint, _scan!.SecurityPosture)))]));
+        return new Page { Kind = PageKind.One, Icon = IconOf(TodoList.IconFor(hint)), Title = hint.Title, Lead = hint.PlainSummary, Groups = groups, Buttons = _work is null ? buttons : [] };
     }
 
     private Page WarningPage() => new()
@@ -272,7 +285,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
         if (item.Id == "updates.unknown") return new Fix(ButtonNames.LookForUpdates, actions.LookOnline);
         if (item.Id == "coverage.gaps") return item.Place?.Entry?.Id == "ProbeFirmware" ? new Fix("Allow", () => actions.Run(BrokerActionId.CollectPrivilegedHardwareProbe, null, item.Title)) : new Fix(ButtonNames.ScanPc, actions.Scan);
 
-        if (item.Updates.Count > 0) return new Fix(ButtonNames.Update, () => actions.Update(item.Updates));
+        if (item.Updates.Count > 0) return new Fix(item.Updates.Count == 1 ? ButtonNames.Update : ButtonNames.UpdateAll, () => actions.Update(item.Updates));
         if (item.Place?.Entry?.Id == "RestartPc") return new Fix(ButtonNames.RestartPc, actions.Restart);
         if (item.Place?.Entry?.Actions is [BrokerActionId.WindowsUpdateInstall or BrokerActionId.CreateRestorePoint]) return new Fix(Question.VerbOf(item.Place.Entry.Actions[0]), () => actions.Run(item.Place.Entry.Actions[0], null, item.Title));
 

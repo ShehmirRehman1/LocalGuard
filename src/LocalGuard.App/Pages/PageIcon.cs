@@ -36,6 +36,8 @@ public enum PageIcon
     Permission,
     Network,
     Startup,
+    Puzzle,
+    Power,
     Apps,
     Store,
     Film,

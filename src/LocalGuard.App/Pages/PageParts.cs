@@ -1,6 +1,7 @@
 using LocalGuard.Core.Guide;
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Reports;
 
 namespace LocalGuard.App.Pages;
 
@@ -42,13 +43,32 @@ internal static class PageParts
     public static Row Fact(string title, string value, Tone tone = Tone.Quiet) => new(title, title) { Value = value, Tone = tone };
 
     /// <summary>Opens a page on the internet. Says so when that is not possible.</summary>
-    public static Row Web(this Shell shell, string id, string title, string url) => new(id, title)
+    public static Row Web(this Shell shell, string id, string title, string url, string value = "", Tone tone = Tone.Quiet) => new(id, title)
     {
+        Value = value, Tone = tone,
         Outside = () =>
         {
             if (!ShellLauncher.OpenHttpsUrl(url, out var error)) shell.Notify(error ?? "This page could not be opened.", ToastSeverity.Info);
         }
     };
+
+    /// <summary>The known holes one by one, those used in attacks first. A click opens the public record about it.</summary>
+    public static void AddHoles(this List<Group> groups, Shell shell, VulnerabilityAdvisoryMatch hole) =>
+        groups.AddGroup("Known holes", TodoThings.Of(hole).Select(h => RecordOf(h.Name) is { } record
+            ? shell.Web(h.Name, h.Name, record, h.Detail, h.Detail.Length > 0 ? Tone.Bad : Tone.Quiet)
+            : new Row(h.Name, h.Name) { Value = h.Detail }), detail: hole.CveIds.Count > 1 ? $"{hole.CveIds.Count}" : string.Empty);
+
+    private static string? RecordOf(string id) =>
+        id.StartsWith("CVE-", StringComparison.OrdinalIgnoreCase) ? $"https://www.cve.org/CVERecord?id={Uri.EscapeDataString(id)}"
+        : id.StartsWith("GHSA-", StringComparison.OrdinalIgnoreCase) ? $"https://github.com/advisories/{Uri.EscapeDataString(id)}" : null;
+
+    /// <summary>Some lists of a page, to show them where the problem is.</summary>
+    public static Page Only(this Page page, params string[] headings) => new() { Kind = PageKind.One, Title = page.Title, Buttons = page.Buttons, Groups = [.. page.Groups.Where(g => headings.Contains(g.Heading, StringComparer.Ordinal))] };
+
+    public static Page WithoutButtons(this Page page) => new() { Kind = page.Kind, Title = page.Title, Groups = page.Groups };
+
+    /// <summary>The things of a problem that no part of the app has rows for.</summary>
+    public static Row RowOf(TodoThing thing, int index) => thing.Detail.Length > 40 ? new TextRow($"{index}", $"{thing.Name}: {thing.Detail}") : new Row($"{index}", thing.Name) { Value = thing.Detail };
 
     /// <summary>Opens a folder of this PC in Explorer. Says so when that is not possible.</summary>
     public static Row Folder(this Shell shell, string id, string title, string folder) => new(id, title)

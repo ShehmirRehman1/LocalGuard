@@ -65,11 +65,11 @@ Windows does the blocking, so it works while LocalGuard is closed. LocalGuard ha
 | Safer website lookups with Quad9, encrypted where Windows can do it. Goes back by itself when there is no answer, and with Undo | Tested, not tried on a real PC yet |
 | Programs that are online now and where they are connected, renewed every 3 seconds while the page is open | Reading works live |
 | Cut one program off from the network, and give it back | Tested, not tried on a real PC yet |
-| Doors in the firewall, with those of programs that are gone and new ones. Close them, and open them again under Leftovers | Reading works live. Turning rules off and on is proven live |
+| Firewall permissions, with those of programs that are gone and new ones. Remove them, and bring them back under Leftovers | Reading works live. Turning rules off and on is proven live |
 | Lock of the Wi-Fi, a copy without a password nearby, a weaker lock or another router than before | Reading works live, noticing changes is tested |
 | Saved Wi-Fis without a password, and forgetting them | Reading works live, forgetting is tested |
 | Who finds websites for this PC, detours of web traffic (proxy), and a finding when either changes | Reading works live |
-| Doors in the router that devices opened by themselves (UPnP), its maker and model. Only in your own network | Tested, finding the router works live |
+| What the router lets in from the internet, opened by devices themselves (UPnP), its maker and model. Only in your own network | Tested, finding the router works live |
 | Devices in your network with their maker, and a finding for a new one. Only in your own network | Tested |
 | Programs that wait for connections, and changed web addresses (hosts file) | Tested |
 

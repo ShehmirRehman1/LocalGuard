@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using LocalGuard.App.Pages;
 using LocalGuard.Core.Logging;
 using LocalGuard.Platform.Universal;

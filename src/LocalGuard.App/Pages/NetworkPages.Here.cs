@@ -47,17 +47,17 @@ public sealed partial class NetworkPages
     private Page Router()
     {
         if (!WasScanned) return Unknown(PageIcon.Router, TabNames.YourRouter);
-        if (Now.Current is not { IsOwn: true } here) return OnlyInYourOwn(PageIcon.Router, TabNames.YourRouter, "LocalGuard then asks the router which doors to the internet are open. Leave it off in networks of others.");
-        if (Now.Router is not { } router) return new Page { Kind = PageKind.One, Icon = PageIcon.Router, Title = TabNames.YourRouter, Lead = _shell.Lead("It did not answer, so its doors are not known."), Groups = [new Group(string.Empty, [PageParts.Fact("Address", here.RouterAddress), OwnSwitch()])] };
+        if (Now.Current is not { IsOwn: true } here) return OnlyInYourOwn(PageIcon.Router, TabNames.YourRouter, "LocalGuard then asks the router what is open to the internet. Leave it off in networks of others.");
+        if (Now.Router is not { } router) return new Page { Kind = PageKind.One, Icon = PageIcon.Router, Title = TabNames.YourRouter, Lead = _shell.Lead("It did not answer, so nobody knows what is open."), Groups = [new Group(string.Empty, [PageParts.Fact("Address", here.RouterAddress), OwnSwitch()])] };
 
         List<Group> groups = [];
         groups.AddGroup("Attackers look for these", router.Doors.Where(d => d.IsRisky).Select(DoorRow), Tone.Bad);
         groups.AddGroup("Open to the internet", router.Doors.Where(d => !d.IsRisky).Select(DoorRow));
-        if (router.Doors.Count == 0) groups.Add(new Group("Open to the internet", [new TextRow("none", router.OpensDoorsByItself ? "No device has opened a door." : "The router does not say. Programs cannot open doors by themselves, which is the safer setting.")]));
+        if (router.Doors.Count == 0) groups.Add(new Group("Open to the internet", [new TextRow("none", router.OpensDoorsByItself ? "No device has opened anything." : "The router does not say. Programs cannot open anything by themselves, which is the safer setting.")]));
         groups.Add(new Group(string.Empty,
         [
             PageParts.Fact("Made by", router.Maker.Length > 0 ? router.Maker : NotKnown), PageParts.Fact("Model", router.Model.Length > 0 ? router.Model : NotKnown), PageParts.Fact("Address", here.RouterAddress),
-            PageParts.Fact("Programs can open doors", router.OpensDoorsByItself ? "Yes" : "No"), OwnSwitch()
+            PageParts.Fact("Programs can open more", router.OpensDoorsByItself ? "Yes" : "No"), OwnSwitch()
         ]));
         return new Page { Kind = PageKind.One, Icon = PageIcon.Router, Title = router.DeviceName.Length > 0 ? router.DeviceName : TabNames.YourRouter, Groups = groups, Lead = _shell.Lead(string.Empty) };
 

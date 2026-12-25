@@ -54,7 +54,7 @@ public sealed class ProblemFixer(UpdatesViewModel updates, SecurityViewModel sec
             Undo = string.Join(' ', new[]
             {
                 mayBreak.Count > 0 ? "Each protection has Undo on its page." : null,
-                hasDoors ? $"{AppGuide.PlaceOf(ScreenNames.Apps, TabNames.Leftovers)} opens a door again." : null,
+                hasDoors ? $"{AppGuide.PlaceOf(ScreenNames.Apps, TabNames.Leftovers)} brings a firewall permission back." : null,
                 waiting.Count > 0 ? $"{AppGuide.PlaceOf(ScreenNames.Updates, TabNames.InstalledLately)} puts an old version back where that is possible." : null
             }.Concat(steps.Where(s => s.Setting is null && s.Order.Action != BrokerActionId.TurnOffFirewallRule).Select(s => AppGuide.UndoOf(s.Order.Action)).Where(u => u?.StartsWith("Not needed", StringComparison.Ordinal) == false)).OfType<string>()),
             Verb = ButtonNames.FixAll
@@ -62,7 +62,7 @@ public sealed class ProblemFixer(UpdatesViewModel updates, SecurityViewModel sec
     }
 
     private static List<Step> StepsFor(TodoItem item, DeviceScanSnapshot scan) => item.Id == "network.doors.gone"
-        ? [.. NetworkViewModel.StepsFor(scan.Network.Doors.Where(d => d.IsGone)).Select((s, i) => new Step(new BrokerBatchStep { StepId = $"fix:{item.Id}:{i}", Action = s.Action, TargetId = s.Target, DisplayName = $"Door of {s.Name}", Reason = "Fix All on Home" }, null, null))]
+        ? [.. NetworkViewModel.StepsFor(scan.Network.Doors.Where(d => d.IsGone)).Select((s, i) => new Step(new BrokerBatchStep { StepId = $"fix:{item.Id}:{i}", Action = s.Action, TargetId = s.Target, DisplayName = $"Firewall permission of {s.Name}", Reason = "Fix All on Home" }, null, null))]
         : StepFor(item, scan) is { } step ? [step] : [];
 
     private static Step? StepFor(TodoItem item, DeviceScanSnapshot scan)

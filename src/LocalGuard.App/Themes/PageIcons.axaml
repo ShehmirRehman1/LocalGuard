@@ -48,6 +48,36 @@
     </DrawingGroup>
   </DrawingImage>
 
+  <DrawingImage x:Key="LgIconPuzzle">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#c79bff" Offset="0" /><GradientStop Color="#8450d6" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M17 24h9.500a5.500 5.500 0 1 1 9 0H45v9.500a5.500 5.500 0 1 1 0 9V52H17z" Brush="#fff" />
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="LgIconPower">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,64,64" RadiusX="15" RadiusY="15" /></GeometryDrawing.Geometry>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#ffb45e" Offset="0" /><GradientStop Color="#d9771b" Offset="1" /></LinearGradientBrush>
+          </GeometryDrawing.Brush>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M32 14v17M22 21a15.500 15.500 0 1 0 20 0">
+          <GeometryDrawing.Pen><Pen Brush="#fff" Thickness="5" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
   <!-- The same drawing as Assets/LocalGuard.ico -->
   <DrawingImage x:Key="LgIconLogo">
     <DrawingGroup>

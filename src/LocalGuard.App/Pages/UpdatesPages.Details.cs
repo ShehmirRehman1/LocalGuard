@@ -24,6 +24,7 @@ public sealed partial class UpdatesPages
             new Group(string.Empty, [RuleRow(update.Name, update.Source, update.Id, update.CurrentVersion, update.AvailableVersion)])
         ];
         if (update.HasNewerByFreshInstall) groups.Insert(1, new Group("Good to know", [new TextRow("newer", $"Version {update.FreshInstallVersion} exists too, but it cannot replace the installed one. To get it, uninstall the app first, then install it again.")]));
+        if (hole is not null) groups.AddHoles(_shell, hole);
         groups.AddGroup("More", LinksOf(update));
 
         var isBusy = _updates.Doing.TryGetValue(key, out var doing);

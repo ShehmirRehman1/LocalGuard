@@ -111,7 +111,7 @@ LocalGuard is not signed with a paid certificate yet, so Windows does not know i
 <summary><strong>Does it replace my antivirus?</strong></summary>
 <br />
 
-No. It works next to Microsoft Defender or another antivirus. An antivirus looks for bad files. LocalGuard closes the ways they get in: old versions, protections that are off, and open doors in the network.
+No. It works next to Microsoft Defender or another antivirus. An antivirus looks for bad files. LocalGuard closes the ways they get in: old versions, protections that are off, and old firewall permissions.
 
 </details>
 

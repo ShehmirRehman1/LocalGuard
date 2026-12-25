@@ -80,13 +80,13 @@ public sealed partial class NetworkPages
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_network.Scan, "Network.Doors", "The firewall lets nobody reach a program.")]));
         return new Page
         {
-            Kind = PageKind.Hub, Title = all.Count > 0 ? Words.Count(all.Count, "open door") : TabNames.OpenDoors, Groups = groups,
+            Kind = PageKind.Hub, Title = all.Count > 0 ? Words.Count(all.Count, "firewall permission") : TabNames.OpenDoors, Groups = groups,
             Lead = _shell.Lead(all.Count == 0 ? string.Empty : IsPublicLocked == true ? "They are locked in public networks." : PublicLead(all.Count, all.Count(d => d.Item.IsOpenInPublic))),
             Buttons = _shell.Buttons(gone.Count > 0 ? new PageButton(ButtonNames.CloseOldDoors, _network.CloseOldDoorsAsync) : null)
         };
     }
 
-    private static string PublicLead(int all, int open) => open == 0 ? string.Empty : open == all ? "Also open in public networks." : $"{open} of them also in public networks.";
+    private static string PublicLead(int all, int open) => open == 0 ? string.Empty : open == all ? "They count in public networks too." : $"{open} of them count in public networks too.";
 
     private Row DoorRow((string Key, FirewallDoor Item) door) => new(door.Key, door.Item.Name)
     {
@@ -103,14 +103,14 @@ public sealed partial class NetworkPages
     private Page DoorPage(FirewallDoor door)
     {
         List<Group> groups = [new Group("Others may reach it over", door.Openings.Select((o, i) => new TextRow($"{i}", o)))];
-        List<Row> facts = [PageParts.Fact("In public networks", IsPublicLocked == true ? "Locked" : door.IsOpenInPublic ? "Open" : "Closed", door.IsOpenInPublic && IsPublicLocked == false ? Tone.Wait : Tone.Quiet)];
+        List<Row> facts = [PageParts.Fact("In public networks", IsPublicLocked == true ? "Locked" : door.IsOpenInPublic ? "Allowed" : "Not allowed", door.IsOpenInPublic && IsPublicLocked == false ? Tone.Wait : Tone.Quiet)];
         if (!door.IsGone && Path.GetDirectoryName(door.Program) is { Length: > 0 } folder && !folder.StartsWith(@"\\", StringComparison.Ordinal)) facts.Add(_shell.Folder("folder", ButtonNames.OpenInstallFolder, folder));
         groups.Add(new Group(string.Empty, facts));
-        if (door.IsInUserFolder && !door.IsGone) groups.Add(new Group("Good to know", [new TextRow("user", "This program is in your own folder. A harmful program could replace it without a question and then use its door.")]));
+        if (door.IsInUserFolder && !door.IsGone) groups.Add(new Group("Good to know", [new TextRow("user", "This program is in your own folder. A harmful program could replace it without a question and then use its permission.")]));
         groups.AddTechnical(_shell, door.RuleIds.Select((id, i) => new TextRow($"{i}", $"Rule {id}")).Prepend(new TextRow("file", door.Program.Length > 0 ? door.Program : "Any program")));
         return new Page
         {
-            Kind = PageKind.One, Picture = _pictures.For(door.Name, door.Name), Icon = PageIcon.Door, Title = door.Name, Groups = groups, Lead = _shell.Lead(door.IsGone ? "This program is gone, but its door is still open." : string.Empty),
+            Kind = PageKind.One, Picture = _pictures.For(door.Name, door.Name), Icon = PageIcon.Door, Title = door.Name, Groups = groups, Lead = _shell.Lead(door.IsGone ? "This program is gone, but the firewall still allows it." : string.Empty),
             Buttons = _shell.Buttons(new PageButton(ButtonNames.CloseDoor, () => _network.CloseAsync(door)), door is { IsNew: true, IsGone: false } ? new PageButton(ButtonNames.IKnowIt, () => Known(door), ButtonRole.Second) : null)
         };
     }

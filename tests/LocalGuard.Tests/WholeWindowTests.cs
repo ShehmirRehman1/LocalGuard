@@ -286,6 +286,85 @@ public sealed class WholeWindowTests
 
 #endif
 
+    [Fact]
+    public Task TheScore_StaysInTheMiddle_WhenARowUnfolds() => Opened((window, env, settle) =>
+    {
+        (window.Width, window.Height) = (1720, 900);
+        env.Main.ApplySnapshot(TodoListTests.Many(), null);
+        settle();
+        var before = Top();
+        env.Main.Pages.OpenRowCommand.Execute(env.Main.Pages.Current!.Groups[0].Visible.First(r => r.OpensHere));
+        settle();
+        Assert.InRange(Top(), before - 2, before + 2);
+
+        double Top() => window.GetVisualDescendants().OfType<Avalonia.Controls.ContentControl>().Single(c => c.Classes.Contains("lg-score")) is var score ? Avalonia.VisualExtensions.TranslatePoint(score, default, window)!.Value.Y + (score.Bounds.Height / 2) : 0;
+    });
+
+    /// <summary>Whatever a problem or a hint is about is listed right below it. No button only leads to another page of LocalGuard.</summary>
+    [Fact]
+    public Task AProblem_IsSolvedWhereItIs() => Opened((window, env, settle) =>
+    {
+        var scan = TodoListTests.Many();
+        env.Main.ApplySnapshot(scan, null);
+        settle();
+        List<LocalGuard.App.Pages.Row> rows = [.. env.Main.Pages.Current!.Groups.SelectMany(g => g.All)];
+        Assert.True(rows.Count >= 6);
+        env.Main.Pages.Open("home/more");
+        rows.AddRange(env.Main.Pages.Current!.Groups.Where(g => g.Heading == "Small hints").SelectMany(g => g.All));
+        Assert.All(rows.Where(r => r.Path is not null), row =>
+        {
+            var inside = env.Main.Home.Build(row.Path!)!;
+            Assert.DoesNotContain(inside.Buttons, b => b.Text.StartsWith("Open ", StringComparison.Ordinal) && b.Text != LocalGuard.Core.Guide.ButtonNames.OpenInWindows);
+            var things = env.Main.Home.Problems.FirstOrDefault(p => row.Path == LocalGuard.App.Pages.HomePages.PathOf(p))?.Things.Count ?? 0;
+            if (things > 1) Assert.Contains(inside.Groups, g => g.Count == things);
+        });
+    });
+
+    /// <summary>How many pages below the side menu each page is, going only where a click really opens a page.</summary>
+    [Fact]
+    public Task Depth_OfASavedScan() => Opened((window, env, settle) =>
+    {
+        if (Environment.GetEnvironmentVariable("LOCALGUARD_SCAN") is not { Length: > 0 } copy || Environment.GetEnvironmentVariable("LOCALGUARD_PICTURES") is not { Length: > 0 } folder) return;
+        env.Main.ApplySnapshot(new LocalGuard.Core.Storage.LocalGuardDb(copy).GetLatestSnapshot()!, null);
+        var depth = new Dictionary<string, (int Depth, string From, string Title)>(StringComparer.Ordinal);
+        var open = new Queue<(string Path, int Depth, string From)>(env.Main.Menu.Select(m => (m.Key, 0, string.Empty)));
+        while (open.TryDequeue(out var next))
+        {
+            if (depth.ContainsKey(next.Path)) continue;
+            env.Main.Pages.OpenRoot(next.Path);
+            var page = env.Main.Pages.Current!;
+            depth[next.Path] = (next.Depth, next.From, page.Title);
+            var rows = new Queue<LocalGuard.App.Pages.Row>(page.Groups.SelectMany(g => g.All).Append(page.Hint).OfType<LocalGuard.App.Pages.Row>());
+            for (var seen = 0; seen < 3000 && rows.TryDequeue(out var row); seen++)
+            {
+                if (row.Path is null || !row.CanOpen) continue;
+                if (!row.OpensHere) { open.Enqueue((row.Path, next.Depth + 1, next.Path)); continue; }
+                if (row.Key.Count(c => c == '/') > 40) continue;
+                env.Main.Pages.OpenRowCommand.Execute(row);
+                foreach (var inner in row.Inside!.Groups.SelectMany(g => g.All)) if (inner.Path != row.Path && inner.Key.Length < 260) rows.Enqueue(inner);
+            }
+        }
+
+        (window.Width, window.Height) = (1720, 1400);
+        foreach (var root in new[] { "home", "home/more" })
+        {
+            env.Main.Pages.OpenRoot(root);
+            settle();
+            Picture(window, "q-" + root.Replace('/', '-'));
+            var all = env.Main.Pages.Current!.Groups.SelectMany(g => g.All).Where(r => r.OpensHere).Select(r => r.Id).ToList();
+            foreach (var id in all)
+            {
+                env.Main.Pages.OpenRoot(root);
+                var row = env.Main.Pages.Current!.Groups.SelectMany(g => g.All).First(r => r.Id == id);
+                env.Main.Pages.OpenRowCommand.Execute(row);
+                settle();
+                Picture(window, $"q-{root.Replace('/', '-')}-{all.IndexOf(id)}");
+            }
+        }
+
+        File.WriteAllLines(Path.Combine(folder, "depth.txt"), depth.OrderBy(d => d.Value.Depth).Select(d => $"{d.Value.Depth} {d.Key}  <- {d.Value.From}"));
+    });
+
     /// <summary>To look at the app with a real scan: set LOCALGUARD_SCAN to a copy of its database, and LOCALGUARD_PICTURES to a folder outside the repository.</summary>
     [Fact]
     public Task ASavedScan_CanBeLookedAt() => Opened((window, env, settle) =>

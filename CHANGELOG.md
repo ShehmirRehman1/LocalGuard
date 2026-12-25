@@ -14,8 +14,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - **Lock in public networks:** in cafés and hotels no other device can reach the PC.
   - **Safer website lookups:** Quad9 finds websites and refuses the harmful ones, encrypted where Windows can do it. Off until you turn it on. The page says that Quad9 then sees which websites you open. When Quad9 does not answer in a network, everything goes back by itself.
   - **Online now:** which program talks to where at this moment, with a button that cuts it off from the network and one that gives it back.
-  - **Open doors:** programs that the firewall lets others reach. Doors of programs that are gone close with one click, also with *Fix All*. A new door is a finding.
-  - **This Wi-Fi, your router, devices:** how good the lock is, signs of a fake Wi-Fi, doors from the internet into your network, and every device with its maker. A new device is a finding. The router and the devices are only asked in a network that you marked as yours.
+  - **Firewall permissions:** programs that the firewall lets others reach. Those of programs that are gone go with one click, also with *Fix All*. A new one is a finding.
+  - **This Wi-Fi, your router, devices:** how good the lock is, signs of a fake Wi-Fi, what the internet can reach in your network, and every device with its maker. A new device is a finding. The router and the devices are only asked in a network that you marked as yours.
   - **Saved Wi-Fis:** finds those without a password that the PC joins by itself. One click forgets them.
 - **What's New:** each WinGet and Chocolatey update can show the maker's own release notes before you install it, in all languages WinGet speaks. The old *Release Notes* button opened a general page about the package, so it is now called *Web Page*.
 - **Setup lists for a new PC:** *This PC > List of my apps* saves the apps of this PC to a file. On another PC, *Install All* installs the missing ones, and Windows asks for permission once. A new scan checks that each one is there. Apps no source can install are named too, so none is forgotten.

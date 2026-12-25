@@ -18,6 +18,8 @@ public static class SearchIndex
 {
     private const int Most = 7;
 
+    private const string Problem = "Problem";
+
     // Shorter words are in nearly every explanation
     private const int LongEnoughForExplanations = 4;
 
@@ -32,12 +34,12 @@ public static class SearchIndex
             .Concat(AppGuide.Entries.Where(e => e.Button != ButtonNames.SearchEverything).Select(e => new SearchResult(IconOf(e.Screen), e.Button, e.Place, e.Button == ButtonNames.ScanPc ? scan : () => open(AppGuide.PathTo(e.Id)), e.Purpose)));
         if (words.Length == 0) return Suggested.Select(name => places.First(r => r.Title == name));
 
-        return problems.Select(p => new SearchResult(HomePages.IconOf(p), p.Title, "Problem", () => open(HomePages.PathOf(p))))
+        return problems.Select(p => new SearchResult(HomePages.IconOf(p.Icon), p.Title, Problem, () => open(HomePages.PathOf(p))))
             .Concat(things.Where(t => RankOf(t.Name, string.Empty, words) is not null).Select(t => new SearchResult(t.Icon, t.Name, t.Where, () => open(t.Path)) { ReadPicture = t.Picture }))
             .Concat(places)
             .Select(r => (Result: r, Rank: RankOf(r.Title, r.About, words)))
             .Where(r => r.Rank is not null)
-            .OrderBy(r => r.Rank)
+            .OrderBy(r => r is { Rank: 1, Result.Where: Problem } ? 0 : r.Rank) // a problem matters more than the page of the same name
             .Select(r => r.Result)
             .DistinctBy(r => (r.Title, r.Where))
             .Take(Most);

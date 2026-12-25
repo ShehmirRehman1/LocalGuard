@@ -218,7 +218,7 @@
         </StackPanel>
         <!-- Home with problems -->
         <Grid Classes="lg-page-home" ColumnDefinitions="340,*" ColumnSpacing="68" IsVisible="{Binding IsSplit}">
-            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ScoreBlock}" Focusable="False" VerticalAlignment="Center" />
+            <ContentControl Classes="lg-score" Content="{Binding}" ContentTemplate="{StaticResource ScoreBlock}" Focusable="False" VerticalAlignment="Top" />
           <ItemsControl Grid.Column="1" ItemsSource="{Binding Groups}" VerticalAlignment="Center" />
         </Grid>
       </Panel>

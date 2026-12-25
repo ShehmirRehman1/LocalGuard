@@ -12,17 +12,42 @@ public enum TodoUrgency
     NotChecked = 2
 }
 
-/// <summary>The small picture beside an item.</summary>
+/// <summary>What an item is about. Each topic has one picture, which means the same in the app and in the reports.</summary>
 public enum TodoIcon
 {
     Update,
+    Danger,
     Shield,
-    Remove,
+    Permission,
+    Key,
+    Chip,
+    Web,
+    Mail,
+    Windows,
+    Trash,
     Drive,
     Restart,
-    Look,
-    Unknown
+    Power,
+    Startup,
+    Puzzle,
+    Warning,
+    Path,
+    Terminal,
+    Twice,
+    Apps,
+    Network,
+    Door,
+    Block,
+    Router,
+    Devices,
+    Restore,
+    Health,
+    List
 }
+
+/// <summary>One of the things that an item is about, such as an app or a hole.</summary>
+/// <param name="Detail">What is known about it, or empty.</param>
+public sealed record TodoThing(string Name, string Detail = "");
 
 /// <summary>One thing for a person to do, with everything needed to do it.</summary>
 public sealed record TodoItem
@@ -39,8 +64,14 @@ public sealed record TodoItem
     public required string Why { get; init; }
     public required IReadOnlyList<string> Steps { get; init; }
 
-    /// <summary>For the app, when the page behind the button already names everything that <see cref="Why"/> lists.</summary>
-    public string? WhyInShort { get; init; }
+    /// <summary>All the things it is about, each with what is known about it. <see cref="Why"/> only says how many or why.</summary>
+    public IReadOnlyList<TodoThing> Things { get; init; } = [];
+
+    /// <summary>The app it is about, when it is only one. Its own picture then goes before <see cref="Icon"/>.</summary>
+    public string? AppName { get; init; }
+
+    /// <summary>Which copy of the app, such as "1.0 → 2.0" or "1.0". Two copies would look the same without it.</summary>
+    public string Version { get; init; } = string.Empty;
 
     /// <summary>What to know before or after, such as how to go back.</summary>
     public string Note { get; init; } = string.Empty;

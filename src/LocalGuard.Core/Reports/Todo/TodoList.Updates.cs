@@ -43,11 +43,11 @@ public static partial class TodoList
                     continue;
                 }
 
-                var names = group.Select(i => i.RowName!).ToList();
                 yield return group.First() with
                 {
-                    Id = $"holes.{group.Key.Urgency}", Title = $"Update {names.Count} apps",
-                    Why = $"The new versions close known security holes in {string.Join(", ", names)}.",
+                    Id = $"holes.{group.Key.Urgency}", Icon = TodoIcon.Danger, Title = $"Update {group.Count()} apps",
+                    Why = "The new versions close known security holes.", AppName = null, Version = string.Empty,
+                    Things = [.. group.Select(i => new TodoThing(i.AppName!, i.Version))],
                     Steps = StepsTo(All, null), Place = All, RowName = null, RowDetail = null, Updates = [.. group.SelectMany(i => i.Updates)]
                 };
             }
@@ -63,7 +63,8 @@ public static partial class TodoList
             {
                 Id = $"advisory.{hole.AdvisoryId}.{name}", About = ScreenNames.Security,
                 Urgency = UrgencyOf(hole),
-                Icon = TodoIcon.Update, Title = $"Update {name}",
+                Icon = TodoIcon.Danger, Title = hole.CveIds.Count == 0 ? $"{name} has a known hole" : $"{name} has {Words.Count(hole.CveIds.Count, "known hole")}",
+                AppName = name, Version = name.Contains(hole.InstalledVersion, StringComparison.OrdinalIgnoreCase) ? string.Empty : hole.InstalledVersion, Things = TodoThings.Of(hole),
                 Reason = isAttacked ? "Attackers use a hole in it" : hole.CveIds.Count == 1 ? "It has a known security hole" : "It has known security holes",
                 Why = isAttacked ? $"Attackers already use a hole in this version. {hole.Summary}" : hole.Summary,
                 Steps = [], Note = "Files and settings stay as they are.", RowName = name
@@ -73,7 +74,7 @@ public static partial class TodoList
             {
                 return item with
                 {
-                    Title = "Install the Windows updates", Place = GuidePlace.To(AppGuide.Get("InstallWindowsUpdates")), RowName = null,
+                    Icon = TodoIcon.Windows, AppName = null, Title = "Install the Windows updates", Place = GuidePlace.To(AppGuide.Get("InstallWindowsUpdates")), RowName = null,
                     Steps = StepsTo(GuidePlace.To(AppGuide.Get("InstallWindowsUpdates")), null), Note = "Windows may ask for a restart afterwards."
                 };
             }
@@ -82,8 +83,8 @@ public static partial class TodoList
             {
                 return item with
                 {
-                    Icon = TodoIcon.Remove, Title = $"Replace {name}", Reason = "It gets no more security fixes",
-                    Why = twins.Count == 1 ? hole.Summary : $"{hole.Summary} The same is true for {string.Join(", ", twins.Skip(1).Select(t => t.ProductName))}.",
+                    Icon = TodoIcon.Danger, Title = twins.Count == 1 ? $"Replace {name}" : $"Replace {name} and {twins.Count - 1} more", Reason = "It gets no more security fixes",
+                    Things = twins.Count == 1 ? [] : [.. twins.Select(t => new TodoThing(t.ProductName, t.InstalledVersion))],
                     Place = GuidePlace.To(AppGuide.Get("Uninstall")), RowDetail = hole.InstalledVersion, Note = hole.Remediation,
                     Steps = [.. StepsTo(GuidePlace.To(AppGuide.Get("Uninstall")), name)]
                 };
@@ -99,18 +100,19 @@ public static partial class TodoList
             if (scan.Updates.FromMakers.Exists(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
             {
                 var maker = AppGuide.Get("UpdateFromMaker");
-                return item with { Place = GuidePlace.To(maker), Steps = StepsTo(GuidePlace.To(maker), name), Note = $"Follow the window of the installer. {maker.Undo}" };
+                return item with { Title = $"Update {name}", Place = GuidePlace.To(maker), Steps = StepsTo(GuidePlace.To(maker), name), Note = $"Follow the window of the installer. {maker.Undo}" };
             }
 
             // Without a look at the internet nobody knows yet whether there is an update
             return scan.Updates.OnlineChecksPerformed
-                ? item with { Icon = TodoIcon.Shield, Title = $"Holes in {name}", Steps = [$"Get {(hole.FixedInVersion is { Length: > 0 } version ? $"version {version} or newer" : "the newest version")} from its maker's own web page.", $"Click {ButtonNames.ScanPc} in LocalGuard to check."], RowName = null, Note = string.Empty }
+                ? item with { Steps = [$"Get {(hole.FixedInVersion is { Length: > 0 } version ? $"version {version} or newer" : "the newest version")} from its maker's own web page.", $"Click {ButtonNames.ScanPc} in LocalGuard to check."], RowName = null, Note = string.Empty }
                 : item with { Place = GuidePlace.To(AppGuide.Get("LookForUpdates")), LastButton = AppGuide.Get("UpdateThis"), Steps = [.. StepsTo(GuidePlace.To(AppGuide.Get("LookForUpdates")), null), $"Click {ButtonNames.Update} beside {name}."], Note = hole.Remediation, RowName = null };
         }
 
         private TodoItem WithUpdate(TodoItem item, PendingUpdateItem update)
         {
-            var row = item with { RowName = update.Name, RowDetail = $"{update.CurrentVersion} → {update.AvailableVersion}" };
+            var change = $"{update.CurrentVersion} → {update.AvailableVersion}";
+            var row = item with { Title = $"Update {item.AppName}", RowName = update.Name, RowDetail = change, Version = change };
             var decision = plan?.Items.Find(i => i.Update.Id == update.Id && i.Update.Source == update.Source);
             if (decision is null or { Disposition: PlanItemDisposition.WillUpdate })
             {
@@ -132,7 +134,7 @@ public static partial class TodoList
                 Id = "updates.pending", Urgency = TodoUrgency.FixSoon, Icon = TodoIcon.Update,
                 Title = $"Install {ready.Count} {(_mentioned.Count > 0 ? "more " : string.Empty)}update{(ready.Count == 1 ? string.Empty : "s")}",
                 Reason = "New versions fix errors and holes",
-                Why = $"Waiting: {string.Join(", ", ready.Take(10).Select(u => u.Name))}{(ready.Count > 10 ? $" and {ready.Count - 10} more" : string.Empty)}.",
+                Why = ready.Count == 1 ? "A new version is waiting." : "New versions are waiting.", Things = [.. ready.Select(TodoThings.Of)],
                 Steps = StepsTo(All, null),
                 Note = held.Count == 0 ? "Files and settings stay as they are." : $"{held.Count} more {(held.Count == 1 ? "is" : "are")} held back. The page of each one says why.",
                 Place = All, Updates = ready

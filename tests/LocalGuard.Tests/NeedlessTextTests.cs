@@ -56,12 +56,12 @@ public sealed partial class NeedlessTextTests
         "Windows did not say what is planned.",
         "It started to crash after its update.",
         "Cut off from the network.",
-        "It did not answer, so its doors are not known.",
+        "It did not answer, so nobody knows what is open.",
         "People nearby can see which websites you use.",
         "Phones hide who made them, also your own.",
         "They are locked in public networks.",
         "This PC is in no network, or Windows did not answer.",
-        "This program is gone, but its door is still open.",
+        "This program is gone, but the firewall still allows it.",
         "Windows did not show its firewall.",
         "Windows shows its lock only while location access is on."
     };

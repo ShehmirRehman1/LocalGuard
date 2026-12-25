@@ -42,7 +42,7 @@ public static class WebReport
             Items = data.Todo.Items.Select(i => new
             {
                 i.Id, Level = i.Urgency switch { TodoUrgency.FixNow => "now", TodoUrgency.FixSoon => "soon", _ => "unknown" },
-                Icon = i.Icon.ToString(), i.Title, i.Reason, i.Why, i.Steps, Note = i.Note.Length > 0 ? i.Note : null, Scene = Draw(i)
+                Icon = i.Icon.ToString(), i.Title, i.Reason, i.Why, i.Things, i.Steps, Note = i.Note.Length > 0 ? i.Note : null, Scene = Draw(i)
             })
         };
         return template

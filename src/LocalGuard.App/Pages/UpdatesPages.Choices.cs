@@ -44,6 +44,8 @@ public sealed partial class UpdatesPages
         };
     }
 
+    private SwitchRow CloseAppsSwitch() => new("close", SettingNames.CloseOpenApps, _updates.CloseOpenApps, on => _updates.CloseOpenApps = on);
+
     private Page MakerPage(string name)
     {
         if (_updates.Scan?.Updates.FromMakers.Find(m => m.Name == name) is not { } update) return PageParts.Gone("Nothing waits any more");
@@ -113,7 +115,7 @@ public sealed partial class UpdatesPages
             new Group("Every update",
             [
                 new SwitchRow("restore", SettingNames.RestorePointFirst, _updates.RestorePointFirst, on => _updates.RestorePointFirst = on),
-                new SwitchRow("close", SettingNames.CloseOpenApps, _updates.CloseOpenApps, on => _updates.CloseOpenApps = on),
+                CloseAppsSwitch(),
                 new SwitchRow("back", SettingNames.GoBackWhenBroken, _updates.GoBackWhenBroken, on => _updates.GoBackWhenBroken = on),
                 new SwitchRow("test", SettingNames.OpenToTest, _updates.OpenToTest, on => _updates.OpenToTest = on),
                 new SwitchRow("clean", SettingNames.CleanAfterUpdates, _updates.CleanUpAfterwards, on => _updates.CleanUpAfterwards = on)

@@ -49,7 +49,7 @@ public static class TabNames
     public const string YourRouter = "Your router";
     public const string Devices = "Devices";
     public const string OnlineNow = "Online now";
-    public const string OpenDoors = "Open doors";
+    public const string OpenDoors = "Firewall permissions";
     public const string NetworkAccess = "Waiting programs";
     public const string KnownAttackers = "Known attackers";
     public const string PublicLock = "Lock in public networks";

@@ -421,18 +421,17 @@ public static class DiagnosticRuleEngine
             .Select(g => (Name: g.Key, Count: g.Count()))
             .OrderByDescending(p => p.Count).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        var windowsParts = programs.Where(p => WindowsParts.Has(p.Name)).Select(p => p.Name).ToList();
-        var isWindowsAffected = windowsParts.Count > 0 && osPlatform.Equals("Windows", StringComparison.OrdinalIgnoreCase);
+        var isWindowsAffected = programs.Exists(p => WindowsParts.Has(p.Name)) && osPlatform.Equals("Windows", StringComparison.OrdinalIgnoreCase);
         return new DiagnosticFinding
         {
             RuleId = "hardware.reliability.crashes",
             Category = "Reliability",
             Severity = FindingSeverity.Medium,
-            Title = $"{crashes.Count} program crashes in the last 7 days, most often {programs[0].Name}",
-            PlainSummary = $"{(programs.Count == 1 ? "One program" : $"{programs.Count} programs")} stopped or no longer answered: {string.Join(", ", programs.Take(3).Select(p => $"{p.Name} ({p.Count})"))}{(programs.Count > 3 ? $" and {programs.Count - 3} more" : string.Empty)}.",
+            Title = $"{(programs.Count == 1 ? programs[0].Name : $"{programs.Count} programs")} crashed in the last 7 days",
+            PlainSummary = $"{(programs.Count == 1 ? "One program" : $"{programs.Count} programs")} stopped or no longer answered.",
             TechnicalDetails = string.Join(Environment.NewLine, programs.Select(p => $"{p.Count} x {p.Name}").Concat(crashes.Select(c => $"{c.TimestampUtc.ToLocalTime():yyyy-MM-dd HH:mm} | {c.ProductName}: {c.Summary}"))),
             Recommendation = isWindowsAffected
-                ? $"Parts of Windows are among them ({string.Join(", ", windowsParts)}). Check the Windows system files, and update the other programs."
+                ? "Parts of Windows are among them. Check the Windows system files, and update the other programs."
                 : $"Update {programs[0].Name} or reinstall it. The crashes come from single programs, not from Windows itself.",
             Safety = isWindowsAffected ? SafetyClassification.Elevated : SafetyClassification.ReadOnly,
             SuggestedBrokerAction = isWindowsAffected ? BrokerActionId.SfcVerifyOnly : null
@@ -463,10 +462,10 @@ public static class DiagnosticRuleEngine
         {
             findings.Add(new DiagnosticFinding
             {
-                RuleId = $"software.overlap.{SanitizeId(overlap.CanonicalId)}",
+                RuleId = RuleIdOf(overlap),
                 Category = "Applications",
                 Severity = overlap.IsConflict ? FindingSeverity.Medium : FindingSeverity.Low,
-                Title = overlap.IsConflict ? $"Two versions of {overlap.DisplayName} get in each other's way" : $"{overlap.DisplayName} is there twice",
+                Title = overlap.IsConflict ? $"Two versions of {overlap.DisplayName} get in each other's way" : $"{overlap.DisplayName} is there {(overlap.Installations.Count == 2 ? "twice" : $"{overlap.Installations.Count} times")}",
                 PlainSummary = overlap.Explanation,
                 TechnicalDetails = string.Join(Environment.NewLine,
                     overlap.Installations.Select(i => $"{i.Source}: {i.Name} ({i.PackageId ?? "no-id"}) v{i.Version}")),
@@ -634,6 +633,9 @@ public static class DiagnosticRuleEngine
 
         return HealthStatus.Healthy;
     }
+
+    /// <summary>The id of the finding about an app that is there more than once.</summary>
+    public static string RuleIdOf(SoftwareOverlap overlap) => overlap is null ? throw new ArgumentNullException(nameof(overlap)) : $"software.overlap.{SanitizeId(overlap.CanonicalId)}";
 
     private static string SanitizeId(string? value) =>
         string.IsNullOrWhiteSpace(value)

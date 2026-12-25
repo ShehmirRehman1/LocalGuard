@@ -38,6 +38,19 @@ public sealed partial class WebReportTests
     private static JsonNode Data(string page) => JsonNode.Parse(DataPart().Match(page).Groups["data"].Value)!;
 
     [Fact]
+    public void EveryPictureOfAnItem_IsDrawnInTheReport_AndInTheApp()
+    {
+        using var stream = typeof(WebReport).Assembly.GetManifestResourceStream(typeof(WebReport).Assembly.GetManifestResourceNames().Single(n => n.EndsWith("web-report.html", StringComparison.Ordinal)))!;
+        using var reader = new StreamReader(stream);
+        var page = reader.ReadToEnd();
+        Assert.All(Enum.GetValues<TodoIcon>(), icon =>
+        {
+            Assert.Contains($"{icon}:'M", page, StringComparison.Ordinal);
+            Assert.True(Enum.IsDefined(LocalGuard.App.Pages.HomePages.IconOf(icon)));
+        });
+    }
+
+    [Fact]
     public void Page_ShowsOnlyWhatNeedsAttention_AndSaysSo()
     {
         var page = Page(Scan());
@@ -118,7 +131,7 @@ public sealed partial class WebReportTests
     {
         foreach (var entry in AppGuide.Entries.Where(e => e.Screen is not (ScreenNames.SideMenu or ScreenNames.Home or ScreenNames.Activity or ScreenNames.Settings)))
         {
-            var scene = WebReport.Draw(new TodoItem { Id = "x", Urgency = TodoUrgency.FixNow, Icon = TodoIcon.Look, Title = "x", Reason = "x", Why = "x", Steps = [], Place = GuidePlace.To(entry), RowName = "row" })!;
+            var scene = WebReport.Draw(new TodoItem { Id = "x", Urgency = TodoUrgency.FixNow, Icon = TodoIcon.List, Title = "x", Reason = "x", Why = "x", Steps = [], Place = GuidePlace.To(entry), RowName = "row" })!;
             var numbers = new[] { 1, scene.TabAt, scene.RowAt, scene.ButtonAt }.OfType<int>().Order().ToList();
             Assert.Equal(Enumerable.Range(1, numbers.Count), numbers);
             Assert.Equal(entry.Button, scene.Button);

@@ -113,7 +113,7 @@ internal sealed class NetworkActions(
     private async Task<BrokerResult> SetLockAsync(bool isLocked)
     {
         var result = await run(isLocked ? NetworkScripts.LockPublic : NetworkScripts.UnlockPublic, Nothing).ConfigureAwait(false);
-        return readPublicLock() == isLocked ? Done(isLocked ? "In public networks, nobody can reach this PC now." : "The doors in the firewall count in public networks again.") : Failed($"Windows did not change its firewall. A company may have set it. {result.Summary}");
+        return readPublicLock() == isLocked ? Done(isLocked ? "In public networks, nobody can reach this PC now." : "Firewall permissions count in public networks again.") : Failed($"Windows did not change its firewall. A company may have set it. {result.Summary}");
     }
 
     private async Task<BrokerResult> UseSafeLookupsAsync()

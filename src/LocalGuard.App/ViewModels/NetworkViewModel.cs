@@ -186,7 +186,7 @@ public sealed class NetworkViewModel(LocalGuardDb db, Shell shell, NetworkTools 
 
     public Task StopBlockingAsync() => RunAsync(BrokerActionId.UnblockBadNetworks, "Stop blocking networks of known attackers");
 
-    public Task LockPublicAsync(bool isLocked) => RunAsync(isLocked ? BrokerActionId.LockPublicNetworks : BrokerActionId.UnlockPublicNetworks, isLocked ? "Let nobody in from public networks" : "Let the doors count in public networks");
+    public Task LockPublicAsync(bool isLocked) => RunAsync(isLocked ? BrokerActionId.LockPublicNetworks : BrokerActionId.UnlockPublicNetworks, isLocked ? "Let nobody in from public networks" : "Let firewall permissions count in public networks");
 
     public Task UseSafeLookupsAsync(bool isOn) => RunAsync(isOn ? BrokerActionId.SafeLookupsOn : BrokerActionId.SafeLookupsOff, isOn ? "Find websites through Quad9" : "Find websites as before");
 
@@ -205,7 +205,7 @@ public sealed class NetworkViewModel(LocalGuardDb db, Shell shell, NetworkTools 
     public Task CloseAsync(FirewallDoor door)
     {
         ArgumentNullException.ThrowIfNull(door);
-        return ChangeAsync(Question.For(BrokerActionId.CloseFirewallDoor, door.Name, string.Empty), StepsFor([door]), "The door is closed.");
+        return ChangeAsync(Question.For(BrokerActionId.CloseFirewallDoor, door.Name, string.Empty), StepsFor([door]), "The permission is removed.");
     }
 
     public Task CloseOldDoorsAsync()
@@ -214,10 +214,10 @@ public sealed class NetworkViewModel(LocalGuardDb db, Shell shell, NetworkTools 
         if (gone.Count == 0) return Task.CompletedTask;
         var question = Question.For(BrokerActionId.CloseFirewallDoor, string.Empty, string.Empty) with
         {
-            Title = $"Close {Words.Count(gone.Count, "old door")}?", WhatChanges = $"The firewall no longer lets others reach these programs, which are gone from this PC:\n{string.Join('\n', gone.Select(d => $"• {d.Name}"))}",
+            Title = $"Remove {Words.Count(gone.Count, "old firewall permission")}?", WhatChanges = $"The firewall no longer lets others reach these programs, which are gone from this PC:\n{string.Join('\n', gone.Select(d => $"• {d.Name}"))}",
             Permission = $"Windows asks once. Takes {TimeFor(StepsFor(gone).Count)}."
         };
-        return ChangeAsync(question, StepsFor(gone), $"{Words.Count(gone.Count, "old door is", "old doors are")} closed.");
+        return ChangeAsync(question, StepsFor(gone), $"{Words.Count(gone.Count, "old permission is", "old permissions are")} removed.");
     }
 
     /// <summary>Windows needs about two seconds for each rule.</summary>

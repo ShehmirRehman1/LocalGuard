@@ -38,6 +38,18 @@ public sealed class StoragePages : IPageSource
         _ => null
     };
 
+    public Page? About(string problem, IReadOnlyList<PendingUpdateItem> updates)
+    {
+        if (_storage.Scan is null || !(problem == "maintenance.cache.large" || problem.StartsWith("hardware.disk.low-space.", StringComparison.Ordinal))) return null;
+        List<Group> groups = [];
+        groups.AddGroup("Can go", Cleanable().Select(TickOf));
+        return new Page { Kind = PageKind.One, Title = string.Empty, Groups = groups, Buttons = _shell.Buttons(CleanButton()) };
+    }
+
+    private IEnumerable<CacheFootprintItem> Cleanable() => _storage.Cleanable.OrderByDescending(p => p.SizeMb ?? 0).ThenBy(p => p.Category, StringComparer.CurrentCultureIgnoreCase);
+
+    private PageButton? CleanButton() => _storage.HasChoice ? new PageButton(_storage.ChosenMb > 0.05 ? $"{ButtonNames.CleanSelected} {SizeText.OfMb(_storage.ChosenMb)}" : ButtonNames.CleanSelected, _storage.CleanAsync) : null;
+
     /// <summary>The drives with a letter, that of Windows first.</summary>
     internal static List<DiskHealthInfo> VolumesOf(DeviceScanSnapshot? scan)
     {
@@ -68,7 +80,7 @@ public sealed class StoragePages : IPageSource
             ]));
         }
 
-        if (cleanable.Count > 0) groups.Add(new Group($"{SizeText.OfMb(canGo)} can go", cleanable.OrderByDescending(p => p.SizeMb ?? 0).ThenBy(p => p.Category, StringComparer.CurrentCultureIgnoreCase).Select(TickOf)));
+        if (cleanable.Count > 0) groups.Add(new Group($"{SizeText.OfMb(canGo)} can go", Cleanable().Select(TickOf)));
         else groups.Add(new Group(string.Empty, [PageParts.Empty(scan, "Diagnostics.CacheFootprints", "No temporary files worth cleaning.")]));
 
         var isBinFull = scan.Diagnostics.RecycleBin is { SizeMb: > MbPerGb };
@@ -89,7 +101,7 @@ public sealed class StoragePages : IPageSource
             Kind = PageKind.Hub, Groups = groups,
             Title = volumes.Count > 0 ? $"{SizeText.OfMb(volumes[0].FreeSpaceGb * MbPerGb)} free" : ScreenNames.Storage,
             Lead = _shell.Lead(volumes.Count > 0 ? $"Of {SizeText.OfMb(volumes[0].TotalSizeGb * MbPerGb)} on drive {LetterOf(volumes[0])}." : string.Empty),
-            Buttons = _shell.Buttons(_storage.HasChoice ? new PageButton(_storage.ChosenMb > 0.05 ? $"{ButtonNames.CleanSelected} {SizeText.OfMb(_storage.ChosenMb)}" : ButtonNames.CleanSelected, _storage.CleanAsync) : null)
+            Buttons = _shell.Buttons(CleanButton())
         };
     }
 

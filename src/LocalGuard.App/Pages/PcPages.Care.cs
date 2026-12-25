@@ -67,13 +67,20 @@ public sealed partial class PcPages
         if (_path.CanClean) groups.Add(new Group("Cleaning removes", _path.Preview.RemovedEntries.Select((e, i) => new TextRow($"{i}", e))) { Sign = Tone.Wait });
         groups.AddGroup("Not there any more", Diagnostics.MissingPathDirectories.Select((d, i) => new TextRow($"{i}", d)));
         groups.AddGroup("There more than once", Diagnostics.DuplicatePathEntries.Select((d, i) => new Row($"{i}", d.Directory) { Value = $"{d.Count} times" }));
-        groups.AddGroup("Commands that exist more than once", Diagnostics.CommandShadows.Select((c, i) => new TextRow($"{i}", $"{c.Command}: Windows runs {c.WinningPath}, not {string.Join(" or ", c.ShadowedPaths)}")));
+        groups.AddGroup("Commands that exist more than once", Diagnostics.CommandShadows.Keyed(c => c.Command).Select(c => new Row(c.Key, c.Item.Command) { Icon = PageIcon.Terminal, Value = $"{c.Item.ShadowedPaths.Count + 1} copies", Path = Command + c.Key }));
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [PageParts.Empty(_pc.Scan, "Diagnostics.DuplicatePathEntries", "No doubled or missing folder.")]));
         return new Page
         {
             Kind = PageKind.Hub, Title = TabNames.PathFolders, Lead = _shell.Lead("The folders in which Windows looks for commands."), Groups = groups,
             Buttons = _shell.Buttons(_path.HasCopy ? new PageButton(ButtonNames.RestorePath, _path.PutBackAsync, ButtonRole.Second) : null, _path.CanClean ? new PageButton(ButtonNames.CleanPath, _path.CleanAsync) : null)
         };
+    }
+
+    private Page CommandPage(CommandShadow command)
+    {
+        List<Group> groups = [new Group("Windows runs this one", [new TextRow("runs", command.WinningPath)]) { Sign = Tone.Good }];
+        groups.AddGroup("Never runs", command.ShadowedPaths.Select((p, i) => new TextRow($"{i}", p)));
+        return new Page { Kind = PageKind.One, Icon = PageIcon.Terminal, Title = command.Command, Groups = groups };
     }
 
     // ---- restore points

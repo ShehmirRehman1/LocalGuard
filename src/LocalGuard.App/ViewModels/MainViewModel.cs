@@ -109,6 +109,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             ? LocalGuardProcessLocks.MaintenanceExecutionLockName
             : maintenanceLockName;
 
+        var pictures = new AppPictures(new AppIconFinder().Find);
         Home = new HomePages(new HomeActions
         {
             ShowsTechnicalDetails = () => Settings!.ShowsTechnicalDetails, // made further down, and only read when a page is built
@@ -122,10 +123,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Restart = RestartPcAsync,
             OpenWindows = page => _shell!.OpenWindows(page),
             UpdateLocalGuard = () => OwnUpdate!.InstallAsync(),
-            ForgetWarning = DismissStorageWarning
+            ForgetWarning = DismissStorageWarning, PictureOf = name => pictures.For(name, null)
         });
         _shell = CreateShell();
-        var pictures = new AppPictures(new AppIconFinder().Find);
         Updates = new UpdatesViewModel(executor, _db, _shell, new UpdateHelpers
         {
             Makers = makers, GoBack = record => pipeline.RollbackRecordAsync(record),
@@ -159,6 +159,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         };
         Pages.PropertyChanged += OnPageOpened;
         Home.Opened = Pages.Open;
+        Home.About = Pages.About;
         Home.Changed += (_, _) => ShowCounts();
         _updatesPages.Changed += (_, _) => ShowCounts();
         Pages.OpenRoot(HomePages.Root);

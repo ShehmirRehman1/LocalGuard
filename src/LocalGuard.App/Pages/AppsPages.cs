@@ -3,6 +3,7 @@ using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Guide;
 using LocalGuard.Core.Identity;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Rules;
 using LocalGuard.Core.Planning;
 
 namespace LocalGuard.App.Pages;
@@ -58,6 +59,9 @@ public sealed partial class AppsPages : IPageSource
         _ when path.StartsWith(Server, StringComparison.Ordinal) => Servers.PageOf(path[Server.Length..], ServerPage),
         _ => null
     };
+
+    public Page? About(string problem, IReadOnlyList<PendingUpdateItem> updates) =>
+        Inventory.Overlaps.Find(o => DiagnosticRuleEngine.RuleIdOf(o) == problem) is { } twice ? CopiesPage(twice.CanonicalId).Only("Copies") : null;
 
     private void Tell() => Changed?.Invoke(this, EventArgs.Empty);
 

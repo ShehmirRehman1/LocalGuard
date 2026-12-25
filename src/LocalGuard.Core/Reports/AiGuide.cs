@@ -21,6 +21,7 @@ internal static class AiGuide
             ["title"] = item.Title,
             ["reason"] = item.Reason,
             ["why"] = item.Why,
+            ["about"] = item.Things.Count == 0 ? null : List(item.Things.Select(t => t.Detail.Length > 0 ? $"{t.Name}: {t.Detail}" : t.Name)),
             ["where"] = item.Place?.Text ?? "Not in LocalGuard",
             ["button"] = item.MainButton?.Button,
             ["steps"] = List(item.Steps),

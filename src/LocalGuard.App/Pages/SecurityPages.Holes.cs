@@ -3,6 +3,7 @@ using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Guide;
 using LocalGuard.Core.Identity;
 using LocalGuard.Core.Models;
+using LocalGuard.Core.Reports;
 
 namespace LocalGuard.App.Pages;
 
@@ -59,7 +60,7 @@ public sealed partial class SecurityPages
         List<Row> facts = [PageParts.Fact("Installed", hole.InstalledVersion.Length > 0 ? hole.InstalledVersion : NotKnown)];
         if (hole.FixedInVersion is { } better) facts.Add(PageParts.Fact("Fixed in", better, Tone.Good));
         facts.Add(PageParts.HowBad(hole.Severity));
-        facts.Add(PageParts.Fact("How sure", hole.Confidence.ToString()));
+        if (hole.Confidence != AdvisoryConfidence.High) facts.Add(PageParts.Fact("How sure", hole.Confidence.ToString()));
         if (hole.FoundUtc is { } found) facts.Add(PageParts.Fact("On this PC since", Details.Day(found)));
         List<Group> groups = [];
         var update = _security.Scan!.Updates.PendingUpdates.Find(u => hole.PackageId is { Length: > 0 } id && u.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
@@ -68,12 +69,9 @@ public sealed partial class SecurityPages
         if (update is not null) groups.Add(new Group("Waiting update", [new Row("update", update.Name) { Picture = _pictures.For(update.Name, update.Id), Value = update.AvailableVersion, Path = UpdatesPages.PathOf(update) }]));
         else if (hole.IsWindowsItself) groups.Add(new Group("Waiting update", [new Row("update", TabNames.Windows) { Icon = PageIcon.Update, Path = "updates/windows" }]));
         groups.Add(new Group(string.Empty, facts));
+        groups.AddHoles(_shell, hole);
         if (hole.AttackChanceText.Length > 0) groups.Add(new Group("Attacks", [new TextRow("chance", $"{hole.AttackChanceText}.")]) { Sign = hole.ExploitedCveIds.Count > 0 ? Tone.Bad : Tone.Quiet });
-        List<Row> technical = [];
-        if (hole.ExploitedCveIds.Count > 0) technical.Add(new TextRow("used", $"Used in attacks: {string.Join(", ", hole.ExploitedCveIds)}"));
-        if (hole.CveIds.Except(hole.ExploitedCveIds, StringComparer.OrdinalIgnoreCase).ToList() is { Count: > 0 } others) technical.Add(new TextRow("others", $"Hole numbers: {string.Join(", ", others)}"));
-        technical.Add(new TextRow("source", string.Join(", ", new[] { hole.AdvisoryId, hole.Source, hole.PackageId }.Where(t => !string.IsNullOrEmpty(t)))));
-        groups.AddTechnical(_shell, technical);
+        groups.AddTechnical(_shell, new[] { ("Record", hole.AdvisoryId), ("Known from", hole.Source), ("Package", hole.PackageId ?? string.Empty) }.Where(f => f.Item2.Length > 0).Select(f => PageParts.Fact(f.Item1, f.Item2)));
         return new Page { Kind = PageKind.One, Picture = _pictures.For(hole.ProductName, hole.PackageId ?? hole.ProductName), Icon = PageIcon.Danger, Title = hole.ProductName, Lead = _shell.Lead(hole.Summary), Groups = groups, Buttons = _shell.Buttons(canUpdate ? new PageButton(ButtonNames.Update, () => _update([update!])) : null) };
     }
 
@@ -105,7 +103,7 @@ public sealed partial class SecurityPages
     private Page ClosedPage(ClosedHoleGroup closed)
     {
         List<Group> groups = [new Group(string.Empty, [PageParts.Fact("First seen", Details.Day(closed.FoundUtc)), PageParts.Fact("Gone", Details.Day(closed.ClosedUtc)), PageParts.Fact("Used in attacks", $"{closed.ExploitedCveIds.Count} of {closed.CveIds.Count}")])];
-        groups.AddTechnical(_shell, [new TextRow("numbers", string.Join(", ", closed.CveIds))]);
+        groups.AddGroup("Holes", closed.CveIds.Distinct(StringComparer.OrdinalIgnoreCase).Select(id => new Row(id, id) { Value = closed.ExploitedCveIds.Contains(id, StringComparer.OrdinalIgnoreCase) ? TodoThings.UsedInAttacks : string.Empty }));
         return new Page
         {
             Kind = PageKind.One, Picture = _pictures.For(closed.ProductName, closed.ProductName), Icon = PageIcon.Protected, Title = closed.ProductName, Groups = groups,

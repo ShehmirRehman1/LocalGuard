@@ -76,8 +76,8 @@ public sealed class HomePagesTests
         _home.Show(Troubled(), null);
         var report = TodoList.Build(Troubled(), null);
 
-        Assert.Equal(["Fix now", "Can wait"], Home.Groups.Select(g => g.Heading));
-        Assert.Equal(report.Items.Where(i => i.Urgency != TodoUrgency.NotChecked).Select(i => i.Title), Home.Groups.SelectMany(g => g.Visible).Select(r => r.Title));
+        Assert.Equal(["Fix now", "Can wait", "Not known yet"], Home.Groups.Select(g => g.Heading));
+        Assert.Equal(report.Items.Select(i => i.Title), Home.Groups.SelectMany(g => g.Visible).Select(r => r.Title));
         Assert.Equal($"{report.ToFix} problems", Home.Title);
         Assert.Equal(Tone.Bad, Home.Score!.Tone);
         Assert.True(Home.IsSplit);
@@ -92,7 +92,7 @@ public sealed class HomePagesTests
 
         var security = _home.ProblemsOf(ScreenNames.Security);
         Assert.Equal([("Fix now", Tone.Bad), ("Can wait", Tone.Later)], security.Select(g => (g.Heading, g.Sign)));
-        Assert.Equal(["Update Papyrus", "Turn on Windows Firewall"], security[0].Visible.Select(r => r.Title)); // the update is on another page, but a hole belongs here too
+        Assert.Equal(["Papyrus has a known hole", "Turn on Windows Firewall"], security[0].Visible.Select(r => r.Title)); // the update is on another page, but a hole belongs here too
         Assert.Equal("Turn On", security[0].Visible.Last().Button?.Text);
         Assert.DoesNotContain(_home.ProblemsOf(ScreenNames.Updates).SelectMany(g => g.Visible), r => r.Title.Contains("Firewall", StringComparison.Ordinal));
     }
@@ -115,7 +115,7 @@ public sealed class HomePagesTests
 
         _home.Show(Fine(CheckOutcome.CouldNotCheck), null);
         Assert.Equal(("No problems found", 99), (Home.Title, Home.Score!.Points));
-        Assert.Contains(Home.Groups.SelectMany(g => g.Visible), r => r.Title == "1 thing is not known yet");
+        Assert.Contains(Home.Groups.SelectMany(g => g.Visible), r => r.Title == "1 thing is unknown");
         Assert.True(Home.IsCalm);
     }
 
@@ -140,6 +140,13 @@ public sealed class HomePagesTests
         var inTheApp = _home.Build("home/diagnostics.path.missing")!;
         Assert.Single(inTheApp.Buttons)!.Command.Execute(null);
         Assert.Equal("pc/path", opened);
+    }
+
+    [Fact]
+    public void AdviceForAPlace_LeavesOutTheWay_BecauseEverythingIsHere()
+    {
+        _home.Show(new DeviceScanSnapshot { Findings = [new DiagnosticFinding { RuleId = "security.startup.unusual", Severity = FindingSeverity.Low, Title = "x", PlainSummary = "x", Recommendation = $"Open {AppGuide.PlaceOf(ScreenNames.Security, TabNames.StartsWithWindows)} and check that you know each one." }] }, null);
+        Assert.Equal("Check that you know each one.", _home.Build("home/hint/security.startup.unusual")!.Groups[0].Visible.First().Title);
     }
 
     [Fact]

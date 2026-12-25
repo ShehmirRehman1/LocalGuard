@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalGuard.Core.Guide;
+using LocalGuard.Core.Models;
 
 namespace LocalGuard.App.Pages;
 
@@ -13,6 +14,12 @@ public interface IPageSource
     /// <summary>Null when the page belongs to another part.</summary>
     /// <param name="path">Such as "updates" or "updates/rules".</param>
     Page? Build(string path);
+
+    /// <summary>What this part shows about a problem: the rows with their buttons, and what solves it. A problem then needs no
+    /// button that only leads to another page. Null when the problem belongs to another part.</summary>
+    /// <param name="problem">The id of a <see cref="LocalGuard.Core.Reports.TodoItem"/> or of a finding.</param>
+    /// <param name="updates">The waiting updates that solve it.</param>
+    Page? About(string problem, IReadOnlyList<PendingUpdateItem> updates) => null;
 
     /// <summary>What the last scan found here and what has a page of its own, for the search.</summary>
     IEnumerable<Thing> Things => [];
@@ -48,6 +55,8 @@ public sealed partial class PageNavigator : ObservableObject
     }
 
     public IEnumerable<Thing> Things => _sources.SelectMany(s => s.Things);
+
+    public Page? About(string problem, IReadOnlyList<PendingUpdateItem> updates) => _sources.Select(s => s.About(problem, updates)).FirstOrDefault(p => p is { Groups.Count: > 0 } or { HasButtons: true });
 
     public string Path => _stops.Count == 0 ? string.Empty : _stops[^1].Path;
 

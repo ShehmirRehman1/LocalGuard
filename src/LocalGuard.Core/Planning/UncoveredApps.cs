@@ -28,6 +28,7 @@ public static partial class UncoveredApps
         ArgumentNullException.ThrowIfNull(app);
         ArgumentNullException.ThrowIfNull(all);
         var name = CleanName(app.Name);
+        if (name.Equals("LocalGuard", StringComparison.OrdinalIgnoreCase)) return true; // it looks for its own updates
         return all.Any(other => !other.Source.Equals(app.Source, StringComparison.OrdinalIgnoreCase) &&
             ((!string.IsNullOrWhiteSpace(app.CanonicalId) && app.CanonicalId.Equals(other.CanonicalId, StringComparison.OrdinalIgnoreCase)) ||
              name.Equals(CleanName(other.Name), StringComparison.OrdinalIgnoreCase) ||

@@ -149,7 +149,7 @@ public sealed class UpdatesPagesTests : IDisposable
         Assert.Equal(PageKind.Hub, _stage.At("updates/rules").Kind); // a list, not one thing
         _stage.At("updates/rules").Row("quiet")!.Button!.Command.Execute(null);
         Assert.Empty(_stage.Db.GetExcludedPackageIds());
-        Assert.Equal("2.0", _stage.At("updates/apps").Row("Quiet")!.Value);
+        Assert.Equal("1.0 → 2.0", _stage.At("updates/apps").Row("Quiet")!.Value);
     }
 
     [Fact]

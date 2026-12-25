@@ -106,7 +106,7 @@ public static class ActionNames
         [nameof(BrokerActionId.TurnOffFirewallRule)] = "Turned off a firewall rule",
         [nameof(BrokerActionId.TurnOnFirewallRule)] = "Turned on a firewall rule",
         [nameof(BrokerActionId.DeleteFirewallRule)] = "Deleted a firewall rule",
-        [nameof(BrokerActionId.CloseFirewallDoor)] = "Closed a door in the firewall",
+        [nameof(BrokerActionId.CloseFirewallDoor)] = "Removed a firewall permission",
         [nameof(BrokerActionId.BlockBadNetworks)] = "Blocked known attackers",
         [nameof(BrokerActionId.UnblockBadNetworks)] = "Stopped blocking known attackers",
         [nameof(BrokerActionId.LockPublicNetworks)] = "Locked this PC in public networks",

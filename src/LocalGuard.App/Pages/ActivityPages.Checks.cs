@@ -90,7 +90,7 @@ public sealed partial class ActivityPages
         if (Coverage.Checks.FirstOrDefault(c => c.Id == id) is not { } check) return PageParts.Gone("This check is no longer there");
         List<Group> groups = [];
         groups.AddGroup("What was found", new[] { check.Reason }.Where(t => t.Length > 0).Select(t => new TextRow("reason", t)));
-        groups.AddGroup("Problems", _problems().Where(p => ScanCheckCatalog.ForRule(p.Id)?.Id == id).Select(p => new Row(p.Id, p.Title) { Icon = HomePages.IconOf(p), Path = HomePages.PathOf(p) }), Tone.Wait);
+        groups.AddGroup("Problems", _problems().Where(p => ScanCheckCatalog.ForRule(p.Id)?.Id == id).Select(p => new Row(p.Id, p.Title) { Icon = HomePages.IconOf(p.Icon), Path = HomePages.PathOf(p) }), Tone.Wait);
         if (!check.IsAnswered && check.HowToFix.Length > 0 && !ScanCheckCatalog.WaitsForPermission(check)) groups.Add(new Group("What helps", [new TextRow("fix", check.HowToFix)]));
         if (check.Limit.Length > 0) groups.Add(new Group("What it does not see", [new TextRow("limit", check.Limit)]));
 

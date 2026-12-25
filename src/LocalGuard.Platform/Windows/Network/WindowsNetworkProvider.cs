@@ -64,7 +64,7 @@ public sealed class WindowsNetworkProvider(ILocalGuardLogger logger) : INetworkP
 
             (network.Doors, var ofWindows) = FirewallDoors.Read(all, FirewallRules.IsGone);
             check.Found(network.Doors.Count);
-            if (ofWindows > 0) check.Limit($"{Words.Count(ofWindows, "door")} of Windows itself and of Store apps are counted but not listed.");
+            if (ofWindows > 0) check.Limit($"{Words.Count(ofWindows, "permission")} of Windows itself and of Store apps are counted but not listed.");
             return all;
         });
         Checks.Run("network.guard", check =>

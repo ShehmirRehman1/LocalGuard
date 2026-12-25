@@ -56,6 +56,11 @@ public sealed class UncoveredAppsTests
         };
     }
 
+    [Theory]
+    [InlineData("LocalGuard version 1.0.0", true)]
+    [InlineData("LocalGuardian 1.0", false)]
+    public void LocalGuardItself_IsNotCalledUnwatched(string name, bool isLeftOut) => Assert.Equal(isLeftOut, UncoveredApps.IsCoveredElsewhere(Registry(name, "x", "1.0", "x"), []));
+
     private static Task<(List<UncoveredApp>? Apps, string? Problem)> Find(Func<IReadOnlyList<string>, ProcessRunResult> winget) =>
         new WinGetAdapter(NullLocalGuardLogger.Instance, (args, _, _) => Task.FromResult(winget(args))).FindUncoveredAsync(Apps, CancellationToken.None);
 
@@ -126,7 +131,7 @@ public sealed class UncoveredAppsTests
         scan.Updates.Uncovered.Add(new UncoveredApp { Name = "Old Player", Version = "1.0", OfferedVersion = "2.0", Reason = UncoveredReason.NewerExists });
         var data = ReportData.Create(scan, []);
 
-        Assert.Contains(data.Todo.Items, i => i.Urgency == TodoUrgency.NotChecked && i.Why.Contains("Board Driver", StringComparison.Ordinal));
+        Assert.Contains(data.Todo.Items, i => i.Urgency == TodoUrgency.NotChecked && i.Things.Any(t => t.Name == "Board Driver"));
         Assert.Contains(data.Todo.Items, i => i.Title == "Update Old Player yourself");
         Assert.Contains("Board Driver", ReportExporter.ExportHtml(data), StringComparison.Ordinal);
         Assert.Contains("Board Driver", ReportExporter.ExportJson(data), StringComparison.Ordinal);

@@ -148,9 +148,9 @@ public static class ScanCheckCatalog
         new("network.saved-wifi", "Saved Wi-Fis", NetworkArea) { IsJudged = true, Facts = ["Network.SavedWifis"], Rules = ["network.saved-wifi"] },
         new("network.lookups", "Who finds websites for this PC", NetworkArea) { IsJudged = true, Facts = ["Network.Lookups"], Rules = ["network.lookups"], Limit = "Some browsers use their own servers. Those are not shown." },
         new("network.proxy", "Detours of web traffic (proxy)", NetworkArea) { IsJudged = true, Facts = ["Network.Proxy"], Rules = ["network.proxy"] },
-        new("network.doors", "Open doors in the firewall", NetworkArea) { IsJudged = true, Facts = ["Network.Doors"], Rules = ["network.doors"] },
+        new("network.doors", "Firewall permissions", NetworkArea) { IsJudged = true, Facts = ["Network.Doors"], Rules = ["network.doors"] },
         new("network.guard", "What LocalGuard blocks", NetworkArea) { IsJudged = true, Facts = ["Network.Guard"], Rules = ["network.guard"] },
-        new("network.router", "Doors in the router", NetworkArea) { IsJudged = true, Facts = ["Network.Router"], Rules = ["network.router"], Limit = "Only doors that devices opened by themselves (UPnP). Doors set by hand in the router are not shown by it." },
+        new("network.router", "What the router lets in", NetworkArea) { IsJudged = true, Facts = ["Network.Router"], Rules = ["network.router"], Limit = "Only what devices opened by themselves (UPnP). The router does not show what was opened by hand." },
         new("network.devices", "Devices in your network", NetworkArea) { IsJudged = true, Facts = ["Network.Devices"], Rules = ["network.devices"], Limit = "Devices that sleep or do not answer are missing." },
 
         new("software.windows-list", "Apps in the Windows list", Software) { Facts = ["SoftwareInventory.Applications"], Limit = "Entries that an installer marked as hidden parts of another app are counted but not listed." },

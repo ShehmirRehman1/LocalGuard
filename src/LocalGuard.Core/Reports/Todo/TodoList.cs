@@ -33,6 +33,13 @@ public static partial class TodoList
         return new TodoResult([.. items.OrderBy(i => i.Urgency)], [.. scan.Findings.Where(IsSmall)]); // OrderBy keeps the order inside each group
     }
 
+    /// <summary>The picture for a finding, also for a small hint that is not on the list.</summary>
+    public static TodoIcon IconFor(DiagnosticFinding finding)
+    {
+        ArgumentNullException.ThrowIfNull(finding);
+        return TodoTexts.IconFor(finding.RuleId);
+    }
+
     private static bool IsSmall(DiagnosticFinding finding) => finding.Severity < FindingSeverity.Medium && !finding.RuleId.StartsWith("advisory.", StringComparison.Ordinal);
 
     /// <summary>The page of Windows where a person can solve this, or null.</summary>
@@ -79,8 +86,8 @@ public static partial class TodoList
             {
                 Id = finding.RuleId, About = topic is { AppScreen: not null } ? topic.Screen : ScreenNames.ThisPc,
                 Urgency = finding.Severity >= FindingSeverity.High && !IsOnlyAWarning(finding) ? TodoUrgency.FixNow : TodoUrgency.FixSoon,
-                Icon = text?.Icon ?? TodoIcon.Look,
-                Title = text?.Title ?? finding.Title,
+                Icon = TodoTexts.IconFor(finding.RuleId), Things = TodoThings.Of(finding, scan),
+                Title = text?.Title is { Length: > 0 } title ? title : finding.Title,
                 Reason = text?.Reason ?? FirstSentence(finding.PlainSummary),
                 Why = finding.PlainSummary,
                 Steps = text?.Steps is { } steps ? steps
@@ -113,8 +120,8 @@ public static partial class TodoList
             {
                 Id = "updates.unknown", Urgency = TodoUrgency.NotChecked, Icon = TodoIcon.Update, Title = "Look for updates",
                 Reason = updates.OnlineChecksPerformed ? "Some sources gave no answer" : "This scan did not use the internet",
-                Why = updates.OnlineChecksPerformed ? $"No answer from {string.Join(", ", updates.FailedChecks)}, so waiting updates there are unknown." : "Updates close security holes. LocalGuard has not looked for any yet.",
-                Steps = StepsTo(place, null), Note = "This only looks. It installs nothing.", Place = place
+                Why = updates.OnlineChecksPerformed ? $"No answer from {(updates.FailedChecks.Count == 1 ? updates.FailedChecks[0] : Words.Count(updates.FailedChecks.Count, "source"))}, so waiting updates there are unknown." : "Updates close security holes. LocalGuard has not looked for any yet.",
+                Steps = StepsTo(place, null), Note = "This only looks. It installs nothing.", Place = place, Things = [.. updates.FailedChecks.Select(s => new TodoThing(s))]
             };
         }
 
@@ -126,8 +133,8 @@ public static partial class TodoList
             {
                 Id = "updates.unwatched", Urgency = TodoUrgency.NotChecked, Icon = TodoIcon.Update,
                 Title = unwatched.Count == 1 ? "1 app is not watched for updates" : $"{unwatched.Count} apps are not watched for updates",
-                Reason = "No source knows them for certain", Why = $"LocalGuard cannot tell whether these are up to date: {string.Join(", ", unwatched.Select(a => AppNames.Shown(a.Name)))}.",
-                WhyInShort = "LocalGuard cannot tell whether they are up to date.",
+                Reason = "No source knows them for certain", Why = "LocalGuard cannot tell whether they are up to date.",
+                Things = [.. unwatched.Select(a => new TodoThing(AppNames.Shown(a.Name), a.Version))],
                 Steps = [.. StepsTo(needYou, null), "Look for updates in the menu of each app, often under Help."], Place = needYou, About = ScreenNames.Updates
             };
         }
@@ -139,10 +146,10 @@ public static partial class TodoList
         var probe = GuidePlace.To(AppGuide.Get("ProbeFirmware"));
         yield return new TodoItem
         {
-            Id = "coverage.gaps", Urgency = TodoUrgency.NotChecked, Icon = TodoIcon.Unknown,
+            Id = "coverage.gaps", Urgency = TodoUrgency.NotChecked, Icon = TodoIcon.List,
             Title = gaps.Count == 1 ? "1 thing is unknown" : $"{gaps.Count} things are unknown",
             Reason = forAdmins.Count > 0 ? "Windows asks for permission first" : "They could not be read",
-            Why = $"Not or only partly checked: {string.Join(", ", gaps.Select(g => g.Title))}.",
+            Why = "These were not checked, or only partly.", Things = [.. gaps.Select(g => new TodoThing(g.Title, g.Reason))],
             Steps = forAdmins.Count > 0 ? [.. StepsTo(probe, null), "Click Yes when Windows asks for permission."] : [$"Click {ButtonNames.ScanPc} in LocalGuard to try again."],
             Note = string.Join(" ", others),
             Place = forAdmins.Count > 0 ? probe : GuidePlace.To(AppGuide.Get("ScanPc"))
@@ -157,8 +164,9 @@ public static partial class TodoList
         yield return new TodoItem
         {
             Id = "updates.by-hand", About = ScreenNames.Updates, Urgency = TodoUrgency.FixSoon, Icon = TodoIcon.Update,
-            Title = newer.Count == 1 ? $"Update {newer[0].Name} yourself" : $"Update {newer.Count} apps yourself",
-            Reason = "LocalGuard cannot do it", Why = $"Newer versions exist: {string.Join(", ", newer.Select(a => $"{a.Name} {a.Version} → {a.OfferedVersion}"))}.",
+            Title = newer.Count == 1 ? $"Update {AppNames.Shown(newer[0].Name)} yourself" : $"Update {newer.Count} apps yourself",
+            Reason = "LocalGuard cannot do it", Why = newer.Count == 1 ? "A newer version exists." : "Newer versions exist.",
+            Things = [.. newer.Select(a => new TodoThing(AppNames.Shown(a.Name), $"{a.Version} → {a.OfferedVersion}"))], AppName = newer.Count == 1 ? newer[0].Name : null,
             Steps = ["Open the app and look for updates in its menu, often under Help.", "If there are none, get the newest version from its maker's own web page.", $"Click {ButtonNames.ScanPc} in LocalGuard to check."],
             Note = "Take it only from the maker. Other download pages sometimes add unwanted programs."
         };

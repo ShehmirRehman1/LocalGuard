@@ -89,17 +89,17 @@ internal static class RouterFinder
                 var text = await answer.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
                 // Some routers end their list with an error of their own, so after the first door any error is the end
                 if (answer.StatusCode == HttpStatusCode.InternalServerError && (i > 0 || RouterAnswers.IsEndOfDoors(text))) return string.Empty;
-                if (!answer.IsSuccessStatusCode) return $"The router did not list its doors (answer {(int)answer.StatusCode}).";
+                if (!answer.IsSuccessStatusCode) return $"The router did not list what is open (answer {(int)answer.StatusCode}).";
                 if (RouterAnswers.ReadDoor(text) is { } door) doors.Add(door);
             }
             catch (Exception ex) when (ex is HttpRequestException or IOException || (ex is OperationCanceledException && !ct.IsCancellationRequested))
             {
                 RunContext.Log.Info("Network", $"The router stopped to answer: {ex.Message}");
-                return "The router stopped answering before it had listed all its doors.";
+                return "The router stopped answering before it had listed everything.";
             }
         }
 
-        return $"The router has more than {MostDoors} doors. Only the first are listed.";
+        return $"The router has more than {MostDoors} openings. Only the first are listed.";
     }
 
     private static async Task<string> GetAsync(HttpClient http, Uri page, CancellationToken ct)

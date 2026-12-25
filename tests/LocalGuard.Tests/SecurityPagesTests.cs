@@ -185,8 +185,8 @@ public sealed class SecurityPagesTests : IDisposable
         hole.Button(ButtonNames.Update)!.Command.Execute(null);
         Assert.Equal("update Example.Browser", _stage.Did[^1]);
         Assert.Equal("2.0", hole.Row("Fixed in")!.Value);
-        Assert.Contains(hole.Groups.SelectMany(g => g.Visible), r => r.Title == "Used in attacks: CVE-2026-0003");
-        Assert.Contains(hole.Groups.SelectMany(g => g.Visible), r => r.Title == "Hole numbers: CVE-2026-0002");
+        Assert.Equal(("Used in attacks", Tone.Bad), (hole.Row("CVE-2026-0003")!.Value, hole.Row("CVE-2026-0003")!.Tone));
+        Assert.NotNull(hole.Row("CVE-2026-0002")!.Outside); // the public record about it
     }
 
     [Theory]

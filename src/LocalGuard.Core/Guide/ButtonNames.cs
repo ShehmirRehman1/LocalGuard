@@ -53,8 +53,8 @@ public static class ButtonNames
     public const string CutOff = "Cut Off";
     public const string GiveBack = "Give Back";
     public const string FindNames = "Find Names";
-    public const string CloseOldDoors = "Close Old Doors";
-    public const string CloseDoor = "Close";
+    public const string CloseOldDoors = "Remove Old Permissions";
+    public const string CloseDoor = "Remove Permission";
     public const string IKnowIt = "I Know It";
     public const string ThisIsFine = "This Is Fine";
     public const string ForgetWifi = "Forget";

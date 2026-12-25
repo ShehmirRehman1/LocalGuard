@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace LocalGuard.App.Pages;
+namespace LocalGuard.Core.Guide;
 
 /// <summary>Sizes the way Explorer writes them, in the style of this app's texts.</summary>
 public static class SizeText

@@ -22,7 +22,7 @@ public sealed partial class SecurityPages
         List<Group> groups = [];
         groups.AddGroup("In an unusual place", apps.Where(a => a.Item.IsUnusual).Select(AppRow), Tone.Wait);
         groups.AddGroup("Apps", apps.Where(a => a.Item is { IsUnusual: false, IsSwitchedOff: false }).Select(AppRow));
-        groups.AddGroup("Services", services.Select(s => new Row(s.Key, s.Item.DisplayName) { Picture = _pictures.For(s.Item.DisplayName, s.Item.ServiceName), Value = Signed(s.Item.IsAuthenticodeSigned), Tone = SignedTone(s.Item.IsAuthenticodeSigned), Path = Service + s.Key }));
+        groups.AddGroup("Services", services.Select(ServiceRow));
         groups.AddGroup("Planned tasks", tasks.Select(t => new Row(t.Key, t.Item.TaskName) { Picture = _pictures.For(t.Item.TaskName, t.Item.TaskName), Value = Signed(t.Item.IsAuthenticodeSigned), Tone = SignedTone(t.Item.IsAuthenticodeSigned), Path = PlannedTask + t.Key }));
         groups.AddGroup("Switched off", apps.Where(a => a.Item is { IsUnusual: false, IsSwitchedOff: true }).Select(AppRow));
         var all = StartingCount();
@@ -39,6 +39,8 @@ public sealed partial class SecurityPages
     private int StartingCount() => Now.StartupEntries.Count(a => !a.IsSwitchedOff) + Now.ThirdPartyServices.Count + Now.ScheduledTasks.Count;
 
     private Row AppRow((string Key, StartupEntry Item) app) => new(app.Key, app.Item.Name) { Picture = _pictures.For(app.Item.Name, app.Item.Name), Value = Signed(app.Item.IsAuthenticodeSigned), Tone = SignedTone(app.Item.IsAuthenticodeSigned), Path = StartApp + app.Key };
+
+    private Row ServiceRow((string Key, ServiceSecurityEntry Item) service) => new(service.Key, service.Item.DisplayName) { Picture = _pictures.For(service.Item.DisplayName, service.Item.ServiceName), Value = Signed(service.Item.IsAuthenticodeSigned), Tone = SignedTone(service.Item.IsAuthenticodeSigned), Path = Service + service.Key };
 
     private Row FolderOf(string command) => new("folder", ButtonNames.OpenInstallFolder) { Outside = () => _security.OpenFolderOf(command) };
 

@@ -92,7 +92,7 @@ public sealed partial class NetworkPages : IPageSource
             [
                 .. here.NetworkKey is null ? [] : new Row[] { OwnSwitch() },
                 .. here.IsWifi ? [new Row("wifi", TabNames.ThisWifi) { Icon = PageIcon.Network, Value = Now.Wifi?.Lock is { } kind ? WifiLocks.Describe(kind) : NotKnown, Tone = Now.Wifi?.Lock is WifiLock.None or WifiLock.Wep or WifiLock.Wpa ? Tone.Wait : Tone.Quiet, Path = "network/wifi" }] : Array.Empty<Row>(),
-                new Row("router", TabNames.YourRouter) { Icon = PageIcon.Router, Value = !here.IsOwn ? string.Empty : Now.Router is not { } router ? "No answer" : router.Doors.Count > 0 ? Words.Count(router.Doors.Count, "door") : "No open door", Path = "network/router" },
+                new Row("router", TabNames.YourRouter) { Icon = PageIcon.Router, Value = !here.IsOwn ? string.Empty : Now.Router is not { } router ? "No answer" : router.Doors.Count > 0 ? $"{router.Doors.Count} open to the internet" : "Nothing open", Path = "network/router" },
                 new Row("devices", TabNames.Devices) { Icon = PageIcon.Devices, Value = here.IsOwn ? Counted("Network.Devices", Now.Devices.Count, NotKnown) : string.Empty, Path = "network/devices" }
             ]));
         }

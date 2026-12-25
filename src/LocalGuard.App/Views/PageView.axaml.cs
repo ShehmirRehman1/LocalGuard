@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using LocalGuard.App.Pages;
@@ -27,8 +28,10 @@ public sealed partial class PageView : UserControl
         {
             if (_pages is not null) _pages.Offset = Scroller.Offset.Y;
             Bar.Classes.Set("scrolled", Scroller.Offset.Y > TitleIsGone);
+            KeepScoreInSight();
         };
         Scroller.SizeChanged += (_, e) => TellRoom(e.NewSize.Height);
+        Scroller.LayoutUpdated += (_, _) => KeepScoreInSight();
     }
 
     protected override void OnDataContextChanged(EventArgs e)
@@ -45,6 +48,16 @@ public sealed partial class PageView : UserControl
         TellRoom(Scroller.Bounds.Height);
         _pages.PropertyChanging += OnPageChanging;
         _pages.PropertyChanged += OnPagesChanged;
+    }
+
+    /// <summary>The score of Home stays in the middle of the window, however long the list beside it gets.</summary>
+    private void KeepScoreInSight()
+    {
+        if (_pages?.Current is not { IsSplit: true } || Body.GetVisualDescendants().OfType<ContentControl>().FirstOrDefault(c => c.Classes.Contains("lg-score")) is not { Parent: Grid list } score) return;
+        var top = list.TranslatePoint(default, Body)?.Y ?? 0;
+        var wanted = Scroller.Offset.Y + ((Scroller.Viewport.Height - score.Bounds.Height) / 2) - top;
+        var y = Math.Round(Math.Clamp(wanted, 0, Math.Max(0, list.Bounds.Height - score.Bounds.Height)));
+        if (score.RenderTransform is not TranslateTransform now || Math.Abs(now.Y - y) > 0.5) score.RenderTransform = new TranslateTransform(0, y);
     }
 
     private void TellRoom(double height)

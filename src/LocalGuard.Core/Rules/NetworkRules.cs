@@ -53,9 +53,9 @@ internal static class NetworkRules
     private static IEnumerable<DiagnosticFinding> OfDoors(NetworkInfo network)
     {
         var gone = network.Doors.FindAll(d => d.IsGone);
-        if (gone.Count > 0) yield return Found("network.doors.gone", FindingSeverity.Medium, Words.Count(gone.Count, "door is open for a program that is gone", "doors are open for programs that are gone"), TabNames.OpenDoors, "The firewall still lets others reach these programs. Another program could take their place and use the open door.", "Close them. The programs are gone, so nothing stops working.", Names(gone));
+        if (gone.Count > 0) yield return Found("network.doors.gone", FindingSeverity.Medium, Words.Count(gone.Count, "old firewall permission"), TabNames.OpenDoors, "These programs are gone, but the firewall still lets others reach them. Another program could take their place.", "Remove them. Nothing stops working.", Names(gone));
         var added = network.Doors.FindAll(d => d.IsNew);
-        if (added.Count > 0) yield return Found("network.doors.new", FindingSeverity.Medium, Words.Count(added.Count, "new door in the firewall", "new doors in the firewall"), TabNames.OpenDoors, "Since the last look, others in the network may reach more programs.", "Close the ones you do not know.", Names(added));
+        if (added.Count > 0) yield return Found("network.doors.new", FindingSeverity.Medium, Words.Count(added.Count, "new firewall permission"), TabNames.OpenDoors, "Since the last look, others in the network may reach more programs.", "Remove the ones you do not know.", Names(added));
 
         static string Names(List<FirewallDoor> doors) => string.Join(Environment.NewLine, doors.Select(d => $"{d.Name}: {string.Join("; ", d.Openings)} {d.Program}".Trim()));
     }
@@ -63,7 +63,7 @@ internal static class NetworkRules
     private static IEnumerable<DiagnosticFinding> OfHome(NetworkInfo network)
     {
         var risky = network.Router?.Doors.FindAll(d => d.IsRisky) ?? [];
-        if (risky.Count > 0) yield return Found("network.router.risky", FindingSeverity.High, "Your router lets the internet in", TabNames.YourRouter, $"{Words.Count(risky.Count, "door")} of a kind that attackers look for {(risky.Count == 1 ? "leads" : "lead")} from the internet to a device in your network.", "Close it in the settings of the router, unless you opened it on purpose.", string.Join(Environment.NewLine, risky.Select(d => $"{d.Protocol} port {d.Port}")));
+        if (risky.Count > 0) yield return Found("network.router.risky", FindingSeverity.High, "Your router lets the internet in", TabNames.YourRouter, $"{Words.Count(risky.Count, "opening")} of a kind that attackers look for {(risky.Count == 1 ? "leads" : "lead")} from the internet to a device in your network.", "Close it in the settings of the router, unless you opened it on purpose.", string.Join(Environment.NewLine, risky.Select(d => $"{d.Protocol} port {d.Port}")));
         var devices = network.Devices.FindAll(d => d.IsNew);
         if (devices.Count > 0) yield return Found("network.devices.new", FindingSeverity.Medium, Words.Count(devices.Count, "new device in your network", "new devices in your network"), TabNames.Devices, $"{(devices.Count == 1 ? "It was" : "They were")} not there before. A phone can come back as a new device, because it changes its address.", $"If {(devices.Count == 1 ? "it is" : "one is")} not yours, change the password of your Wi-Fi.", string.Join(Environment.NewLine, devices.Select(d => d.Maker.Length > 0 ? d.Maker : "Unknown maker")));
     }

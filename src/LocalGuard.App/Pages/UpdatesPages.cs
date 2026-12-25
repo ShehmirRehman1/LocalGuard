@@ -61,6 +61,28 @@ public sealed partial class UpdatesPages : IPageSource
         };
     }
 
+    public Page? About(string problem, IReadOnlyList<PendingUpdateItem> updates)
+    {
+        var unwatched = Unwatched();
+        List<Group> groups = [];
+        switch (problem)
+        {
+            case "updates.by-hand": groups.AddGroup(string.Empty, unwatched.Where(a => a.Reason == UncoveredReason.NewerExists).Select(UncoveredRow)); break;
+            case "updates.unwatched": groups.AddGroup(string.Empty, unwatched.Where(a => a.Reason is not (UncoveredReason.UpToDate or UncoveredReason.NewerExists)).Select(UncoveredRow)); break;
+            case "diagnostics.process.locks":
+                groups.AddGroup("Open now", TodoThings.Of(new DiagnosticFinding { RuleId = problem }, _updates.Scan!).Select((t, i) => new Row($"{i}", t.Name) { Picture = _pictures.For(t.Name, t.Name) }));
+                groups.Add(new Group(string.Empty, [CloseAppsSwitch()]));
+                break;
+            default:
+                if (updates.Count < 2) return null; // one update is said in full by the problem itself
+                var wanted = updates.Select(UpdatesViewModel.KeyOf).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                groups.AddGroup(string.Empty, _updates.Plan.Items.Where(i => wanted.Contains(UpdatesViewModel.KeyOf(i.Update))).Select(RowOf));
+                break;
+        }
+
+        return new Page { Kind = PageKind.One, Title = string.Empty, Groups = groups };
+    }
+
     private void Tell() => Changed?.Invoke(this, EventArgs.Empty);
 
     private Page Hub()
@@ -202,15 +224,17 @@ public sealed partial class UpdatesPages : IPageSource
             if (ticked) _chosen.Add(key);
             else _chosen.Remove(key);
             Tell();
-        }) { Picture = PictureOf(item.Update), Value = item.Update.AvailableVersion };
+        }) { Picture = PictureOf(item.Update), Value = ChangeOf(item.Update) };
     }
+
+    private static string ChangeOf(PendingUpdateItem update) => $"{update.CurrentVersion} → {update.AvailableVersion}";
 
     private Row RowOf(MaintenancePlanItem item)
     {
         var key = UpdatesViewModel.KeyOf(item.Update);
         return new Row(key, item.Update.Name)
         {
-            Picture = PictureOf(item.Update), Value = item.Update.AvailableVersion, Path = One + key,
+            Picture = PictureOf(item.Update), Value = ChangeOf(item.Update), Path = One + key,
             Busy = _updates.Doing.GetValueOrDefault(key, string.Empty), Button = _shell.RowButton(ButtonNames.Update, () => _updates.UpdateOneAsync(key))
         };
     }
