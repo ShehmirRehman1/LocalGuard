@@ -73,7 +73,15 @@ public sealed class OpenInWindowsTests : IDisposable
     {
         Assert.All(WindowsPages.All, p => Assert.Matches("^(ms-settings:[a-z]+(-[a-z]+)?|windowsdefender://[a-z]+|[A-Za-z]+\\.(exe|msc))$", p.Address));
         Assert.Equal(WindowsPages.All.Count, WindowsPages.All.Select(p => p.Address).Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        foreach (var program in WindowsPages.All.Where(p => p.IsProgram)) Assert.True(File.Exists(Path.Combine(Environment.SystemDirectory, program.Address)), program.Address);
         Assert.False(typeof(WindowsPage).GetConstructors().Length > 0, "Nobody else may make up an address.");
+    }
+
+    [Fact]
+    public void EveryProgramOfTheList_IsPartOfWindows()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        using var windows = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
+        if (windows?.GetValue("InstallationType") is not "Client") return; // Windows Server has no System Restore
+        Assert.All(WindowsPages.All.Where(p => p.IsProgram), p => Assert.True(File.Exists(Path.Combine(Environment.SystemDirectory, p.Address)), p.Address));
     }
 }

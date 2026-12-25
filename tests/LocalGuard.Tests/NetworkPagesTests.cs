@@ -196,6 +196,7 @@ public sealed class NetworkPagesTests : IDisposable
     [Fact]
     public async Task A_program_is_cut_off_from_its_page_but_never_a_part_of_Windows()
     {
+        if (!OperatingSystem.IsWindows()) return; // only Windows can cut a program off
         _stage.Show(Scan());
         await _stage.Network.LookAsync(CancellationToken.None);
         _stage.Agrees = true;

@@ -26,6 +26,7 @@ public sealed class NetworkCoreTests
     [Fact]
     public void Old_versions_of_one_program_that_is_gone_are_one_door()
     {
+        if (!OperatingSystem.IsWindows()) return; // the paths in it are those of Windows
         static string Rule(string version) => $@"v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|App=C:\Example\{version}\chat.exe|Name=Example Chat|";
         var rules = new Dictionary<string, string>(StringComparer.Ordinal) { ["{1}"] = Rule("1.0"), ["{2}"] = Rule("2.0"), ["{3}"] = Rule("3.0") };
 

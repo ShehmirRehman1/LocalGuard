@@ -96,7 +96,7 @@ internal sealed class AppTestEnv : IDisposable
                 new OsInfo { Platform = "Windows", Edition = "Windows 11", Version = "24H2", Build = "26100", LifecycleStatus = OsLifecycleStatus.Supported },
                 new HardwareInfo
                 {
-                    Disks = [new DiskHealthInfo { Name = @"C:\", IsLogicalVolume = true, TotalSizeGb = 256, FreeSpaceGb = 80, Status = HealthStatus.Healthy }]
+                    Disks = [new DiskHealthInfo { Name = OperatingSystem.IsWindows() ? @"C:\" : "/", IsLogicalVolume = true, TotalSizeGb = 256, FreeSpaceGb = 80, Status = HealthStatus.Healthy }]
                 }));
         }
     }

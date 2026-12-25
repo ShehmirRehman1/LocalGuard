@@ -121,9 +121,10 @@ public sealed class PageViewTests
         (s.Window.Width, s.Window.Height) = (width, height);
         s.Open(from);
         s.Pages.Open(to);
-        s.Settle(TimeSpan.FromSeconds(0.5)); // until the page has slid in
+        s.Settle(TimeSpan.FromSeconds(0.5));
         var back = s.Seen<Button>().Single(b => b.Classes.Contains("back"));
         var title = s.Seen<TextBlock>().Single(t => t.Classes.Contains("lg-type-hub") || t.Classes.Contains("lg-type-one"));
+        s.SettleWhile(() => s.TopLeft(title)); // until the page has slid in, however slow the PC is
         var underBack = s.TopLeft(back).Y + back.Bounds.Height;
         Assert.InRange(s.TopLeft(title).Y - underBack, 24, 400);
         Assert.InRange(s.TopLeft(s.Window.GetVisualDescendants().OfType<ScrollViewer>().First()).Y - underBack, 0, 40); // rows never slide below it
@@ -142,6 +143,7 @@ public sealed class PageViewTests
         Assert.Equal(("Updates", 0d), (small.Text, small.Opacity));
         s.Window.GetVisualDescendants().OfType<ScrollViewer>().First().Offset = new Vector(0, 200);
         s.Settle(TimeSpan.FromSeconds(0.5));
+        s.SettleWhile(() => small.Opacity);
         Assert.Equal(1, small.Opacity);
         if (Environment.GetEnvironmentVariable("LOCALGUARD_PICTURES") is not { Length: > 0 } folder) return;
         using var picture = s.Window.CaptureRenderedFrame();
@@ -237,6 +239,17 @@ public sealed class PageViewTests
         public void Settle(TimeSpan time)
         {
             for (var end = DateTime.UtcNow + time; DateTime.UtcNow < end; Thread.Sleep(20)) Settle();
+        }
+
+        /// <summary>Waits as long as something still changes, for 10 seconds at most.</summary>
+        public void SettleWhile<T>(Func<T> changes)
+        {
+            var before = changes();
+            for (var end = DateTime.UtcNow.AddSeconds(10); DateTime.UtcNow < end; before = changes())
+            {
+                Settle(TimeSpan.FromSeconds(0.15));
+                if (EqualityComparer<T>.Default.Equals(before, changes())) return;
+            }
         }
 
         public IEnumerable<T> Seen<T>() where T : Control => Window.GetVisualDescendants().OfType<T>().Where(c => c.IsEffectivelyVisible);

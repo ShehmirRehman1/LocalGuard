@@ -27,6 +27,7 @@ public sealed class AppPicturesTests
     [Fact]
     public void AStoreApp_ShowsItsLogo_ButNeverAFileOutsideItsFolder()
     {
+        if (!OperatingSystem.IsWindows()) return; // the paths in it are those of Windows
         var folder = Directory.CreateTempSubdirectory("lg-logo-").FullName;
         try
         {
