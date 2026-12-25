@@ -147,7 +147,7 @@ Not as a download. Both can be built from source and are experimental.
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-30D158" alt="License: GPL-3.0" /></a>
 </p>
 
-LocalGuard is a native .NET 10 and Avalonia app. More than 2,200 automated tests run on every change, warnings count as errors, and a signed list of vulnerabilities is renewed every day by a job in this repository.
+LocalGuard is a native .NET 10 and Avalonia app. More than 2,400 automated tests run on every change, warnings count as errors, and a signed list of vulnerabilities is renewed every day by a job in this repository.
 
 <details>
 <summary><strong>How the code is checked</strong></summary>
@@ -206,7 +206,7 @@ pwsh -NoProfile -File scripts/build-release.ps1 `
 | `src/LocalGuard.Platform` | OS discovery & update providers (Windows; macOS and Linux are experimental), universal dev ecosystem adapters, and authenticated Broker client |
 | `src/LocalGuard.Broker` | On-demand least-privilege elevated helper enforcing strict allowlists & input validation |
 | `src/LocalGuard.App` | Native cross-platform Avalonia UI desktop app (always dark, built on Semi + Ursa + Lucide, MVVM, compiled bindings) |
-| `tests/LocalGuard.Tests` | More than 2,200 hermetic CI tests + 1 live-machine smoke test covering core logic, broker security, design-system guardrails, and UX regressions |
+| `tests/LocalGuard.Tests` | More than 2,400 hermetic CI tests + 1 live-machine smoke test covering core logic, broker security, design-system guardrails, and UX regressions |
 
 </details>
 

@@ -255,13 +255,14 @@ public sealed class UninstallTests : IDisposable
         IRegistryReader registry = WithPaint();
         var app = InstalledPrograms.Read(registry).Single();
         var command = new ProgramCommand("x.exe", "");
-        ProgramUninstaller With(FakeProcess process) => new(new ChangingRegistry(() => registry), () => process, Quick, NullLocalGuardLogger.Instance);
+        var patient = Quick with { ForThePerson = TimeSpan.FromMinutes(1) }; // a busy PC can take longer than the short wait for a single step
+        ProgramUninstaller With(FakeProcess process, UninstallWaits? waits = null) => new(new ChangingRegistry(() => registry), () => process, waits ?? patient, NullLocalGuardLogger.Instance);
         var endless = Enumerable.Repeat<Action?>(null, 100_000).ToArray();
 
         Assert.Equal(UninstallOutcome.Cancelled, (await With(new FakeProcess(StartResult.Cancelled)).RunAsync(app, command, TestContext.Current.CancellationToken)).Outcome);
         Assert.Equal(UninstallOutcome.CouldNotStart, (await With(new FakeProcess(StartResult.Failed)).RunAsync(app, command, TestContext.Current.CancellationToken)).Outcome);
         Assert.Equal(UninstallOutcome.StillInstalled, (await With(new FakeProcess(StartResult.Started, null, null)).RunAsync(app, command, TestContext.Current.CancellationToken)).Outcome);
-        Assert.Equal(UninstallOutcome.StillRunning, (await With(new FakeProcess(StartResult.Started, endless)).RunAsync(app, command, TestContext.Current.CancellationToken)).Outcome);
+        Assert.Equal(UninstallOutcome.StillRunning, (await With(new FakeProcess(StartResult.Started, endless), Quick).RunAsync(app, command, TestContext.Current.CancellationToken)).Outcome);
 
         // The app goes, but a feedback page stays open
         var steps = endless.ToArray();

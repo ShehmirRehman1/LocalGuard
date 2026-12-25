@@ -226,6 +226,16 @@ public sealed class WholeWindowTests
         }
 
         SavePictures();
+        var (width, height) = (window.Width, window.Height);
+        (window.Width, window.Height) = (1080, 760); // close enough to read beside a text
+        foreach (var path in new[] { "updates", "security", "network", "storage" })
+        {
+            env.Main.Navigate(path, null);
+            settle();
+            Picture(window, "n-" + path);
+        }
+
+        (window.Width, window.Height) = (width, height);
         env.Main.Navigate("storage", null);
         settle();
         _ = env.Main.Pages.Current!.Buttons[0].Command.ExecuteAsync(null);
