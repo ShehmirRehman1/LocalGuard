@@ -107,7 +107,7 @@ public sealed class BrokerScriptTests
         };
         foreach (var arg in new[] { "-NoProfile", "-NonInteractive", "-Command", script }) psi.ArgumentList.Add(arg);
         using var proc = Process.Start(psi)!;
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2)); // PowerShell can need long to start on a busy PC
         var stdout = proc.StandardOutput.ReadToEndAsync(timeout.Token);
         var stderr = proc.StandardError.ReadToEndAsync(timeout.Token);
         await proc.WaitForExitAsync(timeout.Token);

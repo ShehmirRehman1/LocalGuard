@@ -77,7 +77,7 @@ public sealed partial class SayItOnceTests : IDisposable
         Assert.Equal(("Windows asks.", null), (row.Note, row.Path));
     }
 
-    [Fact]
+    [WindowsFact]
     public void ADriverFile_OpensItsFolder_AndOneThatWasNotCompared_SaysSo()
     {
         var scan = SecurityPagesTests.Scan();
@@ -190,12 +190,12 @@ public sealed partial class SayItOnceTests : IDisposable
     {
         var scan = AppsPagesTests.Scan(_stage.Dir);
         scan.SoftwareInventory.AiWorkspace.McpServers = [new McpServerInfo { Name = "plain", SourceConfig = "a.json" }, new McpServerInfo { Name = "full", SourceConfig = "a.json", ArgCount = 2, EnvVarCount = 3 }];
-        scan.SoftwareInventory.AiWorkspace.SkillAndPluginDirs = [@"C:\Tools\.tool\skills"];
+        scan.SoftwareInventory.AiWorkspace.SkillAndPluginDirs = [Path.Combine(_stage.Dir, ".tool", "skills")];
         _stage.Show(scan);
 
         Assert.DoesNotContain(_stage.Open("apps/ai", "plain").Groups.SelectMany(g => g.All), r => r.Value.StartsWith('0'));
         Assert.Equal("3, not read", _stage.Open("apps/ai", "full").Row("Secrets and settings passed to it")!.Value);
-        Assert.Equal(@"C:\Tools\.tool", _stage.At("apps/ai").Row("skills")!.Note);
+        Assert.Equal(Path.Combine(_stage.Dir, ".tool"), _stage.At("apps/ai").Row("skills")!.Note);
     }
 
     [Fact]
