@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using LocalGuard.Core.Identity;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Security;
@@ -5,7 +6,7 @@ using LocalGuard.Core.Security;
 namespace LocalGuard.Core.Network;
 
 /// <summary>Turns the firewall rules of Windows into a list of programs that others may reach.</summary>
-public static class FirewallDoors
+public static partial class FirewallDoors
 {
     /// <param name="rules">All firewall rules by name.</param>
     /// <returns>The doors, and how many rules belong to Windows and its Store and are not listed.</returns>
@@ -58,8 +59,13 @@ public static class FirewallDoors
     {
         var name = names.FirstOrDefault(n => n.Length > 0) ?? Path.GetFileNameWithoutExtension(program);
         name = name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
+        name = Codes().Replace(name, string.Empty).Trim();
         return name.Length > 0 ? name : "A rule without a name";
     }
+
+    /// <summary>What programs add for computers, such as "(mDNS-In)" or a long number.</summary>
+    [GeneratedRegex(@"\s*\([\w-]+-(In|Out)\)|\s*-\s*\{?[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}\}?(\s*-\s*\d+)?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, 500)]
+    private static partial Regex Codes();
 
     private static string OpeningOf(string rule)
     {

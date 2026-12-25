@@ -20,7 +20,7 @@ LocalGuard looks at your PC and tells you two things: **what to fix now, and wha
 
 <p align="center"><img src="docs/assets/updates.png" alt="Every update in one list. Apps, Windows, drivers and developer tools. If an app no longer starts afterwards, LocalGuard can bring back its old version." width="100%" /></p>
 
-<p align="center"><img src="docs/assets/security.png" alt="Real dangers first. Your apps are compared with public lists of security holes, on your PC. The ones attackers use come first." width="100%" /></p>
+<p align="center"><img src="docs/assets/security.png" alt="Real dangers first. Your apps are compared with public lists of vulnerabilities, on your PC. The ones attackers use come first." width="100%" /></p>
 
 <p align="center"><img src="docs/assets/network.png" alt="Your network, guarded. Block known attackers, lock the PC in cafés and hotels, and see who else is in your Wi-Fi." width="100%" /></p>
 
@@ -38,7 +38,7 @@ LocalGuard looks at your PC and tells you two things: **what to fix now, and wha
     <td width="50%" valign="top"><img src="docs/assets/icons/restore.png" width="40" alt="" /><br /><strong>A way back</strong><br />Restore points, and the old version of an app from 17 sources.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><img src="docs/assets/icons/shield.png" width="40" alt="" /><br /><strong>Known security holes</strong><br />854 apps, Windows itself and driver files, compared on your PC.</td>
+    <td width="50%" valign="top"><img src="docs/assets/icons/shield.png" width="40" alt="" /><br /><strong>Known vulnerabilities</strong><br />854 apps, Windows itself and driver files, compared on your PC.</td>
     <td width="50%" valign="top"><img src="docs/assets/icons/protected.png" width="40" alt="" /><br /><strong>Protection</strong><br />33 checks and 18 extra protections, each with one button.</td>
   </tr>
   <tr>
@@ -147,7 +147,7 @@ Not as a download. Both can be built from source and are experimental.
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-30D158" alt="License: GPL-3.0" /></a>
 </p>
 
-LocalGuard is a native .NET 10 and Avalonia app. More than 2,200 automated tests run on every change, warnings count as errors, and a signed list of security holes is renewed every day by a job in this repository.
+LocalGuard is a native .NET 10 and Avalonia app. More than 2,200 automated tests run on every change, warnings count as errors, and a signed list of vulnerabilities is renewed every day by a job in this repository.
 
 <details>
 <summary><strong>How the code is checked</strong></summary>
@@ -229,6 +229,6 @@ There are good tools for updates, for cleaning, for uninstalling and for securit
 - **An uninstall is checked too.** LocalGuard looks whether the app is really gone.
 - **Leftovers need an exact match.** A similar name is not enough, and what is removed is moved aside first.
 - **Protections for homes.** From the long lists made for companies, only what helps on a home PC.
-- **Holes by danger.** The ones attackers use come first.
+- **Vulnerabilities by danger.** The ones attackers use come first.
 
 LocalGuard is free software under the [GNU General Public License v3.0](LICENSE). [Licenses of the parts it uses](THIRD-PARTY-NOTICES.md)

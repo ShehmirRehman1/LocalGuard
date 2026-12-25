@@ -13,6 +13,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Each thing has one home:** choices about updates are only in *Settings*, updated apps and the way back only in *Activity*.
 - **On or off is a switch** everywhere, with one line that says what it does. It springs back when the change did not happen. The question before a change lists what may stop working.
 - **One row, one job:** a row is a switch, a button, or it opens. What unfolds has only its name and an arrow, with a fact below the name.
+- **How dangerous a problem is** is a small meter with one word, and what to do stands above it.
+- **Vulnerabilities are called vulnerabilities,** everywhere in the app.
+- **Every row that opens says something new.** Facts that were already on the row are gone from inside, and rows with nothing more to say no longer open.
+- **"Show More" is a clear button** that says how many rows it brings.
 - **What is not known has its own sign,** a question mark, like every other state.
 - **A scan shows its steps** and what each one found.
 - **What was checked can be read:** each check lists the things it looked at.
@@ -53,7 +57,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Recycle Bin:** *Storage* shows what is in it on all drives, and can empty it with its own button and its own warning. It is never part of the other cleaning. If the bin changes while the question is open, nothing is deleted.
 - **Remove the previous Windows:** when `C:\Windows.old` exists, *Storage* offers to remove it through Windows' own Disk Cleanup, and checks afterwards that it is gone.
 - **Hidden startup places:** LocalGuard now also looks where normal lists do not: programs that see your password at sign-in, replaced programs of the sign-in screen, parts of Windows replaced for one account, code loaded into .NET programs, Office add-ins, policy scripts, crash helpers and more. Files signed by Microsoft are left out. A place gets a warning only when it is normally empty or holds only files of Windows.
-- **Eight more protection checks:** switched-off automatic updates, switched-off protection against processor holes, weak copies of your password, and five more safe defaults that some tools switch off. Each can be fixed with one click and undone.
+- **Eight more protection checks:** switched-off automatic updates, switched-off protection against processor vulnerabilities, weak copies of your password, and five more safe defaults that some tools switch off. Each can be fixed with one click and undone.
 - **Twelve more extra protections:** eight Defender attack rules and four others, each with what may stop working and an undo.
 - **Updates that check themselves:** after an update LocalGuard looks whether the app's program files are whole, and whether the app runs when it is opened again. When an app provably no longer starts (a damaged or missing program, or a crash that Windows recorded), its old version is put back and the broken version is not offered again. Both parts can be switched on the Updates page, including a test that opens every updated app for a moment. Without proof LocalGuard says that it does not know.
 - **Apps that crash since their update:** each scan compares Windows' crash records of the 14 days before and after an update, and names apps that only crash since then.
@@ -66,16 +70,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Old downloads of Windows updates are cleaned too:** only those older than 30 days, so an update that still waits is not touched.
 - **Apps that come with Windows are listed by the name you know:** "Weather" instead of "Microsoft.BingWeather". Outlook, Teams, Quick Assist and Dev Home were missing and can now be uninstalled too.
 - **Apps that no longer get security fixes:** LocalGuard warns when the maker stopped an app, such as Flash, Skype or Office 2016, or a version line, such as Python 3.9. It gives the date and says what to use instead. The dates come with the daily security list.
-- **Security list covers 854 apps instead of 65:** a program connects WinGet's public app list with the public hole records. An app counts only when its maker, its name and its version numbering all fit. Findings for these apps say that the app was recognised by name and maker. When Windows shows a shortened version, the app is listed as not checked, not as vulnerable.
-- **Holes that are gone:** Security > Known holes shows since when a hole is on this PC, and lists the holes that went away in the last year with both dates, both versions and the reason: the app changed version, was removed, or the list was corrected. If an app list or version could not be read, nothing is called gone.
+- **Security list covers 854 apps instead of 65:** a program connects WinGet's public app list with the public vulnerability records. An app counts only when its maker, its name and its version numbering all fit. Findings for these apps say that the app was recognised by name and maker. When Windows shows a shortened version, the app is listed as not checked, not as vulnerable.
+- **Vulnerabilities that are gone:** Security > Known vulnerabilities shows since when a vulnerability is on this PC, and lists the vulnerabilities that went away in the last year with both dates, both versions and the reason: the app changed version, was removed, or the list was corrected. If an app list or version could not be read, nothing is called gone.
 - **Open apps during updates:** the confirmation names apps that are open. If you allow it, LocalGuard asks them to close, waits up to 45 seconds, and opens them again after the update. It never forces an app to close: one that stays open is skipped. Off until you tick it.
 - **Apps next to the clock:** if you let LocalGuard close open apps, it now also quits apps that only show a small icon next to the clock, updates them, and opens them again. They are asked the way Windows asks when you sign out, never forced.
 - **"Close and open again":** when the old version of an app is still running after its update, LocalGuard says so.
 - **Apps LocalGuard cannot update:** after an online scan the Updates page and the reports name desktop apps that no source knows for certain, with what is known about newer versions. A namesake from another maker is never offered.
-- **Alert for attacks:** the check that runs while LocalGuard is in the tray shows a Windows notification when attackers use a hole in one of your apps. Each hole is told once. Everything else stays silent.
+- **Alert for attacks:** the check that runs while LocalGuard is in the tray shows a Windows notification when attackers use a vulnerability in one of your apps. Each vulnerability is told once. Everything else stays silent.
 - **Every check on a page:** Activity > What was checked lists every check of the last scan with its result, reason and limits, the internet servers contacted, and what LocalGuard never checks.
 - **Log page:** Activity > Log shows LocalGuard's own log, newest first, with search and a filter for warnings and errors.
-- **More details on every page:** all hole numbers per app and which are used in attacks, whether a driver is signed, how long Windows gets security updates, spare blocks and write errors of drives, battery capacity, the next run and author of scheduled tasks, driver files, AI skill folders, and release dates of updates.
+- **More details on every page:** all vulnerability numbers per app and which are used in attacks, whether a driver is signed, how long Windows gets security updates, spare blocks and write errors of drives, battery capacity, the next run and author of scheduled tasks, driver files, AI skill folders, and release dates of updates.
 - **Fewer admin prompts:** apps that WinGet installed only for your account are updated, and rolled back, without administrator permission. If it is not certain, LocalGuard still asks.
 - **No surprise permission windows:** before Windows asks, LocalGuard says which program the window will name, whether it will be yellow, and why. This now covers every admin action, also creating a restore point and the Defender scan, which used to start right away.
 - **What was checked:** every scan keeps a result for each check: fine, problem, could not be checked, does not apply, or skipped, always with the reason. Home and every report show it, and the health score says how many checks it is based on.
@@ -84,16 +88,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **A log of every step:** scans, checks, commands, internet requests and changes, with time, result and reason. Lines are numbered so that a missing one shows. Kept 90 days instead of 14.
 - **Servers contacted:** each report lists the internet servers LocalGuard contacted, and what LocalGuard never checks.
 - **All Python versions are found,** also those missing from the Windows app list.
-- **Daily security list:** LocalGuard downloads one small signed file, the same for everyone, and compares it with your apps on your PC. It covers 65 popular apps with exact fixed versions, and marks holes that attackers already use.
-- **Says whether the update really helps:** After an online check, each finding tells you if the offered update closes every known hole, only some of them, or if no update was found.
+- **Daily security list:** LocalGuard downloads one small signed file, the same for everyone, and compares it with your apps on your PC. It covers 65 popular apps with exact fixed versions, and marks vulnerabilities that attackers already use.
+- **Says whether the update really helps:** After an online check, each finding tells you if the offered update fixes every known vulnerability, only some of them, or if no update was found.
 - **Honest coverage:** The Security page shows how many apps were checked and names the ones that could not be. A missing or week-old list is never shown as all clear.
-- **Missing Windows patches:** the security list now covers ten Windows 10 and 11 releases, so the Security page says how many known holes your Windows build leaves open, and whether the update on offer closes them.
+- **Missing Windows patches:** the security list now covers ten Windows 10 and 11 releases, so the Security page says how many known vulnerabilities your Windows build leaves open, and whether the update on offer fixes them.
 - **Drivers attackers use:** the content of every driver file is compared with the public LOLDrivers list, on your PC.
 - **Chance of attack:** each finding shows how likely an attack is in the next 30 days.
 - **More startup places:** 26 more kinds of places where programs can hide, with a warning and a reason for the unusual ones.
 - **More protection checks:** 11 new checks. Nine can be fixed with one click and undone later. Antivirus exclusions are checked with permission.
 - **Extra protection:** six optional Windows protections can be turned on, each with what may stop working and an undo.
-- **Waits before taking brand-new versions:** 3 days by default, 0 to 30 in Settings. Updates for Windows, browsers and known security holes never wait.
+- **Waits before taking brand-new versions:** 3 days by default, 0 to 30 in Settings. Updates for Windows, browsers and known vulnerabilities never wait.
 - **Scheduled updates pick their moment:** they are put off while the PC runs on battery or uses metered internet. Metered internet can be allowed in Settings.
 - **Stops retrying what keeps failing:** after 3 failures in a row an update is held with its last error, until you click *Allow* or a newer version appears.
 - **Unreadable versions are listed:** apps whose installed version WinGet cannot read are shown and left for you to decide.
@@ -140,10 +144,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Linux updates are offered only** when a Linux system is on the PC.
 - **The documents name the real versions, colours and buttons.** A test now compares them with the code.
 - **One thing at a time:** the Scan buttons on the pages could start while an update or a cleaning was running. Now only one thing runs, and a click in between says what is still going on. Quitting in the middle asks first.
-- **A page stays about its own entry:** pages of doors, drives, holes, drivers and other lists were found by their number, so after a new scan an open page could show another entry, with a button that acted on it.
+- **A page stays about its own entry:** pages of doors, drives, vulnerabilities, drivers and other lists were found by their number, so after a new scan an open page could show another entry, with a button that acted on it.
 - **A lost answer is not a "no":** when the administrator helper ends without an answer, LocalGuard says that it does not know, and keeps the old value of a protection so it can still be put back.
 - **Plans that were only partly saved** say so, and name the part.
-- **The list of known holes** leaves out records that their maker disputes, and those of online services that no PC has. Very old ratings no longer count as critical, and a list with too few attack forecasts is not released.
+- **The list of known vulnerabilities** leaves out records that their maker disputes, and those of online services that no PC has. Very old ratings no longer count as critical, and a list with too few attack forecasts is not released.
 - **Each app is listed once, under its real name:** an app that WinGet and Windows both know used to count twice, and cut-off names such as "Microsoft Visual C++ 2015-2022 Redist…" are now complete.
 - **No network warning for Windows itself:** programs that wait for connections are listed once with all their ports, and those of Windows are apart. The warning now counts only other programs, so it no longer shows on every PC.
 - **An update held back by an open app can be tried again** after closing the app, without a new scan.
@@ -160,7 +164,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Uninstalled means gone:** WinGet reports success while the window of an uninstaller is still asking "Are you sure?". LocalGuard now starts the app's own uninstaller itself, waits for it, and says "uninstalled" only when Windows no longer lists the app. Apps from Chocolatey get the same check.
 - **Updates that fail because the app is running:** many installers refuse while their app runs, and only say "error". LocalGuard now names that as the likely reason, also for apps that only show a small icon next to the clock or run with administrator rights.
 - **Updates WinGet lists but refuses:** WinGet lists the newest version even when its installer cannot replace the installed app, as with Audacity 3 and 4. LocalGuard now offers the newest version that really gets installed, and names the newer one that needs a fresh install.
-- **Holes without an update:** when the installed version line gets no update, such as Python 3.13 on Windows, LocalGuard now names the newer line that still gets fixes. It used to say only that it found no update.
+- **Vulnerabilities without an update:** when the installed version line gets no update, such as Python 3.13 on Windows, LocalGuard now names the newer line that still gets fixes. It used to say only that it found no update.
 - **Updates failed on a new Windows:** found by the first real run on a clean Windows 11. WinGet was not told where an app comes from, so it also asked the Microsoft Store, and when the Store did not answer it installed nothing at all. Every WinGet command now names its source. That also keeps another source from handing out an app under the same id.
 - **Going back to an old version could install it twice:** WinGet sometimes picked another kind of installer, which put the old version next to the new one, and LocalGuard said the old version was back. It now names the kind of installer the app came from, and changes nothing when no fitting one exists. For every source it then reads which version is really installed before it says that going back worked.
 - **A full run did not rescue a broken app:** it noticed the damaged app after its update, but neither said so nor put the old version back, even with someone at the PC. Now it does both, and tests whether apps open if that is switched on. A scheduled run only names the problem when going back would need permission, and opens no apps.
@@ -183,7 +187,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Going back did not work for .NET tools and for PowerShell modules of one account.** It does now.
 - **mise tools were not removed completely,** and were then still listed as installed. LocalGuard also says which tools the settings of mise hold back.
 - **Scoop reports success even when it did nothing.** LocalGuard now looks at Scoop's own list before it says that something was updated, put back or removed.
-- **Notifications were never seen:** Windows shows no pop-up for a sender it does not know, so even "attackers are using a hole in one of your apps" went unseen into the notification centre. LocalGuard now introduces itself to Windows. The texts are in plain words, and no longer say "0 updates" when nobody looked for updates.
+- **Notifications were never seen:** Windows shows no pop-up for a sender it does not know, so even "attackers are using a vulnerability in one of your apps" went unseen into the notification centre. LocalGuard now introduces itself to Windows. The texts are in plain words, and no longer say "0 updates" when nobody looked for updates.
 - **A black window during every administrator action:** closing it would have ended an installation halfway. It is gone.
 - **On small screens the title bar was above the screen,** so the window could not be moved or closed with the mouse. The window now always fits.
 - **A scan could hang without end** while Windows repaired itself, and *Cancel* did nothing. Windows Update now gets 5 minutes to answer, and *Cancel* works at once.

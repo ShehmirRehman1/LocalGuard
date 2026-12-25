@@ -209,7 +209,7 @@ public static class DiagnosticRuleEngine
                 Title = "This Windows gets no more fixes",
                 PlainSummary = os.LifecycleNote,
                 TechnicalDetails = $"{os.Edition} {os.Version} (Build {os.Build})",
-                Recommendation = "Move to a newer Windows. New security holes stay open in this one.",
+                Recommendation = "Move to a newer Windows. New vulnerabilities stay open in this one.",
                 Safety = SafetyClassification.Unsupported
             });
         }
@@ -405,7 +405,7 @@ public static class DiagnosticRuleEngine
                     Category = "Hardware",
                     Severity = FindingSeverity.Low,
                     Title = $"The graphics driver of {gpu.Name} is over a year old",
-                    PlainSummary = $"Version {gpu.DriverVersion} is from {drvDt:MMMM yyyy}. Newer ones fix crashes and security holes.",
+                    PlainSummary = $"Version {gpu.DriverVersion} is from {drvDt:MMMM yyyy}. Newer ones fix crashes and vulnerabilities.",
                     TechnicalDetails = $"GPU={gpu.Name}; Driver={gpu.DriverVersion}; Date={gpu.DriverDate}",
                     Recommendation = "Take a newer one from the maker of the PC or of the graphics card.",
                     Safety = SafetyClassification.ReadOnly
@@ -465,7 +465,7 @@ public static class DiagnosticRuleEngine
                 RuleId = RuleIdOf(overlap),
                 Category = "Applications",
                 Severity = overlap.IsConflict ? FindingSeverity.Medium : FindingSeverity.Low,
-                Title = overlap.IsConflict ? $"Two versions of {overlap.DisplayName} get in each other's way" : $"{overlap.DisplayName} is there {(overlap.Installations.Count == 2 ? "twice" : $"{overlap.Installations.Count} times")}",
+                Title = overlap.IsConflict ? $"Two versions of {overlap.DisplayName} get in each other's way" : overlap.InWords(),
                 PlainSummary = overlap.Explanation,
                 TechnicalDetails = string.Join(Environment.NewLine,
                     overlap.Installations.Select(i => $"{i.Source}: {i.Name} ({i.PackageId ?? "no-id"}) v{i.Version}")),
@@ -591,7 +591,7 @@ public static class DiagnosticRuleEngine
             Title = Words.Count(pending.Count, "update is waiting", "updates are waiting"),
             PlainSummary = blockedCount > 0
                 ? $"{blockedCount} of them wait until an app is closed."
-                : "Updates close security holes and fix errors.",
+                : "Updates fix vulnerabilities and errors.",
             TechnicalDetails = string.Join(Environment.NewLine,
                 pending.Select(u => $"[{u.Source}] {u.Name} ({u.Id}): {u.CurrentVersion} -> {u.AvailableVersion}")),
             Recommendation = $"Look at them under {ScreenNames.Updates}.",

@@ -51,8 +51,8 @@ LocalGuard performs **no** background telemetry. When a user explicitly refreshe
 | Source | License / Terms | How LocalGuard Uses It |
 | :--- | :--- | :--- |
 | **[CISA Known Exploited Vulnerabilities (KEV) Catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)** | U.S. Public Domain | Cached locally to flag actively exploited vulnerabilities |
-| **[NVD](https://nvd.nist.gov/)** and **[CVE List](https://github.com/CVEProject/cvelistV5)** | Public domain / CVE terms of use | Known holes in the daily security list. This product uses NVD data but is not endorsed or certified by the NVD |
-| **[EPSS](https://www.first.org/epss/)** | Free to use with credit to FIRST | Chance of attack for each hole |
+| **[NVD](https://nvd.nist.gov/)** and **[CVE List](https://github.com/CVEProject/cvelistV5)** | Public domain / CVE terms of use | Known vulnerabilities in the daily security list. This product uses NVD data but is not endorsed or certified by the NVD |
+| **[EPSS](https://www.first.org/epss/)** | Free to use with credit to FIRST | Chance of attack for each vulnerability |
 | **[LOLDrivers](https://www.loldrivers.io/)** | Apache-2.0 | Names and shortened file hashes of drivers attackers use. Reduced from the original |
 | **[endoflife.date](https://endoflife.date/)** | MIT | Until when makers fix each version line |
 | **[Scoop Main](https://github.com/ScoopInstaller/Main) and [Extras](https://github.com/ScoopInstaller/Extras)** | Unlicense | Newest version, address and SHA-256 of installers on makers' own servers |

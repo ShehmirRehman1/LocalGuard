@@ -23,6 +23,8 @@ internal static class PageSizes
     public const double TextLine = 26;
     public const double TextEdges = 36;
     public const int LettersInALine = 90;
+    public const double NoteLine = 18;
+    public const int LettersInANote = 100;
 }
 
 /// <summary>Rows that belong together, on one surface with their heading.</summary>
@@ -43,6 +45,7 @@ public sealed partial class Group : ObservableObject
         if (_rows.Count == 0) throw new ArgumentException($"{heading} has no rows.", nameof(rows));
         if (_rows.Select(r => r.Id).Distinct(StringComparer.Ordinal).Count() != _rows.Count) throw new ArgumentException($"Two rows of {heading} have the same id.", nameof(rows));
         if (_rows.Any(r => r.Switch is not null && (r.Path ?? (object?)r.Outside) is not null)) throw new ArgumentException($"A row of {heading} is a switch and also opens something.", nameof(rows));
+        foreach (var row in _rows) row.Under = heading;
         Shown = Math.Min(_rows.Count, AtOnce);
     }
 

@@ -85,6 +85,9 @@ public sealed class SoftwareOverlap
     public bool IsConflict { get; set; }
     public string Explanation { get; set; } = string.Empty;
     public string Recommendation { get; set; } = string.Empty;
+
+    /// <summary>The same words wherever it is listed.</summary>
+    public string InWords() => $"{DisplayName} is installed {(Installations.Count == 2 ? "twice" : $"{Installations.Count} times")}";
 }
 
 public sealed class UpdateSummary

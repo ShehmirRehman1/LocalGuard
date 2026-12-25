@@ -146,7 +146,7 @@ public sealed class PackageAdapterRegistry
                 if (!await adapter.IsAvailableAsync(ct).ConfigureAwait(false))
                 {
                     (health.Succeeded, health.ErrorMessage) = (true, "Not installed on this machine");
-                    scope.NotApplicable($"{adapter.DisplayName} is not installed on this PC.");
+                    scope.NotApplicable($"{adapter.DisplayName}{ScanCheckCatalog.IsNotInstalled}");
                     return;
                 }
 

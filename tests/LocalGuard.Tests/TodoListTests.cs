@@ -13,7 +13,7 @@ public sealed partial class TodoListTests
     private static VulnerabilityAdvisoryMatch Hole(string app, FindingSeverity severity = FindingSeverity.High, params string[] exploited) => new()
     {
         AdvisoryId = "CVE-2026-1", ProductName = app, PackageId = app, InstalledVersion = "1.0", Severity = severity,
-        Confidence = AdvisoryConfidence.High, Summary = "This version has 2 known security holes.", Remediation = "Update to version 2.0 or newer.",
+        Confidence = AdvisoryConfidence.High, Summary = "This version has 2 known vulnerabilities.", Remediation = "Update to version 2.0 or newer.",
         CveIds = ["CVE-2026-1"], ExploitedCveIds = [.. exploited]
     };
 
@@ -184,7 +184,7 @@ public sealed partial class TodoListTests
         var scan = Scan();
         scan.SecurityPosture.AdvisoryMatches = [Hole("Papyrus", FindingSeverity.High, "CVE-2026-1")];
         var without = Assert.Single(TodoList.Build(scan, null).Items);
-        Assert.Equal(("Papyrus has 1 known hole", "Papyrus", "1.0"), (without.Title, without.AppName, without.Version));
+        Assert.Equal(("Papyrus has 1 known vulnerability", "Papyrus", "1.0"), (without.Title, without.AppName, without.Version));
         Assert.Equal([new TodoThing("CVE-2026-1", TodoThings.UsedInAttacks)], without.Things);
 
         scan.Updates.PendingUpdates = [Update("Papyrus")];

@@ -35,8 +35,8 @@ public sealed class SecurityPagesTests : IDisposable
         posture.AsrRules = [new AsrRuleStatus { RuleId = "11111111-2222-3333-4444-555555555555", RuleName = "Block Office macros", Mode = "Audit" }];
         posture.AdvisoryMatches =
         [
-            new VulnerabilityAdvisoryMatch { AdvisoryId = "CVE-2026-0001", Source = "NVD", ProductName = "Example Tool", InstalledVersion = "3.1", Summary = "A known hole.", CveIds = ["CVE-2026-0001"], Severity = FindingSeverity.Medium, Remediation = "Update it." },
-            new VulnerabilityAdvisoryMatch { AdvisoryId = "CVE-2026-0002", Source = "NVD", ProductName = "Example Browser", PackageId = "Example.Browser", InstalledVersion = "1.0", FixedInVersion = "2.0", Summary = "Two known holes.", CveIds = ["CVE-2026-0002", "CVE-2026-0003"], ExploitedCveIds = ["CVE-2026-0003"], Severity = FindingSeverity.Critical, FoundUtc = now.AddDays(-4), Remediation = "Update it." }
+            new VulnerabilityAdvisoryMatch { AdvisoryId = "CVE-2026-0001", Source = "NVD", ProductName = "Example Tool", InstalledVersion = "3.1", Summary = "A known vulnerability.", CveIds = ["CVE-2026-0001"], Severity = FindingSeverity.Medium, Remediation = "Update it." },
+            new VulnerabilityAdvisoryMatch { AdvisoryId = "CVE-2026-0002", Source = "NVD", ProductName = "Example Browser", PackageId = "Example.Browser", InstalledVersion = "1.0", FixedInVersion = "2.0", Summary = "Two known vulnerabilities.", CveIds = ["CVE-2026-0002", "CVE-2026-0003"], ExploitedCveIds = ["CVE-2026-0003"], Severity = FindingSeverity.Critical, FoundUtc = now.AddDays(-4), Remediation = "Update it." }
         ];
         posture.HoleCoverage = new HoleCoverage { ListGeneratedUtc = now.AddHours(-5), AppsTotal = 9, AppsChecked = 6, DriversChecked = 120, Windows = WindowsPatchState.UpToDate, AppsWithoutData = ["Paint tool", "Notes"], AppsWithUnreadableVersion = ["Odd app"] };
         posture.ClosedHoles = [new ClosedHoleGroup { ProductName = "Example Archiver", CveIds = ["CVE-2025-0001"], FoundUtc = now.AddDays(-40), ClosedUtc = now.AddDays(-12) }];
@@ -76,7 +76,7 @@ public sealed class SecurityPagesTests : IDisposable
         var pages = PageCrawler.Crawl(_stage.SecurityPages, "security");
 
         Assert.All(AppGuide.Screens.Single(s => s.Name == ScreenNames.Security).Tabs, tab => Assert.Contains($"security/{tab.Key}", pages.Keys));
-        Assert.True(pages.Count > 25, string.Join(", ", pages.Keys));
+        Assert.True(pages.Count > 20, string.Join(", ", pages.Keys));
     }
 
     [Fact]
@@ -220,7 +220,7 @@ public sealed class SecurityPagesTests : IDisposable
     [Theory]
     [InlineData(8, 3, "Not checked yet")] // over a week old
     [InlineData(1, 0, "Not checked yet")] // nothing was compared
-    [InlineData(1, 3, "No known hole")]
+    [InlineData(1, 3, "No known vulnerability")]
     public void NoHoles_IsOnlySaid_WhenAppsWereComparedWithAFreshList(int days, int checkedApps, string title)
     {
         var scan = Scan();
@@ -229,7 +229,7 @@ public sealed class SecurityPagesTests : IDisposable
         _stage.Show(scan);
 
         Assert.Equal(title, _stage.At("security/holes").Title);
-        Assert.Equal(title == "No known hole" ? "None known" : "Not fully checked", _stage.At("security").Row(TabNames.KnownHoles)!.Value);
+        Assert.Equal(title == "No known vulnerability" ? "None known" : "Not fully checked", _stage.At("security").Row(TabNames.KnownHoles)!.Value);
     }
 
     [Fact]

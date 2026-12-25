@@ -127,7 +127,7 @@ public sealed class LocalAdvisoryService
                 Confidence = AdvisoryConfidence.High,
                 Severity = FindingSeverity.Critical,
                 Summary = osInfo.LifecycleNote,
-                Remediation = "Move to a newer version of the system. New security holes stay open in this one."
+                Remediation = "Move to a newer version of the system. New vulnerabilities stay open in this one."
             });
         }
 
@@ -153,7 +153,7 @@ public sealed class LocalAdvisoryService
 
         if (new HoleCoverage { ListGeneratedUtc = feed.GeneratedUtc }.IsOutdated(DateTimeOffset.UtcNow))
         {
-            check.Partly($"The security list is from {feed.GeneratedUtc.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}, so newer holes are missing.{_refreshProblem}");
+            check.Partly($"The security list is from {feed.GeneratedUtc.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}, so newer vulnerabilities are missing.{_refreshProblem}");
         }
 
         return feed;
@@ -176,7 +176,7 @@ public sealed class LocalAdvisoryService
             return (true, 0, "There are no developer packages to ask about.");
         }
 
-        using var ownedClient = httpClient is null ? RecordedHttp.CreateClient("Ask OSV about known security holes", TimeSpan.FromSeconds(25)) : null;
+        using var ownedClient = httpClient is null ? RecordedHttp.CreateClient("Ask OSV about known vulnerabilities", TimeSpan.FromSeconds(25)) : null;
         var client = httpClient ?? ownedClient!;
         try
         {
@@ -216,8 +216,8 @@ public sealed class LocalAdvisoryService
             var cacheJson = JsonSerializer.Serialize(findings, JsonOptions);
             await WriteAtomicTextAsync(OsvCacheFilePath, cacheJson, cancellationToken).ConfigureAwait(false);
 
-            _logger.Info("Advisories", $"OSV batch check checked {queryTargets.Count} packages and found {Words.Count(findings.Count, "known hole")}");
-            return (true, findings.Count, $"osv.dev checked {queryTargets.Count} open-source packages and found {Words.Count(findings.Count, "known hole")}.");
+            _logger.Info("Advisories", $"OSV batch check checked {queryTargets.Count} packages and found {Words.Count(findings.Count, "known vulnerability")}");
+            return (true, findings.Count, $"osv.dev checked {queryTargets.Count} open-source packages and found {Words.Count(findings.Count, "known vulnerability")}.");
         }
         catch (Exception ex)
         {
@@ -355,7 +355,7 @@ public sealed class LocalAdvisoryService
                     Ecosystem = query.Ecosystem,
                     PackageName = query.PackageName,
                     InstalledVersion = query.Version,
-                    Summary = $"osv.dev knows a security hole in version {query.Version} of this package: {id}."
+                    Summary = "Listed on osv.dev, a public list of vulnerabilities in open-source packages."
                 });
             }
         }

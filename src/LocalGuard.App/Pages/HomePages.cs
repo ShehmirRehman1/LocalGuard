@@ -183,9 +183,10 @@ public sealed class HomePages(HomeActions actions) : IPageSource
         groups.AddGroup("Small hints", Hints.Select(h => new Row(h.Key, h.Item.Title) { Icon = IconOf(TodoList.IconFor(h.Item)), Path = Hint + h.Key }));
         if (_scan?.TrendReport is { } trends)
         {
-            groups.Add(trends.Indicators.Count == 0
+            var known = trends.Indicators.Where(t => t.Now.Length > 0).ToList();
+            groups.Add(known.Count == 0
                 ? new Group("Compared with earlier scans", [new TextRow("none", trends.Summary)])
-                : new Group("Compared with earlier scans", trends.Indicators.Select(t => new TextRow(t.Metric, $"{t.Metric}: {t.Direction}. {t.Detail}") { Tone = ToneOf(t.Status) })) { Detail = $"{trends.SnapshotsAnalyzed} scans" });
+                : new Group("Compared with earlier scans", known.Select(t => new Row(t.Metric, t.Metric) { Note = t.Before == t.Now ? string.Empty : t.Direction, Value = t.Before == t.Now ? t.Now : $"{t.Before} → {t.Now}", Tone = ToneOf(t.Status) })) { Detail = $"{trends.SnapshotsAnalyzed} scans" });
         }
 
         if (_scan is { } scan)
@@ -222,11 +223,12 @@ public sealed class HomePages(HomeActions actions) : IPageSource
         var fix = FixFor(item);
         var (groups, buttons) = ThingsOf(id, item.Things, item.Updates);
         var place = item.InWindows is null && buttons.Count == 0 && groups.Count == 0 ? ElsewherePath(item.Place) : null;
-        if (fix is null && buttons.Count == 0) groups.AddGroup("What to do", StepsOf(item, groups.Count > 0 || place is not null));
+        var steps = fix is null && buttons.Count == 0 ? StepsOf(item, groups.Count > 0 || place is not null).ToList() : [];
+        if (steps.Count > 0) groups.Insert(0, new Group("What to do", steps));
         if (fix is null && item.Note.Length > 0) groups.Add(new Group("Good to know", [new TextRow("note", WithoutTheWay(item.Note, item.Place))]));
         if (actions.ShowsTechnicalDetails() && _scan?.Findings.Find(f => f.RuleId == id) is { } finding)
         {
-            groups.AddGroup("Technical details", [PageParts.HowBad(finding.Severity), PageParts.Fact("Kind", finding.Category), .. finding.TechnicalDetails.Length > 0 ? [new TextRow("details", finding.TechnicalDetails)] : Array.Empty<Row>()]);
+            groups.AddGroup("Technical details", [PageParts.Danger(finding.Severity), PageParts.Fact("Kind", finding.Category), .. finding.TechnicalDetails.Length > 0 ? [new TextRow("details", finding.TechnicalDetails)] : Array.Empty<Row>()]);
         }
 
         return new Page
@@ -276,7 +278,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
     {
         if (Hints.FirstOrDefault(h => h.Key == key).Item is not { } hint) return Solved();
         var (groups, buttons) = ThingsOf(hint.RuleId, TodoThings.Of(hint, _scan!), []);
-        if (buttons.Count == 0 && hint.Recommendation.Length > 0) groups.Add(new Group("What to do", [new TextRow("do", WithoutTheWay(hint.Recommendation, FindingPlaces.For(hint, _scan!.SecurityPosture)))]));
+        if (buttons.Count == 0 && hint.Recommendation.Length > 0) groups.Insert(0, new Group("What to do", [new TextRow("do", WithoutTheWay(hint.Recommendation, FindingPlaces.For(hint, _scan!.SecurityPosture)))]));
         return new Page { Kind = PageKind.One, Icon = IconOf(TodoList.IconFor(hint)), Title = hint.Title, Lead = hint.PlainSummary, Groups = groups, Buttons = _work is null ? buttons : [] };
     }
 
@@ -291,7 +293,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
     {
         if (_scan is not { } scan) return null;
         if (item.Id == "updates.unknown") return new Fix(ButtonNames.LookForUpdates, actions.LookOnline);
-        if (item.Id == "coverage.gaps") return item.Place?.Entry?.Id == "ProbeFirmware" ? new Fix("Allow", () => actions.Run(BrokerActionId.CollectPrivilegedHardwareProbe, null, item.Title)) : new Fix(ButtonNames.ScanPc, actions.Scan);
+        if (item.Id == "coverage.gaps") return item.Place?.Entry?.Id == "ProbeFirmware" ? new Fix(ButtonNames.ProbeFirmware, () => actions.Run(BrokerActionId.CollectPrivilegedHardwareProbe, null, item.Title)) : new Fix(ButtonNames.ScanPc, actions.Scan);
 
         if (item.Updates.Count > 0) return new Fix(item.Updates.Count == 1 ? ButtonNames.Update : ButtonNames.UpdateAll, () => actions.Update(item.Updates));
         if (item.Place?.Entry?.Id == "RestartPc") return new Fix(ButtonNames.RestartPc, actions.Restart);

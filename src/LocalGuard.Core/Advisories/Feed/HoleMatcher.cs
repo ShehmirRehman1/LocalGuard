@@ -269,7 +269,7 @@ public static class HoleMatcher
 
         var fixedIn = FindFixedVersion(product, ids, HoleVersionSchemes.ReadInstalled(app.Version, product.VersionScheme).Highest);
 
-        var count = ids.Count == 1 ? "1 known security hole" : $"{ids.Count} known security holes";
+        var count = ids.Count == 1 ? "1 known vulnerability" : $"{ids.Count} known vulnerabilities";
         var attackers = exploited.Count switch
         {
             0 => string.Empty,

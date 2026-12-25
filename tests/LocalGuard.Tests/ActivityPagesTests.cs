@@ -46,7 +46,7 @@ public sealed class ActivityPagesTests : IDisposable
                     Check("Firewall", "Security", CheckOutcome.Problem, "It is off."), Check("Antivirus", "Security", CheckOutcome.Ok, "It is on."), Check("Security chip", "Security", CheckOutcome.CouldNotCheck, "Windows shows this only to an administrator.", ScanCheckCatalog.AdminHint),
                     Check("Drives", "This PC", CheckOutcome.Ok), Check("Updates from npm", "Updates", CheckOutcome.Skipped, "This scan did not look online."), Check("Updates from pip", "Updates", CheckOutcome.Skipped, "This scan did not look online."), Check("Battery", "This PC", CheckOutcome.NotApplicable, "This PC has no battery.")
                 ],
-                NetworkContacts = [new NetworkContact { Host = "api.example.com", Purpose = "Known holes", Requests = 2 }]
+                NetworkContacts = [new NetworkContact { Host = "api.example.com", Purpose = "Known vulnerabilities", Requests = 2 }]
             }
         };
         scan.Coverage.Checks[2].Errors = ["Access denied (5)"];
@@ -183,7 +183,9 @@ public sealed class ActivityPagesTests : IDisposable
         Assert.Equal("Updates from npm", Assert.Single(_stage.At("activity/checks").Groups[0].Visible).Title);
 
         var left = _stage.At("activity/left-out");
-        Assert.Equal([3, 2], left.Groups.Select(g => g.Visible.Count())); // the reason, then its checks
+        var reasons = Assert.Single(left.Groups).All.Select(r => r.Note).ToList();
+        Assert.Equal(3, reasons.Count);
+        Assert.Equal(reasons.Order(StringComparer.Ordinal), reasons);
         Assert.Contains("api.example.com", _stage.At("activity/servers").Groups[0].Visible.First().Title, StringComparison.Ordinal);
         Assert.Equal(ScanCheckCatalog.NeverChecked.Count, _stage.At("activity/never").Groups[0].Visible.Count());
     }

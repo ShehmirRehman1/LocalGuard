@@ -1,3 +1,4 @@
+using LocalGuard.Core.Advisories.Feed;
 using LocalGuard.Core.Coverage;
 using LocalGuard.Core.Guide;
 using LocalGuard.Core.Identity;
@@ -120,7 +121,7 @@ public static partial class TodoList
             {
                 Id = "updates.unknown", Urgency = TodoUrgency.NotChecked, Icon = TodoIcon.Update, Title = "Look for updates",
                 Reason = updates.OnlineChecksPerformed ? "Some sources gave no answer" : "This scan did not use the internet",
-                Why = updates.OnlineChecksPerformed ? $"No answer from {(updates.FailedChecks.Count == 1 ? updates.FailedChecks[0] : Words.Count(updates.FailedChecks.Count, "source"))}, so waiting updates there are unknown." : "Updates close security holes. LocalGuard has not looked for any yet.",
+                Why = updates.OnlineChecksPerformed ? $"No answer from {(updates.FailedChecks.Count == 1 ? updates.FailedChecks[0] : Words.Count(updates.FailedChecks.Count, "source"))}, so waiting updates there are unknown." : "Updates fix vulnerabilities. LocalGuard has not looked for any yet.",
                 Steps = StepsTo(place, null), Note = "This only looks. It installs nothing.", Place = place, Things = [.. updates.FailedChecks.Select(s => new TodoThing(s))]
             };
         }
@@ -173,6 +174,21 @@ public static partial class TodoList
     }
 
     /// <summary>The clicks from the side menu to the button.</summary>
+    /// <summary>What a known hole means. How many there are and where is said by its title and its list.</summary>
+    public static string WhyOf(VulnerabilityAdvisoryMatch hole)
+    {
+        ArgumentNullException.ThrowIfNull(hole);
+        if (hole.IsWindowsItself || hole.CveIds.Count == 0) return hole.Summary;
+        return hole.ExploitedCveIds.Count > 0 ? "Attackers already use a vulnerability in this version." : $"No known attack uses {(hole.CveIds.Count == 1 ? "it" : "them")} yet.";
+    }
+
+    /// <summary>For an app that no source has an update for.</summary>
+    public static IReadOnlyList<string> StepsWithoutUpdate(VulnerabilityAdvisoryMatch hole)
+    {
+        ArgumentNullException.ThrowIfNull(hole);
+        return [hole.Remediation.Length > 0 ? hole.Remediation : HoleFixAnnotator.FromItsMaker(hole), $"Click {ButtonNames.ScanPc} in LocalGuard to check."];
+    }
+
     private static List<string> StepsTo(GuidePlace? place, string? row)
     {
         if (place?.AppScreen is not { } screen) return [];

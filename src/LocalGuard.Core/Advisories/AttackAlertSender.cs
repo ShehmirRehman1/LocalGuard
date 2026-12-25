@@ -39,6 +39,6 @@ public sealed class AttackAlertSender(LocalGuardDb db, Func<string, string, Task
     private static IEnumerable<string> Keys(VulnerabilityAdvisoryMatch match) => match.ExploitedCveIds.Select(id => $"{match.ListProductId ?? match.ProductName}|{id}");
 
     private static (string Title, string Body) Describe(List<VulnerabilityAdvisoryMatch> matches) => matches is [var only]
-        ? ($"Attackers are using a hole in {only.ProductName}", $"You have version {only.InstalledVersion}. {only.Remediation}")
-        : ($"Attackers are using holes in {matches.Count} of your apps", $"{string.Join(", ", matches.Select(m => m.ProductName).Distinct(StringComparer.OrdinalIgnoreCase))}. Open LocalGuard to see which updates close them.");
+        ? ($"Attackers are using a vulnerability in {only.ProductName}", $"You have version {only.InstalledVersion}. {only.Remediation}")
+        : ($"Attackers are using vulnerabilities in {matches.Count} of your apps", $"{string.Join(", ", matches.Select(m => m.ProductName).Distinct(StringComparer.OrdinalIgnoreCase))}. Open LocalGuard to see which updates fix them.");
 }

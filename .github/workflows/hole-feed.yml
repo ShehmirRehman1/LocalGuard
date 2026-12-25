@@ -1,6 +1,6 @@
 name: Daily security list
 
-# Builds the signed list of known security holes that LocalGuard downloads and checks locally.
+# Builds the signed list of known vulnerabilities that LocalGuard downloads and checks locally.
 # If anything looks wrong the job fails and yesterday's list stays published.
 on:
   schedule:

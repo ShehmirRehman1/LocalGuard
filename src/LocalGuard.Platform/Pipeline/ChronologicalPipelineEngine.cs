@@ -132,17 +132,17 @@ public sealed class ChronologicalPipelineEngine
         EmitLog(PipelineStageId.Discover, "Info", $"{Words.Count(preScan.SoftwareInventory.Apps().Count, "app")} and {Words.Count(preScan.Findings.Count, "problem")} found.");
 
         // 2. CORRELATE
-        UpdateStage(PipelineStageId.Correlate, PipelineStageStatus.Running, "Looking for doubles, open programs and known holes…");
+        UpdateStage(PipelineStageId.Correlate, PipelineStageStatus.Running, "Looking for doubles, open programs and known vulnerabilities…");
         var overlaps = preScan.SoftwareInventory.Overlaps.Count;
         var locks = preScan.Diagnostics.RunningLockProcesses.Count;
         var advisories = preScan.SecurityPosture.AdvisoryMatches.Count;
         if (overlaps > 0) EmitLog(PipelineStageId.Correlate, "Warn", $"{Words.Count(overlaps, "app is", "apps are")} installed twice.");
         if (locks > 0) EmitLog(PipelineStageId.Correlate, "Info", $"{Words.Count(locks, "open program")} can block updates.");
-        if (advisories > 0) EmitLog(PipelineStageId.Correlate, "Warn", $"{Words.Count(advisories, "known hole")} found.");
+        if (advisories > 0) EmitLog(PipelineStageId.Correlate, "Warn", $"{Words.Count(advisories, "known vulnerability")} found.");
 
         UpdateStage(PipelineStageId.Correlate,
             overlaps > 0 ? PipelineStageStatus.Warning : PipelineStageStatus.Succeeded,
-            $"Installed twice: {overlaps}. Open programs in the way: {locks}. Known holes: {advisories}.");
+            $"Installed twice: {overlaps}. Open programs in the way: {locks}. Known vulnerabilities: {advisories}.");
 
         // 3. PLAN
         UpdateStage(PipelineStageId.Plan, PipelineStageStatus.Running, "Choosing the updates…");

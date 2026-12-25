@@ -46,7 +46,7 @@ public sealed class HomePagesTests
             new DiagnosticFinding { RuleId = "maintenance.cache.big", Severity = FindingSeverity.Low, Category = "Cache", Title = "Caches are large", PlainSummary = "They hold 2 GB.", Recommendation = "Clean them." }
         ],
         Coverage = Checks(CheckOutcome.CouldNotCheck),
-        TrendReport = new TrendReport { SnapshotsAnalyzed = 3, Summary = "Free space went down.", Indicators = [new TrendIndicator { Metric = "Free space", Direction = "Down", Detail = "12 GB less.", Status = HealthStatus.AttentionRequired }] }
+        TrendReport = new TrendReport { SnapshotsAnalyzed = 3, Summary = "Free space went down.", Indicators = [new TrendIndicator { Metric = "Free space", Direction = "Down", Before = "40 GB", Now = "28 GB", Status = HealthStatus.AttentionRequired }] }
     };
 
     private static DeviceScanSnapshot Fine(CheckOutcome last = CheckOutcome.Ok) => new() { Updates = new UpdateSummary { OnlineChecksPerformed = true }, Coverage = Checks(last) };
@@ -87,12 +87,12 @@ public sealed class HomePagesTests
     public void OtherParts_ShowTheirProblems_AsHomeDoes()
     {
         var scan = Troubled();
-        scan.SecurityPosture.AdvisoryMatches = [new VulnerabilityAdvisoryMatch { AdvisoryId = "CVE-2026-1", ProductName = "Papyrus", PackageId = "papyrus", Confidence = AdvisoryConfidence.High, Severity = FindingSeverity.Critical, Summary = "A hole.", ExploitedCveIds = ["CVE-2026-1"] }];
+        scan.SecurityPosture.AdvisoryMatches = [new VulnerabilityAdvisoryMatch { AdvisoryId = "CVE-2026-1", ProductName = "Papyrus", PackageId = "papyrus", Confidence = AdvisoryConfidence.High, Severity = FindingSeverity.Critical, Summary = "A vulnerability.", ExploitedCveIds = ["CVE-2026-1"] }];
         _home.Show(scan, null);
 
         var security = _home.ProblemsOf(ScreenNames.Security);
         Assert.Equal([("Fix now", Tone.Bad), ("Can wait", Tone.Later)], security.Select(g => (g.Heading, g.Sign)));
-        Assert.Equal(["Papyrus has a known hole", "Turn on Windows Firewall"], security[0].Visible.Select(r => r.Title)); // the update is on another page, but a hole belongs here too
+        Assert.Equal(["Papyrus has a known vulnerability", "Turn on Windows Firewall"], security[0].Visible.Select(r => r.Title)); // the update is on another page, but a hole belongs here too
         Assert.Equal("Turn On", security[0].Visible.Last().Button?.Text);
         Assert.DoesNotContain(_home.ProblemsOf(ScreenNames.Updates).SelectMany(g => g.Visible), r => r.Title.Contains("Firewall", StringComparison.Ordinal));
     }

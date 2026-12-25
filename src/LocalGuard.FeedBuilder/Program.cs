@@ -96,10 +96,10 @@ internal static class Program
 
         foreach (var product in feed.Products)
         {
-            await Console.Out.WriteLineAsync($"{product.Id,-22}{product.Holes.SelectMany(h => h.Ids).Distinct(StringComparer.Ordinal).Count(),6} holes {product.Holes.Count,5} ranges").ConfigureAwait(false);
+            await Console.Out.WriteLineAsync($"{product.Id,-22}{product.Holes.SelectMany(h => h.Ids).Distinct(StringComparer.Ordinal).Count(),6} vulnerabilities {product.Holes.Count,5} ranges").ConfigureAwait(false);
         }
 
-        await Console.Out.WriteLineAsync($"Wrote {feed.Products.Count} apps, {HoleFeedFactory.CountHoles(feed)} holes, {feed.AbusedDrivers.Count} abused drivers, {feed.MakerReleases.Count} releases from makers, {bytes.Length / 1024} KB, source data from {newestSource:u}").ConfigureAwait(false);
+        await Console.Out.WriteLineAsync($"Wrote {feed.Products.Count} apps, {HoleFeedFactory.CountHoles(feed)} vulnerabilities, {feed.AbusedDrivers.Count} abused drivers, {feed.MakerReleases.Count} releases from makers, {bytes.Length / 1024} KB, source data from {newestSource:u}").ConfigureAwait(false);
         return 0;
     }
 

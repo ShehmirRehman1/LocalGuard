@@ -190,7 +190,7 @@ public sealed class DeviceScanOrchestrator
             PrivilegeLevel = snapshot.IsElevated ? "Elevated" : "StandardUser",
             Result = $"{snapshot.SoftwareInventory.Apps().Count} apps, {(snapshot.Findings.Count == 1 ? "1 problem" : $"{snapshot.Findings.Count} problems")}",
             VerificationStatus = snapshot.Coverage.IsComplete ? "Verified" : "Partial",
-            Details = $"{snapshot.Coverage.Headline} It took {snapshot.DurationMs / 1000.0:F1} seconds. Waiting updates: {snapshot.Updates.PendingUpdates.Count}. Apps installed twice: {snapshot.SoftwareInventory.Overlaps.Count}. Known holes: {security.AdvisoryMatches.Count}."
+            Details = $"{snapshot.Coverage.Headline} It took {snapshot.DurationMs / 1000.0:F1} seconds. Waiting updates: {snapshot.Updates.PendingUpdates.Count}. Apps installed twice: {snapshot.SoftwareInventory.Overlaps.Count}. Known vulnerabilities: {security.AdvisoryMatches.Count}."
         });
 
         _logger.Log(new LogEvent(snapshot.Coverage.IsComplete ? LogLevel.Info : LogLevel.Warn, "scan.end", "Scanner", $"{snapshot.Coverage.Headline} {string.Join(" ", snapshot.Coverage.Gaps.Select(g => $"{g.Title}: {g.Reason}"))}".Trim())
@@ -225,7 +225,7 @@ public sealed class DeviceScanOrchestrator
         _db.RecordHoles(snapshot.SecurityPosture, snapshot.Coverage, snapshot.TimestampUtc);
         foreach (var closed in snapshot.SecurityPosture.ClosedHoles.Where(h => h.ClosedUtc == snapshot.TimestampUtc))
         {
-            _logger.Info("Security", $"{Words.Count(closed.CveIds.Count, "hole")} in {closed.ProductName} closed ({closed.Outcome}): {closed.FromVersion} -> {closed.ToVersion}");
+            _logger.Info("Security", $"{Words.Count(closed.CveIds.Count, "vulnerability")} in {closed.ProductName} closed ({closed.Outcome}): {closed.FromVersion} -> {closed.ToVersion}");
         }
     }
 

@@ -10,6 +10,7 @@ namespace LocalGuard.App.Pages;
 public sealed partial class UpdatesPages
 {
     private const string AsUsual = "As usual";
+    private const string NotInstalled = "Not installed"; // what Windows says about its own updates
     private const string NeverUpdate = "Never";
 
     private Page AppPage(string key)
@@ -30,7 +31,7 @@ public sealed partial class UpdatesPages
         var isBusy = _updates.Doing.TryGetValue(key, out var doing);
         return new Page
         {
-            Kind = PageKind.One, Picture = PictureOf(update), Title = NameOf(update), Groups = groups,
+            Kind = PageKind.One, Picture = PictureOf(update), Icon = IconOf(update), Title = NameOf(update), Groups = groups,
             Lead = isBusy ? $"{doing}…" : !UpdatesViewModel.IsReady(item) ? item.Reason : hole?.Summary ?? string.Empty,
             Buttons = item.Disposition switch
             {
@@ -43,7 +44,7 @@ public sealed partial class UpdatesPages
 
     private static IEnumerable<Row> FactsOf(PendingUpdateItem update)
     {
-        yield return PageParts.Fact("Installed", update.CurrentVersion);
+        if (update.CurrentVersion != NotInstalled) yield return PageParts.Fact("Installed", update.CurrentVersion);
         yield return PageParts.Fact("New", update.IsPreRelease ? $"{update.AvailableVersion}, not finished yet" : update.AvailableVersion);
         if (update.ReleasedUtc is { } day) yield return PageParts.Fact("Released", Details.Day(day));
         yield return PageParts.Fact("Comes from", SourceNames.Title(update.Source));

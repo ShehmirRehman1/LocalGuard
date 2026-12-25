@@ -106,7 +106,7 @@ public sealed class SettingsPages : IPageSource
         ["localguard.db"] = ("Scans, history and settings", PageIcon.Data),
         ["reports"] = ("Reports", PageIcon.Text),
         ["logs"] = ("Log", PageIcon.List),
-        ["advisories"] = ("List of known holes", PageIcon.Danger),
+        ["advisories"] = ("List of known vulnerabilities", PageIcon.Danger),
         ["Removed"] = ("Leftovers that were moved aside", PageIcon.Leftovers),
         ["Updates"] = ("Downloaded versions of LocalGuard", PageIcon.Update),
         ["ipc"] = ("Messages to the helper that has permission", PageIcon.Permission),

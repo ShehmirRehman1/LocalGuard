@@ -13,12 +13,12 @@ public static partial class AppGuide
     [
         new(ScreenNames.Home, "home", "A score and every open problem, worst first. A click on a problem opens a page that says why and what to do.", []),
         new(ScreenNames.Updates, "updates", "Newer versions of apps, developer tools, drivers and Windows, grouped by where they come from, such as WinGet. Urgent ones are on top, held back ones below with the reason.", []),
-        new(ScreenNames.Security, "security", "Protection of Windows, known security holes in installed apps, and what starts by itself.",
+        new(ScreenNames.Security, "security", "Protection of Windows, known vulnerabilities in installed apps, and what starts by itself.",
         [
             new(TabNames.Antivirus, "antivirus", "Whether an antivirus watches this PC, and a scan for malware."),
             new(TabNames.WindowsProtection, "windows", "The protection settings of Windows, each with its state and, where possible, a fix."),
             new(TabNames.ExtraProtection, "extra", "Protections that Windows leaves off, each with what may stop working."),
-            new(TabNames.KnownHoles, "holes", "Installed apps with known security holes, and versions that no longer get fixes."),
+            new(TabNames.KnownHoles, "holes", "Installed apps with known vulnerabilities, and versions that no longer get fixes."),
             new(TabNames.StartsWithWindows, "start", "Apps, services and planned tasks that start by themselves."),
             new(TabNames.BrowserAddOns, "addons", "Add-ons of the browsers, and what they may do."),
             new(TabNames.DriverFiles, "drivers", "Files of device drivers, which have full control over Windows.")

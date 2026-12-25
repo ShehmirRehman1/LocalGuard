@@ -138,7 +138,7 @@ public sealed partial class MainViewModel
     internal static (string Text, ToastSeverity Severity) Summarize(DeviceScanSnapshot scan, int problems)
     {
         var closed = scan.SecurityPosture.ClosedHoles.Where(h => h.ClosedUtc == scan.TimestampUtc && h.Outcome != HoleOutcome.ListCorrected).ToList();
-        var good = closed.Count == 0 ? string.Empty : $" {Words.Count(closed.Sum(h => h.CveIds.Count), "known hole is", "known holes are")} closed now.";
+        var good = closed.Count == 0 ? string.Empty : $" {Words.Count(closed.Sum(h => h.CveIds.Count), "known vulnerability is", "known vulnerabilities are")} fixed now.";
         return problems > 0
             ? ($"{Words.Count(problems, "problem")}.{good}", scan.OverallStatus == HealthStatus.Critical ? ToastSeverity.Error : ToastSeverity.Warning)
             : scan.Coverage.IsComplete

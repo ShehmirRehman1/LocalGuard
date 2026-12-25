@@ -49,7 +49,7 @@ public sealed class DeeperSecurityTests
         Assert.Equal(["CVE-2026-3", "CVE-2026-1", "CVE-2026-2"], result.Match!.CveIds);
         Assert.Equal(FindingSeverity.Critical, result.Match.Severity);
         Assert.Equal("10.0.26300.300", result.Match.FixedInVersion);
-        Assert.Contains("3 known security holes", result.Match.Summary, StringComparison.Ordinal);
+        Assert.Contains("3 known vulnerabilities", result.Match.Summary, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -106,8 +106,8 @@ public sealed class DeeperSecurityTests
     }
 
     [Theory]
-    [InlineData(0.94, "94% chance of attack in the next 30 days")]
-    [InlineData(0.004, "Under 1% chance of attack in the next 30 days")]
+    [InlineData(0.94, "94% likely in the next 30 days")]
+    [InlineData(0.004, "Under 1% likely in the next 30 days")]
     [InlineData(null, "")]
     public void AttackChance_IsShownInPlainWords(double? likelihood, string expected) =>
         Assert.Equal(expected, new VulnerabilityAdvisoryMatch { AttackLikelihood = likelihood }.AttackChanceText);
@@ -117,7 +117,7 @@ public sealed class DeeperSecurityTests
     {
         var open = WindowsPatchChecker.Check(Windows("26300.150"), new UpdateSummary(), Feed()).Match!;
         Assert.Equal(0.94, open.AttackLikelihood);
-        Assert.Equal("Attacks are already happening", open.AttackChanceText);
+        Assert.Equal("Already happening", open.AttackChanceText);
 
         var feed = Feed();
         feed.Products[0].Holes[1].Exploited.Clear();

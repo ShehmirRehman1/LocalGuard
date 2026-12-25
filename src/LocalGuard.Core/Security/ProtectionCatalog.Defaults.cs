@@ -106,18 +106,18 @@ public static partial class ProtectionCatalog
             KeyPath = @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", ValueName = "NoAutoUpdate",
             OnValue = 0, MaxValue = 1, IsOnWhenNotSet = true, StatusWhenOff = HealthStatus.Critical,
             OnText = "No setting stops Windows from getting its security updates by itself.",
-            OffText = "A setting stops Windows from getting updates by itself, so security holes stay open. Some tuning tools set this.",
+            OffText = "A setting stops Windows from getting updates by itself, so vulnerabilities stay open. Some tuning tools set this.",
             WhatChanges = "Windows looks for updates by itself again.",
             MayBreak = "Windows downloads updates in the background and asks for restarts."
         },
         new()
         {
-            Id = "processor-holes", Title = "Protection against processor holes",
+            Id = "processor-holes", Title = "Processor protection",
             KeyPath = Session + @"\Memory Management", ValueName = "FeatureSettingsOverride", WeakOnlyWithValue = "FeatureSettingsOverrideMask",
             OnValue = 0, OnFrom = 4, MaxValue = 3, IsOnWhenNotSet = true,
-            OnText = "Windows' protection against processor holes such as Spectre and Meltdown is not switched off.",
-            OffText = "Protection against processor holes such as Spectre and Meltdown is switched off. Some tools do this to gain a little speed.",
-            WhatChanges = "Windows protects against known processor holes again. Takes effect after a restart.",
+            OnText = "Windows' protection against processor vulnerabilities such as Spectre and Meltdown is not switched off.",
+            OffText = "Protection against processor vulnerabilities such as Spectre and Meltdown is switched off. Some tools do this to gain a little speed.",
+            WhatChanges = "Windows protects against known processor vulnerabilities again. Takes effect after a restart.",
             MayBreak = "Older processors may get a little slower."
         },
         new()

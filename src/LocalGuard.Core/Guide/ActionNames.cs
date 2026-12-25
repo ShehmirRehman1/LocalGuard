@@ -37,7 +37,7 @@ public static class ActionNames
         ["EnableMcpServer"] = "Turned on a server for AI tools",
         ["ForgetWifi"] = "Made Windows forget a Wi-Fi",
         ["RestartPc"] = "Restarted the PC",
-        ["RefreshSecurityList"] = "Updated the list of known holes",
+        ["RefreshSecurityList"] = "Updated the list of known vulnerabilities",
         ["RefreshOsv"] = "Checked developer packages online",
         ["LocalNotification"] = "Sent a message",
         ["RecoverCorruptDatabase"] = "Started the records again after damage",

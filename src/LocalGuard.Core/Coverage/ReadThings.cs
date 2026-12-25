@@ -1,5 +1,6 @@
 using System.Globalization;
 using LocalGuard.Core.Guide;
+using LocalGuard.Core.Identity;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Reports;
 
@@ -27,10 +28,10 @@ public static class ReadThings
             "hardware.shutdowns" => [.. hardware.UnexpectedShutdownEvents.Select(e => new TodoThing(When(e.TimestampUtc)))],
             "hardware.drivers" => [.. hardware.Drivers.Select(d => new TodoThing(d.DeviceName, d.Version))],
             "security.attack-rules" => [.. security.AsrRules.Select(r => new TodoThing(r.RuleName, r.Mode))],
-            "security.startup" => [.. security.StartupEntries.Select(s => new TodoThing(s.Name, s.Publisher ?? string.Empty))],
+            "security.startup" => [.. security.StartupEntries.Select(s => new TodoThing(StartNames.Of(s.Name), s.Publisher ?? string.Empty))],
             "security.extensions" => [.. security.BrowserExtensions.Select(e => new TodoThing(e.Name, e.Browser))],
-            "security.services" => [.. security.ThirdPartyServices.Select(s => new TodoThing(s.DisplayName, s.Publisher ?? string.Empty))],
-            "security.tasks" => [.. security.ScheduledTasks.Select(t => new TodoThing(t.TaskName, t.Publisher ?? string.Empty))],
+            "security.services" => [.. security.ThirdPartyServices.Select(s => new TodoThing(StartNames.Of(s.DisplayName), s.Publisher ?? string.Empty))],
+            "security.tasks" => [.. security.ScheduledTasks.Select(t => new TodoThing(StartNames.Of(t.TaskName), t.Publisher ?? string.Empty))],
             "security.listeners" => [.. security.NetworkListeners.Select(l => new TodoThing(l.ProcessName, $"{l.Protocol}, port {l.Port}"))],
             "security.hosts" => [.. security.CustomHostsEntries.Select(e => new TodoThing(e))],
             "security.driver-files" => [.. security.KernelDrivers.Select(d => new TodoThing(FileOf(d.Path), d.IsRunning ? "Running" : string.Empty)).OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase)],
@@ -72,5 +73,5 @@ public static class ReadThings
     // The scan can come from Windows while this runs elsewhere, so both signs count
     private static string FileOf(string path) => path[(path.LastIndexOfAny(['\\', '/']) + 1)..];
 
-    private static string When(DateTimeOffset time) => time.ToLocalTime().ToString("MMMM d, HH:mm", CultureInfo.InvariantCulture);
+    private static string When(DateTimeOffset time) => time.ToLocalTime().ToString("MMM d, h:mm tt", CultureInfo.InvariantCulture);
 }

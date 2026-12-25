@@ -7,7 +7,7 @@ public sealed partial class SecurityPages
 {
     public Page? About(string problem, IReadOnlyList<PendingUpdateItem> updates)
     {
-        if (OpenHoles.Find(h => $"advisory.{h.Item.AdvisoryId}.{h.Item.ProductName}" == problem).Item is { } hole) return HolePage(hole).Only(string.Empty, "Known holes", "Attacks");
+        if (OpenHoles.Find(h => $"advisory.{h.Item.AdvisoryId}.{h.Item.ProductName}" == problem).Item is { } hole) return HolePage(hole).Only(string.Empty, "Known vulnerabilities");
         List<Group> groups = [];
         switch (problem)
         {

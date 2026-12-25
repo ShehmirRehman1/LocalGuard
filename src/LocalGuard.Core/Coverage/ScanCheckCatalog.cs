@@ -10,6 +10,8 @@ namespace LocalGuard.Core.Coverage;
 public static class ScanCheckCatalog
 {
     public const string AdminHint = $"Click {ButtonNames.ProbeFirmware} under {ScreenNames.ThisPc} → {TabNames.Drives} and allow it.";
+    /// <summary>Follows the name of a package manager. All its checks are left out for this one reason.</summary>
+    public const string IsNotInstalled = " is not installed on this PC.";
     public const string SoftwarePrefix = "software.manager.";
     public const string UpdatePrefix = "updates.manager.";
 
@@ -38,7 +40,7 @@ public static class ScanCheckCatalog
         "Other accounts on this PC are not checked, only the signed-in one and settings that apply to everyone.",
         "Other devices in your network are only listed, and only in a network you marked as yours. Whether they are safe is not checked.",
         "Open network ports are listed for TCP only, not for UDP.",
-        "Security holes nobody has published yet cannot be found."
+        "Vulnerabilities nobody has published yet cannot be found."
     ];
 
     /// <summary>Values that are worked out from other values, or describe the scan itself.</summary>
@@ -120,7 +122,7 @@ public static class ScanCheckCatalog
             Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["SecurityPosture.CustomHostsEntriesCount", "SecurityPosture.CustomHostsEntries"], Rules = ["security.hosts"]
         },
         new("security.driver-files", "Driver files", SecurityArea) { Facts = ["SecurityPosture.KernelDrivers"] },
-        new("security.holes.apps", "Known security holes in apps", SecurityArea)
+        new("security.holes.apps", "Known vulnerabilities in apps", SecurityArea)
         {
             Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["SecurityPosture.AdvisoryMatches", "SecurityPosture.HoleCoverage", "SecurityPosture.ClosedHoles"], Rules = ["advisory."],
             HowToFix = "Run an online scan, which downloads the security list."
@@ -138,9 +140,9 @@ public static class ScanCheckCatalog
             IsJudged = true, Facts = ["SecurityPosture.AdvisoryMatches", "SecurityPosture.HoleCoverage"], Rules = ["advisory.ABUSED-DRIVER"], HowToFix = "Run an online scan, which downloads the security list."
         },
 
-        new("security.holes.packages", "Known security holes in developer packages", SecurityArea)
+        new("security.holes.packages", "Known vulnerabilities in developer packages", SecurityArea)
         {
-            Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["SecurityPosture.AdvisoryMatches"], Rules = ["advisory.osv"], HowToFix = "Open Security, then Known holes, and click Check Online beside Developer packages."
+            Platforms = CheckPlatforms.All, IsJudged = true, Facts = ["SecurityPosture.AdvisoryMatches"], Rules = ["advisory.osv"], HowToFix = "Open Security, then Known vulnerabilities, and click Check Online beside Developer packages."
         },
 
         new("network.connection", "The network this PC is in", NetworkArea) { Facts = ["Network.Current"] },

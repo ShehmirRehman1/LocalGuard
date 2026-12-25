@@ -1,6 +1,7 @@
 using LocalGuard.App.Converters;
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Guide;
+using LocalGuard.Core.Identity;
 using LocalGuard.Core.Models;
 using LocalGuard.Core.Uninstall;
 
@@ -9,7 +10,7 @@ namespace LocalGuard.App.Pages;
 /// <summary>Apps that are there twice, and what removed apps left behind.</summary>
 public sealed partial class AppsPages
 {
-    private Row CopiesRow(SoftwareOverlap overlap) => new($"copies:{overlap.CanonicalId}", $"{overlap.DisplayName} is installed {(overlap.Installations.Count == 2 ? "twice" : $"{overlap.Installations.Count} times")}")
+    private Row CopiesRow(SoftwareOverlap overlap) => new($"copies:{overlap.CanonicalId}", overlap.InWords())
     {
         Picture = _pictures.For(overlap.DisplayName, null), Path = Copies + overlap.CanonicalId
     };
@@ -36,7 +37,7 @@ public sealed partial class AppsPages
             var isKept = ReferenceEquals(copy, keep);
             return new Row($"{i}", $"{SourceNames.Title(copy.Source)} {copy.Version}")
             {
-                Path = app is null ? null : One + app.Key, Value = isKept ? "Keep" : string.Empty, Tone = isKept ? Tone.Good : Tone.Quiet, Busy = app is null ? string.Empty : _apps.Doing.GetValueOrDefault(app.Key, string.Empty),
+                Note = AppNames.Shown(copy.Name).Equals(overlap.DisplayName, StringComparison.OrdinalIgnoreCase) ? string.Empty : copy.Name, Path = app is null ? null : One + app.Key, Value = isKept ? "Keep" : string.Empty, Tone = isKept ? Tone.Good : Tone.Quiet, Busy = app is null ? string.Empty : _apps.Doing.GetValueOrDefault(app.Key, string.Empty),
                 Button = isKept || app is null || !_apps.CanUninstall(app) ? null : _shell.RowButton(ButtonNames.Uninstall, () => _apps.UninstallAsync(app.Key))
             };
         });

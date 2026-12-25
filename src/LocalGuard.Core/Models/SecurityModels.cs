@@ -145,10 +145,10 @@ public sealed class VulnerabilityAdvisoryMatch
     [JsonIgnore]
     public string AttackChanceText => (ExploitedCveIds.Count, AttackLikelihood) switch
     {
-        ( > 0, _) => "Attacks are already happening",
+        ( > 0, _) => "Already happening",
         (_, null) => string.Empty,
-        (_, < 0.01) => "Under 1% chance of attack in the next 30 days",
-        (_, { } chance) => string.Create(CultureInfo.InvariantCulture, $"{Math.Floor(chance * 100):0}% chance of attack in the next 30 days")
+        (_, < 0.01) => "Under 1% likely in the next 30 days",
+        (_, { } chance) => string.Create(CultureInfo.InvariantCulture, $"{Math.Floor(chance * 100):0}% likely in the next 30 days")
     };
 
     /// <summary>The version that closes every open hole, or null when no such version was published.</summary>

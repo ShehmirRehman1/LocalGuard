@@ -23,13 +23,15 @@ public static partial class StartNames
         return shown.Any(char.IsUpper) ? shown : char.ToUpperInvariant(shown[0]) + shown[1..];
     }
 
+    /// <summary>Microsoft signs programs that belong to drivers of other companies with its own name. Who made them is then not proven.</summary>
+    public static bool IsCheckedByMicrosoft(string? publisher) => publisher?.Contains("Hardware Compatibility", StringComparison.OrdinalIgnoreCase) == true;
+
     /// <summary>The company without its legal form. Empty when it is not known who made the program.</summary>
     /// <param name="publisher">The name in the signature.</param>
     public static string MakerOf(string? publisher)
     {
         var maker = InBrackets().Replace(publisher ?? string.Empty, string.Empty).Trim();
-        // Microsoft signs drivers of other companies with this name
-        if (maker.Contains("Hardware Compatibility", StringComparison.OrdinalIgnoreCase)) return string.Empty;
+        if (IsCheckedByMicrosoft(maker)) return string.Empty;
         maker = LegalForm().Replace(maker, string.Empty);
         if (maker.StartsWith("Microsoft ", StringComparison.OrdinalIgnoreCase)) return "Microsoft";
         return maker.Contains(' ', StringComparison.Ordinal) && !maker.Any(char.IsLower) ? Letters().Replace(maker, m => m.Value[..1] + m.Value[1..].ToLowerInvariant()) : maker;

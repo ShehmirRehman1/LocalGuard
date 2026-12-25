@@ -20,18 +20,18 @@ Windows 10 and 11 are supported. macOS and Linux build and pass tests, but are e
 
 Programs that no package manager owns are listed, and can be uninstalled with their own uninstaller. For apps in the makers' part of the daily list, LocalGuard can fetch the maker's installer. After an online scan, the Updates page names them.
 
-## Find security holes
+## Find vulnerabilities
 
 | Feature | State |
 | :--- | :--- |
-| Match installed apps to known holes by exact version, on the PC. The signed list covers 854 apps with hole records: 79 set up by hand, 775 connected by a program and read through once | Tested |
+| Match installed apps to known vulnerabilities by exact version, on the PC. The signed list covers 854 apps with vulnerability records: 79 set up by hand, 775 connected by a program and read through once | Tested |
 | Warn about apps and versions whose maker stopped fixing them, with the date and where to go next. Dates are known for 42 apps, among them Office, Java, Python, Node.js, Flash and Skype | Tested |
-| Say whether Windows itself is missing security patches, and how many known holes that leaves open | Tested |
+| Say whether Windows itself is missing security patches, and how many known vulnerabilities that leaves open | Tested |
 | Find drivers that attackers are known to use, by the exact content of the file | Tested |
 | Show how likely an attack is in the next 30 days | Tested |
-| Mark holes that attackers already use | Tested |
-| Say which version closes the hole, and whether the update on offer is enough | Tested |
-| Show since when a hole is on this PC, and which holes went away in the last year and why | Tested |
+| Mark vulnerabilities that attackers already use | Tested |
+| Say which version fixes the vulnerability, and whether the update on offer is enough | Tested |
+| Show since when a vulnerability is on this PC, and which vulnerabilities went away in the last year and why | Tested |
 | Name every app that could not be checked. A missing or week-old list never shows as all clear | Tested |
 | Optional online lookup for developer packages (OSV.dev) | Tested |
 | Warn when Windows itself no longer gets fixes | Tested |
@@ -44,14 +44,14 @@ A job on GitHub renews the signed list every day. The app downloads it and check
 
 | Feature | State |
 | :--- | :--- |
-| 33 checks: antivirus, tamper and unwanted-app protection, firewall, UAC, SmartScreen, Secure Boot, TPM, BitLocker, memory integrity, LSA protection, SMBv1, Windows Update, Remote Desktop, exploit protection, dangerous driver blocking, passwords in memory, old network sign-in, installer rights, remote registry, printer drivers, open shared folders, protected permission prompt, Defender cloud check, automatic Windows updates, protection against processor holes, weak password copies, readable network passwords, account names shown to strangers, shares without a sign-in, error handling of older programs, safe search for program parts, automatic sign-in, built-in accounts | Tested |
+| 33 checks: antivirus, tamper and unwanted-app protection, firewall, UAC, SmartScreen, Secure Boot, TPM, BitLocker, memory integrity, LSA protection, SMBv1, Windows Update, Remote Desktop, exploit protection, dangerous driver blocking, passwords in memory, old network sign-in, installer rights, remote registry, printer drivers, open shared folders, protected permission prompt, Defender cloud check, automatic Windows updates, protection against processor vulnerabilities, weak password copies, readable network passwords, account names shown to strangers, shares without a sign-in, error handling of older programs, safe search for program parts, automatic sign-in, built-in accounts | Tested |
 | One more check with permission: risky places the antivirus was told to ignore | Reading them is proven live, judging them is tested |
 | Defender attack surface reduction rules, each with its current mode | Tested |
 | Startup programs, services and scheduled tasks, with signature checks. 54 kinds of places, with a warning for those that are empty on a normal PC | Tested |
 | List browser extensions of 17 Chromium browsers and versions and of Firefox, with their origin and far-reaching permissions. Their code is not examined | Tested, reading works live with Chrome and Edge |
 | Turn on: firewall, unwanted-app blocking, LSA protection, core attack surface rules in audit mode. Turn off SMBv1 | Proven live, except SMBv1, which was already off |
 | Fix 17 of these checks with one click, and undo it later | Proven live for 16. The Defender cloud check was already on |
-| Turn on 18 extra protections, each with what may stop working and an undo: dangerous websites, ransomware folder protection, AutoPlay, network name requests, script files, Remote Assistance, stricter Defender cloud check, lock screen messages, suggested hotspots, printer access, and 8 Defender attack rules (programs from email, Office files starting programs, script downloads, disguised scripts, sign-in secrets, drivers with known holes, unknown programs from USB sticks, ransomware) | Proven live: each one that was off was turned on and undone, and Windows had exactly the old values afterwards. What each protection then blocks was not tried |
+| Turn on 18 extra protections, each with what may stop working and an undo: dangerous websites, ransomware folder protection, AutoPlay, network name requests, script files, Remote Assistance, stricter Defender cloud check, lock screen messages, suggested hotspots, printer access, and 8 Defender attack rules (programs from email, Office files starting programs, script downloads, disguised scripts, sign-in secrets, drivers with known vulnerabilities, unknown programs from USB sticks, ransomware) | Proven live: each one that was off was turned on and undone, and Windows had exactly the old values afterwards. What each protection then blocks was not tried |
 | Defender quick scan and signature update | Proven live. The signatures were already the newest |
 
 ## Guard the network
@@ -89,7 +89,7 @@ Windows does the blocking, so it works while LocalGuard is closed. LocalGuard ha
 | Check the installed version after each update | Proven live with WinGet, Chocolatey, Scoop, npm, pnpm, Bun, Deno, pip, pipx, uv, mise, .NET tools, Go, Cargo, Composer, RubyGems, VS Code extensions and PowerShell modules |
 | Install Windows updates | Proven live with one security update, also after the restart |
 | Offer driver updates from Windows Update. Never ticked for you, and never part of a scheduled run | Proven live with one driver |
-| Wait 3 days (or 0 to 30) before taking a brand-new version. Windows, browser and known security hole updates do not wait | Tested |
+| Wait 3 days (or 0 to 30) before taking a brand-new version. Windows, browser and known vulnerability updates do not wait | Tested |
 | Stop retrying an update after 3 failures in a row, say why, and let you allow it again | Tested |
 | Show apps whose installed version WinGet cannot read, and leave the choice to you | Tested |
 | Name open apps before their update. If allowed, ask them to close, never by force, and open them again | Proven live: an app closed after its question was answered, was updated and opened again. An app that stayed open was left alone and named |
@@ -159,7 +159,7 @@ Release dates come from each package source, so a publisher could state a wrong 
 | Scheduled scans and updates. When an update needs administrator rights, Windows asks at that moment | Proven live with WinGet. A missed scan was made up for about 9 minutes after sign-in. Running on battery is set in Windows, but was not tried |
 | Put off scheduled updates on battery or metered internet | Tested |
 | Tray icon and background checks | Proven live |
-| Notification when attackers use a hole in one of your apps, once per hole. Needs the background check, which is off by default | Proven live |
+| Notification when attackers use a vulnerability in one of your apps, once per vulnerability. Needs the background check, which is off by default | Proven live |
 | History of scans and actions, with comparison between scans | Tested |
 | Every scan records what was checked, what could not be, and why. Home and all reports show it | Tested |
 | A page with every check, its result and reason, and a page with the log | Tested |

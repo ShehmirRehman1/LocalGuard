@@ -152,7 +152,9 @@ public sealed class TrendIndicator
     public string Metric { get; set; } = string.Empty;
     public string Direction { get; set; } = string.Empty;
     public HealthStatus Status { get; set; } = HealthStatus.Healthy;
-    public string Detail { get; set; } = string.Empty;
+    public string Before { get; set; } = string.Empty;
+    public string Now { get; set; } = string.Empty;
+    public string Detail => $"{Before} before, {Now} now";
 }
 
 public sealed class DiagnosticFinding

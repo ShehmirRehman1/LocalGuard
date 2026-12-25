@@ -67,7 +67,7 @@ public sealed partial class AppsPages
         }));
         groups.AddGroup("Servers they use", Servers.Select(s => new Row($"server {s.Key}", s.Item.Name) { Value = s.Item.IsEnabled ? "On" : "Off", Path = Server + s.Key }));
         groups.AddGroup("Space they use", ai.DirectoryBloat.OrderByDescending(d => d.SizeMb).Select((d, i) => new Row($"space{i}", d.Name) { Icon = PageIcon.Folder, Value = $"{SizeText.OfMb(d.SizeMb)}, {Words.Count(d.FileCount, "file")}", Outside = OpenFolder(d.Path) }));
-        groups.AddGroup("Skills and add-ons", ai.SkillAndPluginDirs.Select(d => new Row(d, d) { Icon = PageIcon.Folder, Outside = OpenFolder(d) }));
+        groups.AddGroup("Skills and add-ons", ai.SkillAndPluginDirs.Select(d => new Row(d, Path.GetFileName(d.TrimEnd('\\', '/'))) { Icon = PageIcon.Folder, Note = Path.GetDirectoryName(d) ?? string.Empty, Outside = OpenFolder(d) }));
         return new Page
         {
             Kind = PageKind.Hub, Title = TabNames.AiTools, Groups = groups,
@@ -84,7 +84,9 @@ public sealed partial class AppsPages
             new Group(string.Empty, [server.CanToggleInApp && _shell.Work() is null
                 ? new SwitchRow("on", ButtonNames.ToggleAiServer, server.IsEnabled, on => _ = SwitchAsync(server, on))
                 : PageParts.Fact(ButtonNames.ToggleAiServer, server.IsEnabled ? "Yes" : "No")]),
-            new Group(string.Empty, [PageParts.Fact("Set up in", server.SourceConfig), PageParts.Fact("Details passed to it", $"{server.ArgCount}"), PageParts.Fact("Secrets and settings passed to it", $"{server.EnvVarCount}, not read")])
+            new Group(string.Empty, [PageParts.Fact("Set up in", server.SourceConfig),
+                .. server.ArgCount > 0 ? [PageParts.Fact("Details passed to it", $"{server.ArgCount}")] : Array.Empty<Row>(),
+                .. server.EnvVarCount > 0 ? [PageParts.Fact("Secrets and settings passed to it", $"{server.EnvVarCount}, not read")] : Array.Empty<Row>()])
         ];
         groups.AddGroup("More", server.FilePath.Length > 0 ? [new Row("file", "Its settings file") { Outside = ShowFile(server.FilePath) }] : []);
         groups.AddTechnical(_shell, server.Command.Length > 0 ? [new TextRow("command", $"Starts with {server.Command}")] : []);

@@ -46,7 +46,7 @@ public static partial class TodoList
                 yield return group.First() with
                 {
                     Id = $"holes.{group.Key.Urgency}", Icon = TodoIcon.Danger, Title = $"Update {group.Count()} apps",
-                    Why = "The new versions close known security holes.", AppName = null, Version = string.Empty,
+                    Why = "The new versions fix known vulnerabilities.", AppName = null, Version = string.Empty,
                     Things = [.. group.Select(i => new TodoThing(i.AppName!, i.Version))],
                     Steps = StepsTo(All, null), Place = All, RowName = null, RowDetail = null, Updates = [.. group.SelectMany(i => i.Updates)]
                 };
@@ -64,10 +64,10 @@ public static partial class TodoList
             {
                 Id = $"advisory.{hole.AdvisoryId}.{name}", About = ScreenNames.Security,
                 Urgency = UrgencyOf(hole),
-                Icon = TodoIcon.Danger, Title = hole.CveIds.Count == 0 ? $"{shown} has a known hole" : $"{shown} has {Words.Count(hole.CveIds.Count, "known hole")}",
+                Icon = TodoIcon.Danger, Title = hole.CveIds.Count == 0 ? $"{shown} has a known vulnerability" : $"{shown} has {Words.Count(hole.CveIds.Count, "known vulnerability")}",
                 AppName = shown, Version = hole.InstalledVersion, Things = TodoThings.Of(hole),
-                Reason = isAttacked ? "Attackers use a hole in it" : hole.CveIds.Count == 1 ? "It has a known security hole" : "It has known security holes",
-                Why = isAttacked ? $"Attackers already use a hole in this version. {hole.Summary}" : hole.Summary,
+                Reason = isAttacked ? "Attackers use a vulnerability in it" : hole.CveIds.Count == 1 ? "It has a known vulnerability" : "It has known vulnerabilities",
+                Why = WhyOf(hole),
                 Steps = [], Note = "Files and settings stay as they are.", RowName = name
             };
 
@@ -106,7 +106,7 @@ public static partial class TodoList
 
             // Without a look at the internet nobody knows yet whether there is an update
             return scan.Updates.OnlineChecksPerformed
-                ? item with { Steps = [$"Get {(hole.FixedInVersion is { Length: > 0 } version ? $"version {version} or newer" : "the newest version")} from its maker's own web page.", $"Click {ButtonNames.ScanPc} in LocalGuard to check."], RowName = null, Note = string.Empty }
+                ? item with { Steps = StepsWithoutUpdate(hole), RowName = null, Note = string.Empty }
                 : item with { Place = GuidePlace.To(AppGuide.Get("LookForUpdates")), LastButton = AppGuide.Get("UpdateThis"), Steps = [.. StepsTo(GuidePlace.To(AppGuide.Get("LookForUpdates")), null), $"Open {name}.", $"Click {ButtonNames.Update}."], Note = hole.Remediation, RowName = null };
         }
 
@@ -134,7 +134,7 @@ public static partial class TodoList
             {
                 Id = "updates.pending", Urgency = TodoUrgency.FixSoon, Icon = TodoIcon.Update,
                 Title = $"Install {ready.Count} {(_mentioned.Count > 0 ? "more " : string.Empty)}update{(ready.Count == 1 ? string.Empty : "s")}",
-                Reason = "New versions fix errors and holes",
+                Reason = "New versions fix errors and vulnerabilities",
                 Why = ready.Count == 1 ? "A new version is waiting." : "New versions are waiting.", Things = [.. ready.Select(TodoThings.Of)],
                 Steps = StepsTo(All, null),
                 Note = held.Count == 0 ? "Files and settings stay as they are." : $"{held.Count} more {(held.Count == 1 ? "is" : "are")} held back. The page of each one says why.",

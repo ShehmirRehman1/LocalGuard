@@ -88,10 +88,10 @@ public static class SupportChecker
 
     private static string Describe(SupportLine line) => (line.Line.Length, line.EndsOn) switch
     {
-        (0, { } day) => $"The maker stopped it on {InWords(day)}. New security holes in it will never be closed.",
-        (0, null) => "The maker stopped it. New security holes in it will never be closed.",
-        (_, { } day) => $"Version {line.Line} stopped getting security fixes on {InWords(day)}. New holes in it stay open.",
-        _ => $"Version {line.Line} no longer gets security fixes. New holes in it stay open."
+        (0, { } day) => $"The maker stopped it on {InWords(day)}. New vulnerabilities in it will never be fixed.",
+        (0, null) => "The maker stopped it. New vulnerabilities in it will never be fixed.",
+        (_, { } day) => $"Version {line.Line} stopped getting security fixes on {InWords(day)}. New vulnerabilities in it stay open.",
+        _ => $"Version {line.Line} no longer gets security fixes. New vulnerabilities in it stay open."
     };
 
     private static SupportLine? FindNewerLine(SupportInfo support, string version, DateOnly today)

@@ -44,7 +44,7 @@ public sealed partial class UpdatesViewModel
         Stays = "Other apps. What happens to this app's settings is up to its installer.",
         Permission = "Windows may ask for permission.",
         WindowsAsks = $"If Windows asks, it names {signer}. Choose No if it names someone else.",
-        Undo = $"LocalGuard cannot undo this. The version is in the list since {Converters.Details.Day(new DateTimeOffset(update.FirstSeen.ToDateTime(TimeOnly.MinValue)))}. If it is only a few days old, waiting is safer unless it closes a hole.",
+        Undo = $"LocalGuard cannot undo this. The version is in the list since {Converters.Details.Day(new DateTimeOffset(update.FirstSeen.ToDateTime(TimeOnly.MinValue)))}. If it is only a few days old, waiting is safer unless it fixes a vulnerability.",
         Verb = "Download and Open"
     };
 }

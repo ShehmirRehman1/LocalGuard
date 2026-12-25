@@ -35,10 +35,11 @@ public sealed partial class PcPages
         ];
         groups.Add(new Group("Memory modules", Rows(pc.RamModules, "HardwareInfo.RamModules", "Windows lists no memory module.", (m, i) => new Row($"{i}", m.Slot.Length > 0 ? m.Slot : $"Slot {i + 1}")
         {
-            Value = string.Join(", ", new[] { m.CapacityGb is { } gb ? $"{gb:0.#} GB" : null, m.SpeedMhz is { } mhz ? $"{mhz} MHz" : null, m.Manufacturer }.Where(t => !string.IsNullOrWhiteSpace(t)))
+            Value = string.Join(", ", new[] { m.CapacityGb is { } gb ? $"{gb:0.#} GB" : null, m.SpeedMhz is { } mhz ? $"{mhz} MHz" : null, m.Manufacturer }.Where(t => !string.IsNullOrWhiteSpace(t) && t != Unknown))
         })));
         groups.Add(new Group("Graphics", Rows(pc.Gpus.Keyed(g => g.Name), "HardwareInfo.Gpus", "No graphics card was found.", (g, _) => new Row(g.Key, g.Item.Name) { Path = Graphics + g.Key })));
-        groups.Add(new Group("Network", Rows([.. Adapters.OrderBy(n => IsVirtual(n.Item)).ThenByDescending(n => IsUp(n.Item))], "HardwareInfo.NetworkAdapters", "No network adapter was found.", (n, _) => new Row(n.Key, n.Item.Name) { Value = IsUp(n.Item) ? "Connected" : "Not connected", Path = Network + n.Key })));
+        groups.Add(new Group("Network", Rows([.. Adapters.Where(n => !IsVirtual(n.Item)).OrderByDescending(n => IsUp(n.Item))], "HardwareInfo.NetworkAdapters", "No network adapter was found.", (n, _) => AdapterRow(n))));
+        groups.AddGroup("Network, made by Windows", Adapters.Where(n => IsVirtual(n.Item)).OrderByDescending(n => IsUp(n.Item)).Select(AdapterRow));
         return new Page { Kind = PageKind.Hub, Title = Known(os.Edition), Lead = os.LifecycleNote, Groups = groups };
     }
 
@@ -50,8 +51,11 @@ public sealed partial class PcPages
 
     private static bool IsUp(NetworkAdapterInfo adapter) => adapter.Status.Equals("Up", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Made by Windows for virtual machines and Linux, so nobody plugged it in.</summary>
-    private static bool IsVirtual(NetworkAdapterInfo adapter) => adapter.Name.StartsWith("vEthernet", StringComparison.OrdinalIgnoreCase);
+    /// <summary>Made by Windows for virtual machines, Linux or sharing, so nobody plugged it in.</summary>
+    private static bool IsVirtual(NetworkAdapterInfo adapter) =>
+        adapter.Name.StartsWith("vEthernet", StringComparison.OrdinalIgnoreCase) || adapter.Name.StartsWith("vSwitch", StringComparison.OrdinalIgnoreCase) || adapter.Name.Contains("* ", StringComparison.Ordinal);
+
+    private static Row AdapterRow((string Key, NetworkAdapterInfo Item) adapter) => new(adapter.Key, adapter.Item.Name) { Value = IsUp(adapter.Item) ? "Connected" : "Not connected", Path = Network + adapter.Key };
 
     private static Page GraphicsPage(GpuInfo card) => new()
     {
@@ -73,7 +77,7 @@ public sealed partial class PcPages
         List<Row> facts = [PageParts.Fact("Kind", adapter.Type == "Wireless80211" ? "Wi-Fi" : Known(adapter.Type))];
         if (adapter.SpeedMbps is { } speed) facts.Add(PageParts.Fact("Speed", $"{speed:N0} Mbit/s"));
         facts.AddRange(used.Select((a, i) => new Row($"address{i}", used.Count == 1 ? "Address" : $"Address {i + 1}") { Value = a }));
-        facts.Add(PageParts.Fact("Hardware address", Known(adapter.MacAddress)));
+        if (Known(adapter.MacAddress) != Unknown) facts.Add(PageParts.Fact("Hardware address", adapter.MacAddress));
         List<Group> groups = [new Group(string.Empty, facts)];
         groups.AddTechnical(_shell, addresses.Except(used, StringComparer.OrdinalIgnoreCase).Select((a, i) => new TextRow($"inside{i}", $"Address: {a}")));
         return new Page { Kind = PageKind.One, Icon = PageIcon.Network, Title = adapter.Name, Lead = IsUp(adapter) ? "Connected." : "Not connected.", Groups = groups };

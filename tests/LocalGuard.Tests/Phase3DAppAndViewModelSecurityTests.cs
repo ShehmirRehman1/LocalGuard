@@ -196,6 +196,6 @@ public sealed class Phase3DAppAndViewModelSecurityTests
         await env.Main.RunBackgroundCheckAsync();
         await env.Main.RunBackgroundCheckAsync();
 
-        Assert.Equal("Attackers are using a hole in Git", Assert.Single(env.Shown).Title);
+        Assert.Equal("Attackers are using a vulnerability in Git", Assert.Single(env.Shown).Title);
     }
 }

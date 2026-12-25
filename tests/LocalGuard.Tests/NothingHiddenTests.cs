@@ -34,6 +34,8 @@ public sealed class NothingHiddenTests
         ["DeviceScanSnapshot.OsPlatform"] = "The page about this PC shows the edition and version instead.",
         ["SecurityPosture.ExploitProtectionEnabled"] = "The page of this setting shows ExploitProtectionSummary, which says it in words.",
         ["DiagnosticFinding.Safety"] = "The question before an action says what changes and how to undo it.",
+        ["DriveHealthTrend.Details"] = "The page of the drive shows each of these values in its own row.",
+        ["TrendIndicator.Detail"] = "Before and Now in one sentence, for the reports.",
         ["DiskHealthInfo.DriveKey"] = "Private fingerprint of the drive. It must never leave the database.",
         ["SecurityCheckResult.Safety"] = "The question before an action says what changes and how to undo it.",
         ["ScheduledTaskEntry.ResolvedTargetPath"] = "Part of the command the Security page shows. Only used to check the signature.",

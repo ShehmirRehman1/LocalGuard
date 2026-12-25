@@ -148,12 +148,13 @@
                   Command="{Binding $parent[views:PageView].((p:PageNavigator)DataContext).OpenRowCommand}" CommandParameter="{Binding}" />
           <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="14,0" IsHitTestVisible="False">
             <Image Grid.Column="0" Width="{StaticResource LgRowIcon}" Height="{StaticResource LgRowIcon}" Margin="0,0,18,0" VerticalAlignment="Center" IsVisible="{Binding HasPicture}" Source="{Binding Converter={x:Static conv:PictureConverter.Instance}}" />
-            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,8">
               <TextBlock Classes="lg-type-row" Text="{Binding Title}" />
-              <TextBlock Classes="lg-type-note" Text="{Binding Note}" IsVisible="{Binding HasNote}" />
+              <TextBlock Classes="lg-type-note said" Text="{Binding Note}" IsVisible="{Binding HasNote}" />
               <TextBlock Classes="lg-type-note" Classes.bad="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Bad}}" Classes.wait="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Wait}}" Text="{Binding Value}" IsVisible="{Binding HasValueBelow}" />
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="7" Margin="20,0,0,0" MaxWidth="390" IsVisible="{Binding HasValueBeside}">
+              <views:LevelMeter Width="84" Height="6" Margin="0,0,7,0" VerticalAlignment="Center" Level="{Binding Level}" Tone="{Binding Tone}" IsVisible="{Binding HasLevel}" />
               <LucideIcon Kind="Check" Size="20" StrokeWidth="2.4" Foreground="{DynamicResource LgSuccess}" VerticalAlignment="Center" IsVisible="{Binding IsDone}" />
               <TextBlock Classes="lg-type-value" Classes.bad="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Bad}}" Classes.wait="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Wait}}" Classes.good="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Good}}" Text="{Binding Value}" />
             </StackPanel>

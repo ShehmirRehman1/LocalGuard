@@ -57,7 +57,7 @@ public sealed class PageViewTests
         var next = s.TopLeft(s.Named<Button>("Papyrus, 3.1 to 3.2")).Y;
         s.Click(row);
         Assert.Equal("hub", s.Pages.Path);
-        var lead = s.Seen<TextBlock>().Single(t => t.Text == "A newer version closes 2 security holes.");
+        var lead = s.Seen<TextBlock>().Single(t => t.Text == "A newer version closes 2 vulnerabilities.");
         Assert.InRange(s.TopLeft(lead).Y, s.TopLeft(row).Y + row.Bounds.Height, s.TopLeft(s.Named<Button>("Papyrus, 3.1 to 3.2")).Y);
         s.Click(s.Named<Button>("Kestrel, 131 to 132"));
         Assert.Equal(next, s.TopLeft(s.Named<Button>("Papyrus, 3.1 to 3.2")).Y);
@@ -437,15 +437,15 @@ public sealed class PageViewTests
             },
             "hub/kestrel" => new Page
             {
-                Kind = PageKind.One, Icon = PageIcon.Web, Title = "Kestrel", Lead = "A newer version closes 2 security holes.", Buttons = [new PageButton("Not Now", () => { }, ButtonRole.Second), new PageButton("Update", () => { })],
-                Groups = [new Group("About", [new Row("now", "Installed") { Value = "131" }, new Row("new", "Newest") { Value = "132" }, new Row("holes", "Known holes") { Value = "2", Tone = Tone.Bad, Path = "hub" }])]
+                Kind = PageKind.One, Icon = PageIcon.Web, Title = "Kestrel", Lead = "A newer version closes 2 vulnerabilities.", Buttons = [new PageButton("Not Now", () => { }, ButtonRole.Second), new PageButton("Update", () => { })],
+                Groups = [new Group("About", [new Row("now", "Installed") { Value = "131" }, new Row("new", "Newest") { Value = "132" }, new Row("holes", "Known vulnerabilities") { Value = "2", Tone = Tone.Bad, Path = "hub" }])]
             },
             "options" => new Page
             {
                 Kind = PageKind.Hub, Title = "Options", Lead = KestrelIsDone ? "Changed" : string.Empty,
                 Groups =
                 [
-                    new Group("Automatic", [new SwitchRow("auto", "Update by itself", false, on => Did = $"auto {on}") { Icon = PageIcon.Update }, new SwitchRow("tell", "Tell me about holes", true, _ => { }), new ChoiceRow("wait", "Wait before updating", ["No wait", "3 days"], "3 days", _ => { })]),
+                    new Group("Automatic", [new SwitchRow("auto", "Update by itself", false, on => Did = $"auto {on}") { Icon = PageIcon.Update }, new SwitchRow("tell", "Tell me about vulnerabilities", true, _ => { }), new ChoiceRow("wait", "Wait before updating", ["No wait", "3 days"], "3 days", _ => { })]),
                     new Group("Clean", [new TickRow("cache", "Browser caches", true, on => Did = $"cache {on}") { Value = "2.1 GB" }, new TickRow("temp", "Old temporary files", false, _ => { }) { Value = "340 MB" }])
                 ]
             },

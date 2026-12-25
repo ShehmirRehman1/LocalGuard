@@ -41,6 +41,10 @@ public partial class Row(string id, string title) : ObservableObject
     /// <summary>A bit higher, for what is urgent.</summary>
     public bool IsBig { get; init; }
 
+    /// <summary>How high something is, from 1 to 4, drawn as a meter before the value. 0 draws none.</summary>
+    public int Level { get; init; }
+    public bool HasLevel => Level > 0;
+
     /// <summary>The page that a click opens.</summary>
     public string? Path { get; init; }
 
@@ -69,13 +73,16 @@ public partial class Row(string id, string title) : ObservableObject
     /// <summary>Its place on the page, so that it is open again when the page is described again.</summary>
     internal string Key { get; set; } = string.Empty;
 
+    /// <summary>The heading above it, which its inside does not have to say again.</summary>
+    internal string Under { get; set; } = string.Empty;
+
     /// <summary>Asked only for rows that are drawn, because the answer describes a page.</summary>
     internal Func<string, Opening>? Asks { get; set; }
 
     private Opening Opens => Path is null ? Opening.Nothing : Asks?.Invoke(Path) ?? Opening.APage;
 
     /// <summary>What the thing says about itself, unless the row says the same.</summary>
-    public string InsideTitle => Inside is { } page && !page.Title.Equals(Title, StringComparison.OrdinalIgnoreCase) ? page.Title : string.Empty;
+    public string InsideTitle => Inside is { } page && page.Title.Split(' ').Except($"{Title} {Value}".Replace(',', ' ').Split(' '), StringComparer.OrdinalIgnoreCase).Any() ? page.Title : string.Empty;
     public bool HasInsideTitle => InsideTitle.Length > 0;
 
     /// <summary>Those of the thing, and the one of the row, which has no room beside the arrow.</summary>
@@ -102,14 +109,14 @@ public partial class Row(string id, string title) : ObservableObject
     partial void OnInsideChanged(Page? value)
     {
         InsideButtons = value is null ? [] : Button is { } own && value.Buttons.All(b => b.Text != own.Text) ? [own.ForAPage(), .. value.Buttons] : value.Buttons;
-        InsideGroups = value is null ? [] : [.. value.Groups.Select(g => g.Without(r => r.IsOnlyAFact && IsSaid(r.Value))).OfType<Group>()];
+        InsideGroups = value is null ? [] : [.. value.Groups.Select(g => g.Without(r => (r.IsOnlyAFact && IsSaid(r.Value)) || (r is TextRow && IsSaid(r.Title)))).OfType<Group>()];
     }
 
     /// <summary>A name and a value, with nothing to click.</summary>
     private bool IsOnlyAFact => GetType() == typeof(Row) && HasValue && Path is null && Outside is null && Button is null && Switch is null;
 
-    /// <summary>Whether the row has these words already, also as one side of "1.0 → 2.0".</summary>
-    private bool IsSaid(string text) => text.TrimEnd('.') is { Length: > 0 } words && new[] { Title, Note, Value }.Concat(Value.Split(" → ")).Contains(words, StringComparer.OrdinalIgnoreCase);
+    /// <summary>Whether the row or its heading has these words already, also as one part of "1.0 → 2.0".</summary>
+    private bool IsSaid(string text) => text.TrimEnd('.') is { Length: > 0 } words && new[] { Title, Note, Value, Under }.Concat(Value.Split(" → ")).Concat(Value.Split(", ")).Select(t => t.TrimEnd('.')).Contains(words, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>For screen readers, which read a row as one thing.</summary>
     public string Spoken => string.Join(", ", new[] { Title, Note, IsBusy ? Busy : Value }.Where(t => t.Length > 0));
@@ -118,10 +125,10 @@ public partial class Row(string id, string title) : ObservableObject
     public string SpokenButton => $"{Button?.Text} {Title}";
 
     /// <summary>How high it is drawn.</summary>
-    internal virtual double Height => IsBig ? PageSizes.BigRow : PageSizes.Row;
+    internal virtual double Height => (IsBig ? PageSizes.BigRow : PageSizes.Row) + (Math.Max(0, Math.Ceiling(Note.Length / (double)PageSizes.LettersInANote) - 1) * PageSizes.NoteLine);
 
     public virtual bool LooksLike(Row other) =>
-        GetType() == other.GetType() && (Id, Title, Icon, Value, Note, Tone, IsBig, Path, Busy) == (other.Id, other.Title, other.Icon, other.Value, other.Note, other.Tone, other.IsBig, other.Path, other.Busy) &&
+        GetType() == other.GetType() && (Id, Title, Icon, Value, Note, Tone, Level, IsBig, Path, Busy) == (other.Id, other.Title, other.Icon, other.Value, other.Note, other.Tone, other.Level, other.IsBig, other.Path, other.Busy) &&
         (Inside is null ? other.Inside is null : other.Inside is not null && Inside.LooksLike(other.Inside)) &&
         ReferenceEquals(Picture, other.Picture) && (Button?.Text, Button?.IsReady) == (other.Button?.Text, other.Button?.IsReady) && Switch?.Is == other.Switch?.Is && Outside is null == other.Outside is null;
 }

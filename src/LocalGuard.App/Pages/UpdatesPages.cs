@@ -132,7 +132,7 @@ public sealed partial class UpdatesPages : IPageSource
     {
         if (!_updates.HasLookedOnline) return ready.Count > 0 ? "From an earlier look. The last scan did not use the internet." : string.Empty;
         List<string> parts = [];
-        if (ready.Count(i => _updates.HoleOf(i.Update) is not null) is > 0 and var holes) parts.Add(holes == 1 ? "1 closes a security hole." : $"{holes} close security holes.");
+        if (ready.Count(i => _updates.HoleOf(i.Update) is not null) is > 0 and var holes) parts.Add(holes == 1 ? "1 fixes a vulnerability." : $"{holes} fix vulnerabilities.");
         if (_updates.Plan.Items.Count - ready.Count is > 0 and var held) parts.Add($"{held} more {(held == 1 ? "is" : "are")} held back.");
         if (WithoutAnswer.Count > 0) parts.Add($"No answer from {(WithoutAnswer.Count == 1 ? WithoutAnswer[0] : Words.Count(WithoutAnswer.Count, "source"))}.");
         return string.Join(" ", parts);
@@ -174,10 +174,10 @@ public sealed partial class UpdatesPages : IPageSource
             if (ticked) _chosen.Add(key);
             else _chosen.Remove(key);
             Tell();
-        }) { Picture = PictureOf(item.Update), Value = ChangeOf(item.Update) };
+        }) { Picture = PictureOf(item.Update), Icon = IconOf(item.Update), Value = ChangeOf(item.Update) };
     }
 
-    private static string ChangeOf(PendingUpdateItem update) => update.CurrentVersion == "Not installed" ? update.AvailableVersion : $"{update.CurrentVersion} → {update.AvailableVersion}";
+    private static string ChangeOf(PendingUpdateItem update) => update.CurrentVersion == NotInstalled ? update.AvailableVersion : $"{update.CurrentVersion} → {update.AvailableVersion}";
 
     private static string NameOf(PendingUpdateItem update) => UpdateGroup.Of(update) == UpdateGroup.Windows ? AppNames.ShownUpdate(update.Name) : update.Name;
 
@@ -186,7 +186,7 @@ public sealed partial class UpdatesPages : IPageSource
         var key = UpdatesViewModel.KeyOf(item.Update);
         return new Row(key, NameOf(item.Update))
         {
-            Picture = PictureOf(item.Update), Value = ChangeOf(item.Update), Path = One + key,
+            Picture = PictureOf(item.Update), Icon = IconOf(item.Update), Value = ChangeOf(item.Update), Path = One + key,
             Busy = _updates.Doing.GetValueOrDefault(key, string.Empty), Button = _shell.RowButton(ButtonNames.Update, () => _updates.UpdateOneAsync(key))
         };
     }
@@ -194,10 +194,13 @@ public sealed partial class UpdatesPages : IPageSource
     private Row HeldRow(MaintenancePlanItem item, string why)
     {
         var key = UpdatesViewModel.KeyOf(item.Update);
-        return new Row(key, NameOf(item.Update)) { Picture = PictureOf(item.Update), Value = why, Path = One + key };
+        return new Row(key, NameOf(item.Update)) { Picture = PictureOf(item.Update), Icon = IconOf(item.Update), Value = why, Path = One + key };
     }
 
-    private Avalonia.Media.IImage? PictureOf(PendingUpdateItem update) => _pictures.For(update.Name, update.Id);
+    /// <summary>A part of Windows has the picture of Windows, not the first letter of its long name.</summary>
+    private static PageIcon? IconOf(PendingUpdateItem update) => UpdateGroup.Of(update) == UpdateGroup.Windows ? PageIcon.Windows : null;
+
+    private Avalonia.Media.IImage? PictureOf(PendingUpdateItem update) => UpdateGroup.Of(update) == UpdateGroup.Windows ? null : _pictures.For(update.Name, update.Id);
 
     /// <summary>What failed or needs a new install has its own group.</summary>
     private IEnumerable<MaintenancePlanItem> HeldBack() =>

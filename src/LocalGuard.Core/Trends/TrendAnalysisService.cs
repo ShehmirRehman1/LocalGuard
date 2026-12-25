@@ -6,7 +6,7 @@ namespace LocalGuard.Core.Trends;
 /// <summary>Compares the newest scan with the oldest saved one. The words are shown as they are.</summary>
 public static class TrendAnalysisService
 {
-    private const string Worse = "Worse", Better = "Better", Same = "Same";
+    private const string Worse = "Worse", Better = "Better", Same = "Same", AboutSame = "About the same";
 
     public static TrendReport Analyze(IReadOnlyList<DeviceScanSnapshot> snapshotsDescending)
     {
@@ -30,13 +30,13 @@ public static class TrendAnalysisService
         if (latestVol is not null && oldestVol is not null)
         {
             var delta = Math.Round(latestVol.FreeSpaceGb - oldestVol.FreeSpaceGb, 1);
-            var dir = delta switch { <= -5.0 => Worse, >= 2.0 => Better, _ => Same };
+            var dir = delta switch { <= -5.0 => Worse, >= 2.0 => Better, 0 => Same, _ => AboutSame };
             report.Indicators.Add(new TrendIndicator
             {
                 Metric = $"Free space ({latestVol.Name})",
                 Direction = dir,
                 Status = latestVol.IsNearlyFull ? HealthStatus.AttentionRequired : HealthStatus.Healthy,
-                Detail = $"{oldestVol.FreeSpaceGb:F1} GB before, {latestVol.FreeSpaceGb:F1} GB now"
+                Before = $"{oldestVol.FreeSpaceGb:F1} GB", Now = $"{latestVol.FreeSpaceGb:F1} GB"
             });
         }
 
@@ -51,7 +51,7 @@ public static class TrendAnalysisService
                 Metric = $"Wear of {latestWearDisk.Name}",
                 Direction = wearDelta >= 3 ? Worse : Same,
                 Status = lw >= 80 ? HealthStatus.AttentionRequired : HealthStatus.Healthy,
-                Detail = $"{ow}% before, {lw}% now"
+                Before = $"{ow}%", Now = $"{lw}%"
             });
         }
 
@@ -65,7 +65,7 @@ public static class TrendAnalysisService
                 Metric = "Battery wear",
                 Direction = batDelta >= 3.0 ? Worse : Same,
                 Status = lb >= 35.0 ? HealthStatus.AttentionRequired : HealthStatus.Healthy,
-                Detail = $"{ob:F0}% before, {lb:F0}% now"
+                Before = $"{ob:F0}%", Now = $"{lb:F0}%"
             });
         }
 
@@ -79,7 +79,7 @@ public static class TrendAnalysisService
             Metric = "Problems and hints",
             Direction = findingDelta > 0 ? Worse : (findingDelta < 0 ? Better : Same),
             Status = latest.OverallStatus,
-            Detail = $"{oldest.Findings.Count} before, {latest.Findings.Count} now"
+            Before = $"{oldest.Findings.Count}", Now = $"{latest.Findings.Count}"
         });
 
         var worse = report.Indicators.Count(i => i.Direction == Worse);
@@ -98,7 +98,7 @@ public static class TrendAnalysisService
             Metric = "Crashes in 7 days",
             Direction = crashDelta > 0 ? Worse : (crashDelta < 0 ? Better : Same),
             Status = latest.HardwareInfo.RecentCrashes.Count >= 3 ? HealthStatus.AttentionRequired : HealthStatus.Healthy,
-            Detail = $"{oldest.HardwareInfo.RecentCrashes.Count} before, {latest.HardwareInfo.RecentCrashes.Count} now"
+            Before = $"{oldest.HardwareInfo.RecentCrashes.Count}", Now = $"{latest.HardwareInfo.RecentCrashes.Count}"
         });
     }
 }

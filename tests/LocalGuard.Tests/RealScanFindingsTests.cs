@@ -26,10 +26,10 @@ public sealed partial class RealScanFindingsTests : IDisposable
     [Fact]
     public void AHoleWithoutAnUpdate_IsNotCalledAnUpdate()
     {
-        var hole = new VulnerabilityAdvisoryMatch { AdvisoryId = "CVE-2026-1", ProductName = "Papyrus", InstalledVersion = "1.0", FixedInVersion = "1.4", Confidence = AdvisoryConfidence.High, CveIds = ["CVE-2026-1"], Summary = "It has holes." };
+        var hole = new VulnerabilityAdvisoryMatch { AdvisoryId = "CVE-2026-1", ProductName = "Papyrus", InstalledVersion = "1.0", FixedInVersion = "1.4", Confidence = AdvisoryConfidence.High, CveIds = ["CVE-2026-1"], Summary = "It has vulnerabilities." };
         var item = Assert.Single(TodoList.Build(Scan(new SecurityPosture { AdvisoryMatches = [hole] }), null).Items, i => i.About == ScreenNames.Security);
 
-        Assert.Equal("Papyrus has 1 known hole", item.Title);
+        Assert.Equal("Papyrus has 1 known vulnerability", item.Title);
         Assert.StartsWith("Get version 1.4 or newer", item.Steps[0], StringComparison.Ordinal);
     }
 

@@ -21,7 +21,6 @@ public sealed partial class SecurityPages : IPageSource
     private const string Service = "security/start/service/";
     private const string PlannedTask = "security/start/task/";
     private const string AddOn = "security/addon/";
-    private const string DriverFile = "security/driver/";
     private const string NotKnown = "Unknown";
 
     private readonly SecurityViewModel _security;
@@ -80,7 +79,6 @@ public sealed partial class SecurityPages : IPageSource
         _ when After(path, Service) is { } n => Services.PageOf(n, ServicePage),
         _ when After(path, PlannedTask) is { } n => Tasks.PageOf(n, TaskPage),
         _ when After(path, AddOn) is { } n => BrowserAddOns.PageOf(n, AddOnPage),
-        _ when After(path, DriverFile) is { } n => AllDriverFiles.PageOf(n, DriverFilePage),
         _ => null
     };
 
@@ -177,9 +175,14 @@ public sealed partial class SecurityPages : IPageSource
         ? new Row(check.Id, check.Title) { Switch = turn, Note = check.PlainSummary }
         : new Row(check.Id, check.Title)
         {
-            Value = state, Tone = PageParts.ToneOf(check.Status), Path = Check + check.Id,
+            Value = state, Tone = PageParts.ToneOf(check.Status), Note = state.Length > 0 && HasMore(check) ? string.Empty : check.PlainSummary, Path = HasMore(check) ? Check + check.Id : null,
             Button = check.SuggestedBrokerAction is { } action ? _shell.RowButton(VerbOf(action), () => _security.FixAsync(check)) : null
         };
+
+    /// <summary>Whether its page says more than the one sentence that is on the row.</summary>
+    private bool HasMore(SecurityCheckResult check) =>
+        (check.SuggestedBrokerAction is null && (check.RecommendedActionText is { Length: > 0 } || (check.Status is HealthStatus.Critical or HealthStatus.AttentionRequired && TodoList.HelpFor(check) is not null))) ||
+        (_shell.ShowsTechnicalDetails() && check.TechnicalDetails.Length > 0);
 
     private static string VerbOf(BrokerActionId action) => action switch
     {

@@ -86,6 +86,11 @@
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     <Setter Property="Foreground" Value="{DynamicResource LgTextSecondary}" />
   </Style>
+  <!-- A sentence below the name of a row is read to its end -->
+  <Style Selector="TextBlock.lg-type-note.said">
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="TextTrimming" Value="None" />
+  </Style>
   <Style Selector="TextBlock.lg-type-note.bad"><Setter Property="Foreground" Value="{DynamicResource LgDanger}" /></Style>
   <Style Selector="TextBlock.lg-type-note.wait"><Setter Property="Foreground" Value="{DynamicResource LgWarning}" /></Style>
   <Style Selector="TextBlock.lg-type-score">
@@ -279,10 +284,10 @@
     <Setter Property="IsVisible" Value="False" />
   </Style>
   <Style Selector="Grid.lg-row">
-    <Setter Property="Height" Value="{StaticResource LgRowHeight}" />
+    <Setter Property="MinHeight" Value="{StaticResource LgRowHeight}" />
   </Style>
   <Style Selector="Grid.lg-row.big">
-    <Setter Property="Height" Value="{StaticResource LgRowHeightBig}" />
+    <Setter Property="MinHeight" Value="{StaticResource LgRowHeightBig}" />
   </Style>
   <!-- What a row unfolds stands below its words, and is closer together than the rows of the page -->
   <Style Selector="ContentControl.lg-inside">
@@ -292,10 +297,10 @@
     <Setter Property="Margin" Value="76,12,14,24" />
   </Style>
   <Style Selector="ContentControl.lg-inside Grid.lg-row">
-    <Setter Property="Height" Value="{StaticResource LgRowHeightInside}" />
+    <Setter Property="MinHeight" Value="{StaticResource LgRowHeightInside}" />
   </Style>
   <Style Selector="ContentControl.lg-inside Grid.lg-row.two">
-    <Setter Property="Height" Value="{StaticResource LgRowHeight}" />
+    <Setter Property="MinHeight" Value="{StaticResource LgRowHeight}" />
   </Style>
   <Style Selector="ContentControl.lg-inside Grid.lg-text-row">
     <Setter Property="MinHeight" Value="{StaticResource LgRowHeightInside}" />

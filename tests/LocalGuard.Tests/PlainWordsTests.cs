@@ -63,7 +63,7 @@ public sealed partial class PlainWordsTests
     [Theory]
     [InlineData(1, "1 match")]
     [InlineData(0, "0 matches")]
-    [InlineData(1200, "1200 matches")]
+    [InlineData(1200, "1,200 matches")]
     public void Count_KnowsBothForms(int count, string expected) => Assert.Equal(expected, Words.Count(count, "match", "matches"));
 
     /// <summary>The title of a page has one line. Longer names would be drawn smaller than all others.</summary>

@@ -15,7 +15,7 @@ You already have LocalGuard? Open *Settings*, then the page about LocalGuard, an
 Almost everything. This is the first big version since 0.7.0.
 
 - **A new look.** One calm window that shows what to fix now and what can wait. *Fix All* does what is safe, after one question.
-- **Known holes.** 854 apps, Windows itself and driver files are compared with public lists of security holes, on your PC.
+- **Known vulnerabilities.** 854 apps, Windows itself and driver files are compared with public lists of vulnerabilities, on your PC.
 - **Network.** Block known attackers, lock the PC in public Wi-Fi, see which program talks to where, and remove old firewall permissions.
 - **Safer updates.** LocalGuard checks after an update whether the app still works, and puts the old version back if not.
 - **Uninstall and clean.** Remove several apps in one go, move leftovers aside, clean browser and app caches, and find big files.

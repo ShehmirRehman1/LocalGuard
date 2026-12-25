@@ -15,6 +15,9 @@ Calm, dark and in one column. A person sees what is wrong, why, and one button t
 - **Two edges.** Titles and boxes start on one line, and switches, buttons, arrows and values end on one line.
 - **One main button per page.** It is white. Red is only for deleting. `Page` refuses a second main button.
 - **"Show More" only when the window is full.** `Page.Fit` shortens a list only when the page is higher than the window, only as far as needed, never the last list, because it pushes nothing away, and never a list with switches or choices, because a person would not know that they exist. There are no fixed limits in the pages.
+- **What unfolds gives something new.** A fact that the row or its heading says is not repeated inside, and a row with nothing more to say does not unfold. `SayItOnceTests` opens every row of five test PCs to check it.
+- **What to do comes first** below a problem. Facts about it follow.
+- **How bad something is can be seen.** `LevelMeter` draws one to four bars with one word beside them. No row says "bad" about something bad.
 - **At most one page below the menu.** A button never only leads to another page: what solves a problem is right below the problem.
 - **Each thing has one home.** Choices about updates are in Settings, what happened is in Activity. Another page may show the same thing, but not a second list of it.
 - **One row, one job.** It unfolds (arrow down), opens a page (arrow right), turns something (switch), offers a choice (arrows up and down) or does something once (button). Never two of these: `Group` refuses a switch that also opens something, and the button of a row that unfolds is inside.
@@ -23,6 +26,8 @@ Calm, dark and in one column. A person sees what is wrong, why, and one button t
 - **Lists by what people know:** updates and apps by source, what starts with Windows by maker, drivers by use. A picture stands for a topic, so two topics do not share one.
 - **Names stand one below the other**, never in a sentence with commas. This is also true for questions (`QuestionList`).
 - **A message leads to its page.** What it counts is counted as on that page.
+- **Words from the news, not from us:** "vulnerability", never "hole". A test looks at every text of the app.
+- **"Show More" is a button** in the middle below its list, with the number of rows it brings.
 - **Few words.** The name of a thing on the left, one short fact on the right. A small line below the name says what a thing is, where the name does not. Each fact once per page. The reason and the steps are on the page behind the row.
 - **Only facts below a title or a box.** A sentence that is the same on every PC helps nobody. It stays only when it warns before a loss.
 - **Honest.** "All good" and 100 points only when every check gave an answer. Unknown is said as unknown.

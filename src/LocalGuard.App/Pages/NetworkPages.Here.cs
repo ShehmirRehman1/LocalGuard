@@ -48,7 +48,7 @@ public sealed partial class NetworkPages
     {
         if (!WasScanned) return Unknown(PageIcon.Router, TabNames.YourRouter);
         if (Now.Current is not { IsOwn: true } here) return OnlyInYourOwn(PageIcon.Router, TabNames.YourRouter, "LocalGuard then asks the router what is open to the internet. Leave it off in networks of others.");
-        if (Now.Router is not { } router) return new Page { Kind = PageKind.One, Icon = PageIcon.Router, Title = TabNames.YourRouter, Lead = "It did not answer, so nobody knows what is open.", Groups = [new Group(string.Empty, [PageParts.Fact("Address", here.RouterAddress), OwnSwitch()])] };
+        if (Now.Router is not { } router) return new Page { Kind = PageKind.One, Icon = PageIcon.Router, Title = TabNames.YourRouter, Lead = "It did not answer, so nobody knows what is open.", Groups = [new Group(string.Empty, [PageParts.Fact("Address", here.RouterAddress)])] };
 
         List<Group> groups = [];
         groups.AddGroup("Attackers look for these", router.Doors.Where(d => d.IsRisky).Select(DoorRow), Tone.Bad);
@@ -57,7 +57,7 @@ public sealed partial class NetworkPages
         groups.Add(new Group(string.Empty,
         [
             PageParts.Fact("Made by", router.Maker.Length > 0 ? router.Maker : NotKnown), PageParts.Fact("Model", router.Model.Length > 0 ? router.Model : NotKnown), PageParts.Fact("Address", here.RouterAddress),
-            PageParts.Fact("Programs can open more", router.OpensDoorsByItself ? "Yes" : "No"), OwnSwitch()
+            PageParts.Fact("Programs can open more", router.OpensDoorsByItself ? "Yes" : "No")
         ]));
         return new Page { Kind = PageKind.One, Icon = PageIcon.Router, Title = router.DeviceName.Length > 0 ? router.DeviceName : TabNames.YourRouter, Groups = groups, Lead = string.Empty };
 

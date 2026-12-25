@@ -152,7 +152,7 @@ public sealed partial class PcPages : IPageSource
         if (drive.SparePercent is { } spare) facts.Add(PageParts.Fact("Spare room left", $"{spare}%"));
         List<Group> groups = [new Group(string.Empty, facts) { Footer = drive.HealthReadUtc is { } read ? DateTimeOffset.UtcNow - read < TimeSpan.FromDays(1) ? string.Empty : $"Read {PageParts.Ago(read).ToLowerInvariant()}." : string.Empty }];
         groups.Add(Hardware.DriveTrends.Find(t => t.Name == drive.Name) is { } trend
-            ? new Group("Over time", [new TextRow("head", trend.Headline) { Tone = PageParts.ToneOf(trend.Status) }, new TextRow("more", trend.Details)]) { Detail = $"{Words.Count(trend.ReadingCount, "day")} since {PageParts.Ago(trend.SinceUtc).ToLowerInvariant()}" }
+            ? new Group("Over time", [new TextRow("head", trend.Headline) { Tone = PageParts.ToneOf(trend.Status) }]) { Detail = trend.ReadingCount > 1 ? $"Read on {trend.ReadingCount} days since {PageParts.Ago(trend.SinceUtc).ToLowerInvariant()}" : string.Empty }
             : new Group("Over time", [new TextRow("none", "No history yet.")]));
         return new Page
         {

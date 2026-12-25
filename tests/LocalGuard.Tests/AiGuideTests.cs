@@ -19,7 +19,7 @@ public sealed class AiGuideTests
             SecurityPosture = new SecurityPosture
             {
                 Checks = [new SecurityCheckResult { Id = "firewall", Title = "Windows Firewall", Status = HealthStatus.Healthy }],
-                AdvisoryMatches = [new VulnerabilityAdvisoryMatch { AdvisoryId = "CVE-2026-1", ProductName = "Papyrus", PackageId = "papyrus", Confidence = AdvisoryConfidence.High, Severity = FindingSeverity.High, ExploitedCveIds = ["CVE-2026-1"], Summary = "Hole." }]
+                AdvisoryMatches = [new VulnerabilityAdvisoryMatch { AdvisoryId = "CVE-2026-1", ProductName = "Papyrus", PackageId = "papyrus", Confidence = AdvisoryConfidence.High, Severity = FindingSeverity.High, ExploitedCveIds = ["CVE-2026-1"], Summary = "Vulnerability." }]
             }
         };
         var plan = new MaintenancePlan
@@ -54,7 +54,7 @@ public sealed class AiGuideTests
     public void AnItemThatEndsWithAnInstall_IsNotCalledALook()
     {
         var scan = new DeviceScanSnapshot();
-        scan.SecurityPosture.AdvisoryMatches = [new VulnerabilityAdvisoryMatch { AdvisoryId = "CVE-2026-1", ProductName = "Papyrus", Confidence = AdvisoryConfidence.High, Severity = FindingSeverity.High, Summary = "Hole." }];
+        scan.SecurityPosture.AdvisoryMatches = [new VulnerabilityAdvisoryMatch { AdvisoryId = "CVE-2026-1", ProductName = "Papyrus", Confidence = AdvisoryConfidence.High, Severity = FindingSeverity.High, Summary = "Vulnerability." }];
 
         var item = JsonNode.Parse(ReportExporter.ExportJson(ReportData.Create(scan, [])))!["todo"]!["items"]![0]!;
 

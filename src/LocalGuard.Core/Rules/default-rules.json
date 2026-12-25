@@ -9,7 +9,7 @@
     "operator": ">=",
     "threshold": 3,
     "title": "Some drivers are more than three years old",
-    "summaryTemplate": "{value} drivers are more than three years old. Their makers may have fixed errors and security holes since then.",
+    "summaryTemplate": "{value} drivers are more than three years old. Their makers may have fixed errors and vulnerabilities since then.",
     "recommendation": "Open This PC → Drivers to see them. A driver that works does not need a new one in a hurry.",
     "safety": "ReadOnly"
   },

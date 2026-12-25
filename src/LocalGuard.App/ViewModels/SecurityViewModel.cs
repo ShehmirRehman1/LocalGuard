@@ -67,7 +67,7 @@ public sealed class SecurityViewModel(LocalAdvisoryService advisories, LocalGuar
         if ((await change(BrokerActionId.ProtectionUndo, id, previous, $"Undo: {setting.Title}")).Succeeded) db.RemoveProtectionUndo(id);
     });
 
-    public Task UpdateHoleListAsync() => LookUpAsync("RefreshSecurityList", "Asked for in LocalGuard", "Downloading the list of known holes…", async () =>
+    public Task UpdateHoleListAsync() => LookUpAsync("RefreshSecurityList", "Asked for in LocalGuard", "Downloading the list of known vulnerabilities…", async () =>
     {
         var (isDone, message) = await advisories.HoleFeed.RefreshAsync();
         return (isDone, message);
@@ -134,7 +134,7 @@ public sealed class SecurityViewModel(LocalAdvisoryService advisories, LocalGuar
         try
         {
             var (isDone, message) = await look();
-            db.AppendAudit(new AuditRecord { Source = "Advisories", Action = action, Target = "Known holes", Reason = reason, Result = isDone ? "Succeeded" : "Failed", Details = message });
+            db.AppendAudit(new AuditRecord { Source = "Advisories", Action = action, Target = "Known vulnerabilities", Reason = reason, Result = isDone ? "Succeeded" : "Failed", Details = message });
             if (isDone && Scan is { } scan)
             {
                 advisories.ApplyTo(scan.SecurityPosture, scan.SoftwareInventory, scan.OsInfo, scan.Updates);
@@ -146,7 +146,7 @@ public sealed class SecurityViewModel(LocalAdvisoryService advisories, LocalGuar
         }
         catch (Exception ex)
         {
-            RunContext.Log.Error("Security", "The known holes could not be looked up", ex);
+            RunContext.Log.Error("Security", "The known vulnerabilities could not be looked up", ex);
             shell.Notify($"This did not work: {ex.Message}", ToastSeverity.Error);
         }
         finally

@@ -170,19 +170,19 @@ public sealed partial class HoleFeedFactory
         if (scoredCount < FewestScores) problems.Add($"FIRST EPSS has only {scoredCount} entries.");
         problems.AddRange(_products
             .Where(p => p.MustHaveHoles && feed.Products.Find(f => f.Id == p.Id)!.Holes.Count == 0)
-            .Select(p => $"{p.Name} has no holes, so its data is probably broken."));
+            .Select(p => $"{p.Name} has no vulnerabilities, so its data is probably broken."));
 
         // Holes are almost never withdrawn, so a sudden drop means a source is broken or was tampered with.
         if (previous is not null && CountHoles(feed) is var now && CountHoles(previous) is var before && now < before * 0.99)
         {
-            problems.Add($"The list lost too many holes since the last one ({before} to {now}).");
+            problems.Add($"The list lost too many vulnerabilities since the last one ({before} to {now}).");
         }
 
         foreach (var old in previous?.Products ?? [])
         {
             var had = old.Holes.SelectMany(h => h.Ids).Distinct(StringComparer.OrdinalIgnoreCase).Count(id => !_withdrawn.Contains(id));
             var has = feed.Products.Find(p => p.Id == old.Id) is { } current ? CountHoles(current) : 0;
-            if (had >= 10 && has < had * 0.9) problems.Add($"{old.Name} lost too many holes since the last list ({had} to {has}).");
+            if (had >= 10 && has < had * 0.9) problems.Add($"{old.Name} lost too many vulnerabilities since the last list ({had} to {has}).");
         }
 
         return problems;

@@ -25,14 +25,14 @@ public static partial class AppGuide
         new("OnlyProblems", ScreenNames.Activity, TabNames.Log, ButtonNames.OnlyProblems, "Hides all lines that are neither a warning nor an error."),
         new("LogFolder", ScreenNames.Activity, TabNames.Log, ButtonNames.LogFolder, "Opens the folder with the log files."),
 
-        new("WhatToUpdate", ScreenNames.Settings, null, SettingNames.WhatToUpdate, "All updates, or only security fixes: Windows, browsers, security tools and apps with known holes.", GuideEffect.Changes, Undo: TurnItBack),
-        new("WaitForNewVersions", ScreenNames.Settings, null, SettingNames.WaitForNewVersions, "Holds back versions that are only days old, because broken or tampered ones are often found within days. Updates for Windows, browsers and known holes never wait.", GuideEffect.Changes, Undo: TurnItBack),
+        new("WhatToUpdate", ScreenNames.Settings, null, SettingNames.WhatToUpdate, "All updates, or only security fixes: Windows, browsers, security tools and apps with known vulnerabilities.", GuideEffect.Changes, Undo: TurnItBack),
+        new("WaitForNewVersions", ScreenNames.Settings, null, SettingNames.WaitForNewVersions, "Holds back versions that are only days old, because broken or tampered ones are often found within days. Updates for Windows, browsers and known vulnerabilities never wait.", GuideEffect.Changes, Undo: TurnItBack),
         new("PreviewVersions", ScreenNames.Settings, null, SettingNames.PreviewVersions, "Also offers unfinished versions, which break more often.", GuideEffect.Changes, Undo: TurnItBack),
-        new("ScansOnline", ScreenNames.Settings, null, SettingNames.ScansOnline, "Every scan also asks on the internet for new versions and known holes. It takes longer.", GuideEffect.Changes, Undo: TurnItBack),
+        new("ScansOnline", ScreenNames.Settings, null, SettingNames.ScansOnline, "Every scan also asks on the internet for new versions and known vulnerabilities. It takes longer.", GuideEffect.Changes, Undo: TurnItBack),
         new("KeepInTray", ScreenNames.Settings, null, SettingNames.KeepInTray, "Closing the window keeps LocalGuard running next to the clock.", GuideEffect.Changes, Undo: TurnItBack),
         new("CheckInBackground", ScreenNames.Settings, null, SettingNames.RefreshInTray, "How often LocalGuard looks online by itself while it runs.", GuideEffect.Changes, Undo: TurnItBack),
         new("HideMyName", ScreenNames.Settings, null, SettingNames.Anonymize, "Hides PC name, user name and network addresses in reports.", GuideEffect.Changes, Undo: TurnItBack),
-        new("ShowDetails", ScreenNames.Settings, null, SettingNames.ExpandDetails, "Pages also show hole numbers, registry values and file paths.", GuideEffect.Changes, Undo: TurnItBack),
+        new("ShowDetails", ScreenNames.Settings, null, SettingNames.ExpandDetails, "Pages also show vulnerability numbers, registry values and file paths.", GuideEffect.Changes, Undo: TurnItBack),
         new("ScansKept", ScreenNames.Settings, null, SettingNames.ScansKept, "How many old scans stay on this PC. Older ones are deleted with the next scan.", GuideEffect.Changes, Undo: "Change the number back. Scans that are already deleted cannot come back."),
 
         new("CheckForLocalGuard", ScreenNames.Settings, TabNames.AboutLocalGuard, ButtonNames.CheckForUpdates, "Asks GitHub whether a newer LocalGuard exists."),

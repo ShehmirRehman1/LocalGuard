@@ -9,14 +9,13 @@ namespace LocalGuard.App.Pages;
 /// <summary>Small helpers that every part of the app describes its pages with.</summary>
 internal static class PageParts
 {
-    public static Row HowBad(FindingSeverity severity) => Fact("How bad", severity switch
+    /// <summary>A meter with one word. How high it is can be seen before it is read.</summary>
+    public static Row Danger(FindingSeverity severity) => new("danger", "Danger")
     {
-        FindingSeverity.Critical => "Very bad",
-        FindingSeverity.High => "Bad",
-        FindingSeverity.Medium => "Medium",
-        FindingSeverity.Low => "Small",
-        _ => "Only a hint"
-    }, severity >= FindingSeverity.High ? Tone.Bad : severity == FindingSeverity.Medium ? Tone.Wait : Tone.Quiet);
+        Level = severity switch { FindingSeverity.Critical => 4, FindingSeverity.High => 3, FindingSeverity.Medium => 2, FindingSeverity.Low => 1, _ => 0 },
+        Tone = severity >= FindingSeverity.High ? Tone.Bad : severity == FindingSeverity.Medium ? Tone.Wait : Tone.Quiet,
+        Value = severity switch { FindingSeverity.Critical => "Very high", FindingSeverity.High => "High", FindingSeverity.Medium => "Medium", FindingSeverity.Low => "Low", _ => "Only a hint" }
+    };
 
     /// <summary>Adds the group unless it would be empty.</summary>
     public static void AddGroup(this List<Group> groups, string heading, IEnumerable<Row> rows, Tone sign = Tone.Quiet, string footer = "", string detail = "")
@@ -86,7 +85,7 @@ internal static class PageParts
 
     /// <summary>The known holes one by one, those used in attacks first. A click opens the public record about it.</summary>
     public static void AddHoles(this List<Group> groups, Shell shell, VulnerabilityAdvisoryMatch hole) =>
-        groups.AddGroup("Known holes", TodoThings.Of(hole).Select(h => RecordOf(h.Name) is { } record
+        groups.AddGroup("Known vulnerabilities", (hole.CveIds.Count == 0 && RecordOf(hole.AdvisoryId) is not null ? [new TodoThing(hole.AdvisoryId)] : TodoThings.Of(hole)).Select(h => RecordOf(h.Name) is { } record
             ? shell.Web(h.Name, h.Name, record, h.Detail, h.Detail.Length > 0 ? Tone.Bad : Tone.Quiet)
             : new Row(h.Name, h.Name) { Value = h.Detail }), detail: hole.CveIds.Count > 1 ? $"{hole.CveIds.Count}" : string.Empty);
 
@@ -100,7 +99,7 @@ internal static class PageParts
     public static Page WithoutButtons(this Page page) => new() { Kind = page.Kind, Title = page.Title, Groups = [.. page.Groups.Where(g => !g.IsSwitch)] };
 
     /// <summary>The things of a problem that no part of the app has rows for.</summary>
-    public static Row RowOf(TodoThing thing, int index) => thing.Detail.Length > 40 ? new TextRow($"{index}", $"{thing.Name}: {thing.Detail}") : new Row($"{index}", thing.Name) { Value = thing.Detail };
+    public static Row RowOf(TodoThing thing, int index) => thing.Detail.Length > 40 ? new Row($"{index}", thing.Name) { Note = thing.Detail } : new Row($"{index}", thing.Name) { Value = thing.Detail };
 
     /// <summary>Opens a folder of this PC in Explorer. Says so when that is not possible.</summary>
     public static Row Folder(this Shell shell, string id, string title, string folder) => new(id, title)

@@ -310,7 +310,7 @@ public static class SoftwareIdentityResolver
                     Explanation = distinctPackageManagers.TrueForAll(m => m.Equals("WinGet", StringComparison.OrdinalIgnoreCase) || m.Equals("Chocolatey", StringComparison.OrdinalIgnoreCase))
                         ? $"{NamesOf(distinctPackageManagers)} both know {display}. When both update it, they can get in each other's way."
                         : $"{display} came from {NamesOf(distinctPackageManagers)}. These can be separate copies, so LocalGuard updates each of them.",
-                    Recommendation = $"Keep the copy you use (for example, the one from {SourceNames.Of(distinctPackageManagers[0])}) and remove the others, so that no old copy with security holes stays behind."
+                    Recommendation = $"Keep the copy you use (for example, the one from {SourceNames.Of(distinctPackageManagers[0])}) and remove the others, so that no old copy with vulnerabilities stays behind."
                 });
             }
         }

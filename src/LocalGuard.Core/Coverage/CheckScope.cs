@@ -79,7 +79,7 @@ public sealed class CheckScope(string id)
 
     private static string Explain(string message, Exception ex) =>
         ex is System.Security.SecurityException
-            ? "Windows refused access to a part of this. The errors of this check name each place."
+            ? "Windows refused access to a part of this."
             : ex is UnauthorizedAccessException || ex.Message.Contains("denied", StringComparison.OrdinalIgnoreCase)
             ? "Windows shows this only to an administrator."
             : ex is TimeoutException or OperationCanceledException

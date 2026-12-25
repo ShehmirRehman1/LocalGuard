@@ -65,7 +65,7 @@ public sealed partial class WebReportTests
     public void NamesFromThePc_StayData()
     {
         var scan = Scan();
-        scan.SecurityPosture.AdvisoryMatches = [new VulnerabilityAdvisoryMatch { AdvisoryId = "CVE-2026-1", ProductName = Nasty, PackageId = "x", Confidence = AdvisoryConfidence.High, Summary = "A hole." }];
+        scan.SecurityPosture.AdvisoryMatches = [new VulnerabilityAdvisoryMatch { AdvisoryId = "CVE-2026-1", ProductName = Nasty, PackageId = "x", Confidence = AdvisoryConfidence.High, Summary = "A vulnerability." }];
         var page = Page(scan);
         Assert.DoesNotContain("<img", page, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(2, Regex.Count(page, "</script>", RegexOptions.None, TimeSpan.FromSeconds(1)));

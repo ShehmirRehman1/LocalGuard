@@ -33,8 +33,8 @@ public sealed partial class ActivityPages
     private List<Group> CheckGroups(List<CheckRecord> open)
     {
         List<Group> groups = [];
-        groups.AddGroup("Not fully checked", open.Select(CheckRow), Tone.Wait);
-        groups.AddGroup("Problems found", Coverage.Checks.Where(c => c.Outcome == CheckOutcome.Problem).Select(CheckRow), Tone.Wait);
+        groups.AddGroup("Not fully checked", open.Select(c => c.Reason.Length > 0 ? new Row(c.Id, c.Title) { Note = c.Reason, Path = OneCheck + c.Id } : CheckRow(c)), Tone.Unknown);
+        groups.AddGroup("Problems found", Coverage.Checks.Where(c => c.Outcome == CheckOutcome.Problem).Select(c => new Row(c.Id, c.Title) { Path = OneCheck + c.Id }), Tone.Wait);
         groups.AddGroup("Checked", Coverage.Checks.Where(c => c.IsAnswered).GroupBy(c => c.Area, StringComparer.Ordinal).Select(g => new Row(g.Key, g.Key) { Value = Words.Count(g.Count(), "check"), Path = Area + g.Key }), Tone.Good);
 
         List<Row> more = [];
@@ -77,11 +77,14 @@ public sealed partial class ActivityPages
     {
         var left = Coverage.Checks.Where(IsLeftOut).ToList();
         if (left.Count == 0) return PageParts.Gone("Nothing was left out");
-        // Many of them have the same reason, such as a package manager that is not installed
+        List<Group> groups = [];
+        var absent = left.Where(c => c.Reason.EndsWith(ScanCheckCatalog.IsNotInstalled, StringComparison.Ordinal)).ToList();
+        groups.AddGroup("Not on this PC", absent.GroupBy(c => c.Reason[..^ScanCheckCatalog.IsNotInstalled.Length], StringComparer.OrdinalIgnoreCase).OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase).Select(g => new Row(g.Key, g.Key) { Value = Words.Count(g.Count(), "check") }));
+        groups.AddGroup(string.Empty, left.Except(absent).OrderBy(c => c.Reason, StringComparer.Ordinal).Select(c => new Row(c.Id, c.Title) { Note = c.Reason.Length > 0 ? c.Reason : "No reason was given." }));
         return new Page
         {
             Kind = PageKind.One, Icon = PageIcon.List, Title = "Left out",
-            Groups = [.. left.GroupBy(c => c.Reason, StringComparer.Ordinal).OrderByDescending(g => g.Count()).Select(g => new Group(string.Empty, [new TextRow("why", g.Key.Length > 0 ? g.Key : "No reason was given."), .. g.Select(CheckRow)]))]
+            Groups = groups
         };
     }
 
@@ -94,12 +97,12 @@ public sealed partial class ActivityPages
         if (!check.IsAnswered && check.HowToFix.Length > 0 && !ScanCheckCatalog.WaitsForPermission(check)) groups.Add(new Group("What helps", [new TextRow("fix", check.HowToFix)]));
         if (check.Limit.Length > 0) groups.Add(new Group("What it does not see", [new TextRow("limit", check.Limit)]));
 
-        List<Row> facts = [PageParts.Fact("Belongs to", check.Area)];
+        List<Row> facts = [];
         var read = _activity.Scan is { } scan ? ReadThings.Of(check, scan) : [];
         if (check.Items is { } items && read.Count == 0) facts.Add(PageParts.Fact("Things read", $"{items}"));
-        if (check.Problems > 0) facts.Add(PageParts.Fact("Problems", $"{check.Problems}", Tone.Wait));
+        if (check.Problems > 0 && !groups.Exists(g => g.Heading == "Problems")) facts.Add(PageParts.Fact("Problems", $"{check.Problems}", Tone.Wait));
         if (check.IsAnswered || check.IsGap) facts.Add(PageParts.Fact("Took", Details.Took(check.DurationMs)));
-        groups.Add(new Group(string.Empty, facts));
+        groups.AddGroup(string.Empty, facts);
         groups.AddGroup("What was read", read.Select(PageParts.RowOf), detail: $"{read.Count}");
         groups.AddTechnical(_shell, check.Errors.Select((e, i) => new TextRow($"{i}", e)));
         return new Page

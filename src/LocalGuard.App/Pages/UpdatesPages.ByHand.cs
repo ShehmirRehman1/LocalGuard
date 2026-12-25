@@ -37,8 +37,8 @@ public sealed partial class UpdatesPages
         return new Page { Kind = PageKind.One, Icon = PageIcon.Look, Title = groups.Count == 0 ? "Every app has a source" : TabNames.NoSource, Groups = groups };
     }
 
-    /// <summary>How many apps <see cref="Alone"/> lists.</summary>
-    internal int AloneCount => Unwatched().Count(a => a.Reason != UncoveredReason.NewerExists);
+    /// <summary>How many apps nobody watches. Home says the same number.</summary>
+    internal int AloneCount => Unwatched().Count(a => a.Reason is not (UncoveredReason.UpToDate or UncoveredReason.NewerExists));
 
     private Page MakerPage(string name)
     {

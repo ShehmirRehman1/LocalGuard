@@ -61,8 +61,8 @@ public static partial class AppGuide
         new("TurnOnProtection", ScreenNames.Security, TabNames.ExtraProtection, ButtonNames.TurnOn, "Turns on one extra protection. Its page says what may stop working.", GuideEffect.Changes, GuideAdmin.Yes, "Turn the same switch off.") { Actions = [BrokerActionId.ProtectionTurnOn] },
         new("UndoProtection", ScreenNames.Security, TabNames.ExtraProtection, ButtonNames.TurnOff, "Puts one extra protection back to what it was before.", GuideEffect.Changes, GuideAdmin.Yes, "Turn the same switch on again.") { Actions = [BrokerActionId.ProtectionUndo] },
         new("EnableAuditRules", ScreenNames.Security, TabNames.ExtraProtection, ButtonNames.EnableAuditRules, "Turns on eight attack rules of Defender that only write down risky behavior and block nothing.", GuideEffect.Changes, GuideAdmin.Yes, "They only write to the event log, so there is nothing to repair. An administrator can turn them off in the Defender rules.") { Actions = [BrokerActionId.EnableCoreDefenderAsrAudit] },
-        new("UpdateSecurityList", ScreenNames.Security, TabNames.KnownHoles, ButtonNames.UpdateSecurityList, "Downloads today's list of known security holes and compares it with your apps on this PC. No app name leaves the PC."),
-        new("CheckPackagesOnline", ScreenNames.Security, TabNames.KnownHoles, ButtonNames.CheckPackagesOnline, "Sends the names and versions of developer packages to osv.dev and shows the known holes. Other apps are not sent."),
+        new("UpdateSecurityList", ScreenNames.Security, TabNames.KnownHoles, ButtonNames.UpdateSecurityList, "Downloads today's list of known vulnerabilities and compares it with your apps on this PC. No app name leaves the PC."),
+        new("CheckPackagesOnline", ScreenNames.Security, TabNames.KnownHoles, ButtonNames.CheckPackagesOnline, "Sends the names and versions of developer packages to osv.dev and shows the known vulnerabilities. Other apps are not sent."),
         new("ShowStartFolder", ScreenNames.Security, TabNames.StartsWithWindows, ButtonNames.OpenInstallFolder, "On the page of one program. Shows its folder in Explorer.")
     ];
 }

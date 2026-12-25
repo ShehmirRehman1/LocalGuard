@@ -137,7 +137,7 @@ internal static class WindowsSecurityExtras
             .. folders
                 .SelectMany(f => new[] { "profile.ps1", "Microsoft.PowerShell_profile.ps1" }, Path.Combine)
                 .Where(File.Exists)
-                .Select(f => new StartupEntry { Name = Path.GetFileName(f), Command = f, Location = "Every PowerShell window" })
+                .Select(f => new StartupEntry { Name = Path.GetFileName(f), Command = f, Location = "Starts with every PowerShell window" })
         ];
     }
 

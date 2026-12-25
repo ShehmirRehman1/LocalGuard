@@ -26,11 +26,11 @@ internal sealed class AppWalk(MainWindow window, AppTestEnv env, Action settle)
             var parts = path.Split('/');
             var kind = parts.Length > 2 ? string.Join('/', parts[..^1]) : path;
             if (!seen.TryAdd("=" + path, 1) || (seen[kind] = seen.GetValueOrDefault(kind) + 1) > OfOneKind) continue;
-            foreach (var next in Look(path)) open.Enqueue(next);
+            foreach (var next in Look(path, area)) open.Enqueue(next);
         }
     }
 
-    private List<string> Look(string path)
+    private List<string> Look(string path, string area)
     {
         Open(path);
         var page = env.Main.Pages.Current!;
@@ -47,7 +47,7 @@ internal sealed class AppWalk(MainWindow window, AppTestEnv env, Action settle)
                 Note(row, "    ");
                 if (row.Path is null) continue;
                 if (!row.OpensHere) pages.Add(row.Path);
-                else if (n < OfOneKind) Unfold(path, row.Id, $"{path}-{g}-{n}");
+                else if (n < OfOneKind || area == "settings") Unfold(path, row.Id, $"{path}-{g}-{n}");
             }
         }
 

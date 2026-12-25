@@ -13,7 +13,7 @@ public sealed class HoleFeedBuilderTests
 
     private static ProductSource Product(string id, params string[] cpes) => new() { Id = id, Name = id, Cpes = [.. cpes], NamePrefixes = [id] };
 
-    private static NvdCve Cve(string id, string cpeTail, string range, string description = "A hole.", string status = "Analyzed", string? platform = null, double score = 7.5)
+    private static NvdCve Cve(string id, string cpeTail, string range, string description = "A vulnerability.", string status = "Analyzed", string? platform = null, double score = 7.5)
     {
         var app = $$"""{"vulnerable":true,"criteria":"cpe:2.3:a:{{cpeTail}}"{{range}}}""";
         var nodes = platform is null
@@ -50,17 +50,17 @@ public sealed class HoleFeedBuilderTests
     }
 
     [Theory]
-    [InlineData("*:*:*:*:*:android:*:*", null, "A hole.", "Analyzed")]
-    [InlineData("*:*:*:*:*:*:*:*", "apple:macos", "A hole.", "Analyzed")]
-    [InlineData("*:*:*:*:*:*:*:*", null, "App for Android prior to version 2.0 has a hole.", "Analyzed")]
+    [InlineData("*:*:*:*:*:android:*:*", null, "A vulnerability.", "Analyzed")]
+    [InlineData("*:*:*:*:*:*:*:*", "apple:macos", "A vulnerability.", "Analyzed")]
+    [InlineData("*:*:*:*:*:*:*:*", null, "App for Android prior to version 2.0 has a vulnerability.", "Analyzed")]
     [InlineData("*:*:*:*:*:*:*:*", null, "This bug only affects App for Android.", "Analyzed")]
-    [InlineData("*:*:*:*:*:*:*:*", null, "A hole.", "Rejected")]
+    [InlineData("*:*:*:*:*:*:*:*", null, "A vulnerability.", "Rejected")]
     public void HolesThatCannotAffectWindows_AreLeftOut(string tail, string? platform, string description, string status) =>
         Assert.Empty(Build(Product("app", "acme:app"), Cve("CVE-2026-0003", $"acme:app:{tail}", Before2, description, status, platform)));
 
     [Theory]
-    [InlineData("microsoft:windows", "A hole.")]
-    [InlineData(null, "App on Mac prior to 2.0 and Windows prior to 2.0 has a hole.")]
+    [InlineData("microsoft:windows", "A vulnerability.")]
+    [InlineData(null, "App on Mac prior to 2.0 and Windows prior to 2.0 has a vulnerability.")]
     [InlineData(null, "This affects App before 2.0 and App for iOS.")]
     public void HolesThatDoAffectWindows_AreKept(string? platform, string description) =>
         Assert.Single(Build(Product("app", "acme:app"), Cve("CVE-2026-0004", "acme:app:*:*:*:*:*:*:*:*", Before2, description, platform: platform)));
@@ -90,7 +90,7 @@ public sealed class HoleFeedBuilderTests
         source.MaxPatch = maxPatch;
         source.LongTermSupport = longTermSupport;
         var factory = new HoleFeedFactory([source]);
-        var cve = new NvdCve { Id = "CVE-2026-0020", VulnStatus = "Deferred", Descriptions = [new NvdDescription { Lang = "en", Value = "A hole." }] };
+        var cve = new NvdCve { Id = "CVE-2026-0020", VulnStatus = "Deferred", Descriptions = [new NvdDescription { Lang = "en", Value = "A vulnerability." }] };
         Assert.False(factory.Add(cve));
         var platformJson = platforms is null ? "" : $",\"platforms\":[{platforms}]";
         using var record = JsonDocument.Parse("{\"containers\":{\"cna\":{\"affected\":[{\"vendor\":\"acme\",\"product\":\"" + product + "\",\"versions\":[" + versions + "]" + platformJson + "}]}}}");
@@ -148,7 +148,7 @@ public sealed class HoleFeedBuilderTests
 
     [Fact]
     public void DisputedRecords_AreLeftOut() =>
-        Assert.Empty(Build(Product("app", "acme:app"), Cve("CVE-2026-0011", "acme:app:*:*:*:*:*:*:*:*", Before2, "DISPUTED: The project says this is not a hole.")));
+        Assert.Empty(Build(Product("app", "acme:app"), Cve("CVE-2026-0011", "acme:app:*:*:*:*:*:*:*:*", Before2, "DISPUTED: The project says this is not a vulnerability.")));
 
     private static NvdCve With(NvdCve cve, params string[] tags)
     {
@@ -289,7 +289,7 @@ public sealed class HoleFeedBuilderTests
         Assert.Equal(products.Count, products.Select(p => p.Id).Distinct().Count());
         Assert.All(products, p =>
         {
-            Assert.True(p.Cpes.Count > 0 || support.Contains($"\"product\": \"{p.Id}\"", StringComparison.Ordinal), $"{p.Id} has neither hole records nor end dates");
+            Assert.True(p.Cpes.Count > 0 || support.Contains($"\"product\": \"{p.Id}\"", StringComparison.Ordinal), $"{p.Id} has neither vulnerability records nor end dates");
             Assert.All(p.Cpes, c => Assert.Matches("^[^:@]+:[^:@]+(@.+)?$", c));
             Assert.Equal(p.OsBuild is null, p.NamePrefixes.Count + p.ExactNames.Count > 0); // Windows is recognised by its build, never by an app name
         });

@@ -90,6 +90,7 @@ public sealed partial class NetworkPages
 
     private Row DoorRow((string Key, FirewallDoor Item) door) => new(door.Key, door.Item.Name)
     {
+        Note = Now.Doors.Count(d => d.Name.Equals(door.Item.Name, StringComparison.OrdinalIgnoreCase)) == 1 ? string.Empty : door.Item.Program.Length > 0 ? door.Item.Program : "Any program",
         Picture = _pictures.For(door.Item.Name, door.Item.Name), Path = Door + door.Key, Value = door.Item.Openings.Count == 1 ? door.Item.Openings[0] : Words.Count(door.Item.Openings.Count, "opening"),
         Button = door.Item is { IsNew: true, IsGone: false } ? _shell.RowButton(ButtonNames.IKnowIt, () => Known(door.Item)) : null
     };
@@ -159,7 +160,7 @@ public sealed partial class NetworkPages
         var numbers = ports.Select(p => p.Port).Distinct().Order().ToList();
         return new Row(ports[0].ProcessName, NameOf(ports[0]))
         {
-            Picture = _pictures.For(NameOf(ports[0]), ports[0].ProcessName), Path = Port + ports[0].ProcessName,
+            Picture = _pictures.For(NameOf(ports[0]), ports[0].ProcessName), Path = numbers.Count > 3 || _shell.ShowsTechnicalDetails() ? Port + ports[0].ProcessName : null,
             Value = numbers.Count == 1 ? $"Port {numbers[0]}" : numbers.Count > 3 ? Words.Count(numbers.Count, "port") : $"Ports {string.Join(", ", numbers)}"
         };
     }
@@ -175,6 +176,6 @@ public sealed partial class NetworkPages
         groups.AddTechnical(_shell, ports.Select((p, i) => new TextRow($"{i}", $"{p.Protocol} {p.LocalAddress}, port {p.Port}, process number {p.ProcessId}")));
         return new Page { Kind = PageKind.One, Picture = _pictures.For(NameOf(listener), listener.ProcessName), Icon = PageIcon.Network, Title = NameOf(listener), Groups = groups };
 
-        static IEnumerable<Row> PortFacts(IEnumerable<NetworkListenerEntry> entries) => entries.GroupBy(p => (p.Port, p.Protocol)).Select(p => PageParts.Fact($"Port {p.Key.Port}", p.Key.Protocol));
+        static IEnumerable<Row> PortFacts(IEnumerable<NetworkListenerEntry> entries) => entries.GroupBy(p => (p.Port, p.Protocol)).Select(p => new Row($"{p.Key.Port} {p.Key.Protocol}", $"Port {p.Key.Port}") { Value = WayOf(p.Key.Port) is var use && use.StartsWith("Port ", StringComparison.Ordinal) ? string.Empty : use });
     }
 }

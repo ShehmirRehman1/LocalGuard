@@ -53,8 +53,8 @@ public sealed class UpdateSettingsPages
     private Page Automatic()
     {
         List<Group> groups = [];
-        groups.Add(new Group("Scan", RunRows(false, _schedule.Scan)));
-        groups.Add(new Group("Update", RunRows(true, _schedule.Update)));
+        if (_schedule.Scan is null && _schedule.Update is null) groups.Add(new Group(string.Empty, RunRows(false, null).Concat(RunRows(true, null))));
+        else groups.AddRange([new Group("Scan", RunRows(false, _schedule.Scan)), new Group("Update", RunRows(true, _schedule.Update))]);
         groups.Add(new Group("These runs",
         [
             new SwitchRow("online", SettingNames.ScheduleOnline, _schedule.LooksOnline, on => _schedule.LooksOnline = on),
@@ -65,7 +65,7 @@ public sealed class UpdateSettingsPages
         return new Page
         {
             Kind = PageKind.One, Icon = PageIcon.Time, Groups = groups,
-            Title = !_schedule.IsKnown ? "Unknown" : _schedule.SavedUpdate is not null ? "LocalGuard updates by itself" : _schedule.SavedScan is not null ? "LocalGuard scans by itself" : "Nothing runs by itself",
+            Title = TabNames.Automatic,
             Lead = !_schedule.IsKnown ? "Windows did not say what is planned."
                 : string.Join(" ", new[] { _schedule.SavedScan, _schedule.SavedUpdate }.OfType<PlannedRun>().Select(r => $"{r.Describe()}.")),
             Buttons = _shell.Buttons(_schedule.HasChanges ? new PageButton(ButtonNames.SavePlan, _schedule.SaveAsync) : null)
@@ -74,7 +74,7 @@ public sealed class UpdateSettingsPages
 
     private IEnumerable<Row> RunRows(bool installs, PlannedRun? run)
     {
-        yield return new SwitchRow("on", installs ? SettingNames.UpdateByItself : SettingNames.ScanByItself, run is not null, on => _schedule.Want(installs, on));
+        yield return new SwitchRow(installs ? "update" : "scan", installs ? SettingNames.UpdateByItself : SettingNames.ScanByItself, run is not null, on => _schedule.Want(installs, on));
         if (run is null) yield break;
         yield return new ChoiceRow("day", SettingNames.PlannedDay, [EveryDay, .. Days.Select(d => d.ToString())], run.Day?.ToString() ?? EveryDay,
             day => _schedule.Plan(run with { Day = day == EveryDay ? null : Enum.Parse<DayOfWeek>(day) }));

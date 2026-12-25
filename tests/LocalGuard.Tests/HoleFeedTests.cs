@@ -282,7 +282,7 @@ public sealed class HoleFeedTests : IDisposable
 
     [Theory]
     [InlineData("25.01", "25.01", "The update to 25.01 closes all of them. It needs a fresh install: uninstall the app first, then install it again.")]
-    [InlineData("25.00", "25.01", "Update to 25.00 anyway. 1 known hole is still open in that version. A fresh install of 25.01 closes all of them.")]
+    [InlineData("25.00", "25.01", "Update to 25.00 anyway. 1 known vulnerability is still open in that version. A fresh install of 25.01 closes all of them.")]
     [InlineData("25.01", "26.00", "The update to 25.01 closes all of them.")]
     public void AdviceNamesTheFreshInstall_WhenItIsNeededToCloseTheHole(string offered, string byFreshInstall, string advice)
     {

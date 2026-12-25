@@ -95,11 +95,11 @@ public static partial class ProtectionCatalog
         },
         new()
         {
-            Id = "rule-weak-drivers", Title = "No new drivers with known holes", IsExtra = true, Topic = "Files and programs",
+            Id = "rule-weak-drivers", Title = "No new vulnerable drivers", IsExtra = true, Topic = "Files and programs",
             ValueName = "AttackSurfaceReductionRules", AttackRule = "56a863a9-875e-4185-98a7-b882c64b5ce5",
             OnValue = 1, OnFrom = 6, MaxValue = 6, IsOnWhenNotSet = false,
-            OnText = "Programs cannot put drivers with known holes on this PC.",
-            OffText = "A program can put a driver with known holes on this PC to take it over.",
+            OnText = "Programs cannot put drivers with known vulnerabilities on this PC.",
+            OffText = "A program can put a driver with known vulnerabilities on this PC to take it over.",
             WhatChanges = "Microsoft Defender stops programs from saving drivers that attackers misuse.",
             MayBreak = "Some old fan, light and overclocking tools."
         },
@@ -169,7 +169,7 @@ public static partial class ProtectionCatalog
             KeyPath = @"SOFTWARE\Policies\Microsoft\Windows NT\Printers", ValueName = "RegisterSpoolerRemoteRpcEndPoint",
             OnValue = 2, MaxValue = 2, IsOnWhenNotSet = false,
             OnText = "Other computers cannot reach the printing service of this PC.",
-            OffText = "Other computers can reach the printing service as soon as you share a printer or open its queue. That service had many security holes.",
+            OffText = "Other computers can reach the printing service as soon as you share a printer or open its queue. That service had many vulnerabilities.",
             WhatChanges = "The printing service answers only this PC. Takes effect after a restart.",
             MayBreak = "Other computers can no longer print through a printer shared by this PC. Your own printing is not affected."
         },

@@ -26,7 +26,7 @@ public static class TabNames
     public const string Antivirus = "Antivirus";
     public const string WindowsProtection = "Windows protection";
     public const string ExtraProtection = "Extra protection";
-    public const string KnownHoles = "Known holes";
+    public const string KnownHoles = "Known vulnerabilities";
     public const string StartsWithWindows = "Starts with Windows";
     public const string BrowserAddOns = "Browser add-ons";
     public const string DriverFiles = "Driver files";
