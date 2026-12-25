@@ -124,12 +124,32 @@ public sealed class PageViewTests
         s.Settle(TimeSpan.FromSeconds(0.5));
         var back = s.Seen<Button>().Single(b => b.Classes.Contains("back"));
         var title = s.Seen<TextBlock>().Single(t => t.Classes.Contains("lg-type-hub") || t.Classes.Contains("lg-type-one"));
-        s.SettleWhile(() => s.TopLeft(title)); // until the page has slid in, however slow the PC is
+        s.Window.GetVisualDescendants().OfType<Panel>().Single(p => p.Name == "Body").Classes.Remove("lg-enter"); // this is about places, not about motion
+        s.Settle();
         var underBack = s.TopLeft(back).Y + back.Bounds.Height;
         Assert.InRange(s.TopLeft(title).Y - underBack, 24, 400);
         Assert.InRange(s.TopLeft(s.Window.GetVisualDescendants().OfType<ScrollViewer>().First()).Y - underBack, 0, 40); // rows never slide below it
         Assert.Equal(Brush("LgTextPrimary"), back.Foreground); // as easy to read as a title
         if (s.Pages.Current!.IsHub) Assert.InRange(s.TopLeft(back).X - s.TopLeft(title).X, -1, 1); // one line down the page
+    });
+
+    [Fact]
+    public Task TwoPagesOpenedQuickly_LeaveTheSecondInItsPlace() => Shown(s =>
+    {
+        if (OperatingSystem.IsMacOS()) return; // without a screen, motion stands still there
+        s.Pages.OpenRoot("hub");
+        s.Settle(TimeSpan.FromSeconds(0.6));
+        var body = s.Window.GetVisualDescendants().OfType<Panel>().Single(p => p.Name == "Body");
+        foreach (var pause in new[] { 20, 120 })
+        {
+            s.Pages.Open("options");
+            for (var i = 0; i < 3; i++) s.Tick();
+            Thread.Sleep(pause);
+            s.Tick();
+            s.Pages.Open("hub/kestrel"); // while the first still slides in
+            s.Settle(TimeSpan.FromSeconds(0.8));
+            Assert.Equal((0d, 1d), (Math.Round((body.RenderTransform?.Value.M31).GetValueOrDefault(), 3), body.Opacity));
+        }
     });
 
     [Fact]
@@ -227,13 +247,15 @@ public sealed class PageViewTests
             Settle();
         }
 
+        public void Tick()
+        {
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        }
+
         public void Settle()
         {
-            for (var i = 0; i < 60; i++)
-            {
-                Dispatcher.UIThread.RunJobs();
-                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-            }
+            for (var i = 0; i < 60; i++) Tick();
         }
 
         public void Settle(TimeSpan time)

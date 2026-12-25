@@ -68,7 +68,6 @@ public sealed class InfrastructureAndBrokerIpcTests
         using var first = LocalGuardProcessLocks.TryAcquire(lockName, TimeSpan.Zero);
         Assert.NotNull(first);
 
-        // Mutex ownership in .NET is per-thread, so spawn dedicated OS threads (Task.Run may reuse the caller thread).
         static bool TryAcquireOnDedicatedThread(string name)
         {
             var acquired = false;
@@ -90,6 +89,35 @@ public sealed class InfrastructureAndBrokerIpcTests
         first!.Dispose();
 
         Assert.True(TryAcquireOnDedicatedThread(lockName));
+    }
+
+    /// <summary>A task may begin on one thread and end on another. Another LocalGuard that waits must then get its turn.</summary>
+    [Fact]
+    public void ALock_IsFreeAgain_WhenAnotherThreadEndsTheTask()
+    {
+        var name = $"LocalGuard.Test.Lock.{Guid.NewGuid():N}";
+        using var otherProgram = new Mutex(initiallyOwned: false, OperatingSystem.IsWindows() ? $@"Local\{name}" : name);
+        var held = LocalGuardProcessLocks.TryAcquire(name, TimeSpan.Zero);
+        Assert.NotNull(held);
+        Assert.False(OnAThread(() => otherProgram.WaitOne(TimeSpan.Zero)));
+
+        OnAThread(() => { held.Dispose(); return true; });
+
+        Assert.True(OnAThread(() =>
+        {
+            if (!otherProgram.WaitOne(TimeSpan.Zero)) return false;
+            otherProgram.ReleaseMutex();
+            return true;
+        }));
+
+        static bool OnAThread(Func<bool> work)
+        {
+            var result = false;
+            var thread = new Thread(() => result = work()) { IsBackground = true };
+            thread.Start();
+            thread.Join();
+            return result;
+        }
     }
 
     [Fact]

@@ -102,6 +102,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 - **LocalGuard has a logo:** the program, the installer, the Start menu, the icon next to the clock, the permission window and notifications showed three different pictures or none. The licenses now come with the download, and the installer no longer asks to accept one.
 - **Undo says only what is true:** turning on the firewall, the blocking of unwanted apps and the protection of sign-ins promised an *Undo* button that does not exist. The question now names the place in Windows that switches it off again, also in *Fix All*.
+- **One task at a time, also across two copies:** the lock between the window and a scheduled run could stay closed when a task ended on another thread than it began on.
 - **`--only` with a misspelled name** updated nothing and reported success. Now it is an error that names the word.
 - **A planned run that was already deleted in Windows** can be switched off in LocalGuard. It used to fail each time, and the switch stayed on.
 - **Unknown free space is said** before updates, instead of quietly skipping the check of the space.
