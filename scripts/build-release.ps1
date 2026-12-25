@@ -62,10 +62,10 @@ try {
     $scFlag = if ($SelfContained) { "--self-contained" } else { "--no-self-contained" }
     $restoreFlag = if ($SelfContained) { @() } else { @("--no-restore") }
 
-    dotnet publish "src/LocalGuard.Broker/LocalGuard.Broker.csproj" -c Release -r win-x64 $scFlag @restoreFlag -o $OutputDir
+    dotnet publish "src/LocalGuard.Broker/LocalGuard.Broker.csproj" -c Release -r win-x64 $scFlag @restoreFlag "-p:Version=$AppVersion" -o $OutputDir
     if ($LASTEXITCODE -ne 0) { throw "Broker publish failed ($LASTEXITCODE)" }
 
-    dotnet publish "src/LocalGuard.App/LocalGuard.App.csproj" -c Release -r win-x64 $scFlag @restoreFlag -o $OutputDir
+    dotnet publish "src/LocalGuard.App/LocalGuard.App.csproj" -c Release -r win-x64 $scFlag @restoreFlag "-p:Version=$AppVersion" -o $OutputDir
     if ($LASTEXITCODE -ne 0) { throw "App publish failed ($LASTEXITCODE)" }
 
     $leaks = Get-ChildItem -Path $OutputDir -Recurse -File |

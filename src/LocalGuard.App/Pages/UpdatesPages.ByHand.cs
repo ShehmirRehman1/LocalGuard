@@ -62,7 +62,7 @@ public sealed partial class UpdatesPages
     private Row FailedRow(MaintenancePlanItem item)
     {
         var key = UpdatesViewModel.KeyOf(item.Update);
-        return new Row(key, item.Update.Name)
+        return new Row(key, NameOf(item.Update))
         {
             Picture = PictureOf(item.Update), Value = item.Update.AvailableVersion, Path = One + key, Busy = _updates.Doing.GetValueOrDefault(key, string.Empty),
             Button = _shell.RowButton(ButtonNames.TryAgain, () => _updates.TryAgainAsync(key))

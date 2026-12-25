@@ -8,6 +8,7 @@ using LocalGuard.Core.Network;
 using LocalGuard.Core.Reports;
 using LocalGuard.Core.Rules;
 using LocalGuard.Core.Trends;
+using LocalGuard.Platform.Adapters;
 using Xunit;
 using Group = LocalGuard.App.Pages.Group;
 
@@ -45,7 +46,7 @@ public sealed partial class SayItOnceTests : IDisposable
                     if (!row.OpensHere) { open.Enqueue(row.Path!); continue; }
                     clicked++;
                     env.Main.Pages.OpenRowCommand.Execute(row);
-                    if (row.InsideGroups.Count == 0 && !row.HasInsideLead && !row.HasInsideButtons) empty.Add($"{path}: {row.Title}");
+                    if (row.InsideGroups.Count == 0 && !row.HasInsideLead && row.InsideButtons.Count == 0) empty.Add($"{path}: {row.Title}");
                     env.Main.Pages.OpenRowCommand.Execute(row);
                 }
             }
@@ -320,6 +321,49 @@ public sealed partial class SayItOnceTests : IDisposable
         scan.HardwareInfo.RecentCrashes = [new ReliabilityEvent { ProductName = "Tool", TimestampUtc = new DateTimeOffset(new DateTime(2026, 12, 21, 13, 18, 0, DateTimeKind.Local)) }];
         Assert.Equal("Google Chrome Auto Launch", Assert.Single(ReadThings.Of(new CheckRecord { Id = "security.startup" }, scan)).Name);
         Assert.Equal("Dec 21, 1:18 PM", Assert.Single(ReadThings.Of(new CheckRecord { Id = "hardware.crashes" }, scan)).Detail);
+    }
+
+    [Fact]
+    public void WhatHelpsComesFirst_AndDeletingLast()
+    {
+        static PageButton Button(string text, bool isDanger) => new(text, () => { }, isDanger ? ButtonRole.Danger : ButtonRole.Second);
+        var row = new Row("a", "Tool") { Path = "x" };
+        row.Inside = new Page { Kind = PageKind.One, Title = "Tool", Buttons = [Button("Uninstall", true), Button("Update", false)] };
+        Assert.Equal(["Update"], row.FirstButtons.Select(b => b.Text));
+        Assert.Equal(["Uninstall"], row.LastButtons.Select(b => b.Text));
+    }
+
+    [Theory]
+    [InlineData("acme.tool", "1.2.0", "Acme Tool")]
+    [InlineData("acme.words", "2.0.0", "Words of Acme")] // its name is in another file
+    [InlineData("acme.words", "3.0.0", null)] // another version is installed
+    [InlineData("acme.broken", "1.0.0", null)]
+    public void AnExtension_HasTheNameItsMakerGaveIt(string id, string version, string? expected)
+    {
+        var folder = Directory.CreateTempSubdirectory("lg-extensions-");
+        try
+        {
+            void Write(string name, string file, string text) => File.WriteAllText(Path.Combine(folder.CreateSubdirectory(name).FullName, file), text);
+            Write("acme.tool-1.2.0-win32-x64", "package.json", """{ "displayName": "Acme Tool" }""");
+            Write("acme.words-2.0.0", "package.json", """{ "displayName": "%name%" }""");
+            Write("acme.words-2.0.0", "package.nls.json", """{ "name": "Words of Acme" }""");
+            Write("acme.broken-1.0.0", "package.json", "{ broken");
+            Assert.Equal(expected, VsCodeExtensionNames.Of(folder.FullName, id, version));
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void AnUpdate_IsShownByTheNamePeopleKnow_AndSaysOnlyWhatMatters()
+    {
+        var scan = new DeviceScanSnapshot { Updates = new UpdateSummary { OnlineChecksPerformed = true, PendingUpdates = [new PendingUpdateItem { Name = "acme.python", FriendlyName = "Python", Id = "acme.python", CurrentVersion = "1.0", AvailableVersion = "2.0", Source = "VSCode" }] } };
+        _stage.Show(scan);
+        var page = _stage.Open("updates", "Python");
+        Assert.Null(page.Row("Asks for permission"));
+        Assert.Equal("acme.python", scan.Updates.PendingUpdates[0].Name); // what rules compare
     }
 
     [Theory]

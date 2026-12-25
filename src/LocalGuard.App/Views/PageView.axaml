@@ -45,6 +45,14 @@
       <StackPanel>
         <TextBlock Classes="lg-type-answer strong" Text="{Binding InsideTitle}" IsVisible="{Binding HasInsideTitle}" />
         <TextBlock Classes="lg-type-answer" Text="{Binding InsideLead}" IsVisible="{Binding HasInsideLead}" />
+        <ItemsControl ItemsSource="{Binding FirstButtons}" IsVisible="{Binding HasFirstButtons}" Margin="0,14,0,0">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="10" LineSpacing="10" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="p:PageButton">
+              <Button Classes="lg-row-button" Classes.danger="{Binding IsDanger}" Content="{Binding Text}" Command="{Binding Command}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
         <ItemsControl ItemsSource="{Binding InsideGroups}">
           <ItemsControl.ItemTemplate>
             <DataTemplate DataType="p:Group">
@@ -65,7 +73,7 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <ItemsControl ItemsSource="{Binding InsideButtons}" IsVisible="{Binding HasInsideButtons}" Margin="0,16,0,0">
+        <ItemsControl ItemsSource="{Binding LastButtons}" IsVisible="{Binding HasLastButtons}" Margin="0,16,0,0">
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="10" LineSpacing="10" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate DataType="p:PageButton">

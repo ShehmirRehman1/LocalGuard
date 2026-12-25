@@ -18,7 +18,7 @@ namespace LocalGuard.App.ViewModels;
 /// <param name="IsPart">Something that other apps brought along, such as a runtime of Microsoft.</param>
 public sealed record InstalledApp(string Key, string Id, InstalledApplication App, bool IsPackage, bool IsPart)
 {
-    public string Name { get; } = AppNames.Shown(App.Name);
+    public string Name { get; } = App.FriendlyName ?? AppNames.Shown(App.Name);
 
     /// <summary>What a person would call an app.</summary>
     public bool IsApp => !IsPackage && !IsPart;

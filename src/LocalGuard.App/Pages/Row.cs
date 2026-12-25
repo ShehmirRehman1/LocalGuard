@@ -22,7 +22,7 @@ public partial class Row(string id, string title) : ObservableObject
 {
     /// <summary>What a click on the row unfolded below it, or null.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOpen), nameof(InsideTitle), nameof(HasInsideTitle), nameof(InsideButtons), nameof(HasInsideButtons), nameof(InsideGroups), nameof(InsideLead), nameof(HasInsideLead))]
+    [NotifyPropertyChangedFor(nameof(IsOpen), nameof(InsideTitle), nameof(HasInsideTitle), nameof(InsideButtons), nameof(FirstButtons), nameof(LastButtons), nameof(HasFirstButtons), nameof(HasLastButtons), nameof(InsideGroups), nameof(InsideLead), nameof(HasInsideLead))]
     private Page? _inside;
 
     public string Id { get; } = id;
@@ -87,7 +87,12 @@ public partial class Row(string id, string title) : ObservableObject
 
     /// <summary>Those of the thing, and the one of the row, which has no room beside the arrow.</summary>
     public IReadOnlyList<PageButton> InsideButtons { get; private set; } = [];
-    public bool HasInsideButtons => InsideButtons.Count > 0;
+
+    /// <summary>What helps stands above the facts. What deletes stands below them, so that nobody clicks it first.</summary>
+    public IEnumerable<PageButton> FirstButtons => InsideButtons.Where(b => !b.IsDanger);
+    public IEnumerable<PageButton> LastButtons => InsideButtons.Where(b => b.IsDanger);
+    public bool HasFirstButtons => FirstButtons.Any();
+    public bool HasLastButtons => LastButtons.Any();
     public IReadOnlyList<Group> InsideGroups { get; private set; } = [];
 
     /// <summary>What the thing says first, unless the row says it already.</summary>

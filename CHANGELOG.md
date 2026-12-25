@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.5.0] — 2026-12-24
+
 ### Changed
 - **Fewer screens:** a click unfolds a thing where it is. Only a list opens as a page of its own, at most one below the menu.
 - **A problem is solved where it is shown:** what it is about and the button that solves it are right below it, instead of behind a button to another page.
@@ -16,6 +18,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **How dangerous a problem is** is a small meter with one word, and what to do stands above it.
 - **Vulnerabilities are called vulnerabilities,** everywhere in the app.
 - **Every row that opens says something new.** Facts that were already on the row are gone from inside, and rows with nothing more to say no longer open.
+- **Extensions of VS Code have their real names,** such as "Prettier" instead of "esbenp.prettier-vscode".
+- **The button that helps stands on top** of what unfolds. Only a button that deletes stands below.
 - **"Show More" is a clear button** that says how many rows it brings.
 - **What is not known has its own sign,** a question mark, like every other state.
 - **A scan shows its steps** and what each one found.

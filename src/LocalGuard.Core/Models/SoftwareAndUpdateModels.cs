@@ -64,6 +64,8 @@ public sealed class McpServerInfo
 public sealed class InstalledApplication
 {
     public string Name { get; set; } = string.Empty;
+    /// <summary>What people call it, when <see cref="Name"/> is only an id. For showing. No rule compares it, because an extension can be called "Python" too.</summary>
+    public string? FriendlyName { get; set; }
     public string? PackageId { get; set; }
     public string Version { get; set; } = string.Empty;
     public string Source { get; set; } = string.Empty;
@@ -162,6 +164,8 @@ public sealed class UncoveredApp
 public sealed class PendingUpdateItem
 {
     public string Name { get; set; } = string.Empty;
+    /// <summary>What people call it, when <see cref="Name"/> is only an id. For showing. No rule compares it, because an extension can be called "Python" too.</summary>
+    public string? FriendlyName { get; set; }
     public string Id { get; set; } = string.Empty;
     public string CurrentVersion { get; set; } = string.Empty;
     public string AvailableVersion { get; set; } = string.Empty;

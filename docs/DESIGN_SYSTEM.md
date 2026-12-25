@@ -16,7 +16,7 @@ Calm, dark and in one column. A person sees what is wrong, why, and one button t
 - **One main button per page.** It is white. Red is only for deleting. `Page` refuses a second main button.
 - **"Show More" only when the window is full.** `Page.Fit` shortens a list only when the page is higher than the window, only as far as needed, never the last list, because it pushes nothing away, and never a list with switches or choices, because a person would not know that they exist. There are no fixed limits in the pages.
 - **What unfolds gives something new.** A fact that the row or its heading says is not repeated inside, and a row with nothing more to say does not unfold. `SayItOnceTests` opens every row of five test PCs to check it.
-- **What to do comes first** below a problem. Facts about it follow.
+- **What to do comes first,** the steps and the button. Facts follow. Only what deletes stands last.
 - **How bad something is can be seen.** `LevelMeter` draws one to four bars with one word beside them. No row says "bad" about something bad.
 - **At most one page below the menu.** A button never only leads to another page: what solves a problem is right below the problem.
 - **Each thing has one home.** Choices about updates are in Settings, what happened is in Activity. Another page may show the same thing, but not a second list of it.

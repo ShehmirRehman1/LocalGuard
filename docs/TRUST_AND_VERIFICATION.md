@@ -86,7 +86,7 @@ Every tagged release ([`.github/workflows/release.yml`](../.github/workflows/rel
 6. **SHA-256 Checksums (`checksums.txt`):** Generated for every downloadable release asset (`.exe`, `.zip`, `bom.json`).
 7. **GitHub Build Provenance Attestation:** Signed via `actions/attest-build-provenance@v2` so users can cryptographically verify downloads originated from this repository's workflow:
    ```powershell
-   gh attestation verify .\LocalGuard-Setup-1.0.0-win-x64.exe --repo ShehmirRehman1/LocalGuard
+   gh attestation verify .\LocalGuard-Setup-1.5.0-win-x64.exe --repo ShehmirRehman1/LocalGuard
    ```
 
 ---

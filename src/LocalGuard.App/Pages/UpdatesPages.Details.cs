@@ -48,14 +48,14 @@ public sealed partial class UpdatesPages
         yield return PageParts.Fact("New", update.IsPreRelease ? $"{update.AvailableVersion}, not finished yet" : update.AvailableVersion);
         if (update.ReleasedUtc is { } day) yield return PageParts.Fact("Released", Details.Day(day));
         yield return PageParts.Fact("Comes from", SourceNames.Title(update.Source));
-        yield return PageParts.Fact("Asks for permission", update.RequiresElevation ? "Yes" : "No");
+        if (update.RequiresElevation) yield return PageParts.Fact("Asks for permission", "Yes");
     }
 
     private IEnumerable<Row> LinksOf(PendingUpdateItem update)
     {
         if (update.PageUrl is { Length: > 0 } url) yield return _shell.Web("web", ButtonNames.WebPage, url);
         if (update.InstallFolder is { Length: > 0 } folder) yield return _shell.Folder("folder", ButtonNames.OpenInstallFolder, folder);
-        if (NameOf(update) != update.Name) yield return new TextRow("name", update.Name);
+        if (NameOf(update) != update.Name && update.Name != update.Id) yield return new TextRow("name", update.Name);
         yield return PageParts.Fact("Name at its source", update.Id);
     }
 

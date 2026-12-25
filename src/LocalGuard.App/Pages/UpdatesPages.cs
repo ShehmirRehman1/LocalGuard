@@ -179,7 +179,7 @@ public sealed partial class UpdatesPages : IPageSource
 
     private static string ChangeOf(PendingUpdateItem update) => update.CurrentVersion == NotInstalled ? update.AvailableVersion : $"{update.CurrentVersion} → {update.AvailableVersion}";
 
-    private static string NameOf(PendingUpdateItem update) => UpdateGroup.Of(update) == UpdateGroup.Windows ? AppNames.ShownUpdate(update.Name) : update.Name;
+    private static string NameOf(PendingUpdateItem update) => UpdateGroup.Of(update) == UpdateGroup.Windows ? AppNames.ShownUpdate(update.Name) : update.FriendlyName ?? update.Name;
 
     private Row RowOf(MaintenancePlanItem item)
     {

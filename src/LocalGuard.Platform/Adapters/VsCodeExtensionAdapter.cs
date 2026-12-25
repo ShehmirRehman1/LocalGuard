@@ -26,6 +26,7 @@ public sealed class VsCodeExtensionAdapter : BasePackageAdapter
         if (DescribeCheckFailure("VS Code", res) is { } failure) return FailedDiscovery(failure);
 
         result.Applications = ParseExtensionList(res.StdOut);
+        VsCodeExtensionNames.AddTo(result.Applications);
         return result;
     }
 
@@ -82,6 +83,7 @@ public sealed class VsCodeExtensionAdapter : BasePackageAdapter
                 result.PendingUpdates.Add(new PendingUpdateItem
                 {
                     Name = app.Name,
+                    FriendlyName = app.FriendlyName,
                     Id = app.PackageId,
                     CurrentVersion = app.Version,
                     AvailableVersion = latest,

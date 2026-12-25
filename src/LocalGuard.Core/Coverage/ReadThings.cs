@@ -63,7 +63,7 @@ public static class ReadThings
             _ => []
         };
 
-        IReadOnlyList<TodoThing> AppsFrom(string source) => [.. software.Applications.Where(a => IsFrom(a.Source, source)).Select(a => new TodoThing(a.Name, a.Version))];
+        IReadOnlyList<TodoThing> AppsFrom(string source) => [.. software.Applications.Where(a => IsFrom(a.Source, source)).Select(a => new TodoThing(a.FriendlyName ?? a.Name, a.Version))];
     }
 
     private static bool IsFrom(string source, string wanted) => source.Equals(wanted, StringComparison.OrdinalIgnoreCase);

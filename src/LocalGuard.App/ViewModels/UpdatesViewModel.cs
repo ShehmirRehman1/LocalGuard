@@ -199,7 +199,7 @@ public sealed partial class UpdatesViewModel : IDisposable
 
         if (!await _shell.Confirm(await AskAsync([update])) || !Begin()) return;
         _doing[key] = "Updating";
-        _shell.Say($"Updating {update.Name}…");
+        _shell.Say($"Updating {update.FriendlyName ?? update.Name}…");
         Tell();
         try
         {
@@ -218,12 +218,12 @@ public sealed partial class UpdatesViewModel : IDisposable
         catch (OperationCanceledException)
         {
             RunContext.Log.Info("Updates", "The person stopped the update");
-            _shell.Notify($"The update of {update.Name} was stopped.", ToastSeverity.Info);
+            _shell.Notify($"The update of {update.FriendlyName ?? update.Name} was stopped.", ToastSeverity.Info);
         }
         catch (Exception ex)
         {
             RunContext.Log.Error("Updates", "An update failed", ex);
-            _shell.Notify($"The update of {update.Name} failed: {ex.Message}", ToastSeverity.Error);
+            _shell.Notify($"The update of {update.FriendlyName ?? update.Name} failed: {ex.Message}", ToastSeverity.Error);
         }
         finally
         {

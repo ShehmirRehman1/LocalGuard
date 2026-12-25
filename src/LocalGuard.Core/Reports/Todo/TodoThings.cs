@@ -48,7 +48,7 @@ public static class TodoThings
 
     public const string UsedInAttacks = "Used in attacks";
 
-    internal static TodoThing Of(PendingUpdateItem update) => new(AppNames.Shown(update.Name), $"{update.CurrentVersion} → {update.AvailableVersion}");
+    internal static TodoThing Of(PendingUpdateItem update) => new(update.FriendlyName ?? AppNames.Shown(update.Name), $"{update.CurrentVersion} → {update.AvailableVersion}");
 
     private static TodoThing OfDoor(FirewallDoor door) => new(door.Name, door.Openings.Count == 1 ? door.Openings[0] : Words.Count(door.Openings.Count, "opening"));
 
