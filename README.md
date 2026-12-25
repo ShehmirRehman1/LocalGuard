@@ -220,10 +220,21 @@ pwsh -NoProfile -File scripts/build-release.ps1 `
 - [Changelog](CHANGELOG.md): every change
 - [Security policy](SECURITY.md): found a security problem? Tell us privately
 
-## Thanks
+## Built on the work of others
+
+LocalGuard would not exist without people who shared their work. We learned from them, and we say so.
+
+- **[Topgrade](https://github.com/topgrade-rs/topgrade), [UniGetUI](https://github.com/Devolutions/UniGetUI) and [Ultimate Updater](https://github.com/wbgcoding/UltimateUpdater):** one place that updates everything
+- **[Bulk Crap Uninstaller](https://github.com/Klocman/Bulk-Crap-Uninstaller):** uninstalling well, and finding what stays behind
+- **[HardeningKitty](https://github.com/scipag/HardeningKitty) and [Harden Windows Security](https://github.com/HotCakeX/Harden-Windows-Security):** the safe settings of Windows
+- **[czkawka](https://github.com/qarmin/czkawka) and [Sifty](https://github.com/avatGit/sifty):** big files, and which folders are only caches
+- **[Sophia Script](https://github.com/farag2/Sophia-Script-for-Windows), [WinUtil](https://github.com/ChrisTitusTech/winutil) and [PowerToys](https://github.com/microsoft/PowerToys):** careful repairs, and a helper kept apart from the window
+- **[CISA](https://www.cisa.gov/known-exploited-vulnerabilities-catalog), [NVD](https://nvd.nist.gov/), [FIRST](https://www.first.org/epss/), [LOLDrivers](https://www.loldrivers.io/) and [endoflife.date](https://endoflife.date/):** the public records of holes, attacks and end dates
+
+[Everyone, with licenses and what exactly we used](THIRD-PARTY-NOTICES.md)
 
 <details>
-<summary><strong>The projects and public data LocalGuard is built on</strong></summary>
+<summary><strong>The full credits</strong></summary>
 <br />
 
 LocalGuard is built on exceptional open-source foundations and public security data:
