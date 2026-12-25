@@ -60,7 +60,7 @@ Windows does the blocking, so it works while LocalGuard is closed. LocalGuard ha
 
 | Feature | State |
 | :--- | :--- |
-| Block the networks of known attackers (Spamhaus DROP list) in both directions, and stop it again | Tested. The real list was read, the firewall was not changed on a real PC yet |
+| Block the networks of known attackers (Spamhaus DROP list) in both directions, and stop it again. The blocked networks can be read and searched | Tested. The real list was read, the firewall was not changed on a real PC yet |
 | Lock the PC in public networks, and open it again | Tested, not tried on a real PC yet |
 | Safer website lookups with Quad9, encrypted where Windows can do it. Goes back by itself when there is no answer, and with Undo | Tested, not tried on a real PC yet |
 | Programs that are online now and where they are connected, renewed every 3 seconds while the page is open | Reading works live |
@@ -148,7 +148,7 @@ Release dates come from each package source, so a publisher could state a wrong 
 | Drive wear, temperature and errors. NVMe drives need no permission | Tested |
 | The same for SATA drives, with permission | Not proven live. The test PC has no such drive |
 | Drive health over time: warns when wear speeds up, errors grow or spare blocks run low | Tested |
-| Drivers: list, age, missing signatures | Tested |
+| Drivers: by kind, age, missing signatures | Tested. The kinds were not read on a real PC yet |
 | Back up drivers | Proven live. Putting them back is done with Windows itself and was not tried |
 | Crashes and unexpected shutdowns | Tested |
 
@@ -163,6 +163,7 @@ Release dates come from each package source, so a publisher could state a wrong 
 | History of scans and actions, with comparison between scans | Tested |
 | Every scan records what was checked, what could not be, and why. Home and all reports show it | Tested |
 | A page with every check, its result and reason, and a page with the log | Tested |
+| My data: everything LocalGuard keeps on this PC, shown inside the app | Tested |
 | Web report: only what needs attention, with the clicks for each | Tested |
 | Full report (JSON): everything a scan collected, what to do first, held-back updates and a guide to the whole app for an AI | Tested |
 | Short reports (PDF, text, Markdown) that say what they leave out, an app list (CSV), and a support bundle with the full log | Tested |
