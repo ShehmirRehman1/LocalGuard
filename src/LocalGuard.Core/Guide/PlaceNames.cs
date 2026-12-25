@@ -23,17 +23,8 @@ public static class ScreenNames
 /// <summary>The tabs of the pages.</summary>
 public static class TabNames
 {
-    public const string Apps = "Apps";
-    public const string Store = "Microsoft Store";
     public const string Windows = "Windows";
     public const string DriverUpdates = "Drivers";
-    public const string Developers = "For developers";
-    public const string NeedYou = "Need you";
-    public const string Automatic = "Automatic updates";
-    public const string UpdateOptions = "Update options";
-    public const string UpdateSources = "Package managers";
-    public const string Rules = "Apps with a rule";
-    public const string InstalledLately = "Installed lately";
 
     public const string Antivirus = "Antivirus";
     public const string WindowsProtection = "Windows protection";
@@ -45,18 +36,19 @@ public static class TabNames
 
     public const string ThisWifi = "This Wi-Fi";
     public const string SavedWifis = "Saved Wi-Fis";
-    public const string WebsiteLookups = "Website lookups";
+    public const string WebsiteLookups = "Safe website lookups";
     public const string YourRouter = "Your router";
     public const string Devices = "Devices";
     public const string OnlineNow = "Online now";
     public const string OpenDoors = "Firewall permissions";
     public const string NetworkAccess = "Waiting programs";
-    public const string KnownAttackers = "Known attackers";
+    public const string KnownAttackers = "Block known attackers";
     public const string PublicLock = "Lock in public networks";
 
     public const string AllApps = "All apps";
     public const string DeveloperTools = "Developer tools";
     public const string AiTools = "AI tools";
+    public const string NoSource = "Apps that no source updates";
     public const string Duplicates = "Installed twice";
     public const string Leftovers = "Leftovers";
 
@@ -76,12 +68,17 @@ public static class TabNames
     public const string SetupLists = "List of my apps";
 
     public const string Changes = "What changed";
+    public const string UpdatedApps = "Updated apps";
     public const string DoneByLocalGuard = "What LocalGuard did";
     public const string EarlierScans = "Earlier scans";
     public const string Checks = "What was checked";
     public const string Reports = "Reports";
     public const string Log = "Log";
 
+    public const string Automatic = "Automatic updates";
+    public const string EveryUpdate = "Before and after each update";
+    public const string UpdateSources = "Package managers";
+    public const string Rules = "Apps with a rule";
     public const string AboutLocalGuard = "About LocalGuard";
     public const string License = "License";
 }

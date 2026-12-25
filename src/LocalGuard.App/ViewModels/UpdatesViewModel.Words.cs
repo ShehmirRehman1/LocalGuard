@@ -24,7 +24,7 @@ public sealed partial class UpdatesViewModel
             Stays = "Your files and settings stay as they are.",
             Permission = DescribeAdminNeed(admins, updates.Count),
             WindowsAsks = admins > 0 ? AdminPrompt.ForHelper() : null,
-            Undo = drivers == updates.Count ? DriverUndoNote : $"Updates, Installed lately, puts an old version back where that is possible.{(drivers > 0 ? $" {DriverUndoNote}" : string.Empty)}",
+            Undo = drivers == updates.Count ? DriverUndoNote : $"{AppGuide.PlaceOf(ScreenNames.Activity, TabNames.UpdatedApps)} puts an old version back where that is possible.{(drivers > 0 ? $" {DriverUndoNote}" : string.Empty)}",
             Verb = drivers == 1 && one is not null ? "Install Driver" : "Update"
         };
     }

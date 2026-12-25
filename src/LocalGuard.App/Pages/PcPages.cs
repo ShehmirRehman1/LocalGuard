@@ -98,8 +98,7 @@ public sealed partial class PcPages : IPageSource
         [
             new Row("restore", TabNames.RestorePoints) { Icon = PageIcon.Restore, Value = Points() is { Count: > 0 } points ? points[0].CreationTimeUtc is { } made ? PageParts.Ago(made) : $"{points.Count}" : WhyUnknown("RecoveryInfo.RestorePoints") is null ? "None" : "Unknown", Path = "pc/restore" },
             new Row("drivers", TabNames.Drivers) { Icon = PageIcon.Chip, Value = _pc.DriverCopies.Count > 0 ? $"Saved {PageParts.Ago(_pc.DriverCopies[0].CreatedUtc).ToLowerInvariant()}" : "No copy yet", Path = "pc/drivers" },
-            ListsRow(),
-            new Row("older", TabNames.InstalledLately) { Icon = PageIcon.Update, Path = "updates/history" }
+            ListsRow()
         ]));
 
         var uptime = scan.OsInfo.Uptime is { } on ? $", on for {(on.TotalDays >= 2 ? $"{(int)on.TotalDays} days" : Words.Count(Math.Max(1, (int)on.TotalHours), "hour"))}" : string.Empty;

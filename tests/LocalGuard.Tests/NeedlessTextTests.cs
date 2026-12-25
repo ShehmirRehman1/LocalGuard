@@ -33,6 +33,7 @@ public sealed partial class NeedlessTextTests
         "Nothing is deleted yet.",
         "No package manager is here.",
         "Not on this PC.",
+        "Look for updates in the menu of the app, often under Help.",
         "Not looked yet.",
         "The list is over a week old, so newer holes are missing.",
         "The list of known holes is not on this PC yet.",

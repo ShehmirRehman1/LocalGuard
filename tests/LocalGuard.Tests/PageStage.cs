@@ -105,7 +105,7 @@ internal sealed class PageStage : IDisposable
         };
         Schedule = new ScheduleViewModel(Db, new LocalNotificationService(show: (_, _, _) => Task.FromResult((true, "Shown."))), Shell);
         var pictures = new AppPictures((_, _) => null);
-        UpdatesPages = new UpdatesPages(Updates, Schedule, pictures, Shell, [new UpdateSource("WinGet", "WinGet"), new UpdateSource("npm", "npm")]);
+        UpdatesPages = new UpdatesPages(Updates, pictures, Shell);
         Apps = new AppsViewModel(Registry, executor, Db, Shell, uninstaller?.Invoke(Db, Dir));
         AppsPages = new AppsPages(Apps, Updates, UpdatesPages, pictures, Shell);
         Storage = new StorageViewModel(new SafeCacheCleaner(Db, () => Caches, isRunning: _ => false), Db, Shell, new RecycleBinCleaner(Db, Bin, NullLocalGuardLogger.Instance));
@@ -129,11 +129,11 @@ internal sealed class PageStage : IDisposable
         LicensePublicKey = _licenseKey.ExportSubjectPublicKeyInfo();
         Settings = new SettingsViewModel(Db, new OfflineLicenseService(Db, LicensePublicKey), Shell, () => Did.Add("plan"));
         Reports = new ReportsViewModel(Db, Logger, Shell, () => Settings.HidesPersonalDetails, text => { Copied = text; return Task.FromResult(true); }) { OpenPath = (path, _, _) => Did.Add($"open {Path.GetFileName(path)}") };
-        ActivityPages = new ActivityPages(Activity, Reports, Log, Shell, () => Do("administrator"), () => Activity.Scan is { } scan ? [.. Core.Reports.TodoList.Build(scan, null).Items] : []);
+        ActivityPages = new ActivityPages(Activity, Reports, Log, Shell, () => Do("administrator"), () => Activity.Scan is { } scan ? [.. Core.Reports.TodoList.Build(scan, null).Items] : [], new UpdateHistoryPages(Updates, pictures, Shell));
         _releases = new OwnReleases(() => OwnVersion);
         _ownUpdates = new AppUpdateService(httpHandler: _releases, currentVersionOverride: "0.7.0");
         OwnUpdate = new OwnUpdateViewModel(Db, _ownUpdates, Shell, Dir) { StartInstaller = (_, _, _) => { Did.Add("installer"); return Task.FromResult<string?>("The person said no."); } };
-        SettingsPages = new SettingsPages(Settings, OwnUpdate, Shell, () => (true, 2));
+        SettingsPages = new SettingsPages(Settings, OwnUpdate, Shell, new UpdateSettingsPages(Updates, Schedule, pictures, Shell, [new UpdateSource("WinGet", "WinGet"), new UpdateSource("npm", "npm")]));
     }
 
     /// <summary>The newest version on the pretended page of LocalGuard.</summary>

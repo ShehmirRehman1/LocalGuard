@@ -17,14 +17,14 @@ public sealed class SettingsPages : IPageSource
     private readonly SettingsViewModel _settings;
     private readonly OwnUpdateViewModel _own;
     private readonly Shell _shell;
-    private readonly Func<(bool IsAutomatic, int Rules)> _updates;
+    private readonly UpdateSettingsPages _updates;
 
-    /// <param name="updates">Whether updates are installed by themselves, and how many apps have a rule.</param>
-    public SettingsPages(SettingsViewModel settings, OwnUpdateViewModel own, Shell shell, Func<(bool IsAutomatic, int Rules)> updates)
+    public SettingsPages(SettingsViewModel settings, OwnUpdateViewModel own, Shell shell, UpdateSettingsPages updates)
     {
         (_settings, _own, _shell, _updates) = (settings, own, shell, updates);
         settings.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
         own.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
+        updates.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
     }
 
     public event EventHandler? Changed;
@@ -34,7 +34,7 @@ public sealed class SettingsPages : IPageSource
         Root => Hub(),
         "settings/about" => About(),
         "settings/license" => License(),
-        _ => null
+        _ => _updates.Build(path)
     };
 
     private static string DaysText(int days) => days == 0 ? "Don't wait" : Words.Count(days, "day");
@@ -50,7 +50,6 @@ public sealed class SettingsPages : IPageSource
 
     private Page Hub()
     {
-        var (isAutomatic, rules) = _updates();
         return new Page
         {
             Kind = PageKind.Hub, Title = ScreenNames.Settings,
@@ -62,8 +61,7 @@ public sealed class SettingsPages : IPageSource
                     Choice("wait", SettingNames.WaitForNewVersions, UpdateHoldRules.WaitDayOptions, _settings.WaitDays, DaysText, d => _settings.WaitDays = d),
                     new SwitchRow("previews", SettingNames.PreviewVersions, _settings.IncludePreviews, on => _settings.IncludePreviews = on),
                     new SwitchRow("online", SettingNames.ScansOnline, _settings.ScansOnline, on => _settings.ScansOnline = on),
-                    new Row("auto", TabNames.Automatic) { Value = isAutomatic ? "On" : "Off", Path = "updates/auto" },
-                    new Row("rules", TabNames.Rules) { Value = rules == 0 ? "None" : $"{rules}", Path = "updates/rules" }
+                    .. _updates.Rows()
                 ]),
                 new Group("LocalGuard",
                 [

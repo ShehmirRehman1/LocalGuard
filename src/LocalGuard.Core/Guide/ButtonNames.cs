@@ -33,7 +33,6 @@ public static class ButtonNames
     public const string UpdateFromMaker = "Download";
     public const string GoBack = "Go Back";
     public const string AllowUpdates = "Allow";
-    public const string AddRule = "Add an App";
     public const string SavePlan = "Save";
     public const string TestAlert = "Send";
 

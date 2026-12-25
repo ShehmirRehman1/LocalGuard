@@ -48,24 +48,25 @@ public sealed class WholeWindowTests
 
     [Theory]
     [InlineData("updates")]
-    [InlineData("updates/apps")]
+    [InlineData("updates/winget")]
     [InlineData("updates/app/WinGet:quiet")]
-    [InlineData("updates/you")]
-    [InlineData("updates/auto")]
-    [InlineData("updates/options")]
-    [InlineData("updates/rules")]
-    [InlineData("updates/history")]
+    [InlineData("updates/windows")]
+    [InlineData("settings/auto")]
+    [InlineData("settings/each")]
+    [InlineData("settings/rules")]
+    [InlineData("activity/updates")]
     public Task TheUpdatesPages_AreDrawn(string path) => Opened((window, env, settle) =>
     {
         var scan = UpdatesPagesTests.Busy(env.Db);
         env.Main.Updates.UpdateFromSnapshot(scan);
         env.Main.Schedule.UpdateFromSnapshot(scan);
-        env.Main.Navigate("updates", null);
-        if (path != "updates") env.Main.Pages.Open(path);
+        var root = path.Split('/')[0];
+        env.Main.Navigate(root, null);
+        if (path != root) env.Main.Pages.Open(path);
         settle();
         Picture(window, "u-" + path.Replace('/', '-').Replace(':', '-'));
         Assert.Contains(Seen<TextBlock>(window), t => t.Text == env.Main.Pages.Current!.Title);
-        Assert.True(path == "updates" || env.Main.Pages.BackText == "Updates");
+        Assert.True(path == root || string.Equals(env.Main.Pages.BackText, root, StringComparison.OrdinalIgnoreCase));
     });
 
     [Theory]

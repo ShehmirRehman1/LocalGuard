@@ -17,6 +17,8 @@ public sealed class SettingsPagesTests : IDisposable
     internal static List<Page> EveryPage() => Task.Run(async () =>
     {
         using var stage = new PageStage();
+        stage.Show(UpdatesPagesTests.Busy(stage.Db));
+        stage.Schedule.Want(installs: true, wanted: false);
         List<Page> pages = [.. PageCrawler.Crawl(stage.SettingsPages, "settings").Values];
         stage.OwnVersion = "9.0.0";
         await stage.OwnUpdate.CheckAsync();

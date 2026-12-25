@@ -50,7 +50,10 @@ public sealed record GuidePlace(string Screen, string? Tab = null, GuideEntry? E
     public GuideScreen? AppScreen => AppGuide.Screens.FirstOrDefault(s => s.Name == Screen);
 
     /// <summary>What the app calls the page, such as "updates/auto". Null for a place outside LocalGuard.</summary>
-    public string? Path => AppScreen is not { } screen ? null : screen.Tabs.FirstOrDefault(t => t.Name == Tab) is { } tab ? $"{screen.Key}/{tab.Key}" : screen.Key;
+    public string? Path => Page ?? (AppScreen is not { } screen ? null : screen.Tabs.FirstOrDefault(t => t.Name == Tab) is { } tab ? $"{screen.Key}/{tab.Key}" : screen.Key);
+
+    /// <summary>For a list that only some PCs have, such as the updates of one source. The guide does not name those.</summary>
+    public string? Page { get; init; }
 
     public static GuidePlace To(GuideEntry entry) => new(entry.Screen, entry.Tab, entry);
 }

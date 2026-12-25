@@ -128,14 +128,14 @@ public static partial class TodoList
         var unwatched = updates.Uncovered.Where(a => a.Reason is not (UncoveredReason.UpToDate or UncoveredReason.NewerExists)).ToList();
         if (unwatched.Count > 0)
         {
-            var needYou = new GuidePlace(ScreenNames.Updates, TabNames.NeedYou);
+            var place = new GuidePlace(ScreenNames.Apps, TabNames.NoSource);
             yield return new TodoItem
             {
                 Id = "updates.unwatched", Urgency = TodoUrgency.NotChecked, Icon = TodoIcon.Update,
                 Title = unwatched.Count == 1 ? "1 app is not watched for updates" : $"{unwatched.Count} apps are not watched for updates",
                 Reason = "No source knows them for certain", Why = "LocalGuard cannot tell whether they are up to date.",
                 Things = [.. unwatched.Select(a => new TodoThing(AppNames.Shown(a.Name), a.Version))],
-                Steps = [.. StepsTo(needYou, null), "Look for updates in the menu of each app, often under Help."], Place = needYou, About = ScreenNames.Updates
+                Steps = [.. StepsTo(place, null), "Look for updates in the menu of each app, often under Help."], Place = place, About = ScreenNames.Updates
             };
         }
 

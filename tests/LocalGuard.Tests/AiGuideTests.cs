@@ -43,10 +43,10 @@ public sealed class AiGuideTests
     {
         var first = Report(full)["todo"]!["items"]![0]!;
         Assert.Equal("Update Papyrus", first["title"]!.ToString());
-        Assert.Equal("Updates → Apps", first["where"]!.ToString());
+        Assert.Equal("Updates → WinGet", first["where"]!.ToString());
         Assert.Equal(ButtonNames.Update, first["button"]!.ToString());
         Assert.NotEmpty(first["why"]!.ToString());
-        Assert.Contains("Installed lately", first["undo"]!.ToString(), StringComparison.Ordinal);
+        Assert.Contains("Updated apps", first["undo"]!.ToString(), StringComparison.Ordinal);
         Assert.Equal(3, first["steps"]!.AsArray().Count);
     }
 
@@ -61,7 +61,7 @@ public sealed class AiGuideTests
         Assert.Contains(ButtonNames.LookForUpdates, item["steps"]!.ToJsonString(), StringComparison.Ordinal);
         Assert.Equal(ButtonNames.Update, item["button"]!.ToString());
         Assert.Equal("Maybe", item["windowsAsksForPermission"]!.ToString());
-        Assert.Contains("Installed lately", item["undo"]!.ToString(), StringComparison.Ordinal);
+        Assert.Contains("Updated apps", item["undo"]!.ToString(), StringComparison.Ordinal);
     }
 
     [Theory]

@@ -133,8 +133,8 @@ public sealed class PlainAndTrueTests : IDisposable
         scan.Updates.Uncovered = [new UncoveredApp { Name = "Quill" }];
         _stage.Show(scan);
         var home = _stage.At("apps");
-        Assert.DoesNotContain(home.Groups.Where(g => g.Sign == Tone.Wait).SelectMany(g => g.Visible).OfType<Row>(), r => r.Path == "updates/you");
-        Assert.Contains(home.Groups.SelectMany(g => g.Visible).OfType<Row>(), r => r.Path == "updates/you");
+        Assert.DoesNotContain(home.Groups.Where(g => g.Sign == Tone.Wait).SelectMany(g => g.Visible).OfType<Row>(), r => r.Path == "apps/alone");
+        Assert.Contains(home.Groups.SelectMany(g => g.Visible).OfType<Row>(), r => r.Path == "apps/alone");
     }
 
     [Fact]

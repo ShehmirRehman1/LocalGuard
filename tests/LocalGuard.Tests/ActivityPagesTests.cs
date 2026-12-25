@@ -23,7 +23,12 @@ public sealed class ActivityPagesTests : IDisposable
     private static InstalledApplication App(string name, string version) => new() { Name = name, Version = version, Source = "WinGet", PackageId = $"Example.{name}" };
 
     /// <summary>Two scans, a few records and some lines in the log.</summary>
-    internal static void Fill(PageStage stage) => Fill(stage.Db, stage.Logger, stage.Activity, stage.Reports);
+    internal static void Fill(PageStage stage)
+    {
+        stage.Db.AppendRollbackRecord(new PackageRollbackRecord { Source = "WinGet", PackageId = "papyrus", PackageName = "Papyrus", PreviousVersion = "1.0", NewVersion = "2.0" });
+        stage.Updates.UpdateFromSnapshot(new DeviceScanSnapshot());
+        Fill(stage.Db, stage.Logger, stage.Activity, stage.Reports);
+    }
 
     internal static void Fill(AppTestEnv env) => Fill(env.Db, env.Logger, env.Main.Activity, env.Main.Reports);
 

@@ -568,7 +568,7 @@ public static class DiagnosticRuleEngine
             Title = $"{app.Name} crashes since its update",
             PlainSummary = $"It crashed {app.Crashes} times since the update from {app.PreviousVersion} to {app.NewVersion}, and not once in the two weeks before.",
             TechnicalDetails = $"{app.Source} | updated {app.UpdatedUtc.ToLocalTime():yyyy-MM-dd HH:mm} | last crash {app.LastCrashUtc.ToLocalTime():yyyy-MM-dd HH:mm}",
-            Recommendation = "Look for a newer version first. If there is none, put the old one back in Updates → Installed lately. The old one misses the security fixes of the new one.",
+            Recommendation = "Look for a newer version first. If there is none, put the old one back in Activity → Updated apps. The old one misses the security fixes of the new one.",
             Safety = SafetyClassification.PotentiallyDisruptive
         }));
 

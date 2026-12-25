@@ -30,7 +30,7 @@ public sealed partial class FindingPlacesTests
     [InlineData("security.hosts.custom", ScreenNames.Network, TabNames.NetworkAccess, null)]
     [InlineData("security.extensions.outside-store", ScreenNames.Security, TabNames.BrowserAddOns, null)]
     [InlineData("security.uac", ScreenNames.Security, TabNames.WindowsProtection, null)]
-    [InlineData("reliability.after-update.git", ScreenNames.Updates, TabNames.InstalledLately, ButtonNames.GoBack)]
+    [InlineData("reliability.after-update.git", ScreenNames.Activity, TabNames.UpdatedApps, ButtonNames.GoBack)]
     public void AFinding_LeadsToTheRightPlace(string ruleId, string screen, string? tab, string? button)
     {
         var place = FindingPlaces.For(new DiagnosticFinding { RuleId = ruleId, Title = "PATH restart cache" }, new());

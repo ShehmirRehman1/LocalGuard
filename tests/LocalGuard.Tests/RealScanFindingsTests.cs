@@ -50,7 +50,7 @@ public sealed partial class RealScanFindingsTests : IDisposable
     {
         _stage.Show(Scan(null, new UpdateSummary { OnlineChecksPerformed = true, Uncovered = [new UncoveredApp { Name = "Scanner 1.0", Version = "1.0" }] },
             new InstalledApplication { Name = "Scanner 1.0", PackageId = "scan", Version = "1.0", Source = "WindowsRegistry" }));
-        var row = Assert.IsType<Row>(Assert.Single(In(_stage.At("updates/you"), "Not watched")));
+        var row = Assert.IsType<Row>(Assert.Single(In(_stage.At("apps/alone"), "Not watched")));
         Assert.Equal(("Scanner", "1.0", "apps/app/WindowsRegistry:scan"), (row.Title, row.Value, row.Path));
 
         var app = _stage.At(row.Path!);

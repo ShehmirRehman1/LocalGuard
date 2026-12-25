@@ -49,6 +49,7 @@ public sealed partial class AppsPages : IPageSource
         Root => Hub(),
         "apps/all" => All(),
         "apps/twice" => Twice(),
+        "apps/alone" => _updatesPages.Alone(),
         LeftoversPath => LeftoversPage(),
         "apps/dev" => Developers(),
         "apps/ai" => AiTools(),
@@ -95,7 +96,7 @@ public sealed partial class AppsPages : IPageSource
                 new Row("aside", TabNames.Leftovers) { Icon = PageIcon.Leftovers, Value = _apps.Leftovers.SetAside.Count > 0 ? $"{_apps.Leftovers.SetAside.Count} moved aside" : "None", Path = LeftoversPath },
                 new Row("lists", TabNames.SetupLists) { Icon = PageIcon.List, Path = AppGuide.PathTo("SaveListOfThisPc") }
             ];
-            if (_updates.Scan?.Updates.Uncovered.Count is > 0 and var uncovered) more.Insert(0, new Row("eye", "Apps that no source updates") { Icon = PageIcon.Look, Value = $"{uncovered}", Path = "updates/you" });
+            if (_updatesPages.AloneCount is > 0 and var alone) more.Insert(0, new Row("eye", TabNames.NoSource) { Icon = PageIcon.Look, Value = $"{alone}", Path = "apps/alone" });
             groups.Add(new Group(string.Empty, more));
         }
 
@@ -134,7 +135,11 @@ public sealed partial class AppsPages : IPageSource
         {
             var waiting = apps.Where(a => ReadyFor(a) is not null).ToList();
             groups.AddGroup("Update ready", waiting.Select(RowOf), detail: $"{waiting.Count}");
-            groups.AddGroup(waiting.Count > 0 ? "Other apps" : string.Empty, apps.Except(waiting).Select(RowOf), detail: waiting.Count > 0 ? $"{apps.Count - waiting.Count}" : string.Empty);
+            foreach (var source in apps.Except(waiting).GroupBy(a => SourceNames.Title(a.App.Source), StringComparer.Ordinal).OrderByDescending(s => s.Count()).ThenBy(s => s.Key, StringComparer.Ordinal))
+            {
+                groups.AddGroup(source.Key, source.Select(RowOf), detail: $"{source.Count()}");
+            }
+
             var parts = _apps.Apps.Where(a => a.IsPart && _search.Finds(a.Name, a.Id, a.App.Publisher)).ToList();
             groups.AddGroup(Parts, parts.Select(RowOf), detail: $"{parts.Count}");
         }

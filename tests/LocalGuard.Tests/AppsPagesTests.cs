@@ -150,14 +150,14 @@ public sealed class AppsPagesTests : IDisposable
     }
 
     [Fact]
-    public void AllApps_ShowUpdatesOnTop()
+    public void AllApps_ShowUpdatesOnTop_AndThenEachSource()
     {
         _stage.Show(Scan(_stage.Dir));
         var page = _stage.At("apps/all");
 
         Assert.Equal(("Update ready", "1"), (page.Groups[0].Heading, page.Groups[0].Detail));
         Assert.Equal("2.0", page.Row("Papyrus")!.Value);
-        Assert.Equal((15, "15"), (page.Groups[1].Visible.Count(), page.Groups[1].Detail));
+        Assert.Equal(["WinGet 13", "Its own installer 1", "scoop 1"], page.Groups.Skip(1).Select(g => $"{g.Heading} {g.Detail}"));
     }
 
     [Fact]
@@ -182,7 +182,7 @@ public sealed class AppsPagesTests : IDisposable
         _stage.Show(Scan(_stage.Dir));
         ((ChoiceRow)_stage.At("apps/app/WinGet:Papyrus").Row(ButtonNames.UpdateThisApp)!).Chosen = "Stay at 1.0";
 
-        Assert.Equal("Stays at 1.0", _stage.At("updates/rules").Row("Papyrus")!.Value);
+        Assert.Equal("Stays at 1.0", _stage.At("settings/rules").Row("Papyrus")!.Value);
         Assert.Null(_stage.At("apps/app/WinGet:Papyrus").Button(ButtonNames.Update));
     }
 

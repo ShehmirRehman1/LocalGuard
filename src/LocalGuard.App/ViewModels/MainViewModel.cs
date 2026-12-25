@@ -132,7 +132,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             CleanUp = async ct => (await cacheCleaner.CleanSelectedCachesAsync([.. (_shownSnapshot?.Diagnostics.CacheFootprints ?? []).Where(c => c is { IsSafeCache: true, IsSelectedForCleanup: true, CategoryId.Length: > 0 }).Select(c => c.CategoryId)], ct)).Item3
         });
         Schedule = new ScheduleViewModel(_db, notifications, _shell);
-        _updatesPages = new UpdatesPages(Updates, Schedule, pictures, _shell, [.. registry.GetSupportedAdapters().OrderBy(a => a.DisplayName, StringComparer.OrdinalIgnoreCase).Select(a => new UpdateSource(a.Id, a.DisplayName))]);
+        _updatesPages = new UpdatesPages(Updates, pictures, _shell);
+        var updateSettings = new UpdateSettingsPages(Updates, Schedule, pictures, _shell, [.. registry.GetSupportedAdapters().OrderBy(a => a.DisplayName, StringComparer.OrdinalIgnoreCase).Select(a => new UpdateSource(a.Id, a.DisplayName))]);
         Apps = new AppsViewModel(registry, executor, _db, _shell, uninstaller);
         Storage = new StorageViewModel(cacheCleaner, _db, _shell, recycleBin);
         Pc = new PcViewModel(_db, _shell);
@@ -149,8 +150,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         [
             Home, _updatesPages, new AppsPages(Apps, Updates, _updatesPages, pictures, _shell), new StoragePages(Storage, new SpaceFinderViewModel(), _shell),
             new SecurityPages(Security, pictures, _shell, Home.ProblemsOf, updates => Updates.UpdateAsync([.. updates.Select(UpdatesViewModel.KeyOf)])), new NetworkPages(Network, pictures, _shell, Home.ProblemsOf), new PcPages(Pc, PathFolders, AppLists, pictures, _shell, Home.ProblemsOf),
-            new ActivityPages(Activity, Reports, new LogViewModel(logger), _shell, Security.CheckAsAdministratorAsync, () => Home.Problems),
-            new SettingsPages(Settings, OwnUpdate, _shell, () => (Schedule.SavedUpdate is not null, Updates.Rules.Count))
+            new ActivityPages(Activity, Reports, new LogViewModel(logger), _shell, Security.CheckAsAdministratorAsync, () => Home.Problems, new UpdateHistoryPages(Updates, pictures, _shell)),
+            new SettingsPages(Settings, OwnUpdate, _shell, updateSettings)
         ]);
         pictures.Changed += (_, _) =>
         {

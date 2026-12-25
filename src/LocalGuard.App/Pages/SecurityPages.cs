@@ -103,7 +103,7 @@ public sealed partial class SecurityPages : IPageSource
         [
             new Row("antivirus", TabNames.Antivirus) { Icon = PageIcon.Shield, Value = StateOf(AntivirusChecks()), Tone = ToneOf(AntivirusChecks()), Path = "security/antivirus" },
             new Row("windows", TabNames.WindowsProtection) { Icon = PageIcon.Windows, Value = StateOf(WindowsChecks()), Tone = ToneOf(WindowsChecks()), Path = "security/windows" },
-            new Row("extra", TabNames.ExtraProtection) { Icon = PageIcon.Protected, Value = Now.ExtraProtections.Count > 0 ? $"{Now.ExtraProtections.Count(e => e.IsOn == true)} of {Now.ExtraProtections.Count} on" : NotKnown, Path = "security/extra" },
+            new Row("extra", TabNames.ExtraProtection) { Icon = PageIcon.Permission, Value = Now.ExtraProtections.Count > 0 ? $"{Now.ExtraProtections.Count(e => e.IsOn == true)} of {Now.ExtraProtections.Count} on" : NotKnown, Path = "security/extra" },
             new Row("holes", TabNames.KnownHoles) { Icon = PageIcon.Danger, Value = HolesInShort(), Tone = Now.AdvisoryMatches.Exists(h => TodoList.UrgencyOf(h) == TodoUrgency.FixNow) ? Tone.Bad : Now.AdvisoryMatches.Count > 0 ? Tone.Wait : Tone.Quiet, Path = "security/holes" }
         ]));
         groups.Add(new Group("Access",

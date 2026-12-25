@@ -23,8 +23,7 @@ public static partial class TodoList
         private static readonly GuidePlace All = GuidePlace.To(AppGuide.Get("UpdateAll"));
         private readonly HashSet<PendingUpdateItem> _mentioned = [];
 
-        /// <summary>The list with this update. Every list has the same button.</summary>
-        private static GuidePlace PlaceOf(PendingUpdateItem update) => new(ScreenNames.Updates, UpdateGroup.Of(update).Name, AppGuide.Get("UpdateThis"));
+        private static GuidePlace PlaceOf(PendingUpdateItem update) => UpdateGroup.Of(update).Place;
 
         public IEnumerable<TodoItem> Holes()
         {

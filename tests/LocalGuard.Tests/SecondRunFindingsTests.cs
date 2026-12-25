@@ -53,12 +53,12 @@ public sealed class SecondRunFindingsTests : IDisposable
         _stage.Show(new DeviceScanSnapshot { Updates = new UpdateSummary { OnlineChecksPerformed = true, PendingUpdates = [new PendingUpdateItem { Name = "Tool", Id = "Example.Tool", Source = "WinGet", CurrentVersion = "1.0", AvailableVersion = "1.1" }] } });
         var waiting = _stage.At("updates").Groups.Single(g => g.Heading == "Can wait");
 
-        Assert.Equal(["Apps"], waiting.Visible.Select(r => r.Title));
+        Assert.Equal(["WinGet"], waiting.Visible.Select(r => r.Title));
         Assert.Equal("Up to date", _stage.At("updates").Row(TabNames.Windows)!.Value);
     }
 
     [Theory]
-    [InlineData("updates/history")]
+    [InlineData("activity/updates")]
     [InlineData("security/closed")]
     public void APageWithNothingToList_SaysSoInItsTitle(string path)
     {

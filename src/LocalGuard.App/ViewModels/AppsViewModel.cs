@@ -1,3 +1,4 @@
+using LocalGuard.Core.Guide;
 using LocalGuard.Core.Identity;
 using LocalGuard.Core.Logging;
 using LocalGuard.Core.Models;
@@ -70,7 +71,7 @@ public sealed partial class AppsViewModel
             var id = string.IsNullOrWhiteSpace(app.PackageId) ? app.Name : app.PackageId;
             var key = $"{app.Source}:{id}";
             var copy = seen[key] = seen.GetValueOrDefault(key) + 1;
-            apps.Add(new InstalledApp(copy == 1 ? key : $"{key}#{copy}", id, app, UpdateGroup.Of(app.Source) == UpdateGroup.Developers, AppNames.IsPart(app)));
+            apps.Add(new InstalledApp(copy == 1 ? key : $"{key}#{copy}", id, app, !SourceNames.HasApps(app.Source), AppNames.IsPart(app)));
         }
 
         Apps = apps;

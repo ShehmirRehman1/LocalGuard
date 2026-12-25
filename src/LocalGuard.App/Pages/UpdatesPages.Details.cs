@@ -1,4 +1,3 @@
-using System.Globalization;
 using LocalGuard.App.Converters;
 using LocalGuard.App.ViewModels;
 using LocalGuard.Core.Guide;
@@ -126,38 +125,6 @@ public sealed partial class UpdatesPages
                     PageParts.Fact("Version before", app.PreviousVersion), PageParts.Fact("Version now", app.NewVersion), PageParts.Fact("Comes from", SourceNames.Title(app.Source))
                 ])
             ]
-        };
-    }
-
-    private Page HistoryPage() => _updates.History.Count == 0 ? new Page { Kind = PageKind.One, Icon = PageIcon.Update, Title = "Nothing updated yet" } : new Page
-    {
-        Kind = PageKind.Hub, Title = TabNames.InstalledLately,
-        Groups = [.. _updates.History.GroupBy(r => r.TimestampUtc.ToLocalTime().Date).Select(day => new Group(day.Key.ToString("MMMM d", CultureInfo.InvariantCulture), day.Select(HistoryRow)))]
-    };
-
-    private Row HistoryRow(PackageRollbackRecord record) => new($"{record.Id}", record.PackageName)
-    {
-        Picture = _pictures.For(record.PackageName, record.PackageId), Path = Back + record.Id,
-        Value = record.RolledBack ? $"Back at {record.PreviousVersion}" : record.NewVersion, Tone = record.RolledBack ? Tone.Wait : Tone.Quiet
-    };
-
-    private Page BackPage(string id)
-    {
-        if (_updates.History.FirstOrDefault(r => $"{r.Id}" == id) is not { } record) return PageParts.Gone("Not here any more");
-        List<Group> groups =
-        [
-            new Group(string.Empty,
-            [
-                PageParts.Fact("Before", record.PreviousVersion.Length > 0 ? record.PreviousVersion : "Unknown"), PageParts.Fact("After", record.NewVersion),
-                PageParts.Fact("Updated", Details.When(record.TimestampUtc)), PageParts.Fact("Comes from", SourceNames.Title(record.Source)), PageParts.Fact("Name at its source", record.PackageId)
-            ])
-        ];
-        if (record.Notes.Length > 0) groups.Add(new Group("Notes", [new TextRow("notes", record.Notes)]));
-        return new Page
-        {
-            Kind = PageKind.One, Picture = _pictures.For(record.PackageName, record.PackageId), Title = record.PackageName, Groups = groups,
-            Lead = record.RolledBack ? $"Version {record.PreviousVersion} was put back." : record.CanRollbackNow ? string.Empty : "Its old version is not known, so it cannot come back.",
-            Buttons = _shell.Buttons(record.CanRollbackNow ? new PageButton(ButtonNames.GoBack, () => _updates.GoBackAsync(record)) : null)
         };
     }
 }

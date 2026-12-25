@@ -128,7 +128,7 @@ public sealed class MakerUpdateTests : IDisposable
         var match = new VulnerabilityAdvisoryMatch { ListProductId = "paint", ProductName = "Acme Paint" };
         HoleFixAnnotator.Annotate([match], updates, feed);
         Assert.Equal(HoleFixState.UpdateClosesIt, match.FixState);
-        Assert.Contains($"{Core.Guide.ScreenNames.Updates}, {Core.Guide.TabNames.NeedYou}", match.Remediation, StringComparison.Ordinal);
+        Assert.Contains($"see {Core.Guide.ScreenNames.Updates}.", match.Remediation, StringComparison.Ordinal);
     }
 
     // ---- getting one ----

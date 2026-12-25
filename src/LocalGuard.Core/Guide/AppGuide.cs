@@ -12,19 +12,10 @@ public static partial class AppGuide
     public static IReadOnlyList<GuideScreen> Screens { get; } =
     [
         new(ScreenNames.Home, "home", "A score and every open problem, worst first. A click on a problem opens a page that says why and what to do.", []),
-        new(ScreenNames.Updates, "updates", "Newer versions of apps, developer tools, drivers and Windows, and how they are installed. Urgent ones are on top.",
+        new(ScreenNames.Updates, "updates", "Newer versions of apps, developer tools, drivers and Windows, one list for each source such as WinGet. Urgent ones and those that need the person are right on the page.",
         [
-            new(TabNames.Apps, "apps", "Waiting updates of apps, and those that are held back with the reason."),
-            new(TabNames.Store, "store", "Waiting updates of apps from the Microsoft Store."),
             new(TabNames.Windows, "windows", "Updates of Windows itself and of its Linux part."),
-            new(TabNames.DriverUpdates, "drivers", "Newer device drivers. They are optional."),
-            new(TabNames.Developers, "developers", "Waiting updates of developer tools and packages."),
-            new(TabNames.NeedYou, "you", "Updates that LocalGuard cannot install alone, and apps that no source knows."),
-            new(TabNames.Automatic, "auto", "Scans and updates at a fixed time."),
-            new(TabNames.UpdateOptions, "options", "What happens before and after updates, and what planned runs may do."),
-            new(TabNames.UpdateSources, "sources", "Which package managers updates may come from. Also under Update options."),
-            new(TabNames.Rules, "rules", "Apps that skip a version, stay at one or never update."),
-            new(TabNames.InstalledLately, "history", "What was updated here, with a way back to the old version.")
+            new(TabNames.DriverUpdates, "drivers", "Newer device drivers. They are optional.")
         ]),
         new(ScreenNames.Security, "security", "Protection of Windows, known security holes in installed apps, and what starts by itself.",
         [
@@ -42,6 +33,7 @@ public static partial class AppGuide
             new(TabNames.AllApps, "all", "Every installed app. Each has a page with its version, source and folder."),
             new(TabNames.DeveloperTools, "dev", "The package managers on this PC, what each one answered, and Linux systems inside Windows."),
             new(TabNames.AiTools, "ai", "AI tools, the servers they use and the space they take."),
+            new(TabNames.NoSource, "alone", "Apps that no package manager knows. LocalGuard cannot update them."),
             new(TabNames.Duplicates, "twice", "Apps that are installed more than once."),
             new(TabNames.Leftovers, "left", "What uninstalled apps left behind.")
         ]),
@@ -67,14 +59,19 @@ public static partial class AppGuide
         new(ScreenNames.Activity, "activity", "What changed, what LocalGuard did, every check, and reports to save.",
         [
             new(TabNames.Changes, "changes", "What is different since the scan before."),
+            new(TabNames.UpdatedApps, "updates", "What was updated here, with a way back to the old version."),
             new(TabNames.DoneByLocalGuard, "did", "Everything LocalGuard did on this PC, with time and result."),
             new(TabNames.EarlierScans, "scans", "Saved scans, to compare one with now."),
             new(TabNames.Checks, "checks", "Every single check of the last scan with its result."),
             new(TabNames.Reports, "reports", "Reports to copy into an AI, to print or to send."),
             new(TabNames.Log, "log", "The technical log.")
         ]),
-        new(ScreenNames.Settings, "settings", "Which updates to install, and how LocalGuard behaves.",
+        new(ScreenNames.Settings, "settings", "Which updates to install, when and how, and how LocalGuard behaves.",
         [
+            new(TabNames.Automatic, "auto", "Scans and updates at a fixed time, and what these runs may do."),
+            new(TabNames.EveryUpdate, "each", "What happens before and after each update."),
+            new(TabNames.UpdateSources, "sources", "Which package managers updates may come from."),
+            new(TabNames.Rules, "rules", "Apps that skip a version, stay at one or never update."),
             new(TabNames.AboutLocalGuard, "about", "Its version, its own updates and where it keeps its data."),
             new(TabNames.License, "license", "The license key.")
         ])

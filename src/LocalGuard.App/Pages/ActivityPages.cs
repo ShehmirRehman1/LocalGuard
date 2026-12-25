@@ -23,14 +23,15 @@ public sealed partial class ActivityPages : IPageSource
     private readonly Shell _shell;
     private readonly Func<Task> _checkAsAdministrator;
     private readonly Func<IReadOnlyList<TodoItem>> _problems;
+    private readonly UpdateHistoryPages _history;
     private readonly SearchField _didSearch;
     private readonly SearchField _checkSearch;
     private readonly SearchField _logSearch;
     private bool _showsEveryAction;
 
-    public ActivityPages(ActivityViewModel activity, ReportsViewModel reports, LogViewModel log, Shell shell, Func<Task> checkAsAdministrator, Func<IReadOnlyList<TodoItem>> problems)
+    public ActivityPages(ActivityViewModel activity, ReportsViewModel reports, LogViewModel log, Shell shell, Func<Task> checkAsAdministrator, Func<IReadOnlyList<TodoItem>> problems, UpdateHistoryPages history)
     {
-        (_activity, _reports, _log, _shell, _checkAsAdministrator, _problems) = (activity, reports, log, shell, checkAsAdministrator, problems);
+        (_activity, _reports, _log, _shell, _checkAsAdministrator, _problems, _history) = (activity, reports, log, shell, checkAsAdministrator, problems, history);
         _didSearch = new SearchField("Search what was done", Tell);
         _checkSearch = new SearchField("Search checks", Tell);
         _logSearch = new SearchField("Search the log", Tell);
@@ -41,6 +42,7 @@ public sealed partial class ActivityPages : IPageSource
         };
         reports.Changed += (_, _) => Tell();
         log.Changed += (_, _) => Tell();
+        history.Changed += (_, _) => Tell();
     }
 
     public event EventHandler? Changed;
@@ -62,7 +64,7 @@ public sealed partial class ActivityPages : IPageSource
         _ when path.StartsWith(Area, StringComparison.Ordinal) => AreaPage(path[Area.Length..]),
         _ when path.StartsWith(OneCheck, StringComparison.Ordinal) => CheckPage(path[OneCheck.Length..]),
         _ when path.StartsWith(OneLine, StringComparison.Ordinal) => LinePage(path[OneLine.Length..]),
-        _ => null
+        _ => _history.Build(path)
     };
 
     private void Tell() => Changed?.Invoke(this, EventArgs.Empty);
@@ -76,6 +78,7 @@ public sealed partial class ActivityPages : IPageSource
         var coverage = _activity.Scan?.Coverage;
         groups.Add(new Group(string.Empty,
         [
+            _history.Row,
             new Row("did", TabNames.DoneByLocalGuard) { Icon = PageIcon.Time, Value = _activity.Actions.FirstOrDefault(a => ActionNames.IsChange(a.Action)) is { } last ? $"Last {Lower(last.TimestampUtc)}" : "Nothing yet", Path = Did },
             new Row("scans", TabNames.EarlierScans) { Icon = PageIcon.Restore, Value = $"{_activity.Scans.Count}", Path = Scans },
             new Row("checks", TabNames.Checks) { Icon = PageIcon.Checks, Value = coverage is { Checks.Count: > 0 } ? $"{coverage.Answered} of {coverage.Expected}" : "Nothing yet", Path = ChecksPath },
