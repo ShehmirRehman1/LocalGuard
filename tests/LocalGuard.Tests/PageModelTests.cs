@@ -173,15 +173,24 @@ public sealed class PageModelTests
         Assert.Equal(("nothing", false), (pages.Path, First(pages).IsOpen));
     }
 
-    /// <summary>The same button twice, one below the other, makes people wonder what is different.</summary>
+    /// <summary>What unfolds has a name and an arrow. A fact goes below the name, a button goes inside.</summary>
     [Fact]
-    public void AButtonOfTheRow_IsNotRepeatedInside()
+    public void ARowThatUnfolds_HasNothingBesideItsArrow()
     {
         var pages = new PageNavigator([new Things()]);
         pages.OpenRoot("hub");
-        pages.OpenRowCommand.Execute(First(pages));
-        Assert.Equal(["Skip"], First(pages).InsideButtons.Select(b => b.Text));
+        var row = First(pages);
+        Assert.NotNull(row.Button);
+        Assert.Equal((true, false, false), (row.ShowsFold, row.HasButton, row.HasValueBeside));
+        pages.OpenRowCommand.Execute(row);
+        Assert.Equal(1, row.InsideButtons.Count(b => b.Text == row.Button.Text));
+        Assert.Contains("Skip", row.InsideButtons.Select(b => b.Text));
     }
+
+    /// <summary>A switch turns something, an arrow opens something. One row never does both.</summary>
+    [Fact]
+    public void ASwitch_NeverAlsoOpensSomething() =>
+        Assert.Throws<ArgumentException>(() => new Group("x", [new Row("a", "A") { Switch = new RowSwitch(true, () => Task.CompletedTask), Path = "a" }]));
 
     [Fact]
     public void Back_ReturnsToTheSamePlace_WithTheSameGroupsOpen()

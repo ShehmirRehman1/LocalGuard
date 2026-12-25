@@ -80,7 +80,7 @@ public sealed partial class UpdatesPages : IPageSource
         var ready = _updates.Ready();
         var urgent = ready.Where(IsUrgent).ToList();
         List<Group> groups = [];
-        if (WithoutAnswer.Count > 1) groups.AddGroup("No answer", WithoutAnswer.Select(s => new Row($"none:{s}", s)));
+        if (WithoutAnswer.Count > 1) groups.AddGroup("No answer", WithoutAnswer.Select(s => new Row($"none:{s}", s)), Tone.Unknown);
         groups.AddGroup("Last updates", Results.Select(ResultRow), footer: _updates.LastSummary);
         groups.AddGroup("Crash since their update", Crashing.Select(c => new Row($"crash {c.Key}", c.Item.Name) { Picture = _pictures.For(c.Item.Name, null), Value = $"{Words.Count(c.Item.Crashes, "crash", "crashes")}", Path = Crash + c.Key }), Tone.Bad);
         groups.AddGroup("Fix now", urgent.Select(RowOf), Tone.Bad);
@@ -164,7 +164,7 @@ public sealed partial class UpdatesPages : IPageSource
         if (!isChoosing)
         {
             groups.AddGroup("Optional", optional.Select(RowOf));
-            groups.AddGroup("Held back", HeldIn(group).GroupBy(WhyHeld, StringComparer.Ordinal).Select(why => new Row(why.Key, why.Key) { Value = $"{why.Count()}", Path = $"{Held}{group.Key}/{why.Key}" }));
+            groups.AddGroup("Held back", HeldIn(group).GroupBy(WhyHeld, StringComparer.Ordinal).Select(why => new Row(why.Key, why.Key) { Value = Words.Count(why.Count(), "update"), Path = $"{Held}{group.Key}/{why.Key}" }));
             if (group == UpdateGroup.Windows) groups.Add(WindowsItself(isDone: NothingFor(group) == "Up to date"));
         }
 

@@ -360,6 +360,21 @@ public sealed class WholeWindowTests
         });
     });
 
+    /// <summary>Below a name, a number alone does not say what it counts.</summary>
+    [Fact]
+    public Task WhatStandsBelowAName_IsNeverOnlyANumber() => Opened((window, env, settle) =>
+    {
+        foreach (var scan in new[] { SecurityPagesTests.Scan(), NetworkPagesTests.Protected(), TodoListTests.Many() })
+        {
+            env.Main.ApplySnapshot(scan, null);
+            foreach (var path in env.Main.Menu.Select(m => m.Key).Concat(["security/start", "security/windows", "pc/drivers", "pc/about", "apps/all", "settings/data", "network/live", "network/doors", "activity/checks"]))
+            {
+                env.Main.Pages.OpenRoot(path);
+                Assert.All(env.Main.Pages.Current!.Groups.SelectMany(g => g.All).Where(r => r.HasValueBelow), r => Assert.False(r.Value.All(char.IsAsciiDigit), $"{path}: {r.Title} {r.Value}"));
+            }
+        }
+    });
+
     /// <summary>How many pages below the side menu each page is, going only where a click really opens a page.</summary>
     [Fact]
     public Task Depth_OfASavedScan() => Opened((window, env, settle) =>

@@ -26,7 +26,10 @@ public enum Tone
 
     /// <summary>A triangle beside a heading: worth a look.</summary>
     Wait,
-    Bad
+    Bad,
+
+    /// <summary>A question mark beside a heading: nobody could find out.</summary>
+    Unknown
 }
 
 public enum ButtonRole
@@ -124,7 +127,7 @@ public sealed class Page
     public bool HasButtons => Buttons.Count > 0;
 
     /// <summary>Home without problems.</summary>
-    public bool IsCalm => IsHome && Score is not { IsProgress: true } && Groups.All(g => g.Sign is Tone.Quiet or Tone.Good);
+    public bool IsCalm => IsHome && Score is not { IsProgress: true } && Groups.All(g => g.Sign is Tone.Quiet or Tone.Good or Tone.Unknown);
 
     /// <summary>How high the page is drawn. Home counts only its list, because the score stands beside it.</summary>
     internal double Height => HeaderHeight + Groups.Sum(g => g.Height) + PageSizes.PageEnd;

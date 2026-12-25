@@ -28,9 +28,9 @@ public sealed partial class SecurityPages
             var makers = MakersOf(apps.Where(a => !a.Item.IsSwitchedOff), services, tasks);
             groups.AddGroup(string.Empty, makers.Where(m => m.Name.Length > 0).Select(m => m.Count == 1 ? m.Rows.Single() : new Row(m.Name, m.Name)
             {
-                Picture = _pictures.For(m.Name, m.Name), Value = $"{m.Count}", Tone = m.Rows.Any(r => r.Tone == Tone.Wait) ? Tone.Wait : Tone.Quiet, Path = StartMaker + m.Name
+                Picture = _pictures.For(m.Name, m.Name), Value = Words.Count(m.Count, "program"), Tone = m.Rows.Any(r => r.Tone == Tone.Wait) ? Tone.Wait : Tone.Quiet, Path = StartMaker + m.Name
             }).OrderBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase));
-            groups.AddGroup("Maker unknown", makers.Where(m => m.Name.Length == 0).SelectMany(m => m.Rows));
+            groups.AddGroup("Maker unknown", makers.Where(m => m.Name.Length == 0).SelectMany(m => m.Rows), Tone.Unknown);
         }
         else
         {

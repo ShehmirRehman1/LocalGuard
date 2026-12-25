@@ -146,8 +146,9 @@
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
               <TextBlock Classes="lg-type-row" Text="{Binding Title}" />
               <TextBlock Classes="lg-type-note" Text="{Binding Note}" IsVisible="{Binding HasNote}" />
+              <TextBlock Classes="lg-type-note" Classes.bad="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Bad}}" Classes.wait="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Wait}}" Text="{Binding Value}" IsVisible="{Binding HasValueBelow}" />
             </StackPanel>
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="7" Margin="20,0,0,0" MaxWidth="390" IsVisible="{Binding HasValue}">
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="7" Margin="20,0,0,0" MaxWidth="390" IsVisible="{Binding HasValueBeside}">
               <LucideIcon Kind="Check" Size="20" StrokeWidth="2.4" Foreground="{DynamicResource LgSuccess}" VerticalAlignment="Center" IsVisible="{Binding IsDone}" />
               <TextBlock Classes="lg-type-value" Classes.bad="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Bad}}" Classes.wait="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Wait}}" Classes.good="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static p:Tone.Good}}" Text="{Binding Value}" />
             </StackPanel>
@@ -165,7 +166,6 @@
           <Button Grid.Column="1" Classes="lg-row-button" VerticalAlignment="Center" Margin="5,0,14,0" IsVisible="{Binding HasButton}"
                   Content="{Binding Button.Text}" Command="{Binding Button.Command}" AutomationProperties.Name="{Binding SpokenButton}" />
           <ToggleButton Grid.Column="1" Classes="lg-row-switch" VerticalAlignment="Center" Margin="5,0,14,0" IsVisible="{Binding HasSwitch}" IsChecked="{Binding Switch.IsOn, FallbackValue=False}" AutomationProperties.Name="{Binding Title}" />
-          <LucideIcon Grid.Column="2" Kind="ChevronDown" Classes="lg-fold" Classes.open="{Binding IsOpen}" Size="20" Foreground="{DynamicResource LgTextFaint}" Margin="0,0,9,0" VerticalAlignment="Center" IsHitTestVisible="False" IsVisible="{Binding ShowsFoldBesideButton}" />
           <Border Grid.ColumnSpan="3" Classes="lg-line" Classes.icon="{Binding HasPicture}" />
         </Grid>
         <ContentControl Classes="lg-inside" Classes.icon="{Binding HasPicture}" Focusable="False" IsVisible="{Binding IsOpen}" Content="{Binding}" ContentTemplate="{StaticResource Inside}" />

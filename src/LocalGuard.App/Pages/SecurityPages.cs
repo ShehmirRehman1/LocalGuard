@@ -156,9 +156,9 @@ public sealed partial class SecurityPages : IPageSource
     {
         var checks = WindowsChecks();
         List<Group> groups = [];
-        groups.AddGroup("Needs a look", checks.Where(c => c.Status is HealthStatus.Critical or HealthStatus.AttentionRequired).OrderByDescending(c => c.Status == HealthStatus.Critical).Select(CheckRow), Tone.Wait);
-        groups.AddGroup("Not known", checks.Where(c => c.Status == HealthStatus.Unknown).Select(CheckRow));
-        groups.AddGroup("Fine", checks.Where(c => c.Status == HealthStatus.Healthy).Select(CheckRow), Tone.Good);
+        groups.AddGroup("Needs a look", checks.Where(c => c.Status is HealthStatus.Critical or HealthStatus.AttentionRequired).OrderByDescending(c => c.Status == HealthStatus.Critical).Select(WithoutState), Tone.Wait);
+        groups.AddGroup("Not known", checks.Where(c => c.Status == HealthStatus.Unknown).Select(WithoutState), Tone.Unknown);
+        groups.AddGroup("Fine", checks.Where(c => c.Status == HealthStatus.Healthy).Select(WithoutState), Tone.Good);
         var isUnknown = checks.Exists(c => c.Status == HealthStatus.Unknown);
         if (groups.Count == 0) groups.Add(new Group(string.Empty, [new TextRow("none", "Not looked yet.")]));
         return new Page
@@ -168,11 +168,18 @@ public sealed partial class SecurityPages : IPageSource
         };
     }
 
-    private Row CheckRow(SecurityCheckResult check) => new(check.Id, check.Title)
-    {
-        Value = check.Status switch { HealthStatus.Healthy => "Safe", HealthStatus.Unknown => NotKnown, HealthStatus.Critical => "Not safe", _ => "Could be safer" }, Tone = PageParts.ToneOf(check.Status), Path = Check + check.Id,
-        Switch = SwitchOf(check), Button = check.SuggestedBrokerAction is { } action && !IsOnOrOff(action) ? _shell.RowButton(VerbOf(action), () => _security.FixAsync(check)) : null
-    };
+    private Row CheckRow(SecurityCheckResult check) => RowOf(check, check.Status switch { HealthStatus.Healthy => "Safe", HealthStatus.Unknown => NotKnown, HealthStatus.Critical => "Not safe", _ => "Could be safer" });
+
+    /// <summary>For a list whose heading says the state of all its rows.</summary>
+    private Row WithoutState(SecurityCheckResult check) => RowOf(check, check.Status == HealthStatus.Critical ? "Not safe" : string.Empty);
+
+    private Row RowOf(SecurityCheckResult check, string state) => SwitchOf(check) is { } turn
+        ? new Row(check.Id, check.Title) { Switch = turn, Note = check.PlainSummary }
+        : new Row(check.Id, check.Title)
+        {
+            Value = state, Tone = PageParts.ToneOf(check.Status), Path = Check + check.Id,
+            Button = check.SuggestedBrokerAction is { } action ? _shell.RowButton(VerbOf(action), () => _security.FixAsync(check)) : null
+        };
 
     private static string VerbOf(BrokerActionId action) => action switch
     {
@@ -226,11 +233,9 @@ public sealed partial class SecurityPages : IPageSource
         return new Page { Kind = PageKind.Hub, Title = TabNames.ExtraProtection, Lead = $"{Extras().Count(e => e.State.IsOn == true)} of {Extras().Count()} are on.", Groups = groups, Buttons = _shell.Buttons() };
     }
 
-    private Row ExtraRow(ExtraProtection state, ProtectionSetting setting) => new(state.Id, setting.Title)
-    {
-        Path = Extra + state.Id, Switch = ExtraSwitch(state),
-        Value = state.IsOn switch { null => NotKnown, true when ExtraSwitch(state) is null => "On", _ => string.Empty }, Tone = state.IsOn == true ? Tone.Good : Tone.Quiet
-    };
+    private Row ExtraRow(ExtraProtection state, ProtectionSetting setting) => ExtraSwitch(state) is { } turn
+        ? new Row(state.Id, setting.Title) { Switch = turn, Note = setting.WhatChanges }
+        : new Row(state.Id, setting.Title) { Path = Extra + state.Id, Value = state.IsOn is null ? NotKnown : "On" };
 
     /// <summary>Null when it is not known, or when it was not LocalGuard that turned it on and the old value is not known.</summary>
     private RowSwitch? ExtraSwitch(ExtraProtection state) =>

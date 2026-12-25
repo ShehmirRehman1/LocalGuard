@@ -82,7 +82,7 @@ public sealed partial class AppsPages : IPageSource
         else if (_apps.Scan is not null)
         {
             List<Row> notable = [.. Inventory.Overlaps.Where(o => o.IsConflict).Select(CopiesRow)];
-            if (_apps.Leftovers.Found.Count > 0) notable.Add(new Row("left", $"Left by {_apps.Leftovers.From}") { Icon = PageIcon.Leftovers, Value = $"{_apps.Leftovers.Found.Count}", Path = LeftoversPath });
+            if (_apps.Leftovers.Found.Count > 0) notable.Add(new Row("left", $"Left by {_apps.Leftovers.From}") { Icon = PageIcon.Leftovers, Value = Words.Count(_apps.Leftovers.Found.Count, "leftover"), Path = LeftoversPath });
             groups.AddGroup("Worth a look", notable, Tone.Wait);
             groups.Add(new Group(string.Empty,
             [
@@ -96,7 +96,7 @@ public sealed partial class AppsPages : IPageSource
                 new Row("aside", TabNames.Leftovers) { Icon = PageIcon.Leftovers, Value = _apps.Leftovers.SetAside.Count > 0 ? $"{_apps.Leftovers.SetAside.Count} moved aside" : "None", Path = LeftoversPath },
                 new Row("lists", TabNames.SetupLists) { Icon = PageIcon.List, Path = AppGuide.PathTo("SaveListOfThisPc") }
             ];
-            if (_updatesPages.AloneCount is > 0 and var alone) more.Insert(0, new Row("eye", TabNames.NoSource) { Icon = PageIcon.Look, Value = $"{alone}", Path = "apps/alone" });
+            if (_updatesPages.AloneCount is > 0 and var alone) more.Insert(0, new Row("eye", TabNames.NoSource) { Icon = PageIcon.Look, Value = Words.Count(alone, "app"), Path = "apps/alone" });
             groups.Add(new Group(string.Empty, more));
         }
 

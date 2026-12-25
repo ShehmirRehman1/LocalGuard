@@ -78,25 +78,23 @@ public partial class Row(string id, string title) : ObservableObject
     public string InsideTitle => Inside is { } page && !page.Title.Equals(Title, StringComparison.OrdinalIgnoreCase) ? page.Title : string.Empty;
     public bool HasInsideTitle => InsideTitle.Length > 0;
 
-    /// <summary>Without the one that the row has already.</summary>
+    /// <summary>Those of the thing, and the one of the row, which has no room beside the arrow.</summary>
     public IReadOnlyList<PageButton> InsideButtons { get; private set; } = [];
     public bool HasInsideButtons => InsideButtons.Count > 0;
+    public IReadOnlyList<Group> InsideGroups => Inside?.Groups ?? [];
 
-    /// <summary>Without the switch that the row has already.</summary>
-    public IReadOnlyList<Group> InsideGroups { get; private set; } = [];
+    // A row does one thing: it unfolds, it opens a page, it turns something or it has a button
+    public bool ShowsArrow => Opens is Opening.APage && !HasButton;
+    public bool ShowsFold => OpensHere && !IsBusy;
+    public bool ShowsOutside => Outside is not null && !HasButton;
+    public bool HasButton => Button is not null && !IsBusy && !OpensHere;
 
-    // Beside a button the arrow would be one sign too many
-    public bool ShowsArrow => Opens is Opening.APage && !HasButton && !HasSwitch;
-    public bool ShowsFold => OpensHere && !HasButton && !HasSwitch;
-    public bool ShowsFoldBesideButton => OpensHere && (HasButton || HasSwitch);
-    public bool ShowsOutside => Outside is not null && !HasButton && !HasSwitch;
-    public bool HasButton => Button is not null && !IsBusy;
+    /// <summary>What unfolds says its fact in a small line below the name.</summary>
+    public bool HasValueBelow => HasValue && OpensHere;
+    public bool HasValueBeside => HasValue && !OpensHere;
 
-    partial void OnInsideChanged(Page? value)
-    {
-        InsideButtons = value is null ? [] : [.. value.Buttons.Where(b => b.Text != Button?.Text)];
-        InsideGroups = value is null ? [] : [.. value.Groups.Where(g => Switch is null || !g.IsSwitch)];
-    }
+    partial void OnInsideChanged(Page? value) =>
+        InsideButtons = value is null ? [] : Button is { } own && value.Buttons.All(b => b.Text != own.Text) ? [own.ForAPage(), .. value.Buttons] : value.Buttons;
 
     /// <summary>For screen readers, which read a row as one thing.</summary>
     public string Spoken => string.Join(", ", new[] { Title, Note, IsBusy ? Busy : Value }.Where(t => t.Length > 0));
@@ -130,6 +128,8 @@ public sealed class RowButton(string text, Func<Task> run)
 
     /// <summary>False while something else runs.</summary>
     public bool IsReady { get; init; } = true;
+
+    internal PageButton ForAPage() => new(Text, run) { IsReady = IsReady };
 }
 
 /// <summary>The switch at the end of a row, for what LocalGuard first asks about or what may fail. When it did not happen, it springs back.</summary>

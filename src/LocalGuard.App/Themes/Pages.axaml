@@ -86,6 +86,8 @@
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     <Setter Property="Foreground" Value="{DynamicResource LgTextSecondary}" />
   </Style>
+  <Style Selector="TextBlock.lg-type-note.bad"><Setter Property="Foreground" Value="{DynamicResource LgDanger}" /></Style>
+  <Style Selector="TextBlock.lg-type-note.wait"><Setter Property="Foreground" Value="{DynamicResource LgWarning}" /></Style>
   <Style Selector="TextBlock.lg-type-score">
     <Setter Property="FontSize" Value="{StaticResource LgTypeScore}" />
     <Setter Property="FontWeight" Value="SemiBold" />
@@ -410,6 +412,13 @@
     <Setter Property="Foreground" Value="{DynamicResource LgTextSecondary}" />
     <Setter Property="HorizontalAlignment" Value="Right" />
     <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Up and down, so that a choice does not look like a row that unfolds -->
+  <Style Selector="ComboBox.lg-choice /template/ PathIcon#DropDownGlyph">
+    <Setter Property="Data" Value="M6 0 10.2 4.6 9 5.8 6 2.5 3 5.8 1.8 4.6ZM6 16 1.8 11.4 3 10.2 6 13.5 9 10.2 10.2 11.4Z" />
+    <Setter Property="Width" Value="20" />
+    <Setter Property="Height" Value="26" />
   </Style>
 
   <Style Selector="Grid.lg-text-row">

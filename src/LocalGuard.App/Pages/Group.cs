@@ -42,6 +42,7 @@ public sealed partial class Group : ObservableObject
         _rows = [.. rows];
         if (_rows.Count == 0) throw new ArgumentException($"{heading} has no rows.", nameof(rows));
         if (_rows.Select(r => r.Id).Distinct(StringComparer.Ordinal).Count() != _rows.Count) throw new ArgumentException($"Two rows of {heading} have the same id.", nameof(rows));
+        if (_rows.Any(r => r.Switch is not null && (r.Path ?? (object?)r.Outside) is not null)) throw new ArgumentException($"A row of {heading} is a switch and also opens something.", nameof(rows));
         Shown = Math.Min(_rows.Count, AtOnce);
     }
 

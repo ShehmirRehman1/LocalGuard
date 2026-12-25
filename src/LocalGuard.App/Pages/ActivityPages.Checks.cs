@@ -35,11 +35,11 @@ public sealed partial class ActivityPages
         List<Group> groups = [];
         groups.AddGroup("Not fully checked", open.Select(CheckRow), Tone.Wait);
         groups.AddGroup("Problems found", Coverage.Checks.Where(c => c.Outcome == CheckOutcome.Problem).Select(CheckRow), Tone.Wait);
-        groups.AddGroup("Checked", Coverage.Checks.Where(c => c.IsAnswered).GroupBy(c => c.Area, StringComparer.Ordinal).Select(g => new Row(g.Key, g.Key) { Value = $"{g.Count()}", Path = Area + g.Key }), Tone.Good);
+        groups.AddGroup("Checked", Coverage.Checks.Where(c => c.IsAnswered).GroupBy(c => c.Area, StringComparer.Ordinal).Select(g => new Row(g.Key, g.Key) { Value = Words.Count(g.Count(), "check"), Path = Area + g.Key }), Tone.Good);
 
         List<Row> more = [];
         if (Coverage.Checks.Count(IsLeftOut) is > 0 and var left) more.Add(new Row("left", "Left out") { Value = $"{left}", Path = LeftOut });
-        more.Add(new Row("servers", ButtonNames.ContactedServers) { Value = $"{Coverage.NetworkContacts.Count}", Path = Servers });
+        more.Add(new Row("servers", ButtonNames.ContactedServers) { Value = Words.Count(Coverage.NetworkContacts.Count, "address", "addresses"), Path = Servers });
         more.Add(new Row("never", ButtonNames.NeverChecked) { Path = Never });
         groups.Add(new Group(string.Empty, more));
         if (_activity.Scan is { } scan)

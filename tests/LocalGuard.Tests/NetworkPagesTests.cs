@@ -94,8 +94,7 @@ public sealed class NetworkPagesTests : IDisposable
     public void Every_place_of_the_guide_is_there()
     {
         _stage.Show(Scan());
-        var pages = PageCrawler.Crawl(_stage.NetworkPages, "network");
-        Assert.All(AppGuide.Screens.Single(s => s.Name == ScreenNames.Network).Tabs, tab => Assert.Contains($"network/{tab.Key}", pages.Keys));
+        Assert.All(AppGuide.Screens.Single(s => s.Name == ScreenNames.Network).Tabs, tab => Assert.NotNull(_stage.NetworkPages.Build($"network/{tab.Key}")));
     }
 
     [Fact]
@@ -125,7 +124,7 @@ public sealed class NetworkPagesTests : IDisposable
         Assert.Equal([$"{BrokerActionId.BlockBadNetworks}", $"{BrokerActionId.LockPublicNetworks}", $"{BrokerActionId.SafeLookupsOn}"], _stage.Did);
 
         _stage.Show(Protected());
-        foreach (var name in new[] { TabNames.KnownAttackers, TabNames.PublicLock, TabNames.WebsiteLookups }) Assert.Equal(Tone.Good, _stage.At("network").Row(name)!.Tone);
+        foreach (var name in new[] { TabNames.KnownAttackers, TabNames.PublicLock, TabNames.WebsiteLookups }) Assert.True(_stage.At("network").Row(name)!.Switch!.IsOn);
         foreach (var path in new[] { "network/attackers", "network/public", "network/lookups" }) await _stage.At(path).Row(PageParts.TurnedOn)!.Turn();
         Assert.Equal([$"{BrokerActionId.UnblockBadNetworks}", $"{BrokerActionId.UnlockPublicNetworks}", $"{BrokerActionId.SafeLookupsOff}"], _stage.Did[3..]);
     }

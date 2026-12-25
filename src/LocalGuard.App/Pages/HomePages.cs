@@ -102,7 +102,7 @@ public sealed class HomePages(HomeActions actions) : IPageSource
     {
         if (_work?.Progress is { } progress) return Scanning(progress);
         List<Group> groups = [.. ProblemGroups(Problems)];
-        groups.AddGroup("Not known yet", NotKnown.Select(RowOf));
+        groups.AddGroup("Not known yet", NotKnown.Select(RowOf), Tone.Unknown);
         if (LocalGuardRows() is { Count: > 0 } own) groups.Add(new Group("LocalGuard", own));
         if (Problems.Count == 0 && _scan is { } scan) groups.Add(new Group(string.Empty, FactsOf(scan)));
 

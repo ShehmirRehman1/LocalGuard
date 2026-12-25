@@ -24,7 +24,7 @@ public sealed class PageViewTests
     public Task EveryPicture_IsDrawn() => Shown(_ =>
     {
         Assert.All(Enum.GetValues<PageIcon>(), icon => Assert.IsType<DrawingImage>(Picture(icon)));
-        Assert.Equal(4, new[] { Tone.Good, Tone.Later, Tone.Wait, Tone.Bad }.Select(tone => Assert.IsType<DrawingImage>(Picture(tone))).Distinct().Count()); // a clock says "later", which is wrong beside a warning
+        Assert.Equal(5, new[] { Tone.Good, Tone.Later, Tone.Wait, Tone.Bad, Tone.Unknown }.Select(tone => Assert.IsType<DrawingImage>(Picture(tone))).Distinct().Count()); // a clock says "later", which is wrong beside a warning
         Assert.Null(Picture(Tone.Quiet));
     });
 
@@ -69,15 +69,17 @@ public sealed class PageViewTests
     {
         s.Open("home");
         var parts = s.Seen<Button>().Where(b => b.Classes.Contains("lg-pill") || b.Classes.Contains("lg-row-button")).SelectMany(b => b.GetVisualDescendants().OfType<ContentPresenter>()).ToList();
-        Assert.Equal(3, parts.Count);
+        Assert.Equal(2, parts.Count);
         Assert.All(parts, p => Assert.Null(p.Background));
     });
 
     [Fact]
-    public Task AButtonOnARow_RunsOnlyItself() => Shown(s =>
+    public Task AButtonOfARowThatUnfolds_IsInside_AndRunsOnlyItself() => Shown(s =>
     {
         s.Open("home");
-        s.Click(s.Named<Button>("Turn On Windows Firewall is off"));
+        Assert.DoesNotContain(s.Seen<Button>(), b => b.Content as string == "Turn On");
+        s.Click(s.Named<Button>("Windows Firewall is off"));
+        s.Click(s.Seen<Button>().Single(b => b.Content as string == "Turn On"));
         Assert.Equal(("home", "firewall"), (s.Pages.Path, s.Source.Did));
     });
 

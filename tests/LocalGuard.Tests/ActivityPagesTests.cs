@@ -161,7 +161,7 @@ public sealed class ActivityPagesTests : IDisposable
         var page = _stage.At("activity/checks");
         Assert.Equal(("3 of 4 checks done", "One needs your permission."), (page.Title, page.Lead));
         Assert.Equal(["Not fully checked", "Problems found", "Checked", "", "This scan"], page.Groups.Select(g => g.Heading));
-        Assert.Equal("2", page.Row("Security")!.Value);
+        Assert.Equal("2 checks", page.Row("Security")!.Value);
         Assert.Equal("3", page.Row("Left out")!.Value);
         await page.Button(ButtonNames.ProbeFirmware)!.Command.ExecuteAsync(null);
         Assert.Contains("administrator", _stage.Did);

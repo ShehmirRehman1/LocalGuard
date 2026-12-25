@@ -55,6 +55,7 @@ public sealed record Question
             WindowsAsks = AdminPrompt.ForHelper(),
             Undo = AppGuide.UndoOf(action) ?? (looksOnly ? "Nothing to undo." : isUninstall ? "Install the app again to get it back." : $"{AppGuide.PlaceOf(ScreenNames.Activity, TabNames.DoneByLocalGuard)} lists it."),
             Verb = VerbOf(action, guide),
+            Lists = MayStopOf(action) is { } text ? [MayStop(text)] : [],
             IsDestructive = isUninstall || action is BrokerActionId.RemovePreviousWindows
         };
     }
@@ -63,12 +64,22 @@ public sealed record Question
     {
         Title = isUndo ? "Turn off this protection?" : "Turn on this protection?",
         Target = setting.Title,
-        WhatChanges = isUndo ? $"This setting goes back to what it was before LocalGuard changed it. {setting.OffText}" : $"{setting.WhatChanges}\nWhat may stop working: {setting.MayBreak}",
+        WhatChanges = isUndo ? $"This setting goes back to what it was before LocalGuard changed it. {setting.OffText}" : setting.WhatChanges,
+        Lists = isUndo ? [] : [MayStop(setting.MayBreak)],
         Stays = "All other settings, your files and your apps.",
         Permission = "Windows asks once. Takes some seconds.",
         WindowsAsks = AdminPrompt.ForHelper(),
         Undo = isUndo ? "Turn it on again at any time." : "Turn it off again with the same switch.",
         Verb = isUndo ? ButtonNames.TurnOff : ButtonNames.TurnOn
+    };
+
+    private static QuestionList MayStop(string text) => new("What may stop working", [new TodoThing(text, string.Empty)]);
+
+    private static string? MayStopOf(BrokerActionId action) => action switch
+    {
+        BrokerActionId.LockPublicNetworks => "Sharing files and playing with others in the same public network. This is also true at home, while Windows treats your own network as public.",
+        BrokerActionId.SafeLookupsOn => "Names that only a company network knows, and some sign-in pages of hotels.",
+        _ => null
     };
 
     private static string TitleOf(BrokerActionId action, GuideEntry? guide) => action switch

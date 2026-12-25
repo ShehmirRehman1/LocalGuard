@@ -154,7 +154,7 @@ public sealed class PcPagesTests : IDisposable
         _stage.Show(scan);
         var kinds = _stage.At("pc/drivers").Groups.Single();
 
-        Assert.Equal(["Graphics 1", "Network 2", "Other 2", "Sound 1"], kinds.Visible.Cast<Row>().Select(r => $"{r.Title} {r.Value}"));
+        Assert.Equal(["Graphics 1 driver", "Network 2 drivers", "Other 2 drivers", "Sound 1 driver"], kinds.Visible.Cast<Row>().Select(r => $"{r.Title} {r.Value}"));
         var network = _stage.Open("pc/drivers", "Network");
         Assert.Equal((Opening.Here, "Cable,Radio"), (network.Opening, string.Join(",", network.Groups[0].Visible.Select(r => r.Title))));
     }

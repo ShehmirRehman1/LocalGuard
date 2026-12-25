@@ -808,6 +808,19 @@
     </DrawingGroup>
   </DrawingImage>
 
+  <DrawingImage x:Key="LgSignUnknown">
+    <DrawingGroup>
+      <DrawingGroup.Children>
+        <GeometryDrawing Brush="#9D9DA6">
+          <GeometryDrawing.Geometry><EllipseGeometry Rect="0,0,20,20" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M7.6 7.7a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.8-1.2 1.6M10 14.7v.01">
+          <GeometryDrawing.Pen><Pen Brush="#19191C" Thickness="2" LineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup.Children>
+    </DrawingGroup>
+  </DrawingImage>
+
   <DrawingImage x:Key="LgSignGood">
     <DrawingGroup>
       <DrawingGroup.Children>

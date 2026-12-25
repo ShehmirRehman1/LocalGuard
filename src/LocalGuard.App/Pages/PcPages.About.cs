@@ -97,7 +97,7 @@ public sealed partial class PcPages
         if (_driverSearch.IsEmpty)
         {
             var kinds = found.GroupBy(d => DriverKinds.Of(d.Item.DeviceClass), StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal).ToList();
-            groups.AddGroup(groups.Exists(g => g.Heading != "Saved copies") ? "All others" : kinds.Count > 1 ? "By kind" : "All", kinds.Count == 1 ? found.Select(DriverRow) : kinds.Select(g => new Row(g.Key, g.Key) { Value = $"{g.Count()}", Path = DriverKind + g.Key }));
+            groups.AddGroup(groups.Exists(g => g.Heading != "Saved copies") ? "All others" : kinds.Count > 1 ? "By kind" : "All", kinds.Count == 1 ? found.Select(DriverRow) : kinds.Select(g => new Row(g.Key, g.Key) { Value = Words.Count(g.Count(), "driver"), Path = DriverKind + g.Key }));
         }
         else
         {

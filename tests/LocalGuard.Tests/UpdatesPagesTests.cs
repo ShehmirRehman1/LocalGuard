@@ -187,7 +187,7 @@ public sealed class UpdatesPagesTests : IDisposable
         var held = _stage.At("updates/winget").Groups.Single(g => g.Heading == "Held back");
 
         var reason = Assert.IsType<Row>(Assert.Single(held.Visible)); // what failed is on the first page
-        Assert.Equal(("You chose to stay at a version", "3"), (reason.Title, reason.Value));
+        Assert.Equal(("You chose to stay at a version", "3 updates"), (reason.Title, reason.Value));
         var inside = _stage.At(reason.Path!);
         Assert.Equal((Opening.Here, "Held,Kept,Pinned"), (inside.Opening, string.Join(",", inside.Groups.SelectMany(g => g.Visible).Select(r => r.Title).Order(StringComparer.Ordinal))));
     }

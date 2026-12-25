@@ -11,7 +11,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **A problem is solved where it is shown:** what it is about and the button that solves it are right below it, instead of behind a button to another page.
 - **Updates by where they come from:** one list for each source this PC has, such as WinGet, npm or Windows. What LocalGuard cannot do alone is on the first page. Held back updates are one line for each reason.
 - **Each thing has one home:** choices about updates are only in *Settings*, updated apps and the way back only in *Activity*.
-- **On or off is a switch** everywhere. It springs back when the change did not happen.
+- **On or off is a switch** everywhere, with one line that says what it does. It springs back when the change did not happen. The question before a change lists what may stop working.
+- **One row, one job:** a row is a switch, a button, or it opens. What unfolds has only its name and an arrow, with a fact below the name.
+- **What is not known has its own sign,** a question mark, like every other state.
 - **A scan shows its steps** and what each one found.
 - **What was checked can be read:** each check lists the things it looked at.
 - **All apps** are grouped by where they came from.

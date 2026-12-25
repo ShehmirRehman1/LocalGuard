@@ -128,6 +128,19 @@ public sealed class SecurityPagesTests : IDisposable
         Assert.Equal([(BrokerActionId.EnableFirewallAllProfiles, null, null), (BrokerActionId.CollectPrivilegedHardwareProbe, null, null)], _stage.Changes);
     }
 
+    /// <summary>The heading says the state of all its rows, so no row repeats it, and every heading has its sign.</summary>
+    [Fact]
+    public void EveryStateOfAProtection_HasItsSign_AndIsSaidOnce()
+    {
+        var scan = Scan();
+        scan.SecurityPosture.Checks = [Check("uac", "UAC", HealthStatus.Healthy, "Fine."), Check("tpm", "TPM", HealthStatus.Unknown, "Hidden."), Check("bitlocker", "BitLocker", HealthStatus.AttentionRequired, "Off.")];
+        _stage.Show(scan);
+        var groups = _stage.At("security/windows").Groups;
+
+        Assert.Equal([("Needs a look", Tone.Wait), ("Not known", Tone.Unknown), ("Fine", Tone.Good)], groups.Select(g => (g.Heading, g.Sign)));
+        Assert.All(groups.SelectMany(g => g.Visible), r => Assert.Empty(r.Value));
+    }
+
     [Fact]
     public async Task TurningOn_RemembersTheOldValue_AndUndoPutsItBack()
     {
@@ -256,7 +269,7 @@ public sealed class SecurityPagesTests : IDisposable
         var page = _stage.At("security/start");
 
         Assert.Equal(["Paper", "Single"], page.Groups[0].Visible.Select(r => r.Title)); // one program needs no line above it
-        Assert.Equal("2", page.Row("Paper")!.Value);
+        Assert.Equal("2 programs", page.Row("Paper")!.Value);
         Assert.Equal("Nameless", Assert.Single(page.Groups.Single(g => g.Heading == "Maker unknown").Visible).Title);
         var maker = _stage.Open("security/start", "Paper");
         Assert.Equal(Opening.Here, maker.Opening);
